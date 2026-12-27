@@ -1,12 +1,12 @@
 """Every event reaches every subscriber at least once (docs/03 §5)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from traceback import extract_tb
 
 import structlog
 from celery import current_app
-from django.db import transaction
+from django.db import connection, transaction
 
 from core.domain.clock import Clock
 from core.domain.ids import ObjectRef
@@ -20,6 +20,8 @@ DELIVER_TASK = "core.events.deliver"
 # why: a person waits for the answer of the server, and a queue that is alive answers at once.
 _IMPATIENT = {"socket_connect_timeout": 1, "socket_timeout": 1, "max_retries": 0}
 _WAKE_UP_IS_OLD_AFTER_SECONDS = 60
+# why: shorter than the minute after which the schedule asks again, so nothing waits longer.
+_ROUND = timedelta(seconds=50)
 
 logger = structlog.get_logger(__name__)
 
@@ -32,22 +34,31 @@ def plan_deliveries(event: Event, *, due: datetime) -> None:
     ]
     if waiting:
         EventDelivery.objects.bulk_create(waiting)
-        # why: robust, because the change is already saved; the task run every minute will catch up.
-        transaction.on_commit(_wake_worker, robust=True)
+        _wake_worker_after_commit()
 
 
 def deliver_due(clock: Clock) -> None:
-    while delivery := _claim(clock):
+    """What does not fit in one round waits for the next one, so a worker is never held for ever."""
+    end = clock.now() + _ROUND
+    while clock.now() < end and (delivery := _claim(clock)):
         _deliver(delivery, clock)
+
+
+def _wake_worker_after_commit() -> None:
+    # why: once, because an import saves thousands of events and a dead queue delays every request.
+    if any(planned is _wake_worker for _, planned, _ in connection.run_on_commit):
+        return
+    # why: robust, because the change is already saved; the task run every minute will catch up.
+    transaction.on_commit(_wake_worker, robust=True)
 
 
 def _wake_worker() -> None:
     # why: an own connection, because the workers need the ordinary, patient one.
-    with current_app.connection_for_write() as connection:
-        connection.transport_options = {**(connection.transport_options or {}), **_IMPATIENT}
+    with current_app.connection_for_write() as queue:
+        queue.transport_options = {**(queue.transport_options or {}), **_IMPATIENT}
         current_app.send_task(
             DELIVER_TASK,
-            connection=connection,
+            connection=queue,
             retry=False,
             expires=_WAKE_UP_IS_OLD_AFTER_SECONDS,
         )
@@ -77,7 +88,8 @@ def _deliver(claimed: EventDelivery, clock: Clock) -> None:
             delivery = waiting.select_related("event").filter(pk=claimed.pk).first()
             if delivery is None:
                 return
-            subscribers.get(delivery.subscriber).react(_as_recorded(delivery.event), clock)
+            subscriber = subscribers.get(delivery.subscriber)
+            subscriber.react(_as_recorded(delivery.event, subscriber.name), clock)
             delivery.delete()
     except Exception as error:  # noqa: BLE001 why: a mistake of one subscriber must not stop the others
         _log_failure(claimed, error)
@@ -98,7 +110,7 @@ def _log_failure(claimed: EventDelivery, error: Exception) -> None:
     )
 
 
-def _as_recorded(event: Event) -> RecordedEvent:
+def _as_recorded(event: Event, subscriber: str) -> RecordedEvent:
     return RecordedEvent(
         id=event.pk,
         type=event.type,
@@ -112,4 +124,5 @@ def _as_recorded(event: Event) -> RecordedEvent:
         customer_id=event.customer_id,
         case_id=event.case_id,
         payload=event.payload,
+        delivered_to=subscriber,
     )

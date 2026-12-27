@@ -12,16 +12,17 @@ from typing import TypeIs
 from tests.architecture.app_boundaries import imports
 
 ACTIONS = ("application", "commands")
+REACTIONS = ("application", "reactions")
 # Building a context by hand could turn an agent into a person.
-FORBIDDEN_CALLS = {"Context", "Run", "for_person"}
+FORBIDDEN_CALLS = {"Context", "Run", "for_person", "for_reaction"}
 
 
 def action_violations(backend: Path) -> list[str]:
     found = [f"{module}: {problem}" for module, problem in _problems(backend)]
     found += [
-        f"{module}: api changes models without an action"
+        f"{module}: changes models without an action"
         for module, target in imports(backend)
-        if _is_api_with_models(module.split("."), target.split("."))
+        if _goes_around_actions(module.split("."), target.split("."))
     ]
     return sorted(found)
 
@@ -45,7 +46,8 @@ def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
         yield from (f"{name} is an action outside commands.py" for name in declared)
     if place[:1] == ACTIONS[:1]:
         called = {_name(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
-        yield from (f"calls {name}" for name in called & FORBIDDEN_CALLS)
+        allowed = {"for_reaction"} if place == REACTIONS else set()
+        yield from (f"calls {name}" for name in (called & FORBIDDEN_CALLS) - allowed)
 
 
 def _is_function(node: ast.AST) -> TypeIs[ast.FunctionDef | ast.AsyncFunctionDef]:
@@ -68,9 +70,12 @@ def _name(node: ast.expr) -> str:
             return ""
 
 
-def _is_api_with_models(module: list[str], target: list[str]) -> bool:
+def _goes_around_actions(module: list[str], target: list[str]) -> bool:
     match module, target:
-        case ["apps", owner, "api", *_], ["apps", app, "models", *_]:
+        case (
+            ["apps", owner, "api", *_] | ["apps", owner, "application", "reactions"],
+            ["apps", app, "models", *_],
+        ):
             return owner == app
         case _:
             return False

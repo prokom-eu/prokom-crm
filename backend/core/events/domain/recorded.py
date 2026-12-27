@@ -22,3 +22,5 @@ class RecordedEvent:
     customer_id: UUID | None
     case_id: UUID | None
     payload: Mapping[str, Mapping[str, object]]
+    # Name of the subscriber; whatever it does, it does under this name.
+    delivered_to: str

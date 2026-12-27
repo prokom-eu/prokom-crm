@@ -31,6 +31,8 @@ def test_every_change_in_the_current_code_is_an_action() -> None:
         ("apps.offers.services", ACTION.replace("@command", "@actions.command")),
         ("apps.offers.api.views", "from apps.offers.models import Offer"),
         ("apps.offers.api.views", "from ..models import Offer"),
+        (COMMANDS, f"{ACTION[:-3]}\n    other(Context.for_reaction(event))"),
+        ("apps.offers.application.reactions", "from apps.offers.models import Offer"),
     ],
 )
 def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, source: str) -> None:
@@ -47,6 +49,7 @@ def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, sourc
         ("apps.offers.api.views", "from apps.offers.application import commands"),
         ("apps.offers.api.views", "Context.for_person(user, clock=clock)"),
         ("apps.offers.tests.test_commands", ACTION),
+        ("apps.offers.application.reactions", "Context.for_reaction(event, clock=clock)"),
     ],
 )
 def test_the_right_way_is_allowed(tmp_path: Path, module: str, source: str) -> None:

@@ -19,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 def follow(event: RecordedEvent, clock: Clock) -> None:
     if event.payload["after"]["name"] == "a":
-        ctx = Context.for_reaction(event, automation="example.follow", granted={RIGHT}, clock=clock)
+        ctx = Context.for_reaction(event, granted={RIGHT}, clock=clock)
         add_code(ctx, name="reaction")
 
 
@@ -50,3 +50,16 @@ def test_event_delivered_twice_makes_one_change(monkeypatch: pytest.MonkeyPatch)
 
     assert codes() == ["a", "reaction"]
     assert not EventDelivery.objects.exists()
+
+
+def test_two_subscribers_that_call_the_same_action_both_act(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(subscribers, "_subscribers", {})
+    subscribers.register(Subscriber("example.follow", {ADDED.name}, follow))
+    subscribers.register(Subscriber("example.repeat", {ADDED.name}, follow))
+    add_code(context(), name="a")
+
+    deliver_due(CLOCK)
+
+    assert codes() == ["a", "reaction", "reaction"]

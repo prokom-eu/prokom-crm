@@ -23,6 +23,10 @@ def test_task_delivers_what_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not EventDelivery.objects.exists()
 
 
+def test_reaction_that_hangs_is_stopped() -> None:
+    assert (deliver_events.soft_time_limit, deliver_events.time_limit) == (600, 660)
+
+
 def test_every_task_of_the_schedule_exists() -> None:
     """A mistyped name would only show as an error in the log of the worker, every minute."""
     app.loader.import_default_modules()
