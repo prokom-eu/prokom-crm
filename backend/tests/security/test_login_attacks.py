@@ -210,7 +210,7 @@ def test_sensitive_action_needs_a_fresh_confirmation(
 
 def test_guessing_the_password_on_the_change_screen_is_limited_too() -> None:
     browser, _ = logged_in(staff())
-    guess = {"current_password": "wrong password", "new_password": NEW_PASSWORD}
+    guess = dict.fromkeys(("current_password", "new_password"), NEW_PASSWORD)
 
     statuses = [browser.send("password", guess).status_code for _ in range(7)]
 

@@ -63,7 +63,9 @@ def _framework_problem(error: Exception, context: dict[str, Any]) -> Response | 
             answer.status_code, "invalid", "Popraw zaznaczone pola.", errors=answer.data
         )
     else:
-        problem = _response(answer.status_code, _code_of(error), str(answer.data["detail"]))
+        # why: the text given to Http404 is meant for logs and may hold data of the record.
+        title = "Nie ma takiej strony." if isinstance(error, Http404) else answer.data["detail"]
+        problem = _response(answer.status_code, _code_of(error), str(title))
     for name in ("WWW-Authenticate", "Retry-After"):
         if name in answer:
             problem[name] = answer[name]

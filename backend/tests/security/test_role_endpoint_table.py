@@ -14,10 +14,10 @@ from core.permissions.roles import Role
 
 KEY = SoftwareKey()
 ANONYMOUS = "anonymous"
-PASSWORD_ONLY = "password only"
+AFTER_PASSWORD = "after the first step"
 LOGGED_IN = {role.value for role in Role}
-EVERYBODY = LOGGED_IN | {ANONYMOUS, PASSWORD_ONLY}
-KNOWN_PERSON = LOGGED_IN | {PASSWORD_ONLY}
+EVERYBODY = LOGGED_IN | {ANONYMOUS, AFTER_PASSWORD}
+KNOWN_PERSON = LOGGED_IN | {AFTER_PASSWORD}
 
 # Everybody outside the set gets 401 (nobody logged in) or 403 (no right).
 TABLE: dict[tuple[str, str], set[str]] = {
@@ -62,10 +62,10 @@ def test_every_endpoint_has_a_row_and_every_row_an_endpoint() -> None:
 
 
 def browser_of(persona: str) -> tuple[Browser, StaffUser]:
-    user = staff(role=Role.SALES if persona in {ANONYMOUS, PASSWORD_ONLY} else Role(persona))
+    user = staff(role=Role.SALES if persona in {ANONYMOUS, AFTER_PASSWORD} else Role(persona))
     phone, _ = enrolled_phone(user)
     browser = Browser()
-    if persona == PASSWORD_ONLY:
+    if persona == AFTER_PASSWORD:
         browser.give_password(user)
     elif persona != ANONYMOUS:
         browser.log_in(user, phone)
@@ -93,7 +93,7 @@ def test_only_the_people_from_the_table_get_an_answer(
             method, address, "{}", "application/json", headers={"X-CSRFToken": token}
         )
 
-    refusal = 401 if persona in {ANONYMOUS, PASSWORD_ONLY} else 403
+    refusal = 401 if persona in {ANONYMOUS, AFTER_PASSWORD} else 403
     if persona in TABLE[method, route]:
         assert response.status_code not in {401, 403, 404, 405}
         assert response.status_code < 500
