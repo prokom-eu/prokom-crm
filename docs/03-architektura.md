@@ -37,7 +37,7 @@ prokom-crm/
 | Warstwa | Katalog | Co zawiera | Od czego zależy |
 |---|---|---|---|
 | Domena | `domain/` | reguły firmy: zysk, próg zgody, zamrożenie oferty, pilność sprawy | od niczego: czysty Python i `core.domain` |
-| Przypadki użycia | `application/` | `commands.py` (zapis), `queries.py` (odczyt), `dto.py`, `events.py`, `ports.py` | od domeny i portów |
+| Przypadki użycia | `application/` | `commands.py` (zapis), `queries.py` (odczyt), `reactions.py` (reakcje na zdarzenia), `dto.py`, `events.py`, `ports.py` | od domeny i portów |
 | Modele | `models.py` | tabele klocka (ORM) | od domeny |
 | Adaptery | `infrastructure/` | baza, PDF, GUS, poczta, pliki, AI | implementują porty |
 | Wejścia | `api/`, `tasks.py` | cienkie widoki DRF i zadania Celery | wołają przypadki użycia |
@@ -96,8 +96,23 @@ Odczyt to funkcje w `application/queries.py`. Zwracają DTO, nie modele, i same 
 ## 5. Zdarzenia
 
 - Zdarzenie zapisuje się w tabeli rdzenia w tej samej transakcji co zmiana. Wpisów nie poprawiamy i nie usuwamy.
-- Tabela zdarzeń jest skrzynką nadawczą. Po zatwierdzeniu transakcji zlecamy zadanie doręczenia, a zadanie okresowe co minutę doręcza to, co zostało. Każdy odbiorca ma własny wskaźnik „dokąd przeczytałem”.
-- Doręczenie jest co najmniej raz, więc każda reakcja musi być idempotentna.
+- Razem ze zdarzeniem, w tej samej transakcji, powstaje po jednym wierszu doręczenia (`EventDelivery`) na odbiorcę. Po zatwierdzeniu zlecamy zadanie doręczenia, a harmonogram co minutę doręcza to, co zostało. Martwa kolejka nie psuje więc czynności ani nie gubi zdarzenia, a żądanie czeka na nią najwyżej około dwóch sekund. Udane doręczenie usuwa wiersz.
+- Nie ma wskaźnika „dokąd przeczytałem”: dłuższa transakcja mogłaby zapisać starsze zdarzenie, gdy wskaźnik jest już dalej, i nikt by go nie zobaczył.
+- Każda reakcja działa we własnej transakcji. Błąd jednego odbiorcy nie zatrzymuje innych i nie cofa zmiany. Kolejne próby są coraz rzadsze (od minuty do 6 godzin) i nigdy się nie kończą; każda nieudana jest w logu (`event_delivery_failed`: odbiorca, rodzaj i miejsce błędu, bez treści).
+- Doręczenie jest co najmniej raz i bez gwarancji kolejności, więc każda reakcja musi znieść powtórzenie. Reakcja, która coś zmienia, wywołuje czynność z kontekstem `Context.for_reaction(...)`: klucz pochodzi ze zdarzenia, a numer łączący zostaje ten sam. Jeden klucz to jedno wywołanie danej czynności na zdarzenie i nazwę automatu.
+- Powtarzany jest tylko zapis w bazie. Praca zlecona z reakcji przez `on_commit` (mail, PDF) biegnie już po doręczeniu, więc potrzebuje własnego trwałego stanu, np. wiersza „do wysłania”.
+- Reakcja nie może wywołać czynności, która zapisuje zdarzenie, na które ta reakcja czeka: nigdy by się nie skończyła.
+- Odbiorcę deklaruje klocek w `application/reactions.py` dekoratorem `@subscriber(nazwa, events={...})`. Nowy odbiorca dostaje zdarzenia od chwili wdrożenia, starszych nie. Zmiana nazwy odbiorcy to nowy odbiorca, a czekające wiersze starego trzeba przenieść albo usunąć migracją.
+
+```python
+# apps/cases/application/reactions.py, szkic
+@subscriber("cases.follow_offer", events={"offer.version.sent"})
+def follow_offer(event: RecordedEvent, clock: Clock) -> None:
+    ctx = Context.for_reaction(
+        event, automation="cases.follow_offer", granted={"cases.plan"}, clock=clock
+    )
+    plan_follow_up(ctx, offer_id=event.subject.id)
+```
 - Z tego samego zapisu powstaje oś czasu klienta, przypomnienia, raporty i wiedza Asystenta.
 
 Do fali 2 reakcje na zdarzenia to zwykłe funkcje w kodzie klocka. Silnik reguł ustawianych na ekranie powstaje w fali 2.
@@ -139,6 +154,7 @@ Zasady:
 | Ekrany | Next.js: panel i Strefa | fala 0 |
 | API | Django: reguły, uprawnienia, dane | fala 0 |
 | Zadania | Celery i Redis: PDF, importy, GUS, przypomnienia, doręczanie zdarzeń | fala 0 |
+| Harmonogram | Celery beat: jeden proces, zleca zadania okresowe (doręczanie co minutę) | fala 0 |
 | Program w firmie | odczyt Subiekta i SeKaFi; stoi w firmie i sam łączy się z CRM | fala 0 (szkielet), fala 1A (dane) |
 | Na żywo | Django Channels: obecność, nowe maile, rozmowy | fala 2 |
 | Poczta | odbiór i wysyłka ze skrzynek | fala 2 |

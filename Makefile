@@ -30,7 +30,7 @@ DETECT_SECRETS := uvx $(QUARANTINE) --from detect-secrets==1.5.0
 # why: bez tokena, żeby skan działał tak samo na komputerze i w CI.
 ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx $(QUARANTINE) zizmor==1.33.1
 
-.PHONY: setup dev dev-api dev-web dev-worker migrate services seed gen-api shots ksiega \
+.PHONY: setup dev dev-api dev-web dev-worker dev-beat migrate services seed gen-api shots ksiega \
 	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
@@ -45,10 +45,10 @@ ifneq ($(HAS_FRONTEND),)
 endif
 	@echo "make setup: OK"
 
-## Całe środowisko: usługi w Dockerze, API (:8000), panel (:3000) i worker na hoście.
+## Całe środowisko: usługi w Dockerze, API (:8000), panel (:3000), worker i harmonogram na hoście.
 # why: "$(MAKE)" w cudzysłowie, bo ścieżka do make może zawierać spacje (profil użytkownika Windows).
 dev: migrate
-	"$(MAKE)" -j3 dev-api dev-web dev-worker
+	"$(MAKE)" -j4 dev-api dev-web dev-worker dev-beat
 
 dev-api:
 	cd backend && uv run python manage.py runserver 127.0.0.1:8000
@@ -59,6 +59,10 @@ dev-web:
 # why: --pool=solo, bo domyślna pula prefork nie działa na Windows; produkcja ma własną konfigurację.
 dev-worker:
 	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run celery -A config worker --pool=solo --loglevel=info
+
+# why: osobny proces, bo wbudowany w workera (-B) nie działa na Windows.
+dev-beat:
+	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run celery -A config beat --loglevel=info
 
 ## Migracje lokalnej bazy na koncie właściciela tabel. Aplikacja ma inne, zwykłe konto, które nie
 ## może zmienić schematu ani dziennika zdarzeń (docs/05 §3); druga komenda tego pilnuje.
