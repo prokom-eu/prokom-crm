@@ -1,6 +1,7 @@
 """One-time codes for the day the phone is lost."""
 
 import secrets
+from string import ascii_uppercase, digits
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
@@ -13,7 +14,7 @@ CODES = 10
 GROUPS = 3
 GROUP_LENGTH = 4
 # Without 0, 1, I and O, which look alike on paper.
-ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+ALPHABET = "".join(sorted({*digits, *ascii_uppercase} - {"0", "1", "I", "O"}))
 
 
 @transaction.atomic

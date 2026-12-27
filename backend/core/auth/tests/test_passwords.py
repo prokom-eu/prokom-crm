@@ -17,6 +17,10 @@ from core.auth.tests.builders import CLOCK, PASSWORD, staff
 from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD
 
 pytestmark = pytest.mark.django_db
+NEW_KEY = {
+    "SECRET_KEY": "new-key",  # pragma: allowlist secret
+    "SECRET_KEY_FALLBACKS": [settings.SECRET_KEY],
+}
 
 
 def test_password_is_stored_as_argon2id() -> None:
@@ -92,9 +96,7 @@ def test_sessions_survive_a_replacement_of_the_secret_key() -> None:
     user = staff()
     session = user.get_session_auth_hash()
 
-    with override_settings(
-        SECRET_KEY="new-key", SECRET_KEY_FALLBACKS=[settings.SECRET_KEY]
-    ):  # pragma: allowlist secret
+    with override_settings(**NEW_KEY):
         assert user.get_session_auth_hash() != session
         assert session in user.get_session_auth_fallback_hash()
 

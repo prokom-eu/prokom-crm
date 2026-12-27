@@ -15,7 +15,7 @@ class SecurityEventType(StrEnum):
     SECOND_FACTOR_BLOCKED = "second_factor.blocked"
     SECOND_FACTOR_ENROLLED = "second_factor.enrolled"
     RECOVERY_CODES_REPLACED = "recovery_codes.replaced"
-    PASSWORD_CHANGED = "password.changed"  # noqa: S105 why: a name of an event
+    PASSWORD_CHANGED = "password.changed"  # noqa: S105 why: event name  # pragma: allowlist secret
 
 
 def record_security_event(

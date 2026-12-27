@@ -19,6 +19,10 @@ from core.auth.tests.builders import CLOCK, NOW, staff
 from core.calendar.clock import FixedClock
 
 pytestmark = pytest.mark.django_db
+NEW_KEY = {
+    "SECRET_KEY": "new-key",  # pragma: allowlist secret
+    "SECRET_KEY_FALLBACKS": [settings.SECRET_KEY],
+}
 
 
 def code_at(secret: str, seconds: int = 0) -> str:
@@ -105,9 +109,7 @@ def test_secret_saved_before_the_key_was_replaced_still_works() -> None:
     user = staff()
     secret = enrolled(user)
 
-    with override_settings(
-        SECRET_KEY="new-key", SECRET_KEY_FALLBACKS=[settings.SECRET_KEY]
-    ):  # pragma: allowlist secret
+    with override_settings(**NEW_KEY):
         assert totp_matches(user, code_at(secret), clock=CLOCK)
 
 
@@ -115,9 +117,7 @@ def test_secret_that_cannot_be_read_refuses_instead_of_crashing() -> None:
     user = staff()
     secret = enrolled(user)
 
-    with override_settings(
-        SECRET_KEY="new-key", SECRET_KEY_FALLBACKS=[]
-    ):  # pragma: allowlist secret
+    with override_settings(**{**NEW_KEY, "SECRET_KEY_FALLBACKS": []}):
         assert not totp_matches(user, code_at(secret), clock=CLOCK)
 
 
