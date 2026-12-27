@@ -8,6 +8,8 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Hasła: minimum 12 znaków, bez wymogu cyfr i znaków specjalnych, zapis Argon2id. Odrzucamy hasła popularne, podobne do nazwiska lub adresu i znane z wycieków. Wycieki sprawdza usługa Have I Been Pwned: dostaje pięć znaków skrótu, nigdy hasło. Gdy nie odpowiada, hasła nie da się ustawić (błąd sprawdzenia to odmowa); logowanie działa dalej.
 - Kod TOTP działa raz, także ten, który potwierdził aplikację. Sekret aplikacji jest w bazie zaszyfrowany kluczem z `SECRET_KEY`. Przy wymianie `SECRET_KEY` stary klucz zostaje w `SECRET_KEY_FALLBACKS`, inaczej kody aplikacji przestają działać i trzeba je wyzerować każdej osobie.
 - Osoba z samym hasłem nie założy drugiego składnika na koncie, które już go ma.
+- Zgubiony telefon: osoba zalogowana kodem zapasowym albo właściciel systemu zeruje drugi składnik. Kończy to sesje tej osoby, a następne logowanie zakłada nowe urządzenie.
+- Ostatniego aktywnego właściciela systemu nie da się wyłączyć.
 - Kodów zapasowych jest dziesięć, każdy działa raz. Widać je tylko przy wydaniu, w bazie są skróty.
 - Ograniczenie prób w oknie 15 minut: 6 na konto, osobno 6 na drugi składnik i 60 na adres sieciowy (biuro ma jeden wspólny adres; w IPv6 liczy się cała sieć /64). Przekroczenie blokuje na 15 minut, także z dobrym hasłem. Odpowiedź jest taka sama dla konta, którego nie ma. Cena: ktoś obcy może zablokować znane konto na kwadrans.
 - Próby i zmiany dostępu zapisuje `SecurityEvent`: kto, komu, co, kiedy. Od kroku 0.4 przejmie to dziennik zdarzeń (§3).
@@ -32,7 +34,19 @@ Role startowe to zestawy praw, a nie sztywne typy:
 | sprzedawca | Szybka oferta; cena zakupu tylko po włączeniu przełącznika |
 | tylko czas pracy | własne wpisy czasu (od klocka Czas pracy) |
 
-Przy osobie są przełączniki (`AccessSwitch`): linie, moduły, ceny zakupu, eksport, a od fali 2 skrzynki. Każda zmiana dostępu zapisuje zdarzenie.
+Przy osobie są przełączniki (`AccessSwitch`): linie, ceny zakupu, eksport, a od fali 2 skrzynki. Każda zmiana dostępu zapisuje zdarzenie. Moduł dla jednej osoby włącza `ModuleSwitch` (§6), żeby jedna rzecz nie miała dwóch przełączników.
+
+Jak to działa w kodzie (`core/permissions`):
+
+- Klocek rejestruje prawo przy starcie: `registry.register(Permission("offers.send", "Wysłanie oferty", {Role.SALES}))`. Podaje role inne niż właściciel systemu, bo właściciel ma wszystkie prawa.
+- Prawo może wskazać przełącznik (ceny zakupu, eksport). Ustawiony przełącznik wygrywa z rolą: daje prawo albo je odbiera. Nieustawiony zostawia decyzję roli; ustawiony można usunąć. Przełącznik nie ogranicza właściciela systemu.
+- O linię pyta `has_line(user, "BIZNES")`, a reguła rekordu używa `lines_switched_on(user)`.
+- Regułę rekordu klocek podaje jako filtr zapytania: `record_rules.register(Case, rule)`. Ten sam filtr obsługuje listę (`visible`) i jeden rekord (`get_visible`, `require_object`). Model bez reguły jest zamknięty dla każdego. Reguła obejmuje tylko ten model: rekordy powiązane (`prefetch_related`, `values_list` przez relację) klocek filtruje osobno, przez `visible` dla ich modelu.
+- Prawo do rekordu sprawdzamy przed zmianą rekordu, na stanie z bazy.
+- Cudzy rekord i nieistniejący identyfikator dają tę samą odmowę.
+- Wyłączone konto nie ma żadnych praw, także konto właściciela.
+- Widok API deklaruje `RequirePermission` i `required_permission` albo `LoggedIn`, gdy dotyczy tylko własnego konta zalogowanej osoby.
+- Dostępami, kontami i drugim składnikiem innych osób zarządza prawo `access.manage`. Ma je tylko właściciel systemu.
 
 Zasady:
 
