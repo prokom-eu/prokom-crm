@@ -31,6 +31,17 @@ from core.log_masking import mask_personal_data
         ("+48 (600) 100-200", "[telefon]"),
         ("+49 1512 3456789", "[telefon]"),
         ("phone_600100200", "phone_[telefon]"),
+        ("600%20100%20200", "[telefon]"),
+        ("q=600+100+200", "q=[telefon]"),
+        ("tel%3A600100200", "tel%3A[telefon]"),
+        ("%20600100200", "%20[telefon]"),
+        ("jan%2540example.com", "[e-mail]"),
+        ("tel-600100200", "tel-[telefon]"),
+        ("600100200-dom", "[telefon]-dom"),
+        ("tel600100200", "tel[telefon]"),
+        ("018 267 12 34", "[telefon]"),
+        ("18.267.12.34", "[telefon]"),
+        ("192.168.1.10", "192.168.1.10"),
         ("2026-12-27T18:18:47.708691Z", "2026-12-27T18:18:47.708691Z"),
         ("192.168.100.200", "192.168.100.200"),
         ("oferta 2027/01/014", "oferta 2027/01/014"),
@@ -86,6 +97,10 @@ def test_value_of_any_type_is_masked_in_the_output(value: object, log_output: io
     assert "bad" in output
     assert "a@example.com" not in output
     assert "600100200" not in output
+
+
+def test_key_of_the_event_is_masked_too() -> None:
+    assert mask_personal_data(None, "info", {"a@example.com": "x"}) == {"[e-mail]": "x"}
 
 
 def test_ordinary_values_keep_their_type() -> None:

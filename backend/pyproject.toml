@@ -57,7 +57,12 @@ target-version = "py314"
 select = [
     "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "T20", "RET", "SIM", "ARG", "PTH",
     "PL", "TRY", "RUF", "S", "BLE", "TD", "ERA", "PERF", "DJ",
+    "TID251",
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"django.views.decorators.cache.cache_page".msg = "Odda odpowiedź pracownika komuś bez logowania."
+"django.middleware.cache".msg = "Odda odpowiedź pracownika komuś bez logowania."
 
 [tool.ruff.lint.pylint]
 # Liczy instrukcje, nie linie: przybliżenie limitu 40 linii z docs/12 §3.

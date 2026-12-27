@@ -4,22 +4,26 @@ import re
 from collections.abc import Mapping, MutableMapping
 from typing import Any
 
-# `%40` and `%2B` are "@" and "+" in URLs. The bounded name keeps the search linear on long texts.
-EMAIL = re.compile(r"[\w.+%-]{1,64}(?:@|%40)[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
+# `%40`, `%2540`, `%2B` and `%20` are "@", "@" encoded twice, "+" and a space in URLs.
+# The bounded name keeps the search linear on long texts.
+EMAIL = re.compile(r"[\w.+%-]{1,64}(?:@|%(?:25)*40)[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
 
-_GAP = r"[\s.()\-\u2010-\u2013]{0,3}"
+_GAP = r"(?:[\s.()+\-\u2010-\u2013]|%20){0,3}"
 _PLUS = r"(?:\+|%2B)"
+_OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
 # The boundaries spare longer identifiers, UUIDs, IP addresses and decimal fractions.
 # "/" separates only full groups of three, because offer numbers use it too (2027/01/014).
 PHONE = re.compile(
     rf"""
-    (?<![^\W_])(?<!-)(?<!\d\.)
+    (?: (?<![^\W_]) | (?<=tel) | (?<=%[0-9A-F]{{2}}) )
+    (?<!\d\.)
+    (?! {_OCTET}(?:\.{_OCTET}){{3}} (?![\d.]) )
     (?:
         {_PLUS}\d(?:{_GAP}\d){{7,13}}
-      | (?:(?:00)?48{_GAP})?\d(?:{_GAP}\d){{8}}
+      | (?:(?:00)?48{_GAP} | 0{_GAP})?\d(?:{_GAP}\d){{8}}
       | \d{{3}}/\d{{3}}/\d{{3}}
     )
-    (?![^\W_])(?!-)(?!\.\d)
+    (?![^\W_])(?!\.\d)
     """,
     re.VERBOSE | re.IGNORECASE,
 )
@@ -29,7 +33,7 @@ def mask_personal_data(
     _logger: object, _method: str, event_dict: MutableMapping[str, Any]
 ) -> Mapping[str, Any]:
     """Structlog processor: masks the whole event, nested values and keys too."""
-    return {key: _mask(value) for key, value in event_dict.items()}
+    return {_mask_text(key): _mask(value) for key, value in event_dict.items()}
 
 
 def _mask(value: object) -> object:

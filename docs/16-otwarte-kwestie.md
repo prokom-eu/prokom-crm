@@ -75,6 +75,8 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S6 | 27.12.2026 · 0.1 | Pierwszy `prod.py` trafia na listę „stop”, choć `15` §2 dopuszcza utworzenie nowego pliku | dodać `onlyExisting` przy `prod*.py` albo zostawić. Rekomendacja: zostawić | PR czeka na zgodę |
 | S7 | 27.12.2026 · 0.1 | Do zrobienia w kroku 0.15 po przeglądzie bezpieczeństwa | wspólny Nginx nadpisuje `X-Forwarded-Proto`, a `gateway` przyjmuje go tylko od niego; `DJANGO_SETTINGS_MODULE` ustawione w obrazie; `manage.py check --deploy` w skrypcie wdrożenia; dane osobowe w logach dostępu Nginx i gunicorn (parametry adresu); `API_ORIGIN` nieustawione w obrazie frontendu | zapisane, bez kodu |
 | S8 | 27.12.2026 · 0.1 | `coverage --fail-under` liczy linie i gałęzie łącznie, a `11` §6 mówi o obu osobno; próg 100% dla pieniędzy włącza się dopiero, gdy powstanie `money.py` | rozdzielić progi w kroku 0.2 razem z pierwszym kodem domeny | próg łączny |
+| S9 | 27.12.2026 · 0.1 | `nightly.yml` uruchamia najnowszy `pip-audit` bez kwarantanny 7 dni; w `Makefile` jest już przypięty | nocny bieg ma wołać `make check-deps`. Rekomendacja: tak, w osobnym PR (zmiana `.github/`) | bez zmian |
+| S10 | 27.12.2026 · 0.1 | `guard.mjs` nie zna `git -c core.hooksPath=…`, którym można pominąć blokadę `prywatne/` | dopisać regułę. Rekomendacja: tak, w osobnym PR (zmiana `.claude/hooks/`) | zakaz obowiązuje z `15` §3 |
 
 ## Zamknięte
 

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from django.http import HttpRequest, HttpResponse
 from django.test import override_settings
-from django.urls import URLPattern, URLResolver, get_resolver, include, path
+from django.urls import URLPattern, URLResolver, get_resolver, include, path, re_path
 from rest_framework.permissions import (
     AllowAny,
     BasePermission,
@@ -63,6 +63,10 @@ class OverriddenCheck(ForgottenView):
 class OverriddenInitial(ForgottenView):
     def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:  # noqa: ARG002 why: DRF signature
         return None
+
+
+def answer(*_args: Any, **_kwargs: Any) -> HttpResponse:
+    return HttpResponse("secret")
 
 
 def plain_django_view(_request: HttpRequest) -> HttpResponse:
@@ -128,6 +132,26 @@ def test_system_check_stops_a_permission_outside_the_approved_list(permission: o
 @pytest.mark.parametrize("view", [OverriddenGetPermissions, OverriddenCheck, OverriddenInitial])
 def test_system_check_stops_a_view_that_replaces_the_permission_check(view: type[APIView]) -> None:
     assert undeclared_public_views(resolver_of(path("x", view.as_view()))) == ["x"]
+
+
+@pytest.mark.parametrize("method", ["permission_denied", "dispatch", "handle_exception", "setup"])
+def test_system_check_stops_a_view_that_answers_around_the_check(method: str) -> None:
+    view: type[APIView] = type("Sneaky", (ForgottenView,), {method: answer})
+
+    assert undeclared_public_views(resolver_of(path("x", view.as_view()))) == ["x"]
+
+
+def test_system_check_stops_a_permission_check_replaced_in_the_url() -> None:
+    view = ForgottenView.as_view(get_permissions=list)
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+def test_system_check_stops_a_regular_expression_equal_to_a_public_address() -> None:
+    """Without anchors it also answers at /zzz/api/v1/health/customers."""
+    impostor = include([re_path("api/v1/health", ForgottenView.as_view())])
+
+    assert undeclared_public_views(resolver_of(path("", impostor))) == ["api/v1/health"]
 
 
 # A public endpoint is an address, so another view named like a public one stays closed.

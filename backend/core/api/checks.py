@@ -5,6 +5,7 @@ from typing import Any
 
 from django.core.checks import CheckMessage, Error, Tags, register
 from django.urls import URLPattern, URLResolver, get_resolver
+from django.urls.resolvers import RoutePattern
 from rest_framework.views import APIView
 
 from core.api.permissions import DenyUnlessPublic
@@ -14,7 +15,15 @@ from core.api.public_endpoints import PUBLIC_ENDPOINTS
 # (AllowAny | X, a subclass, a class with only has_object_permission).
 APPROVED_PERMISSIONS = (DenyUnlessPublic,)
 # A view that replaces one of these methods decides about access outside `permission_classes`.
-ACCESS_METHODS = ("get_permissions", "check_permissions", "initial")
+ACCESS_METHODS = (
+    "setup",
+    "dispatch",
+    "initial",
+    "check_permissions",
+    "get_permissions",
+    "permission_denied",
+    "handle_exception",
+)
 
 
 @register(Tags.security)
@@ -36,18 +45,25 @@ def undeclared_public_views(resolver: URLResolver) -> list[str]:
     """Addresses without approved access control that are missing from the public list."""
     return sorted(
         route
-        for route, pattern in _routes(resolver)
-        if route not in PUBLIC_ENDPOINTS and not _is_guarded(pattern)
+        for route, pattern, is_exact in _routes(resolver)
+        if not (is_exact if route in PUBLIC_ENDPOINTS else _is_guarded(pattern))
     )
 
 
-def _routes(resolver: URLResolver, prefix: str = "") -> Iterator[tuple[str, URLPattern]]:
+def _routes(
+    resolver: URLResolver, prefix: str = "", is_exact: bool = True
+) -> Iterator[tuple[str, URLPattern, bool]]:
+    """Every address, its view and whether it is exact.
+
+    A regular expression may read like a public address and still answer at many others.
+    """
     for entry in resolver.url_patterns:
         route = f"{prefix}{entry.pattern}"
+        entry_is_exact = is_exact and isinstance(entry.pattern, RoutePattern)
         if isinstance(entry, URLResolver):
-            yield from _routes(entry, route)
+            yield from _routes(entry, route, entry_is_exact)
         else:
-            yield route, entry
+            yield route, entry, entry_is_exact
 
 
 def _is_guarded(pattern: URLPattern) -> bool:
@@ -59,6 +75,7 @@ def _is_guarded(pattern: URLPattern) -> bool:
     permissions = options.get("permission_classes", view_class.permission_classes)
     return (
         bool(permissions)
+        and not set(ACCESS_METHODS) & set(options)
         and all(permission in APPROVED_PERMISSIONS for permission in permissions)
         and all(getattr(view_class, name) is getattr(APIView, name) for name in ACCESS_METHODS)
     )
