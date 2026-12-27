@@ -12,8 +12,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
 
-# Matches infra/compose.dev.yml; the default for dev and test settings only.
-LOCAL_DATABASE_URL = "postgres://prokom:prokom@127.0.0.1:5441/prokom"  # pragma: allowlist secret
+# Ordinary account of the application. Migrations run on another one, the owner of the tables, and
+# give this one its rights (core/database_account.py).
+DATABASE_APP_ROLE = "prokom_app"
+
+# Match infra/compose.dev.yml; the defaults for dev and test settings only.
+LOCAL_DATABASE = "127.0.0.1:5441/prokom"
+LOCAL_DATABASE_URL = (
+    f"postgres://prokom_app:prokom_app@{LOCAL_DATABASE}"  # pragma: allowlist secret
+)
+LOCAL_OWNER_DATABASE_URL = f"postgres://prokom:prokom@{LOCAL_DATABASE}"  # pragma: allowlist secret
 
 INSTALLED_APPS = [
     # why: `django.contrib.auth` gives password hashing and sessions tied to an account. Its groups
@@ -26,6 +34,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "core.auth",
+    "core.events",
     "core.permissions",
 ]
 

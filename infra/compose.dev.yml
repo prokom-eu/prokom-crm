@@ -16,7 +16,8 @@ services:
       # why: od wersji 18 obraz trzyma dane w podkatalogu z numerem wersji.
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U prokom -d prokom"]
+      # why: przez TCP, bo przy pierwszym starcie obraz uruchamia na chwilę serwer tymczasowy na gnieździe.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U prokom -d prokom"]
       interval: 1s
       timeout: 3s
       retries: 30

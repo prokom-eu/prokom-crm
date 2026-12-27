@@ -30,7 +30,7 @@ DETECT_SECRETS := uvx $(QUARANTINE) --from detect-secrets==1.5.0
 # why: bez tokena, żeby skan działał tak samo na komputerze i w CI.
 ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx $(QUARANTINE) zizmor==1.33.1
 
-.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots ksiega \
+.PHONY: setup dev dev-api dev-web dev-worker migrate services seed gen-api shots ksiega \
 	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
@@ -47,8 +47,7 @@ endif
 
 ## Całe środowisko: usługi w Dockerze, API (:8000), panel (:3000) i worker na hoście.
 # why: "$(MAKE)" w cudzysłowie, bo ścieżka do make może zawierać spacje (profil użytkownika Windows).
-dev: services
-	cd backend && uv run python manage.py migrate
+dev: migrate
 	"$(MAKE)" -j3 dev-api dev-web dev-worker
 
 dev-api:
@@ -61,10 +60,17 @@ dev-web:
 dev-worker:
 	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run celery -A config worker --pool=solo --loglevel=info
 
+## Migracje lokalnej bazy na koncie właściciela tabel. Aplikacja ma inne, zwykłe konto, które nie
+## może zmienić schematu ani dziennika zdarzeń (docs/05 §3); druga komenda tego pilnuje.
+migrate: services
+	cd backend && uv run python manage.py migrate --settings=config.settings.dev_owner
+	cd backend && uv run python manage.py check_database_account
+
 ## Postgres i Redis w Dockerze. Jedna instancja obsługuje wszystkie worktree: każdy ma własną bazę testową.
 services:
 ifneq ($(HAS_COMPOSE),)
 	$(COMPOSE) up -d --wait
+	$(COMPOSE) exec -T postgres psql -q -v ON_ERROR_STOP=1 -U prokom -d prokom < infra/dev-database-account.sql
 else
 	@echo "services: infra/compose.dev.yml powstaje w kroku 0.1."
 endif
