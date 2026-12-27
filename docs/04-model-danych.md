@@ -22,6 +22,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | Obiekt | Najważniejsze pola | Uwagi |
 |---|---|---|
 | `StaffUser` | e-mail, imię i nazwisko, rola startowa, aktywny, drugi składnik, ostatnie logowanie | konta pracowników |
+| `LoginAddress` | zdarzenie, adres IP, kiedy | skąd przyszła nieudana próba logowania; da się usunąć (`05` §1) |
 | `AccessSwitch` | osoba, rodzaj (linia, ceny zakupu, eksport, skrzynka), której linii dotyczy, włączony | przełączniki dostępu przy osobie |
 | `Event` | typ, wersja formatu, kiedy, rodzaj sprawcy (człowiek, automat, agent, klient), sprawca, w czyim imieniu, numer łączący, przedmiot (`ObjectRef`), klient, sprawa, treść (przed i po), klasa danych | tylko dopisywanie |
 | `IdempotencyRecord` | klucz, sprawca, czynność, skrót danych wejściowych, wynik, kiedy | chroni przed podwójnym wykonaniem (`05` §4) |
