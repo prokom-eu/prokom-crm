@@ -19,9 +19,10 @@ from core.auth.application.throttling import (
     TooManyAttemptsError,
     reserve_attempt,
 )
-from core.auth.models import SecurityEvent, StaffUser, Throttle
+from core.auth.models import LoginAddress, StaffUser, Throttle
 from core.auth.tests.builders import CLOCK, NOW, PASSWORD, staff
 from core.calendar.clock import FixedClock
+from core.events.models import Event
 
 pytestmark = pytest.mark.django_db
 OFFICE = "192.0.2.10"
@@ -44,7 +45,11 @@ def fail(times: int, *, email: str = "anna@example.test") -> None:
 
 
 def event_types() -> list[str]:
-    return list(SecurityEvent.objects.order_by("id").values_list("type", flat=True))
+    return list(Event.objects.order_by("id").values_list("type", flat=True))
+
+
+def address_of(event: Event) -> str:
+    return LoginAddress.objects.get(event_id=event.pk).address
 
 
 def test_correct_password_finds_the_account() -> None:
@@ -88,8 +93,8 @@ def test_block_is_recorded_once_with_the_account() -> None:
         log_in()
 
     assert event_types() == ["login.failed"] * 5 + ["login.blocked"]
-    event = SecurityEvent.objects.get(type="login.blocked")
-    assert (event.subject, event.occurred_at) == (user, NOW)
+    event = Event.objects.get(type="login.blocked")
+    assert (event.actor_kind, event.subject_id, event.occurred_at) == ("anonymous", user.pk, NOW)
 
 
 def test_place_is_taken_before_the_password_is_checked() -> None:
@@ -116,14 +121,30 @@ def test_block_of_an_address_is_recorded_with_the_address() -> None:
     with pytest.raises(InvalidCredentialsError):
         log_in("wrong password")
 
-    event = SecurityEvent.objects.get(type="address.blocked")
-    assert event.details == {"address": OFFICE}
+    event = Event.objects.get(type="address.blocked")
+    assert address_of(event) == OFFICE
 
 
 def test_failed_login_records_where_it_came_from() -> None:
     fail(1)
 
-    assert SecurityEvent.objects.get().details == {"address": OFFICE}
+    assert address_of(Event.objects.get()) == OFFICE
+
+
+def test_log_that_cannot_be_cleaned_holds_no_address() -> None:
+    fail(6)
+
+    contents = list(Event.objects.values_list("payload", flat=True))
+    assert contents
+    assert OFFICE not in str(contents)
+
+
+def test_address_can_be_removed_and_the_trace_stays() -> None:
+    fail(1)
+
+    LoginAddress.objects.all().delete()
+
+    assert Event.objects.get().type == "login.failed"
 
 
 def test_changing_the_address_inside_one_network_does_not_give_more_attempts() -> None:
@@ -206,6 +227,6 @@ def test_use_of_a_recovery_code_is_recorded() -> None:
 
     check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
 
-    event = SecurityEvent.objects.get(type="second_factor.accepted")
-    assert (event.actor, event.subject) == (user, user)
-    assert event.details == {"method": "recovery_code"}
+    event = Event.objects.get(type="second_factor.accepted")
+    assert (event.actor_id, event.subject_id) == (user.pk, user.pk)
+    assert event.payload == {"data": {"method": "recovery_code"}}

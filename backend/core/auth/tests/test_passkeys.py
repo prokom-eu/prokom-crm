@@ -4,10 +4,11 @@ from typing import Any
 
 import pytest
 
-from core.auth.models import Passkey, SecurityEvent, StaffUser
+from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import AUTH, Browser, logged_in
 from core.auth.tests.builders import staff
 from core.auth.tests.software_key import SoftwareKey
+from core.events.models import Event
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("time")]
 
@@ -43,9 +44,9 @@ def test_person_logs_in_with_a_passkey() -> None:
     assert use(browser, key).json()["state"] == "logged_in"
 
     assert browser.is_logged_in()
-    accepted = SecurityEvent.objects.filter(type="second_factor.accepted").last()
+    accepted = Event.objects.filter(type="second_factor.accepted").order_by("id").last()
     assert accepted
-    assert accepted.details == {"method": "passkey"}
+    assert accepted.payload == {"data": {"method": "passkey"}}
 
 
 def test_added_passkey_leaves_a_trace_and_is_listed() -> None:
@@ -56,8 +57,8 @@ def test_added_passkey_leaves_a_trace_and_is_listed() -> None:
 
     assert browser.get(f"{AUTH}/passkeys").json() == [created]
     assert created["name"] == "Klucz"
-    event = SecurityEvent.objects.get(type="passkey.added")
-    assert (event.actor, event.subject) == (user, user)
+    event = Event.objects.get(type="passkey.added")
+    assert (event.actor_id, event.subject_id) == (user.pk, user.pk)
 
 
 def test_removed_passkey_no_longer_works_and_leaves_a_trace() -> None:
@@ -68,7 +69,7 @@ def test_removed_passkey_no_longer_works_and_leaves_a_trace() -> None:
     assert browser.send(f"passkeys/{created['id']}", method="delete").status_code == 204
 
     assert use(waiting_browser(user), key).status_code == 400
-    assert SecurityEvent.objects.filter(type="passkey.removed", subject=user).exists()
+    assert Event.objects.filter(type="passkey.removed", subject_id=user.pk).exists()
 
 
 def test_key_of_another_person_is_refused() -> None:

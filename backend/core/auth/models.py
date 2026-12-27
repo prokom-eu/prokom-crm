@@ -91,12 +91,13 @@ class Throttle(models.Model):
     blocked_until = models.DateTimeField(null=True)
 
 
-class SecurityEvent(models.Model):
-    """Who did what, to whom and when. The event log of step 0.4 takes this over (docs/16 S14)."""
+class LoginAddress(models.Model):
+    """Where a refused login came from.
 
-    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
-    type = models.CharField(max_length=60)
+    An address is personal data, and nothing can be removed from the event log. So the log keeps
+    what happened, and the address waits here until its time is over (docs/16 S28).
+    """
+
+    event_id = models.UUIDField(primary_key=True, editable=False)
+    address = models.TextField()
     occurred_at = models.DateTimeField()
-    actor = models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
-    subject = models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
-    details = models.JSONField(default=dict)

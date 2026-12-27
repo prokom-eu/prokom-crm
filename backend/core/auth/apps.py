@@ -10,5 +10,7 @@ class CoreAuthConfig(AppConfig):
     def ready(self) -> None:
         from core.auth.api import schema  # noqa: F401, PLC0415 why: importing registers it
         from core.auth.api.problems import register_problems  # noqa: PLC0415 why: Django convention
+        from core.auth.application.security_log import register_security_events  # noqa: PLC0415 why: as above
 
         register_problems()
+        register_security_events()
