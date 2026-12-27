@@ -75,6 +75,8 @@ CSRF_COOKIE_SAMESITE = "Lax"
 
 # Address of the panel. Passkeys work only on this page and are tied to its host name.
 PANEL_ORIGIN = "http://localhost:3000"
+# why: the panel passes requests on to the API, so the browser names the panel as their origin.
+CSRF_TRUSTED_ORIGINS = [PANEL_ORIGIN]
 # Header with the address of the client, set by our own Nginx; None: the connection tells it.
 CLIENT_ADDRESS_HEADER: str | None = None
 

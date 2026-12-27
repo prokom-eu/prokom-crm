@@ -4,6 +4,7 @@ from datetime import timedelta
 from typing import Any
 
 import pyotp
+from django.conf import settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -38,12 +39,14 @@ class Browser(APIClient):
 
     def __init__(self) -> None:
         super().__init__(enforce_csrf_checks=True)
+        self.origin = settings.PANEL_ORIGIN
         self.get(f"{AUTH}/session")
 
     def send(self, address: str, data: object = None, *, method: str = "post") -> Any:
         token = self.cookies["csrftoken"].value
         send = getattr(self, method)
-        return send(f"{AUTH}/{address}", data or {}, format="json", headers={"X-CSRFToken": token})
+        headers = {"X-CSRFToken": token, "Origin": self.origin}
+        return send(f"{AUTH}/{address}", data or {}, format="json", headers=headers)
 
     def give_password(self, user: StaffUser, password: str = PASSWORD) -> Any:
         return self.send("login", {"email": user.email, "password": password})

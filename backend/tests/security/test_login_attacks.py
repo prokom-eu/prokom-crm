@@ -183,6 +183,14 @@ def test_request_sent_by_another_page_is_refused(address: str) -> None:
     assert browser.is_logged_in()
 
 
+def test_token_of_the_person_does_not_help_another_page() -> None:
+    browser, _ = logged_in(staff())
+    browser.origin = "https://prokom-login.example"
+
+    assert browser.send("logout").status_code == 403
+    assert browser.is_logged_in()
+
+
 # --- an unlocked computer, a stolen cookie ---
 
 
