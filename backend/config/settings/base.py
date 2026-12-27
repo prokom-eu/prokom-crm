@@ -15,10 +15,15 @@ env = environ.Env()
 LOCAL_DATABASE_URL = "postgres://prokom:prokom@127.0.0.1:5441/prokom"  # pragma: allowlist secret
 
 INSTALLED_APPS = [
+    # why: `django.contrib.auth` gives password hashing and sessions tied to an account. Its groups
+    # and permissions stay unused: rights live in core/permissions.
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
     "django_linear_migrations",
     "rest_framework",
     "drf_spectacular",
     "core",
+    "core.auth",
 ]
 
 MIDDLEWARE = [
@@ -40,6 +45,20 @@ USE_I18N = True
 USE_TZ = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "core_auth.StaffUser"
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+_VALIDATORS = "django.contrib.auth.password_validation"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"{_VALIDATORS}.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {
+        "NAME": f"{_VALIDATORS}.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "full_name")},
+    },
+    {"NAME": f"{_VALIDATORS}.CommonPasswordValidator"},
+]
+# Adapter of the port `core.auth.application.ports.BreachedPasswords`.
+BREACH_CHECK_ADAPTER = "core.auth.infrastructure.pwned_passwords.PwnedPasswords"
 
 # Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
 SESSION_COOKIE_HTTPONLY = True

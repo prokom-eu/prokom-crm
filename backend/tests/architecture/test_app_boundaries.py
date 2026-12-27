@@ -74,6 +74,10 @@ def test_public_functions_and_own_code_are_allowed(tmp_path: Path, source: str) 
         ("apps.offers.models", "from config.container import mailer"),
         ("apps.offers.api.views", "import config.container"),
         ("core.api.views", "import config.container"),
+        ("core.auth.api.views", "import config.container"),
+        ("core.auth.models", "import config.container"),
+        ("core.auth.application.login", "import core.auth.infrastructure.adapter"),
+        ("apps.offers.application.commands", "import core.auth.infrastructure.adapter"),
     ],
 )
 def test_reaching_for_an_adapter_is_a_violation(tmp_path: Path, module: str, source: str) -> None:
@@ -89,6 +93,9 @@ def test_reaching_for_an_adapter_is_a_violation(tmp_path: Path, module: str, sou
         ("apps.offers.infrastructure.adapter", "from .client import Client"),
         ("apps.offers.application.commands", "import config.container"),
         ("core.application.commands", "from config import container"),
+        ("core.auth.application.passwords", "from config import container"),
+        ("config.container", "import core.auth.infrastructure.adapter"),
+        ("core.auth.infrastructure.adapter", "from .client import Client"),
     ],
 )
 def test_the_right_way_to_an_adapter_is_allowed(tmp_path: Path, module: str, source: str) -> None:

@@ -5,7 +5,12 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 ## 1. Konta pracowników (`core/auth`)
 
 - `StaffUser`: logowanie e-mailem i hasłem, do tego obowiązkowy drugi składnik (aplikacja z kodami, TOTP) i kody zapasowe. Bez drugiego składnika nie ma dostępu do żadnych danych.
-- Hasła: walidatory Django, minimum 12 znaków. Ograniczenie prób logowania po adresie i po koncie.
+- Hasła: minimum 12 znaków, bez wymogu cyfr i znaków specjalnych, zapis Argon2id. Odrzucamy hasła popularne, podobne do nazwiska lub adresu i znane z wycieków. Wycieki sprawdza usługa Have I Been Pwned: dostaje pięć znaków skrótu, nigdy hasło. Gdy nie odpowiada, hasła nie da się ustawić (błąd sprawdzenia to odmowa); logowanie działa dalej.
+- Kod TOTP działa raz, także ten, który potwierdził aplikację. Sekret aplikacji jest w bazie zaszyfrowany kluczem z `SECRET_KEY`. Przy wymianie `SECRET_KEY` stary klucz zostaje w `SECRET_KEY_FALLBACKS`, inaczej wszyscy zakładają drugi składnik od nowa.
+- Osoba z samym hasłem nie założy drugiego składnika na koncie, które już go ma.
+- Kodów zapasowych jest dziesięć, każdy działa raz. Widać je tylko przy wydaniu, w bazie są skróty.
+- Ograniczenie prób w oknie 15 minut: 6 na konto, osobno 6 na drugi składnik i 60 na adres sieciowy (biuro ma jeden wspólny adres). Przekroczenie blokuje na 15 minut, także z dobrym hasłem. Odpowiedź jest taka sama dla konta, którego nie ma. Cena: ktoś obcy może zablokować znane konto na kwadrans.
+- Próby i zmiany dostępu zapisuje `SecurityEvent`: kto, komu, co, kiedy. Od kroku 0.4 przejmie to dziennik zdarzeń (§3).
 - Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po okresie bezczynności ustawianym w `Setting`. Zmiana hasła i wyłączenie konta kończą wszystkie sesje.
 - Konta zakłada właściciel systemu. Nie ma rejestracji.
 - Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
