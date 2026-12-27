@@ -104,7 +104,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   11. Test przechodzi przez całą tabelę rola × punkt API; nowy punkt bez wpisu w tabeli zatrzymuje CI.
 
 ### 0.4 Rdzeń: zdarzenia i czynności
-- **Status:** zakończony (PR #15, #16, #17, #18, #19, #21; poprawka historii logowań w PR #20)
+- **Status:** zakończony (PR #15, #16, #17, #18, #19, #20, #21)
 - **Cel:** każda zmiana ma sprawcę, ślad i ochronę przed powtórzeniem.
 - **Zakres:** `Event` (tylko dopisywanie), `ctx.record`, doręczanie do odbiorców przez zadanie (co najmniej raz), dekorator `@command`, `Context`, rejestr czynności, `IdempotencyRecord`, znacznik `human_only`.
 - **Poza zakresem:** silnik reguł, powiadomienia na telefon.

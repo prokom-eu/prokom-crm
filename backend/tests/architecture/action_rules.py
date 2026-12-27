@@ -55,7 +55,7 @@ def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
 def _contexts_allowed_in(place: tuple[str, ...]) -> set[str]:
     if place == REACTIONS:
         return {"for_reaction"}
-    return {"for_person"} if place[0] == "api" else set()
+    return {"for_person"} if place[:1] == ("api",) else set()
 
 
 def _is_function(node: ast.AST) -> TypeIs[ast.FunctionDef | ast.AsyncFunctionDef]:
