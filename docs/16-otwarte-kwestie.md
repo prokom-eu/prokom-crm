@@ -78,6 +78,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S9 | 27.12.2026 · 0.1 | `nightly.yml` uruchamia najnowszy `pip-audit` bez kwarantanny 7 dni; w `Makefile` jest już przypięty | nocny bieg ma wołać `make check-deps`. Rekomendacja: tak, w osobnym PR (zmiana `.github/`) | bez zmian |
 | S10 | 27.12.2026 · 0.1 | `guard.mjs` nie zna `git -c core.hooksPath=…`, którym można pominąć blokadę `prywatne/` | dopisać regułę. Rekomendacja: tak, w osobnym PR (zmiana `.claude/hooks/`) | zakaz obowiązuje z `15` §3 |
 | S11 | 27.12.2026 · 0.1 | Automatyczne scalanie włączone poza `pr-merge.mjs` (strona GitHuba, aplikacja) nie patrzy na etykiety. PR 3 i 4 z `czeka-na-krystiana` scaliły się tak po zielonym CI bez `zgoda-krystiana` | wymagane sprawdzenie, które jest czerwone, gdy PR ma `czeka-na-krystiana` bez `zgoda-krystiana`. Rekomendacja: tak, w osobnym PR (zmiana `.github/` i `infra/github/`) | automatyczne scalanie włącza tylko `pr-merge.mjs` |
+| S12 | 27.12.2026 · 0.2 | Godziny pracy firmy: czy są takie same w każdy dzień i czy sobota się liczy (razem z U3). Tabela `Setting` powstaje dopiero w kroku 0.5 | jedne godziny na wszystkie dni pracy albo osobne na każdy dzień. Rekomendacja: jedne, dopóki firma nie powie inaczej | jedne godziny i lista dni; krok 0.5 wczyta je z `Setting` |
 
 ## Zamknięte
 

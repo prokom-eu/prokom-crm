@@ -6,3 +6,4 @@
 {"start": "2027-05-26", "add_business_days": 1, "expected": "2027-05-28", "why": "Boże Ciało"}
 {"start": "2027-06-18", "add_business_days": 1, "expected": "2027-06-21", "why": "zwykły weekend"}
 {"start": "2027-06-14", "add_business_days": 0, "expected": "2027-06-14", "why": "zero dni to ten sam dzień"}
+{"start": "2026-12-31", "add_business_days": 1, "expected": "2027-01-04", "why": "przełom roku: Nowy Rok w piątek, potem weekend"}

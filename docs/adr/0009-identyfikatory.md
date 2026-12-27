@@ -13,7 +13,7 @@ Klucz główny to UUID w wersji 7 (sortowalny po czasie utworzenia). Python 3.14
 ## Konsekwencje
 
 - Identyfikator nie zdradza liczby rekordów i nie koliduje przy imporcie.
-- Uprawnienia sprawdzamy zawsze: identyfikator nie jest tajemnicą.
+- Uprawnienia sprawdzamy zawsze: identyfikator nie jest tajemnicą. Zdradza też czas utworzenia rekordu, więc nigdy nie zastępuje tokenu.
 - Numer dla ludzi ma własny wzór w ustawieniach.
 
 ## Alternatywy odrzucone
