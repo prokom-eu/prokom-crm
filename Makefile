@@ -33,7 +33,7 @@ ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx zizmor==1.33.1
 
 ## Zależności w tym katalogu. Uruchom raz po sklonowaniu i raz w każdym nowym worktree.
 setup:
-	@git config core.hooksPath .githooks
+	@node scripts/instaluj-hooki.mjs
 ifneq ($(HAS_BACKEND),)
 	cd backend && uv sync --locked
 endif
