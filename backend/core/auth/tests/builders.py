@@ -9,7 +9,7 @@ from core.auth.models import StaffUser
 from core.calendar.clock import FixedClock
 from core.permissions.roles import Role
 
-PASSWORD = "Zielona-Herbata-17"
+PASSWORD = "Zielona-Herbata-17"  # pragma: allowlist secret
 NOW = datetime(2027, 1, 14, 9, 0, tzinfo=UTC)
 CLOCK = FixedClock(NOW)
 

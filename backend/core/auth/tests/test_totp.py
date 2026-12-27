@@ -2,7 +2,10 @@ from datetime import timedelta
 
 import pyotp
 import pytest
+from django.conf import settings
+from django.test import override_settings
 
+from core.auth.application.recovery_codes import recovery_code_matches
 from core.auth.application.totp import (
     InvalidCodeError,
     SecondFactorExistsError,
@@ -11,11 +14,15 @@ from core.auth.application.totp import (
     has_second_factor,
     totp_matches,
 )
-from core.auth.models import StaffUser, TotpDevice
+from core.auth.models import SecurityEvent, StaffUser, TotpDevice
 from core.auth.tests.builders import CLOCK, NOW, staff
 from core.calendar.clock import FixedClock
 
 pytestmark = pytest.mark.django_db
+NEW_KEY = {
+    "SECRET_KEY": "new-key",  # pragma: allowlist secret
+    "SECRET_KEY_FALLBACKS": [settings.SECRET_KEY],
+}
 
 
 def code_at(secret: str, seconds: int = 0) -> str:
@@ -96,6 +103,36 @@ def test_text_that_is_not_a_code_is_refused(code: str) -> None:
     enrolled(user)
 
     assert not totp_matches(user, code, clock=CLOCK)
+
+
+def test_secret_saved_before_the_key_was_replaced_still_works() -> None:
+    user = staff()
+    secret = enrolled(user)
+
+    with override_settings(**NEW_KEY):
+        assert totp_matches(user, code_at(secret), clock=CLOCK)
+
+
+def test_secret_that_cannot_be_read_refuses_instead_of_crashing() -> None:
+    user = staff()
+    secret = enrolled(user)
+
+    with override_settings(**{**NEW_KEY, "SECRET_KEY_FALLBACKS": []}):
+        assert not totp_matches(user, code_at(secret), clock=CLOCK)
+
+
+def test_enrolled_person_gets_working_recovery_codes_and_a_trace() -> None:
+    user = staff()
+    secret = begin_enrollment(user).secret
+
+    codes = confirm_enrollment(user, code_at(secret), clock=CLOCK)
+
+    assert recovery_code_matches(user, codes[9], clock=CLOCK)
+    types = SecurityEvent.objects.values_list("type", "actor", "subject")
+    assert set(types) == {
+        ("second_factor.enrolled", user.pk, user.pk),
+        ("recovery_codes.replaced", user.pk, user.pk),
+    }
 
 
 def test_database_does_not_reveal_the_secret() -> None:

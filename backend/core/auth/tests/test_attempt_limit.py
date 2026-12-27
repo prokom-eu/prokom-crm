@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from core.auth.domain.attempts import AttemptLimit, Attempts
+from core.auth.domain.attempts import AttemptLimit, Attempts, network_of
 from core.auth.tests.builders import NOW
 
 LIMIT = AttemptLimit(count=6, period=timedelta(minutes=15))
@@ -14,6 +14,19 @@ def after(attempts: int) -> Attempts:
         state = LIMIT.next(state, NOW)
     assert state is not None
     return state
+
+
+@pytest.mark.parametrize(
+    ("address", "network"),
+    [
+        ("192.0.2.10", "192.0.2.10"),
+        ("::ffff:192.0.2.10", "192.0.2.10"),
+        ("2001:db8:0:1:ffff::1", "2001:db8:0:1::/64"),
+        ("", ""),
+    ],
+)
+def test_addresses_of_one_subscriber_count_together(address: str, network: str) -> None:
+    assert network_of(address) == network
 
 
 def test_first_attempts_do_not_block() -> None:
