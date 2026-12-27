@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
+import { apiRewrites } from "./src/shared/api/rewrites";
 import { securityHeaders } from "./src/shared/security/headers";
 
-const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
+const development = process.env.NODE_ENV === "development";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -10,13 +11,11 @@ const nextConfig: NextConfig = {
     Promise.resolve([
       {
         source: "/:path*",
-        headers: securityHeaders({ development: process.env.NODE_ENV === "development" }),
+        headers: securityHeaders({ development }),
       },
     ]),
   // Przeglądarka woła zawsze ten sam adres co strona, więc nie ma CORS (docs/03 §7).
-  // Na serwerze robi to Nginx, zanim żądanie dotrze do Next.
-  rewrites: () =>
-    Promise.resolve([{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }]),
+  rewrites: () => Promise.resolve(apiRewrites({ development, apiOrigin: process.env.API_ORIGIN })),
 };
 
 export default nextConfig;

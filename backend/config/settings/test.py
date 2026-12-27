@@ -8,7 +8,8 @@ DEBUG = False
 SECRET_KEY = "test-only-insecure-key"  # pragma: allowlist secret
 ALLOWED_HOSTS = ["testserver"]
 
-DATABASES = {"default": env.db("DATABASE_URL", default=LOCAL_DATABASE_URL)}
+# why: a separate name, so DATABASE_URL left in a shell never points tests at a real server.
+DATABASES = {"default": env.db("TEST_DATABASE_URL", default=LOCAL_DATABASE_URL)}
 # why: worktrees share one PostgreSQL; pytest-xdist adds its own suffix for every process.
 DATABASES["default"]["TEST"] = {"NAME": database_name(BASE_DIR.parent)}
 

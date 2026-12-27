@@ -2,11 +2,16 @@
 
 from datetime import timedelta
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *
 
 DEBUG = False
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
+if any(host.strip().startswith(("*", ".")) for host in ALLOWED_HOSTS):
+    # why: a forged Host header would end up in links that the system sends out.
+    raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS: full host names only")  # noqa: TRY003 why: one use
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 DATABASES = {"default": env.db("DATABASE_URL")}

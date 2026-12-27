@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,12 @@ EXAMPLE_MODULES = [
 ]
 
 
+def contract(contract_id: str) -> dict[str, list[str]]:
+    config = tomllib.loads((BACKEND / "pyproject.toml").read_text(encoding="utf-8"))
+    contracts = config["tool"]["importlinter"]["contracts"]
+    return next(entry for entry in contracts if entry["id"] == contract_id)
+
+
 def lint_imports(project: Path) -> subprocess.CompletedProcess[str]:
     # why: a subprocess, because grimp would resolve the already imported real packages.
     return subprocess.run(  # noqa: S603 why: fixed argv built from sys.executable, no user input
@@ -54,6 +61,16 @@ def plant(project: Path, module: str, source: str) -> None:
         directory.mkdir(exist_ok=True)
         (directory / "__init__.py").touch()
     (directory / f"{name}.py").write_text(source, encoding="utf-8")
+
+
+def make_package(project: Path, module: str) -> None:
+    """Turns a planted single-file layer (models.py, tasks.py) into a package."""
+    path = project.joinpath(*module.split("."))
+    file = path.with_suffix(".py")
+    if file.exists():
+        file.unlink()
+        path.mkdir()
+        (path / "__init__.py").touch()
 
 
 @pytest.fixture
@@ -93,13 +110,52 @@ def test_allowed_directions_keep_every_contract(project: Path) -> None:
     assert ALL_KEPT in result.stdout, result.stdout + result.stderr
 
 
+def test_domain_is_cut_off_from_exactly_these_libraries() -> None:
+    """The next test plants what it reads, so it cannot notice a typo in a library name."""
+    forbidden = contract("domain-is-pure")["forbidden_modules"]
+    libraries = {name for name in forbidden if name.split(".")[0] not in {"core", "apps", "config"}}
+
+    assert libraries == {
+        "django",
+        "rest_framework",
+        "drf_spectacular",
+        "celery",
+        "httpx",
+        "environ",
+        "psycopg",
+        "redis",
+        "structlog",
+    }
+
+
+@pytest.mark.parametrize("contract_id", ["domain-is-pure", "infrastructure-via-container"])
+def test_every_name_in_the_configuration_bites(project: Path, contract_id: str) -> None:
+    """One planted import for each pair of names; a typo in any of them leaves its pair out."""
+    names = contract(contract_id)
+    planted = []
+    for source in names["source_modules"]:
+        for number, forbidden in enumerate(names["forbidden_modules"]):
+            package = source.replace("*", "offers")
+            target = forbidden.replace("*", "cases")
+            planted.append((package, f"planted_{number}", target))
+    for package, name, target in planted:
+        make_package(project, package)
+        plant(project, f"{package}.{name}", f"import {target}\n")
+
+    result = lint_imports(project)
+
+    report = result.stdout.replace("\n", " ")
+    missed = [
+        (package, target)
+        for package, name, target in planted
+        if f"{package}.{name} -> {target}" not in report
+    ]
+    assert missed == [], result.stdout + result.stderr
+
+
 @pytest.mark.parametrize(
     ("contract", "module", "imported"),
     [
-        ("domain-is-pure", "apps.offers.domain.planted", "django"),
-        ("domain-is-pure", "apps.offers.domain.planted", "rest_framework"),
-        ("domain-is-pure", "apps.offers.domain.planted", "celery"),
-        ("domain-is-pure", "apps.offers.domain.planted", "httpx"),
         ("domain-is-pure", "core.domain.planted", "django"),
         ("layers", "apps.offers.application.planted", "apps.offers.api.views"),
         ("layers", "apps.offers.models", "apps.offers.application.commands"),

@@ -15,4 +15,4 @@ class DenyUnlessPublic(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:  # noqa: ARG002 why: DRF signature
         route = request.resolver_match
-        return route is not None and route.view_name in public_endpoints.PUBLIC_ENDPOINTS
+        return route is not None and route.route in public_endpoints.PUBLIC_ENDPOINTS

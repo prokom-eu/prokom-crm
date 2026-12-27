@@ -46,6 +46,7 @@ markers = [
 # Twardy limit testu bez znacznika `slow` (docs/11 §3). Dla `slow` podnosi go conftest.py.
 timeout = 5
 # why: pierwszy test z bazą zakłada ją w fixture; ten czas nie jest czasem testu.
+# Czas pozostałych fixture mierzy tests/plugins/time_budget.py.
 timeout_func_only = true
 
 [tool.ruff]
@@ -59,7 +60,7 @@ select = [
 ]
 
 [tool.ruff.lint.pylint]
-# Twardy limit długości funkcji z docs/12 §3.
+# Liczy instrukcje, nie linie: przybliżenie limitu 40 linii z docs/12 §3.
 max-statements = 40
 
 [tool.ruff.lint.per-file-ignores]

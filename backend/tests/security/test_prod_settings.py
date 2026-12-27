@@ -93,6 +93,17 @@ def test_debug_and_django_admin_are_off(prod: ModuleType) -> None:
     assert "django.contrib.admin" not in prod.INSTALLED_APPS
 
 
+@pytest.mark.parametrize("hosts", ["*", "system.example.test,*", ".example.test"])
+def test_production_refuses_a_wildcard_host(
+    prod: ModuleType, monkeypatch: pytest.MonkeyPatch, hosts: str
+) -> None:
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", hosts)
+    monkeypatch.delitem(sys.modules, prod.__name__)
+
+    with pytest.raises(ImproperlyConfigured, match="DJANGO_ALLOWED_HOSTS"):
+        importlib.import_module("config.settings.prod")
+
+
 @pytest.mark.parametrize(
     "name",
     [
