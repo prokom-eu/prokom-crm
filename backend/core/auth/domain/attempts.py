@@ -2,6 +2,22 @@
 
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from ipaddress import IPv6Address, ip_address, ip_network
+
+IPV6_SUBSCRIBER_PREFIX = 64
+
+
+def network_of(address: str) -> str:
+    """What one subscriber of the internet can use: one IPv4 address or a /64 network of IPv6."""
+    try:
+        parsed = ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(parsed, IPv6Address):
+        if parsed.ipv4_mapped:
+            return str(parsed.ipv4_mapped)
+        return str(ip_network((parsed, IPV6_SUBSCRIBER_PREFIX), strict=False))
+    return address
 
 
 @dataclass(frozen=True, slots=True)

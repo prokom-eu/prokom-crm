@@ -7,6 +7,7 @@ from core.domain.clock import Clock
 
 
 class SecurityEventType(StrEnum):
+    ADDRESS_BLOCKED = "address.blocked"
     LOGIN_FAILED = "login.failed"
     LOGIN_BLOCKED = "login.blocked"
     SECOND_FACTOR_ACCEPTED = "second_factor.accepted"

@@ -35,6 +35,10 @@ class StaffUser(AbstractBaseUser):
             )
         ]
 
+    def __str__(self) -> str:
+        # why: Django shows the e-mail here, and this text ends up in logs and error messages.
+        return f"StaffUser {self.pk}"
+
     def get_session_auth_hash(self) -> str:
         return self._session_hash()
 
@@ -62,18 +66,6 @@ class RecoveryCode(models.Model):
     user = models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="recovery_codes")
     code_hash = models.CharField(max_length=128)
     used_at = models.DateTimeField(null=True)
-
-
-class Passkey(models.Model):
-    """A WebAuthn credential: a key that never leaves the phone or the security key."""
-
-    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
-    user = models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="passkeys")
-    name = models.CharField(max_length=60)
-    credential_id = models.BinaryField(unique=True)
-    credential_data = models.BinaryField()
-    sign_count = models.PositiveBigIntegerField(default=0)
-    created_at = models.DateTimeField()
 
 
 class Throttle(models.Model):

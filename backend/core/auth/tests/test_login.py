@@ -1,6 +1,8 @@
+import contextlib
 from datetime import timedelta
 
 import pytest
+from django.db import transaction
 
 from core.auth.application.login import (
     InvalidCredentialsError,
@@ -90,8 +92,7 @@ def test_block_is_recorded_once_with_the_account() -> None:
     assert (event.subject, event.occurred_at) == (user, NOW)
 
 
-def test_parallel_guesses_do_not_exceed_the_limit() -> None:
-    """Each request takes its place before the password is checked, not after."""
+def test_place_is_taken_before_the_password_is_checked() -> None:
     for _ in range(6):
         reserve_attempt(Scope.ACCOUNT, "anna@example.test", ACCOUNT_LIMIT, clock=CLOCK)
 
@@ -107,6 +108,32 @@ def test_one_address_cannot_try_many_accounts() -> None:
 
     with pytest.raises(TooManyAttemptsError):
         log_in("wrong password", email="next@example.test")
+
+
+def test_block_of_an_address_is_recorded_with_the_address() -> None:
+    for _ in range(ADDRESS_LIMIT.count - 1):
+        reserve_attempt(Scope.ADDRESS, OFFICE, ADDRESS_LIMIT, clock=CLOCK)
+    with pytest.raises(InvalidCredentialsError):
+        log_in("wrong password")
+
+    event = SecurityEvent.objects.get(type="address.blocked")
+    assert event.details == {"address": OFFICE}
+
+
+def test_failed_login_records_where_it_came_from() -> None:
+    fail(1)
+
+    assert SecurityEvent.objects.get().details == {"address": OFFICE}
+
+
+def test_changing_the_address_inside_one_network_does_not_give_more_attempts() -> None:
+    """One subscriber of IPv6 gets a whole /64 network."""
+    for number in range(ADDRESS_LIMIT.count):
+        with contextlib.suppress(InvalidCredentialsError):
+            log_in("x", email=f"p{number}@example.test", address=f"2001:db8:0:1::{number:x}")
+
+    with pytest.raises(TooManyAttemptsError):
+        log_in("x", email="next@example.test", address="2001:db8:0:1:ffff::1")
 
 
 def test_mistakes_of_one_person_do_not_block_the_rest_of_the_office() -> None:
@@ -147,6 +174,31 @@ def test_knowing_the_password_does_not_give_more_guesses_of_the_second_factor() 
         check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
 
 
+def test_second_factor_does_not_open_an_account_disabled_in_the_meantime() -> None:
+    user = staff(is_active=False)
+    code = replace_recovery_codes(user, clock=CLOCK)[0]
+
+    with pytest.raises(InvalidSecondFactorError):
+        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+
+
+def test_correct_code_clears_earlier_mistakes() -> None:
+    user = staff()
+    codes = replace_recovery_codes(user, clock=CLOCK)
+
+    for code in codes[:2]:
+        for _ in range(5):
+            with pytest.raises(InvalidSecondFactorError):
+                check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
+        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+
+
+def test_refusal_cannot_be_rolled_back_together_with_its_counter() -> None:
+    with pytest.raises(RuntimeError, match="durable"), transaction.atomic():
+        Throttle.objects.exists()
+        reserve_attempt(Scope.ACCOUNT, "anna@example.test", ACCOUNT_LIMIT, clock=CLOCK)
+
+
 def test_use_of_a_recovery_code_is_recorded() -> None:
     user = staff()
     code = replace_recovery_codes(user, clock=CLOCK)[0]
@@ -154,4 +206,5 @@ def test_use_of_a_recovery_code_is_recorded() -> None:
     check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
 
     event = SecurityEvent.objects.get(type="second_factor.accepted")
-    assert (event.subject, event.details) == (user, {"method": "recovery_code"})
+    assert (event.actor, event.subject) == (user, user)
+    assert event.details == {"method": "recovery_code"}
