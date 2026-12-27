@@ -46,7 +46,8 @@ Co kilka cykli `make check-fast`. Commituj często, małymi krokami. Trzymaj si�
 1. Dokumentacja: zaktualizuj dokument dziedzinowy, jeśli zmieniło się zachowanie. Decyzja architektoniczna: `/adr`.
 2. W ostatnim PR kroku ustaw status kroku na „zakończony” w `docs/14-plan-realizacji.md` i dopisz numer PR.
 3. `/pr`. Po scaleniu sprawdź, czy main jest zielony.
-4. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte.
+4. `/opracowanie krok <id>` po scaleniu ostatniego PR kroku. Gdy PR czeka na `zgoda-krystiana`, napisz opracowanie od razu, zaznacz w nim stan i popraw po scaleniu. Jeśli to ostatni krok etapu (tabela „Etapy” w `docs/14`), także `/opracowanie etap <id>`. Budowniczy tego nie robi: opracowanie pisze sesja prowadząca.
+5. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte.
 
 ## Kiedy stajesz
 

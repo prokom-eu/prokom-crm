@@ -24,7 +24,7 @@ Powtarzaj, aż wszystkie kroki są „zakończone” albo zablokowane:
 2. **Ułóż tory**: kroki o rozłącznych „Obszarach” mogą iść równolegle. Kroki dotykające tego samego klocka idą po kolei. Najwyżej tylu budowniczych naraz, ilu podano (domyślnie 3).
 3. **Pliki wspólne najpierw**: jeśli kroki potrzebują nowej zależności, wpisu w `config/`, zmiany w `core/` albo w CI, zrób to sam w małym PR przygotowawczym i scal go, zanim wystartują budowniczowie.
 4. **Przydziel**: uruchom subagenta `budowniczy` dla każdego toru z poleceniem „Zrealizuj krok <id> według skilla krok” oraz z tym, co ustaliłeś (założenia, gotowe pliki wspólne). Budowniczy pracuje w swoim worktree i kończy scalonym PR albo opisem blokady.
-5. **Odbierz**: gdy budowniczy wraca, przeczytaj wynik, sprawdź `gh pr view <nr>` i stan main. Zaktualizuj dziennik i status kroku.
+5. **Odbierz**: gdy budowniczy wraca, przeczytaj wynik, sprawdź `gh pr view <nr>` i stan main. Zaktualizuj dziennik i status kroku. Potem `/opracowanie krok <id>`, a po ostatnim kroku etapu także `/opracowanie etap <id>`.
 6. **Konflikty**: jeśli PR przestał być scalalny, wróć z nim do tego samego budowniczego: `git merge origin/main`, rozwiązanie, `make check`, push. Migracje rozwiązuj według `.claude/rules/migrations.md`.
 7. **Co trzy scalone PR** uruchom na main pełne `make check` i `make e2e` lokalnie albo sprawdź bieg `main` w CI. Dwa PR zielone osobno mogą zepsuć się razem.
 
@@ -37,7 +37,7 @@ Powtarzaj, aż wszystkie kroki są „zakończone” albo zablokowane:
 ## 4. Koniec
 
 Zatrzymaj się, gdy:
-- wszystkie kroki fali są „zakończone”: uruchom `/odbior <id>`,
+- wszystkie kroki fali są „zakończone”: uruchom `node scripts/opracowanie.mjs --brak`, uzupełnij braki i zakończ poleceniem `/odbior <id>`,
 - zostały tylko kroki zablokowane przez człowieka albo PR z etykietą `czeka-na-krystiana`: zapisz w dzienniku, czego dokładnie potrzebujesz, i zakończ,
 - main jest czerwony i dwie próby naprawy zawiodły: cofnij ostatni PR, zapisz przyczynę, zakończ.
 

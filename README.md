@@ -32,6 +32,7 @@ make check-fast   # szybka pętla: tylko to, czego dotyczy zmiana
 make check        # to samo co CI; przed każdym PR
 make e2e          # testy w przeglądarce
 make ci-czasy     # ile naprawdę trwa CI i scalanie
+node scripts/opracowanie.mjs --brak   # które kroki, etapy i fale nie mają prywatnego opracowania
 make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozytorium)
 ```
 
@@ -44,3 +45,5 @@ make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozyto
 ## Bezpieczeństwo
 
 Repozytorium jest na początku publiczne (ADR 0011): wszystko, co tu trafi, przeczyta każdy, także po późniejszym ukryciu. Nie trafiają do niego prawdziwe dane klientów, kopie baz, sekrety, adresy serwerów ani wyniki audytów (`docs/09-bezpieczenstwo-rodo.md`).
+
+`make setup` instaluje hooki Gita dla wszystkich gałęzi i worktree tego repozytorium. Zatrzymują commit i wypchnięcie pliku z `prywatne/`, także skopiowanego pod inną nazwą albo usuniętego w późniejszym commicie. Samą ścieżkę sprawdza też `make check-secrets` w CI: na GitHubie nie ma `prywatne/`, więc kopii pod inną nazwą CI nie rozpozna. Hook łapie tylko dokładne kopie: zmienionego pliku ani wklejonego fragmentu nie zauważy.

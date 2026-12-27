@@ -9,7 +9,7 @@ Przeczytaj ten plik raz, w całości. Zajmie około 15 minut, a pierwsze uruchom
 | Co | Gdzie |
 |---|---|
 | zasady dla Claude Code | `CLAUDE.md`, `.claude/rules/` (5 plików) |
-| polecenia | `.claude/skills/`: `/krok`, `/pr`, `/fala`, `/napraw-ci`, `/odbior`, `/spike`, `/adr`, `/przeglad` oraz zasady dla wbudowanego `/steward` |
+| polecenia | `.claude/skills/`: `/krok`, `/pr`, `/fala`, `/napraw-ci`, `/odbior`, `/spike`, `/adr`, `/przeglad`, `/opracowanie` oraz zasady dla wbudowanego `/steward` |
 | pomocnicy | `.claude/agents/`: budowniczy, recenzent kodu, recenzent bezpieczeństwa, planista testów |
 | blokady | `.claude/settings.json`, `.claude/hooks/guard.mjs`, `infra/github/stop-paths.json` |
 | dokumentacja i plan | `docs/` (23 dokumenty, 12 decyzji, katalog 39 funkcji, dokumentacja dla szefa w `prywatne/zrodla/`) |
@@ -79,7 +79,8 @@ Potem długie sesje: `/fala 0`, a po odbiorze `/fala 1A` (`prompty/02-sesja-dlug
 2. `scripts/pr-merge.mjs` klasyfikuje PR. Zwykła zmiana scala się po zielonych sprawdzeniach. Zmiana z listy „stop” dostaje etykietę `czeka-na-krystiana`.
 3. Ty zaglądasz, kiedy chcesz: `gh pr list --label czeka-na-krystiana`, `docs/16-otwarte-kwestie.md`, dziennik w `docs/odbiory/`.
 4. Na PR z etykietą odpowiadasz etykietą `zgoda-krystiana` (komentarz to za mało, bo repozytorium jest publiczne).
-5. Na końcu fali dostajesz raport z `/odbior` i sam przechodzisz 10 minut klikania.
+5. Po każdym kroku, etapie i fali powstaje opracowanie w PDF: `prywatne/opracowania/`. Jest tylko na Twoim komputerze, więc rób jego kopię.
+6. Na końcu fali dostajesz raport z `/odbior` i sam przechodzisz 10 minut klikania.
 
 Lista „stop” obejmuje to, czego nie da się cofnąć jednym `git revert` albo co dotyczy pieniędzy, bezpieczeństwa, danych klientów i samych zasad pracy. Pełna lista: `docs/15-praca-autonomiczna.md`.
 

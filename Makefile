@@ -33,6 +33,7 @@ ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx zizmor==1.33.1
 
 ## Zależności w tym katalogu. Uruchom raz po sklonowaniu i raz w każdym nowym worktree.
 setup:
+	@node scripts/instaluj-hooki.mjs
 ifneq ($(HAS_BACKEND),)
 	cd backend && uv sync --locked
 endif
@@ -113,8 +114,10 @@ else
 	git diff --exit-code -- shared/openapi.yaml
 endif
 
-## Sekrety: żaden klucz, hasło ani token nie może trafić do repozytorium.
+## Sekrety i pliki z prywatne/: nie mogą trafić do repozytorium. Najpierw testy samej blokady.
 check-secrets:
+	node --test scripts/tests/*.test.mjs
+	node scripts/blokada-prywatne.mjs tracked
 	git ls-files -z | xargs -0 $(DETECT_SECRETS) detect-secrets-hook --baseline .secrets.baseline
 
 ## Workflow GitHub Actions: przypięte akcje, najmniejsze prawa, brak wstrzyknięć (docs/21 §5).

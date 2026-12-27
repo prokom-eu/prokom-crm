@@ -42,4 +42,4 @@ Pisz prostym językiem. Żadnych przymiotników zamiast dowodów.
 
 ## 4. Zamknij
 
-PR z raportem przez `/pr`. Fala jest odebrana dopiero, gdy Krystian sam przejdzie punkt 4 raportu i odhaczy zadanie w Asanie. Do tego czasu następna fala nie rusza, poza krokami oznaczonymi w planie jako niezależne.
+PR z raportem przez `/pr`. Potem `/opracowanie fala <id>` i `node scripts/opracowanie.mjs --brak`. Fala jest odebrana dopiero, gdy Krystian sam przejdzie punkt 4 raportu i odhaczy zadanie w Asanie. Do tego czasu następna fala nie rusza, poza krokami oznaczonymi w planie jako niezależne.
