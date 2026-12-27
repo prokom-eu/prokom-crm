@@ -17,6 +17,7 @@ process.stdin.on("end", () => {
     // why: `main` tylko jako cały cel wypchnięcia; gałąź `krok-2-main-menu` jest w porządku.
     [/\bgit\b[^|;&]*\bpush\b[^|;&]*[\s:]main(?=\s|$)/, "Do main wchodzimy tylko przez PR (/pr)."],
     [/\bgit\b[^|;&]*\badd\b[^|;&]*\s(-f|--force)\b/, "Bez git add -f: pliki pominięte przez Gita (katalog prywatne/) nie mogą trafić do publicznego repozytorium."],
+    [/\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z)?sh\b/, "Bez uruchamiania skryptów prosto z internetu. Użyj menedżera pakietów z plikiem blokady."],
     [/--no-verify\b/, "Bez --no-verify. Napraw przyczynę, którą zgłasza hook."],
     [/(^|[\s;&|(])(cat|less|more|head|tail|type|bat|grep|rg|sed|awk)\b[^|;&]*(^|[\s/"'])\.env(\.[\w.-]+)?(?<!\.example)([\s"']|$)/, "Nie czytamy plików .env. Zmienne opisuje .env.example."],
     [/\bgh\s+pr\s+merge\b[^|;&]*--admin\b/, "Bez --admin: scalenie musi przejść wymagane sprawdzenia."],

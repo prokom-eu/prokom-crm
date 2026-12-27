@@ -113,6 +113,19 @@
     {
       "pattern": "**/polityka-prywatnosci/**",
       "reason": "tekst prawny"
+    },
+    {
+      "pattern": "backend/tests/security/**",
+      "reason": "testy zabezpieczeń",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "docs/21-bezpieczenstwo-od-startu.md",
+      "reason": "zasady bezpieczeństwa"
+    },
+    {
+      "pattern": "SECURITY.md",
+      "reason": "zgłaszanie luk"
     }
   ],
   "migrationOperations": [

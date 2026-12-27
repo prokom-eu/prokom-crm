@@ -24,9 +24,11 @@ PROD_CHECK_ENV := DJANGO_SECRET_KEY=check-only DJANGO_ALLOWED_HOSTS=example.test
 # Testy w PR: bez wolnych i bez przeglądarki (docs/11-strategia-testow.md).
 FAST := not slow and not e2e
 DETECT_SECRETS := uvx --from detect-secrets==1.5.0
+# why: bez tokena, żeby skan działał tak samo na komputerze i w CI.
+ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx zizmor==1.33.1
 
 .PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots \ ksiega
-	check check-fast check-backend check-frontend check-api-contract check-secrets \
+	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
 ## Zależności w tym katalogu. Uruchom raz po sklonowaniu i raz w każdym nowym worktree.
@@ -72,7 +74,7 @@ check-fast:
 	node scripts/check-fast.mjs
 
 ## To samo co CI. Przed każdym PR.
-check: check-backend check-frontend check-api-contract check-secrets
+check: check-backend check-frontend check-api-contract check-secrets check-workflows
 	@echo "make check: OK"
 
 ## Progi pokrycia (docs/11 §6): całość >= 85% (pyproject.toml), domena >= 95%,
@@ -114,6 +116,20 @@ endif
 ## Sekrety: żaden klucz, hasło ani token nie może trafić do repozytorium.
 check-secrets:
 	git ls-files -z | xargs -0 $(DETECT_SECRETS) detect-secrets-hook --baseline .secrets.baseline
+
+## Workflow GitHub Actions: przypięte akcje, najmniejsze prawa, brak wstrzyknięć (docs/21 §5).
+check-workflows:
+	$(ZIZMOR) --offline --min-severity medium .github
+
+## Znane podatności w bibliotekach. Uruchom po każdej zmianie zależności; w nocy robi to nightly.yml.
+check-deps:
+ifneq ($(HAS_BACKEND),)
+	cd backend && uv export --locked --no-emit-project --format requirements-txt -o .audit-requirements.txt && uvx pip-audit --strict -r .audit-requirements.txt
+endif
+ifneq ($(HAS_FRONTEND),)
+	cd frontend && pnpm audit --prod --audit-level high
+endif
+	@echo "make check-deps: OK"
 
 ## Po zmianie endpointu: nowy kontrakt i typy dla frontendu.
 gen-api:

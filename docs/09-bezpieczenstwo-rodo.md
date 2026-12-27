@@ -4,6 +4,8 @@ System będzie trzymał dane klientów, marże, a później maile i czas pracy. 
 
 Zasady prawne (okres przechowywania, treść zgód, umowa powierzenia, regulamin Strefy) wymagają potwierdzenia przez prawnika. Kod przygotowuje mechanizmy, a nie rozstrzyga prawa.
 
+Norma i podział na kroki: ADR 0012 i `21-bezpieczenstwo-od-startu.md`.
+
 ## 1. Bramki przed prawdziwymi danymi
 
 Żadne prawdziwe dane nie trafiają do systemu, dopóki wszystkie punkty nie są spełnione. Sprawdza je Krystian, nie Claude Code.
@@ -92,7 +94,7 @@ Kopie, próby odtworzenia, serwer i monitoring to zadania Krystiana poza tym rep
 
 | Co | Kiedy | Kto |
 |---|---|---|
-| subagent `security-reviewer` | każdy PR dotykający logowania, uprawnień, kont klientów, wyjść dla klienta, plików, AI, danych osobowych | Claude Code |
+| subagent `security-reviewer` | każdy PR z kodem; dokładniej przy logowaniu, uprawnieniach, kontach klientów, wyjściach dla klienta, plikach, AI i danych osobowych | Claude Code |
 | testy fundamentu i testy zakazanych pól | każdy PR | CI |
 | przegląd zmian z listy „stop” | przed scaleniem | Krystian |
 | zewnętrzny test bezpieczeństwa | przed falą 2 i przed Strefą dla wszystkich | firma zewnętrzna |
