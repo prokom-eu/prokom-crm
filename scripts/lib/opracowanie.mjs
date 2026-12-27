@@ -49,17 +49,19 @@ export function missingSections(markdown) {
 
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const inline = (text) => text.split(/(`[^`]+`)/).map((part) => (part.length > 2 && part.startsWith("`")
-  ? `<code>${escapeHtml(part.slice(1, -1))}</code>`
-  : escapeHtml(part)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>'))).join("");
-
-const splitRow = (line) => {
+/** Wycina kod w linii, przekształca resztę i wkłada kod z powrotem. */
+function aroundCode(text, transform, restore) {
   const codes = [];
-  const safe = line.trim().replace(/^\||\|$/g, "").replace(/`[^`]*`/g, (code) => `\u0000${codes.push(code) - 1}\u0000`);
-  return safe.split("|").map((cell) => inline(cell.trim().replace(/\u0000(\d+)\u0000/g, (_, i) => codes[i])));
-};
+  const safe = text.replace(/`[^`]+`/g, (code) => `\u0000${codes.push(code) - 1}\u0000`);
+  return [transform(safe)].flat().map((part) => part.replace(/\u0000(\d+)\u0000/g, (_, i) => restore(codes[i])));
+}
+
+const inline = (text) => aroundCode(text, (safe) => escapeHtml(safe)
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>'), (code) => `<code>${escapeHtml(code.slice(1, -1))}</code>`)[0];
+
+const splitRow = (line) => aroundCode(line.trim().replace(/^\||\|$/g, ""), (safe) => safe.split("|"), (code) => code)
+  .map((cell) => inline(cell.trim()));
 
 function table(lines) {
   const [head, , ...rows] = lines.map(splitRow);

@@ -39,7 +39,7 @@ Objętość: krok 3–8 stron, etap i fala do 12.
 ## 3. Złóż i sprawdź
 
 1. `node scripts/opracowanie.mjs <rodzaj> <id>` składa PDF.
-2. Obejrzyj PDF narzędziem Read: czy tabele i kod się mieszczą.
+2. Obejrzyj PDF narzędziem Read (bez parametru `pages`, z nim wymaga dodatkowego programu): czy tabele i kod się mieszczą.
 3. `node scripts/opracowanie.mjs --brak` pokazuje, czego jeszcze brakuje. Braki po zakończonych krokach uzupełnij.
 
 ## Granice
