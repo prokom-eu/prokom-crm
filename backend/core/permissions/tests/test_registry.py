@@ -28,6 +28,10 @@ def test_two_apps_cannot_register_the_same_code() -> None:
         registry.register(Permission("offers.send", "Inny opis", set()))
 
 
+def test_app_started_twice_registers_the_same_permission_again() -> None:
+    registry.register(registry.get("offers.send"))
+
+
 def test_unknown_code_is_an_error() -> None:
     with pytest.raises(UnknownPermissionError):
         registry.get("offers.sned")

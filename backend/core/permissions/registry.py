@@ -42,7 +42,8 @@ class PermissionRegistry:
         self._permissions: dict[str, Permission] = {}
 
     def register(self, permission: Permission) -> None:
-        if permission.code in self._permissions:
+        # why: Django may start an app twice (tests with other settings); the same entry is fine.
+        if self._permissions.get(permission.code, permission) != permission:
             raise DuplicatePermissionError(permission.code)
         self._permissions[permission.code] = permission
 
