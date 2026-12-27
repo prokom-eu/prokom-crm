@@ -10,7 +10,8 @@ Naprawiasz czerwone CI dla: **$ARGUMENTS**
 
 1. PR: `gh pr checks <nr>` i `gh run view <id-biegu> --log-failed`. Main: `gh run list --branch main --limit 5`, potem to samo.
 2. Nazwij przyczynę jednym zdaniem, zanim cokolwiek zmienisz: który job, który krok, jaki komunikat.
-3. Rozpoznaj rodzaj:
+3. Czerwone sprawdzenie `zgoda` to nie błąd: PR czeka na decyzję Krystiana. Niczego nie naprawiaj i zajmij się czymś innym. Czerwony `CodeQL` naprawiasz w kodzie; fałszywy alert opisujesz w PR, a zamyka go Krystian.
+4. Rozpoznaj rodzaj:
    - **kod albo test**: błąd odtwarza się lokalnie tym samym celem `make`,
    - **scalenie**: PR był zielony, a po scaleniu z innym zmienił się wynik (migracje, kontrakt API, wspólny plik),
    - **środowisko**: pobieranie zależności, pamięć podręczna, usługa w CI,

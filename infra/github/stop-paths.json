@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Zmiana w tych miejscach wymaga decyzji Krystiana (etykieta czeka-na-krystiana). onlyExisting: true oznacza, że utworzenie nowego pliku jest dozwolone, a zmiana lub usunięcie istniejącego już nie. Opis: docs/15-praca-autonomiczna.md. appendOnly: do tych plików wolno dopisywać linie, ale nie wolno zmieniać ani usuwać istniejących.",
+  "comment": "Zmiana w tych miejscach wymaga decyzji Krystiana (etykieta czeka-na-krystiana). onlyExisting: true oznacza, że utworzenie nowego pliku jest dozwolone, a zmiana lub usunięcie istniejącego już nie. Opis: docs/15-praca-autonomiczna.md. appendOnly: do tych plików wolno dopisywać linie, ale nie wolno zmieniać ani usuwać istniejących. parts: w tych plikach pilnujemy tylko wierszy pasujących do lines i sekcji pasujących do section.",
   "liveData": false,
   "liveDataComment": "Ustaw true w dniu, w którym w systemie pojawią się pierwsze prawdziwe dane. Od tej chwili migracje zmieniające istniejące kolumny lub dane (lista migrationOperations) wymagają decyzji Krystiana. Wcześniej skrypt tylko o nich informuje.",
   "paths": [
@@ -35,6 +35,38 @@
     {
       "pattern": "scripts/pr-merge.mjs",
       "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "scripts/zgoda.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "scripts/lib/klasyfikacja.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "scripts/ustaw-repo.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "scripts/progi-pokrycia.mjs",
+      "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "frontend/vitest.config.*",
+      "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "backend/.coveragerc",
+      "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "backend/setup.cfg",
+      "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "backend/tox.ini",
+      "reason": "progi pokrycia"
     },
     {
       "pattern": "docs/15-praca-autonomiczna.md",
@@ -145,6 +177,24 @@
     "frontend/package.json",
     "agent/pyproject.toml",
     "asystent/pyproject.toml"
+  ],
+  "parts": [
+    {
+      "file": "backend/pyproject.toml",
+      "section": "^\\[tool\\.coverage",
+      "lines": "--(no-)?cov|fail_under",
+      "reason": "progi pokrycia"
+    },
+    {
+      "file": "Makefile",
+      "lines": "--cov|progi-pokrycia|test:coverage",
+      "reason": "progi pokrycia"
+    },
+    {
+      "file": "frontend/package.json",
+      "lines": "\"test:coverage\"",
+      "reason": "progi pokrycia"
+    }
   ],
   "appendOnly": [
     {

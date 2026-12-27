@@ -1,0 +1,43 @@
+# Wymagane sprawdzenie `zgoda` (docs/13-ci-cd-i-pr.md §2). Zwykły PR przechodzi sam. PR z listy „stop”
+# jest czerwony, dopóki Krystian nie nada etykiety zgoda-krystiana. Działa także wtedy, gdy ktoś
+# włączy automatyczne scalanie na stronie GitHuba, z pominięciem scripts/pr-merge.mjs.
+name: zgoda
+
+on:
+  # why: `pull_request` wziąłby ten plik i skrypt z PR, więc PR mógłby sam sobie dać zgodę.
+  # Tu oba pochodzą z main. Kodu z PR nie pobieramy do katalogu ani nie uruchamiamy: git tylko
+  # porównuje jego treść, a token ma prawo jedynie do odczytu.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# why: zdjęcie jednej etykiety i nadanie drugiej to dwa zdarzenia. Liczy się stan po ostatnim.
+concurrency:
+  group: zgoda-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  zgoda:
+    name: zgoda
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # why: pełna historia zawiera też gałąź PR. Gałęzi z obcej kopii repozytorium tu nie ma,
+          # więc taki PR jest czerwony.
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # why: osobne przypisanie, bo błąd `gh` w środku innego polecenia nie zatrzymałby kroku.
+        run: |
+          LABELS="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels?per_page=100" --jq '[.[].name]')"
+          export LABELS
+          node scripts/zgoda.mjs "$HEAD_SHA"

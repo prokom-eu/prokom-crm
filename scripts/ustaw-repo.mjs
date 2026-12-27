@@ -2,6 +2,7 @@
 // Jednorazowe ustawienie repozytorium na GitHubie. Uruchamia Krystian, nie Claude Code.
 //   node scripts/ustaw-repo.mjs          pokazuje, co zostanie zrobione
 //   node scripts/ustaw-repo.mjs --tak    wykonuje
+//   node scripts/ustaw-repo.mjs --regula [--tak]   tylko reguła gałęzi main (po zmianie ruleset-main.json)
 // Wymaga: gh zalogowanego na koncie z prawem administratora repozytorium.
 // Reguła gałęzi (ruleset) w prywatnym repozytorium organizacji działa w planie GitHub Team
 // (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
@@ -12,6 +13,22 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APPLY = process.argv.includes("--tak");
+const ONLY_RULE = process.argv.includes("--regula");
+const RULESETS = "repos/{owner}/{repo}/rulesets";
+
+// why: drugie POST założyłoby drugą regułę obok starej, więc istniejącą podmieniamy.
+function ruleStep() {
+  const r = spawnSync("gh", ["api", RULESETS, "--jq", '.[] | select(.name == "main" and .source_type == "Repository") | .id'], { cwd: ROOT, encoding: "utf8" });
+  const ids = (r.stdout ?? "").split("\n").filter(Boolean);
+  if (r.status !== 0 || ids.length > 1) {
+    console.error("Nie udało się ustalić, która reguła main istnieje. Niczego nie zmieniam.");
+    process.exit(1);
+  }
+  const target = ids.length ? ["--method", "PUT", `${RULESETS}/${ids[0]}`] : ["--method", "POST", RULESETS];
+  return ["Reguła gałęzi main: tylko PR i wymagane sprawdzenia z infra/github/ruleset-main.json",
+    ["api", ...target, "--input", "infra/github/ruleset-main.json"]];
+}
+
 const steps = [
   ["Scalanie tylko przez squash, automatyczne scalanie, usuwanie gałęzi po scaleniu",
     ["repo", "edit", "--enable-auto-merge", "--delete-branch-on-merge", "--enable-squash-merge", "--enable-merge-commit=false", "--enable-rebase-merge=false"]],
@@ -30,13 +47,12 @@ const steps = [
   // pnpm/action-setup has to be allowed in the organization settings (docs/16, S1).
   ["GitHub Actions: tylko akcje przypięte do commita", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=selected", "-F", "sha_pinning_required=true"]],
   ["GitHub Actions: domyślnie tylko odczyt, bez zatwierdzania PR", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions/workflow", "-f", "default_workflow_permissions=read", "-F", "can_approve_pull_request_reviews=false"]],
-  ["Reguła gałęzi main: tylko PR, wymagane sprawdzenia backend, frontend, api-contract, secrets",
-    ["api", "--method", "POST", "repos/{owner}/{repo}/rulesets", "--input", "infra/github/ruleset-main.json"]],
+  ruleStep(),
 ];
 
 console.log(APPLY ? "Ustawiam repozytorium:\n" : "Podgląd (dodaj --tak, żeby wykonać):\n");
 let failed = 0;
-for (const [what, args] of steps) {
+for (const [what, args] of ONLY_RULE ? steps.slice(-1) : steps) {
   console.log(`- ${what}\n    gh ${args.join(" ")}`);
   if (!APPLY) continue;
   const r = spawnSync("gh", args, { cwd: ROOT, encoding: "utf8" });
