@@ -79,6 +79,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S10 | 27.12.2026 · 0.1 | `guard.mjs` nie zna `git -c core.hooksPath=…`, którym można pominąć blokadę `prywatne/` | dopisać regułę. Rekomendacja: tak, w osobnym PR (zmiana `.claude/hooks/`) | zakaz obowiązuje z `15` §3 |
 | S11 | 27.12.2026 · 0.1 | Automatyczne scalanie włączone poza `pr-merge.mjs` (strona GitHuba, aplikacja) nie patrzy na etykiety. PR 3 i 4 z `czeka-na-krystiana` scaliły się tak po zielonym CI bez `zgoda-krystiana` | wymagane sprawdzenie, które jest czerwone, gdy PR ma `czeka-na-krystiana` bez `zgoda-krystiana`. Rekomendacja: tak, w osobnym PR (zmiana `.github/` i `infra/github/`) | automatyczne scalanie włącza tylko `pr-merge.mjs` |
 | S12 | 27.12.2026 · 0.2 | Godziny pracy firmy: czy są takie same w każdy dzień i czy sobota się liczy (razem z U3). Tabela `Setting` powstaje dopiero w kroku 0.5 | jedne godziny na wszystkie dni pracy albo osobne na każdy dzień. Rekomendacja: jedne, dopóki firma nie powie inaczej | jedne godziny i lista dni; krok 0.5 wczyta je z `Setting` |
+| S13 | 27.12.2026 · 0.2 | Progi pokrycia da się obniżyć w PR, który `pr-merge.mjs` uzna za `auto`: listy „stop” nie obejmują `scripts/progi-pokrycia.mjs`, `Makefile` ani progu w `backend/pyproject.toml` | dopisać skrypt progów do `infra/github/stop-paths.json`; dla `Makefile` i `pyproject.toml` pilnować samych linii z progiem, bo zmieniają się często. Rekomendacja: tak, w jednym PR z S11 | obniżanie progów jest zakazane w `15` §3 |
 
 ## Zamknięte
 

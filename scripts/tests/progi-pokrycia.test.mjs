@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { failures } from "../progi-pokrycia.mjs";
 
 const file = (lines, coveredLines, branches, coveredBranches) => ({
@@ -42,4 +47,30 @@ test("code outside the domain does not count", () => {
 
 test("a group without files fails, because a mistyped path would switch the threshold off", () => {
   assert.deepEqual(failures({ "core/api/views.py": file(1, 1, 0, 0) }), ["domena: brak plików w raporcie", "pieniądze: brak plików w raporcie"]);
+});
+
+test("a report without branch data fails, because nobody measured the branches", () => {
+  const { num_branches, covered_branches, ...linesOnly } = file(10, 10, 4, 4).summary;
+
+  assert.deepEqual(failures({ "core/domain/money.py": { summary: linesOnly } }), [
+    "domena: gałęzie: brak danych w raporcie",
+    "pieniądze: gałęzie: brak danych w raporcie",
+  ]);
+});
+
+test("the script checks the report also when it is started through a link", () => {
+  const folder = mkdtempSync(join(tmpdir(), "progi-"));
+  const link = join(folder, "scripts");
+  symlinkSync(dirname(dirname(fileURLToPath(import.meta.url))), link, "junction");
+  try {
+    const input = JSON.stringify({ files: { "core/domain/money.py": file(10, 10, 4, 3) } });
+    const result = spawnSync(process.execPath, [join(link, "progi-pokrycia.mjs")], { input, encoding: "utf8" });
+
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /pieniądze: gałęzie 75\.0%/);
+  } finally {
+    // why: the link goes first, so that cleaning never reaches the real folder.
+    unlinkSync(link);
+    rmSync(folder, { recursive: true });
+  }
 });
