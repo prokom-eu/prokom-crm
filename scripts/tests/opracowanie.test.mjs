@@ -39,6 +39,10 @@ test("missing sections are named", () => {
   assert.deepEqual(missingSections(`\`\`\`\n## ${SECTIONS[0]}\n\`\`\``).includes(SECTIONS[0]), true);
 });
 
+test("bold text may contain code, and code may contain asterisks", () => {
+  assert.equal(toHtml("**check `make`**, `a ** b ** c`"), "<p><strong>check <code>make</code></strong>, <code>a ** b ** c</code></p>");
+});
+
 test("markdown becomes html, and html in the text stays text", () => {
   const html = toHtml("# T\n\nA **b** `x<y>` <script>\n\n- one\n  - two\n- three\n\n1. a\n\n| a | b |\n|---|---|\n| `c|d` | 2 |\n\n```python\n# not a heading **raw**\n```");
   assert.match(html, /<h1>T<\/h1>/);
