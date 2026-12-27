@@ -67,7 +67,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 
 | Nr | Data · krok | Kwestia | Opcje i rekomendacja | Co przyjęto na razie |
 |---|---|---|---|---|
-| S1 | 27.12.2026 · 0.1 | CI nie startuje (`startup_failure`): organizacja dopuszcza tylko akcje GitHuba i zweryfikowanych twórców, a `pnpm/action-setup` do nich nie należy. Repozytorium nie może tego zmienić samo | dopisać `pnpm/action-setup@*` w ustawieniach Actions organizacji albo zastąpić akcję przez corepack (zmiana `.github/`). Rekomendacja: dopisać | sprawdzenia biegły tylko lokalnie; **blokuje scalanie** |
+| S1 | 27.12.2026 · 0.1 | CI nie startowało (`startup_failure`): organizacja dopuszczała tylko akcje GitHuba i zweryfikowanych twórców, a `pnpm/action-setup` do nich nie należy | **rozwiązane 27.12.2026**: `pnpm/action-setup@*` dopisane w ustawieniach Actions organizacji | CI działa |
 | S2 | 27.12.2026 · 0.1 | Lokalny Node 24, a CI i `START-TUTAJ.md` mówią 22 | zostawić 22 w CI i dopuścić nowsze lokalnie albo przejść wszędzie na 24. Rekomendacja: 24 w osobnym PR (zmiana `.github/`) | `engines` dopuszcza oba |
 | S3 | 27.12.2026 · 0.1 | `21-bezpieczenstwo-od-startu.md` §4 pokazuje polską nazwę testu, ADR 0008 każe pisać kod po angielsku | rekomendacja: nazwy testów po angielsku, od nadużycia; poprawić przykład w `21` | angielskie |
 | S4 | 27.12.2026 · 0.1 | `guard.mjs` zatrzymuje polecenie, które ma nazwę pliku środowiska w treści zapisywanego pliku, a nie w ścieżce | zawęzić regułę albo zostawić. Rekomendacja: zostawić, bo fałszywy alarm kosztuje mniej niż dziura | pliki zapisane innym narzędziem |
@@ -77,6 +77,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S8 | 27.12.2026 · 0.1 | `coverage --fail-under` liczy linie i gałęzie łącznie, a `11` §6 mówi o obu osobno; próg 100% dla pieniędzy włącza się dopiero, gdy powstanie `money.py` | rozdzielić progi w kroku 0.2 razem z pierwszym kodem domeny | próg łączny |
 | S9 | 27.12.2026 · 0.1 | `nightly.yml` uruchamia najnowszy `pip-audit` bez kwarantanny 7 dni; w `Makefile` jest już przypięty | nocny bieg ma wołać `make check-deps`. Rekomendacja: tak, w osobnym PR (zmiana `.github/`) | bez zmian |
 | S10 | 27.12.2026 · 0.1 | `guard.mjs` nie zna `git -c core.hooksPath=…`, którym można pominąć blokadę `prywatne/` | dopisać regułę. Rekomendacja: tak, w osobnym PR (zmiana `.claude/hooks/`) | zakaz obowiązuje z `15` §3 |
+| S11 | 27.12.2026 · 0.1 | Automatyczne scalanie włączone poza `pr-merge.mjs` (strona GitHuba, aplikacja) nie patrzy na etykiety. PR 3 i 4 z `czeka-na-krystiana` scaliły się tak po zielonym CI bez `zgoda-krystiana` | wymagane sprawdzenie, które jest czerwone, gdy PR ma `czeka-na-krystiana` bez `zgoda-krystiana`. Rekomendacja: tak, w osobnym PR (zmiana `.github/` i `infra/github/`) | automatyczne scalanie włącza tylko `pr-merge.mjs` |
 
 ## Zamknięte
 
