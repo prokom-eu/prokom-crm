@@ -1,0 +1,37 @@
+# Usługi deweloperskie: jedna instancja dla wszystkich worktree i dla CI (`make services`).
+# Hasła są celowo jawne: baza słucha tylko na 127.0.0.1 i trzyma wyłącznie zmyślone dane.
+name: prokom-crm-dev
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_DB: prokom
+      POSTGRES_USER: prokom
+      POSTGRES_PASSWORD: prokom # pragma: allowlist secret
+    # why: 5432 i 5433 bywają zajęte przez lokalną instalację, a 5440 przez aplikację ofert.
+    ports:
+      - "127.0.0.1:5441:5432"
+    volumes:
+      # why: od wersji 18 obraz trzyma dane w podkatalogu z numerem wersji.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prokom -d prokom"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # why: 6379 i 6380 zajmuje aplikacja ofert.
+    ports:
+      - "127.0.0.1:6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres_data:

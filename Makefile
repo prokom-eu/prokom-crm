@@ -17,8 +17,11 @@ COMPOSE := docker compose -f infra/compose.dev.yml
 HAS_BACKEND := $(wildcard backend/pyproject.toml)
 HAS_FRONTEND := $(wildcard frontend/package.json)
 HAS_COMPOSE := $(wildcard infra/compose.dev.yml)
+# Pliki z progiem 100% gałęzi: powstają w krokach 0.2 i 1.13.
+MONEY_FILES := $(wildcard backend/core/domain/money.py backend/apps/offers/domain/pricing.py)
 # why: atrapy pozwalają sprawdzić, że ustawienia produkcyjne w ogóle się ładują (bez sekretów).
-PROD_CHECK_ENV := DJANGO_SECRET_KEY=check-only DJANGO_ALLOWED_HOSTS=example.test \
+# Klucz jest długi, bo `check --deploy` odrzuca krótkie.
+PROD_CHECK_ENV := DJANGO_SECRET_KEY=$(subst x,check-only-,xxxxxx) DJANGO_ALLOWED_HOSTS=example.test \
 	DJANGO_CSRF_TRUSTED_ORIGINS=https://example.test DATABASE_URL=postgres://u:p@127.0.0.1:5432/db \
 	CELERY_BROKER_URL=redis://127.0.0.1:6379/0
 # Testy w PR: bez wolnych i bez przeglądarki (docs/11-strategia-testow.md).
@@ -27,7 +30,7 @@ DETECT_SECRETS := uvx --from detect-secrets==1.5.0
 # why: bez tokena, żeby skan działał tak samo na komputerze i w CI.
 ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx zizmor==1.33.1
 
-.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots \ ksiega
+.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots ksiega \
 	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
@@ -89,8 +92,10 @@ else
 	cd backend && uv run python manage.py makemigrations --check --dry-run
 	cd backend && uv run pytest -q -n auto -m "$(FAST)" --cov --cov-branch --durations=20
 	cd backend && uv run coverage report --include='apps/*/domain/*,core/domain/*' --fail-under=95
+ifneq ($(MONEY_FILES),)
 	cd backend && uv run coverage report --include='core/domain/money.py,apps/offers/domain/pricing.py' --fail-under=100
-	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --settings=config.settings.prod
+endif
+	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.prod
 endif
 
 check-frontend:
