@@ -1,0 +1,197 @@
+"""The API refuses by default; public endpoints are one explicit list (docs/21 §3)."""
+
+from typing import Any
+
+import pytest
+from django.http import HttpRequest, HttpResponse
+from django.test import override_settings
+from django.urls import URLPattern, URLResolver, get_resolver, include, path, re_path
+from rest_framework.permissions import (
+    AllowAny,
+    BasePermission,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.test import APIClient
+from rest_framework.views import APIView
+
+from core.api import public_endpoints
+from core.api.checks import APPROVED_PERMISSIONS, undeclared_public_views
+from core.api.permissions import DenyUnlessPublic
+
+
+class ForgottenView(APIView):
+    """A developer forgot to declare a permission."""
+
+    def get(self, _request: Request) -> Response:
+        return Response({"customers": ["secret"]})
+
+
+class OpenedByHandView(ForgottenView):
+    """A developer opened the endpoint without adding it to the public list."""
+
+    permission_classes = (AllowAny,)
+
+
+class NoPermissionsView(ForgottenView):
+    permission_classes = ()
+
+
+class AllowAnySubclass(AllowAny):
+    pass
+
+
+class OnlyObjectPermission(BasePermission):
+    """The easiest mistake: the record is protected, the list is not."""
+
+    def has_object_permission(self, _request: Request, _view: APIView, _obj: object) -> bool:
+        return False
+
+
+class OverriddenGetPermissions(ForgottenView):
+    def get_permissions(self) -> list[BasePermission]:
+        return []
+
+
+class OverriddenCheck(ForgottenView):
+    def check_permissions(self, _request: Request) -> None:
+        return None
+
+
+class OverriddenInitial(ForgottenView):
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:  # noqa: ARG002 why: DRF signature
+        return None
+
+
+def answer(*_args: Any, **_kwargs: Any) -> HttpResponse:
+    return HttpResponse("secret")
+
+
+def plain_django_view(_request: HttpRequest) -> HttpResponse:
+    """Bypasses DRF, so the default permission does not protect it."""
+    return HttpResponse("secret")
+
+
+def resolver_of(*patterns: URLPattern | URLResolver) -> URLResolver:
+    module = type("Urls", (), {"urlpatterns": list(patterns)})
+    return get_resolver(module)  # type: ignore[arg-type]  # why: Django accepts any object with urlpatterns
+
+
+urlpatterns = [
+    path("forgotten", ForgottenView.as_view(), name="forgotten"),
+    path("opened", OpenedByHandView.as_view(), name="opened"),
+    path("empty", NoPermissionsView.as_view(), name="empty"),
+    path("opened-in-url", ForgottenView.as_view(permission_classes=()), name="opened-in-url"),
+    path("plain", plain_django_view, name="plain"),
+    path("unnamed", ForgottenView.as_view()),
+]
+
+
+@pytest.mark.parametrize("url", ["/forgotten", "/unnamed"])
+@override_settings(ROOT_URLCONF=__name__)
+def test_endpoint_without_a_declared_permission_refuses(url: str) -> None:
+    response = APIClient().get(url)
+
+    assert response.status_code == 403
+    assert "secret" not in response.content.decode()
+
+
+def test_broken_permission_check_refuses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(public_endpoints, "PUBLIC_ENDPOINTS", None)
+
+    response = APIClient(raise_request_exception=False).get("/api/v1/health")
+
+    assert response.status_code != 200
+
+
+def test_system_check_stops_a_view_opened_outside_the_public_list() -> None:
+    opened = undeclared_public_views(get_resolver(__name__))
+
+    assert opened == ["empty", "opened", "opened-in-url", "plain"]
+
+
+@pytest.mark.parametrize(
+    "permission",
+    [
+        AllowAny | IsAuthenticated,
+        ~IsAuthenticated,
+        AllowAnySubclass,
+        BasePermission,
+        OnlyObjectPermission,
+        IsAuthenticatedOrReadOnly,
+    ],
+)
+def test_system_check_stops_a_permission_outside_the_approved_list(permission: object) -> None:
+    view = ForgottenView.as_view(permission_classes=[permission])
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+@pytest.mark.parametrize("view", [OverriddenGetPermissions, OverriddenCheck, OverriddenInitial])
+def test_system_check_stops_a_view_that_replaces_the_permission_check(view: type[APIView]) -> None:
+    assert undeclared_public_views(resolver_of(path("x", view.as_view()))) == ["x"]
+
+
+@pytest.mark.parametrize("method", ["permission_denied", "dispatch", "handle_exception", "setup"])
+def test_system_check_stops_a_view_that_answers_around_the_check(method: str) -> None:
+    view: type[APIView] = type("Sneaky", (ForgottenView,), {method: answer})
+
+    assert undeclared_public_views(resolver_of(path("x", view.as_view()))) == ["x"]
+
+
+def test_system_check_stops_a_permission_check_replaced_in_the_url() -> None:
+    view = ForgottenView.as_view(get_permissions=list)
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+def test_system_check_stops_a_regular_expression_equal_to_a_public_address() -> None:
+    """Without anchors it also answers at /zzz/api/v1/health/customers."""
+    impostor = include([re_path("api/v1/health", ForgottenView.as_view())])
+
+    assert undeclared_public_views(resolver_of(path("", impostor))) == ["api/v1/health"]
+
+
+# A public endpoint is an address, so another view named like a public one stays closed.
+IMPOSTORS = [
+    path("bridge/", include([path("health", ForgottenView.as_view(), name="health")])),
+    path("bridge/", include([path("health", ForgottenView.as_view())])),
+]
+
+
+@pytest.mark.parametrize("impostor", IMPOSTORS)
+def test_view_named_like_a_public_one_refuses(impostor: URLResolver) -> None:
+    with override_settings(ROOT_URLCONF=type("Urls", (), {"urlpatterns": [impostor]})):
+        response = APIClient().get("/bridge/health")
+
+    assert response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "impostor",
+    [
+        path("bridge/", include([path("health", plain_django_view)])),
+        path("customers", plain_django_view, name="health"),
+        path("customers", OpenedByHandView.as_view(), name="health"),
+    ],
+)
+def test_system_check_is_not_fooled_by_a_public_name(impostor: URLPattern | URLResolver) -> None:
+    assert len(undeclared_public_views(resolver_of(impostor))) == 1
+
+
+def test_real_api_has_no_view_opened_outside_the_public_list() -> None:
+    assert undeclared_public_views(get_resolver()) == []
+
+
+def test_list_of_public_endpoints_is_exactly_this() -> None:
+    assert frozenset({"api/v1/health"}) == public_endpoints.PUBLIC_ENDPOINTS
+
+
+def test_list_of_approved_permissions_is_exactly_this() -> None:
+    assert (DenyUnlessPublic,) == APPROVED_PERMISSIONS
+
+
+def test_default_permission_is_refusal() -> None:
+    assert APIView.permission_classes == [DenyUnlessPublic]

@@ -17,17 +17,22 @@ COMPOSE := docker compose -f infra/compose.dev.yml
 HAS_BACKEND := $(wildcard backend/pyproject.toml)
 HAS_FRONTEND := $(wildcard frontend/package.json)
 HAS_COMPOSE := $(wildcard infra/compose.dev.yml)
+# Pliki z progiem 100% gałęzi: powstają w krokach 0.2 i 1.13.
+MONEY_FILES := $(wildcard backend/core/domain/money.py backend/apps/offers/domain/pricing.py)
 # why: atrapy pozwalają sprawdzić, że ustawienia produkcyjne w ogóle się ładują (bez sekretów).
-PROD_CHECK_ENV := DJANGO_SECRET_KEY=check-only DJANGO_ALLOWED_HOSTS=example.test \
+# Klucz jest długi, bo `check --deploy` odrzuca krótkie.
+PROD_CHECK_ENV := DJANGO_SECRET_KEY=$(subst x,check-only-,xxxxxx) DJANGO_ALLOWED_HOSTS=example.test \
 	DJANGO_CSRF_TRUSTED_ORIGINS=https://example.test DATABASE_URL=postgres://u:p@127.0.0.1:5432/db \
 	CELERY_BROKER_URL=redis://127.0.0.1:6379/0
 # Testy w PR: bez wolnych i bez przeglądarki (docs/11-strategia-testow.md).
 FAST := not slow and not e2e
-DETECT_SECRETS := uvx --from detect-secrets==1.5.0
+# why: uvx nie czyta [tool.uv] z backend/, więc kwarantanna 7 dni jest podana wprost.
+QUARANTINE := --exclude-newer "7 days"
+DETECT_SECRETS := uvx $(QUARANTINE) --from detect-secrets==1.5.0
 # why: bez tokena, żeby skan działał tak samo na komputerze i w CI.
-ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx zizmor==1.33.1
+ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx $(QUARANTINE) zizmor==1.33.1
 
-.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots \ ksiega
+.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots ksiega \
 	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
@@ -38,7 +43,7 @@ ifneq ($(HAS_BACKEND),)
 	cd backend && uv sync --locked
 endif
 ifneq ($(HAS_FRONTEND),)
-	cd frontend && pnpm install --frozen-lockfile
+	cd frontend && pnpm install --frozen-lockfile && pnpm gen:api
 endif
 	@echo "make setup: OK"
 
@@ -56,7 +61,7 @@ dev-web:
 
 # why: --pool=solo, bo domyślna pula prefork nie działa na Windows; produkcja ma własną konfigurację.
 dev-worker:
-	cd backend && uv run celery -A config worker --pool=solo --loglevel=info
+	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run celery -A config worker --pool=solo --loglevel=info
 
 ## Postgres i Redis w Dockerze. Jedna instancja obsługuje wszystkie worktree: każdy ma własną bazę testową.
 services:
@@ -87,11 +92,13 @@ else
 	cd backend && uv run ruff check . && uv run ruff format --check .
 	cd backend && uv run mypy .
 	cd backend && uv run lint-imports --no-cache
-	cd backend && uv run python manage.py makemigrations --check --dry-run
+	cd backend && uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
 	cd backend && uv run pytest -q -n auto -m "$(FAST)" --cov --cov-branch --durations=20
 	cd backend && uv run coverage report --include='apps/*/domain/*,core/domain/*' --fail-under=95
+ifneq ($(MONEY_FILES),)
 	cd backend && uv run coverage report --include='core/domain/money.py,apps/offers/domain/pricing.py' --fail-under=100
-	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --settings=config.settings.prod
+endif
+	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.prod
 endif
 
 check-frontend:
@@ -110,7 +117,7 @@ check-api-contract:
 ifeq ($(HAS_BACKEND),)
 	@echo "check-api-contract: backend powstaje w kroku 0.1, nic do sprawdzenia."
 else
-	cd backend && uv run python manage.py spectacular --file ../shared/openapi.yaml --validate --fail-on-warn
+	cd backend && uv run python manage.py spectacular --file ../shared/openapi.yaml --validate --fail-on-warn --settings=config.settings.test
 	git diff --exit-code -- shared/openapi.yaml
 endif
 
@@ -127,7 +134,7 @@ check-workflows:
 ## Znane podatności w bibliotekach. Uruchom po każdej zmianie zależności; w nocy robi to nightly.yml.
 check-deps:
 ifneq ($(HAS_BACKEND),)
-	cd backend && uv export --locked --no-emit-project --format requirements-txt -o .audit-requirements.txt && uvx pip-audit --strict -r .audit-requirements.txt
+	cd backend && uv export --locked --no-emit-project --format requirements-txt -o .audit-requirements.txt && uvx $(QUARANTINE) pip-audit@2.10.1 --strict -r .audit-requirements.txt
 endif
 ifneq ($(HAS_FRONTEND),)
 	cd frontend && pnpm audit --prod --audit-level high

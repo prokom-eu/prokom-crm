@@ -1,0 +1,7 @@
+# why: kwarantanna 7 dni w minutach (docs/21 §2): zatrute wydanie zwykle znika z npm wcześniej.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+# Skrypty instalacyjne paczek są wyłączone; wyjątek wymaga wpisu i uzasadnienia.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

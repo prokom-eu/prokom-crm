@@ -26,7 +26,9 @@ const steps = [
   ["Automatyczne PR z poprawkami bezpieczeństwa", ["api", "--method", "PUT", "repos/{owner}/{repo}/automated-security-fixes"]],
   ["Prywatne zgłaszanie luk", ["api", "--method", "PUT", "repos/{owner}/{repo}/private-vulnerability-reporting"]],
   ["Analiza kodu CodeQL", ["api", "--method", "PATCH", "repos/{owner}/{repo}/code-scanning/default-setup", "-f", "state=configured"]],
-  ["GitHub Actions: tylko akcje przypięte do commita", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=all", "-F", "sha_pinning_required=true"]],
+  // why: the organization allows only selected actions, so a repository cannot switch to "all".
+  // pnpm/action-setup has to be allowed in the organization settings (docs/16, S1).
+  ["GitHub Actions: tylko akcje przypięte do commita", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=selected", "-F", "sha_pinning_required=true"]],
   ["GitHub Actions: domyślnie tylko odczyt, bez zatwierdzania PR", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions/workflow", "-f", "default_workflow_permissions=read", "-F", "can_approve_pull_request_reviews=false"]],
   ["Reguła gałęzi main: tylko PR, wymagane sprawdzenia backend, frontend, api-contract, secrets",
     ["api", "--method", "POST", "repos/{owner}/{repo}/rulesets", "--input", "infra/github/ruleset-main.json"]],

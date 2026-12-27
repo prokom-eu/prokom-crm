@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info:
+  title: PRO-KOM System API
+  version: 1.0.0
+paths:
+  /api/v1/health:
+    get:
+      operationId: health
+      description: Liveness probe for monitoring and deploys. Public, so it says nothing
+        but "ok".
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status

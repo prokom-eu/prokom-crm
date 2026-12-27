@@ -6,7 +6,7 @@ Jedna aplikacja dla całej firmy PRO-KOM: klienci, sprawy, oferty, zlecenia, ter
 
 ## Stan
 
-Repozytorium zawiera zasady, dokumentację, plan i sprawdzenia. Kod aplikacji powstaje od kroku 0.1 (`docs/14-plan-realizacji.md`).
+Stoi szkielet z kroku 0.1: API z jednym punktem `GET /api/v1/health` i strona startowa panelu, która go wywołuje. Dalsze kroki: `docs/14-plan-realizacji.md`.
 
 ## Mapa
 
@@ -35,6 +35,10 @@ make ci-czasy     # ile naprawdę trwa CI i scalanie
 node scripts/opracowanie.mjs --brak   # które kroki, etapy i fale nie mają prywatnego opracowania
 make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozytorium)
 ```
+
+Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy), `API_ORIGIN` (adres API dla panelu).
+
+`make e2e` wymaga przeglądarki: `cd frontend && pnpm exec playwright install chromium`.
 
 ## Zasady w trzech zdaniach
 

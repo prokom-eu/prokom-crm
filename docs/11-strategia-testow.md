@@ -79,6 +79,7 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 
 | Nr | Ścieżka | Od kroku |
 |---|---|---|
+| 0 | strona startowa panelu woła API przez przekazywanie `/api`, bez błędów w konsoli; zastępuje ją ścieżka 1 | 0.1 |
 | 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |

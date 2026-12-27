@@ -41,7 +41,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
 ## Fala 0. Fundament i próby
 
 ### 0.1 Szkielet repozytorium i zielone CI
-- **Status:** do zrobienia
+- **Status:** czeka na Krystiana (PR #5)
 - **Cel:** repozytorium, w którym `make check` i CI działają od pierwszego dnia i trwają minuty.
 - **Zakres:** backend (Django 5.2 LTS, DRF, drf-spectacular, Celery, structlog), frontend (Next.js w wersji z grudniowymi poprawkami bezpieczeństwa lub nowszej, TypeScript strict, Tailwind, Vitest, Playwright), `infra/compose.dev.yml` (PostgreSQL, Redis), ustawienia `base/dev/test/prod`, import-linter, liniowe migracje, `shared/openapi.yaml`, punkt `GET /api/v1/health`, strona startowa panelu wołająca ten punkt przez wygenerowanego klienta.
 - **Źródło:** sprawdzone elementy z aplikacji ofert (`prokom-oferty`): układ ustawień, konfiguracja ruff, mypy i import-linter. Nie kopiuj jej klocków domenowych.

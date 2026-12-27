@@ -1,0 +1,31 @@
+import { defineConfig, devices } from "@playwright/test";
+
+import { worktreePorts } from "./e2e/ports";
+
+const ports = worktreePorts(__dirname);
+const webUrl = `http://127.0.0.1:${String(ports.web)}`;
+const apiUrl = `http://127.0.0.1:${String(ports.api)}`;
+
+export default defineConfig({
+  testDir: "./e2e",
+  forbidOnly: Boolean(process.env.CI),
+  // Test niestabilny naprawiamy, nie ponawiamy do skutku (docs/11 §5).
+  retries: 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: webUrl, locale: "pl-PL", trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      command: `uv run python manage.py runserver 127.0.0.1:${String(ports.api)} --noreload`,
+      cwd: "../backend",
+      url: `${apiUrl}/api/v1/health`,
+      timeout: 60_000,
+    },
+    {
+      command: `pnpm build && pnpm start -H 127.0.0.1 -p ${String(ports.web)}`,
+      url: webUrl,
+      env: { API_ORIGIN: apiUrl },
+      timeout: 180_000,
+    },
+  ],
+});

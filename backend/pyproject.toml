@@ -1,0 +1,193 @@
+[project]
+name = "prokom-crm-backend"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "celery[redis]>=5.7.0",
+    "django>=5.2.20,<5.3",
+    "django-environ>=0.14.0",
+    "django-linear-migrations>=2.19.0",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "psycopg[binary]>=3.3.10",
+    "structlog>=26.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "django-stubs[compatible-mypy]>=6.1.3",
+    "djangorestframework-stubs[compatible-mypy]>=3.18.2",
+    "import-linter>=2.18",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "pytest-timeout>=2.4.0",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+# why: kwarantanna (docs/21 §2). Zatrute wydanie zwykle znika z PyPI w ciągu kilku dni.
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+testpaths = ["core", "apps", "tests"]
+python_files = ["test_*.py"]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+markers = [
+    "slow: test ponad 1 s; biegnie po scaleniu do main, nie w PR (docs/11 §3)",
+    "e2e: test w przeglądarce; poza PR",
+]
+# Twardy limit testu bez znacznika `slow` (docs/11 §3). Dla `slow` podnosi go conftest.py.
+timeout = 5
+# why: pierwszy test z bazą zakłada ją w fixture; ten czas nie jest czasem testu.
+# Czas pozostałych fixture mierzy tests/plugins/time_budget.py.
+timeout_func_only = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "T20", "RET", "SIM", "ARG", "PTH",
+    "PL", "TRY", "RUF", "S", "BLE", "TD", "ERA", "PERF", "DJ",
+    "TID251",
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"django.views.decorators.cache.cache_page".msg = "Odda odpowiedź pracownika komuś bez logowania."
+"django.middleware.cache".msg = "Odda odpowiedź pracownika komuś bez logowania."
+
+[tool.ruff.lint.pylint]
+# Liczy instrukcje, nie linie: przybliżenie limitu 40 linii z docs/12 §3.
+max-statements = 40
+
+[tool.ruff.lint.per-file-ignores]
+# why: pliki środowisk celowo nadpisują ustawienia bazowe przez `import *` (konwencja Django).
+"config/settings/*.py" = ["F403", "F405"]
+# why: klucz ustawień testowych jest celowo jawny i fikcyjny; prod.py bierze go ze środowiska.
+"config/settings/test.py" = ["S105"]
+# why: migracje generuje Django; nie poprawiamy ręcznie ich stylu.
+"**/migrations/*.py" = ["RUF012", "E501"]
+# why: w testach `assert` to mechanizm pytest, liczby w asercjach są czytelniejsze niż stałe,
+# a hasła i klucze to fikcyjne wartości testowe.
+"**/tests/**/*.py" = ["S101", "PLR2004", "S105", "S106"]
+
+# Kontrakty architektury (docs/03 §3). tests/architecture dowodzi, że każdy łapie podłożone
+# naruszenie: import-linter po cichu pomija nazwy modułów, które nie istnieją.
+[tool.importlinter]
+root_packages = ["core", "apps", "config"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "domain-is-pure"
+name = "domain-is-pure"
+type = "forbidden"
+source_modules = ["core.domain", "apps.*.domain"]
+forbidden_modules = [
+    "django",
+    "rest_framework",
+    "drf_spectacular",
+    "celery",
+    "httpx",
+    "environ",
+    "psycopg",
+    "redis",
+    "structlog",
+    "config",
+    "core.api",
+    "apps.*.application",
+    "apps.*.infrastructure",
+    "apps.*.models",
+    "apps.*.api",
+    "apps.*.tasks",
+]
+
+[[tool.importlinter.contracts]]
+id = "layers"
+name = "layers"
+type = "layers"
+containers = ["core", "apps.*"]
+# Nawiasy: warstwa opcjonalna. `|`: warstwy niezależne od siebie.
+layers = [
+    "(api)",
+    "(tasks) | (infrastructure)",
+    "(application)",
+    "(models)",
+    "(domain)",
+]
+# why: config.container składa adaptery wszystkich klocków; droga przez niego jest właściwa.
+ignore_imports = [
+    "config.container -> apps.*.infrastructure",
+    "config.container -> apps.*.infrastructure.**",
+]
+# why: do pierwszego adaptera wzorce nie mają dopasowania; literówkę łapie test kontraktów.
+unmatched_ignore_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+id = "core-knows-no-app"
+name = "core-knows-no-app"
+type = "forbidden"
+source_modules = ["core"]
+forbidden_modules = ["apps"]
+# why: config.container składa adaptery wszystkich klocków; droga przez niego jest właściwa.
+ignore_imports = [
+    "config.container -> apps.*.infrastructure",
+    "config.container -> apps.*.infrastructure.**",
+]
+# why: do pierwszego adaptera wzorce nie mają dopasowania; literówkę łapie test kontraktów.
+unmatched_ignore_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+id = "infrastructure-via-container"
+name = "infrastructure-via-container"
+type = "forbidden"
+source_modules = [
+    "core",
+    "apps.*.api",
+    "apps.*.tasks",
+    "apps.*.application",
+    "apps.*.models",
+    "apps.*.domain",
+]
+forbidden_modules = ["apps.*.infrastructure"]
+# why: api woła application, a application bierze adapter z config.container; ta droga jest właściwa.
+allow_indirect_imports = true
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["/migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[[tool.mypy.overrides]]
+# why: django-environ nie publikuje typów; używamy go tylko w settings.
+module = ["environ", "environ.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["core", "apps", "config"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    # why: punkty wejścia serwera i ustawienia dev to konfiguracja, nie logika.
+    "config/asgi.py",
+    "config/wsgi.py",
+    "config/settings/dev.py",
+]
+
+# Próg całości z docs/11 §6; domena i pieniądze mają osobne raporty w Makefile.
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
