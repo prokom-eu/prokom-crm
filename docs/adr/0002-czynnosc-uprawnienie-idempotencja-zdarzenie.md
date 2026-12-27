@@ -8,7 +8,7 @@ Z tych samych funkcji systemu ma korzystać ekran, zadanie w tle i później AI.
 
 ## Decyzja
 
-Każda zmiana danych to jedna funkcja w `application/commands.py`, zarejestrowana dekoratorem `@command`. Dekorator sprawdza prawo, otwiera transakcję, obsługuje klucz idempotencji i wymaga, żeby czynność zapisała zadeklarowane zdarzenie. Zdarzenia są w jednej tabeli, do której można tylko dopisywać. Tabela służy też za skrzynkę nadawczą: odbiorcy dostają zdarzenia co najmniej raz.
+Każda zmiana danych to jedna funkcja w `application/commands.py`, zarejestrowana dekoratorem `@command`. Dekorator sprawdza prawo, otwiera transakcję, obsługuje klucz idempotencji i wymaga, żeby czynność zapisała zadeklarowane zdarzenie. Zdarzenia są w jednej tabeli, do której można tylko dopisywać. Odbiorcy dostają zdarzenia co najmniej raz: razem ze zdarzeniem powstaje wiersz doręczenia dla każdego z nich (`03-architektura.md` §5).
 
 ## Konsekwencje
 

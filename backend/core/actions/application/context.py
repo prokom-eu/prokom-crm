@@ -74,15 +74,13 @@ class Context:
         )
 
     @classmethod
-    def for_reaction(
-        cls, event: RecordedEvent, *, automation: str, granted: Set[str], clock: Clock
-    ) -> Self:
+    def for_reaction(cls, event: RecordedEvent, *, granted: Set[str], clock: Clock) -> Self:
         """A reaction to an event. Delivered again, it uses the same key, so it acts once.
 
-        One key means one call of a given action for one event and one `automation`.
+        One key means one call of a given action by one subscriber for one event.
         """
         return cls(
-            actor=Actor.automated(automation),
+            actor=Actor.automated(event.delivered_to),
             granted=granted,
             clock=clock,
             correlation_id=event.correlation_id,

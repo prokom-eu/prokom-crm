@@ -104,11 +104,11 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   11. Test przechodzi przez całą tabelę rola × punkt API; nowy punkt bez wpisu w tabeli zatrzymuje CI.
 
 ### 0.4 Rdzeń: zdarzenia i czynności
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #15, #16, #17, #18, #19, #20, #21)
 - **Cel:** każda zmiana ma sprawcę, ślad i ochronę przed powtórzeniem.
 - **Zakres:** `Event` (tylko dopisywanie), `ctx.record`, doręczanie do odbiorców przez zadanie (co najmniej raz), dekorator `@command`, `Context`, rejestr czynności, `IdempotencyRecord`, znacznik `human_only`.
 - **Poza zakresem:** silnik reguł, powiadomienia na telefon.
-- **Obszar:** `backend/core/events/`, `backend/core/actions/`, `backend/tests/fundamentals/`.
+- **Obszar:** `backend/core/events/`, `backend/core/actions/`, `backend/tests/fundamentals/`, konto bazy (`backend/core/database_account.py`, `backend/core/management/`, `backend/config/settings/`, `Makefile`, `infra/`), historia logowań w `backend/core/auth/`.
 - **Zależy od:** 0.3.
 - **Człowiek:** nie.
 - **Dokument:** `05-rdzen.md` §3–4, ADR 0002, `10-ai-fundament.md`.

@@ -2,7 +2,7 @@
 
 import socket
 from collections.abc import Callable, Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from django.db import connection, transaction
@@ -14,8 +14,10 @@ from structlog.testing import capture_logs
 from core.auth.tests.builders import NOW
 from core.calendar.clock import FixedClock
 from core.domain.clock import Clock
+from core.domain.ids import new_id
 from core.events.application import deliveries
 from core.events.application.deliveries import DELIVER_TASK, deliver_due
+from core.events.domain.actor import Actor
 from core.events.domain.recorded import RecordedEvent
 from core.events.models import Event, EventDelivery
 from core.events.subscribers import Reaction, Subscriber, subscriber, subscribers
@@ -67,6 +69,54 @@ def test_subscriber_gets_the_whole_event_once(subscribe: Subscribe) -> None:
     assert received.subject
     assert received.subject.id == event.subject_id
     assert not EventDelivery.objects.exists()
+
+
+@pytest.mark.parametrize(
+    "actor",
+    [
+        Actor.person(new_id()),
+        Actor.agent(new_id(), on_behalf_of=new_id()),
+        Actor.automated("example.nightly"),
+    ],
+    ids=lambda actor: actor.kind,
+)
+def test_subscriber_learns_who_acted_and_for_which_customer(
+    subscribe: Subscribe, actor: Actor
+) -> None:
+    inbox = Inbox()
+    subscribe("example.inbox", inbox)
+    customer, case = new_id(), new_id()
+    an_event(actor=actor, customer_id=customer, case_id=case)
+
+    deliver_due(after(seconds=0))
+
+    [received] = inbox.received
+    assert received.actor == actor
+    assert (received.customer_id, received.case_id) == (customer, case)
+    assert received.delivered_to == "example.inbox"
+
+
+class PassingClock:
+    """Every look at it is 20 seconds later."""
+
+    def __init__(self) -> None:
+        self._looks = 0
+
+    def now(self) -> datetime:
+        self._looks += 1
+        return NOW + timedelta(seconds=20 * self._looks)
+
+
+def test_slow_reactions_do_not_hold_the_worker_for_ever(subscribe: Subscribe) -> None:
+    inbox = Inbox()
+    subscribe("example.inbox", inbox)
+    for _ in range(10):
+        an_event()
+
+    deliver_due(PassingClock())
+
+    assert 0 < len(inbox.received) < 10
+    assert EventDelivery.objects.filter(attempts=0).count() == 10 - len(inbox.received)
 
 
 def test_failed_delivery_comes_again_and_the_event_stays(subscribe: Subscribe) -> None:
@@ -278,17 +328,24 @@ def test_dead_queue_does_not_spoil_the_change(
     monkeypatch: pytest.MonkeyPatch,
     django_capture_on_commit_callbacks: DjangoCaptureOnCommitCallbacks,
 ) -> None:
-    asked: list[str] = []
+    asked: list[tuple[str, set[str]]] = []
 
-    def refuse(name: str, **_options: object) -> None:
-        asked.append(name)
+    def refuse(name: str, **options: object) -> None:
+        asked.append((name, set(options)))
         raise OperationalError
 
     monkeypatch.setattr("celery.current_app.send_task", refuse)
     subscribe("example.inbox", Inbox())
 
     with django_capture_on_commit_callbacks(execute=True):
+        # why: other work planned earlier in the change must not pass for the request.
+        transaction.on_commit(lambda: None)
+        with transaction.atomic():
+            an_event()
+            transaction.set_rollback(True)
+        an_event()
         an_event()
 
-    assert asked == [DELIVER_TASK]
-    assert (Event.objects.count(), EventDelivery.objects.count()) == (1, 1)
+    # One request for the whole change, and no data of the event in the queue.
+    assert asked == [(DELIVER_TASK, {"connection", "retry", "expires"})]
+    assert (Event.objects.count(), EventDelivery.objects.count()) == (2, 2)
