@@ -14,7 +14,7 @@ from core.auth.application.passwords import (
 from core.auth.application.ports import BreachCheckUnavailableError
 from core.auth.models import SecurityEvent, StaffUser
 from core.auth.tests.builders import CLOCK, PASSWORD, staff
-from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD
+from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD, QuickArgon2PasswordHasher
 
 pytestmark = pytest.mark.django_db
 NEW_KEY = {
@@ -107,13 +107,22 @@ def test_address_with_capital_letters_cannot_be_stored() -> None:
         staff("Anna@example.test")
 
 
+class EarlierHasher(QuickArgon2PasswordHasher):
+    time_cost = QuickArgon2PasswordHasher.time_cost + 1
+
+
+def staff_with_an_old_hash() -> StaffUser:
+    hasher = EarlierHasher()
+    user = staff()
+    user.password = hasher.encode(PASSWORD, hasher.salt())
+    user.save()
+    assert hashers.get_hasher().must_update(user.password)
+    return user
+
+
 def test_stronger_hashing_does_not_bring_back_a_password_changed_meanwhile() -> None:
     """After a change of Argon2 settings logging in saves the hash again."""
-    old_settings = hashers.get_hasher()
-    old_settings.time_cost += 1  # type: ignore[attr-defined]  # why: the stubs know only the base class
-    user = staff()
-    user.password = old_settings.encode(PASSWORD, old_settings.salt())
-    user.save()
+    user = staff_with_an_old_hash()
     request_that_waits = StaffUser.objects.get(pk=user.pk)
     set_password(user, "Niebieski-Rower-23", actor=user, clock=CLOCK)
     changed = StaffUser.objects.get(pk=user.pk).password
@@ -124,11 +133,7 @@ def test_stronger_hashing_does_not_bring_back_a_password_changed_meanwhile() -> 
 
 
 def test_hash_with_old_settings_is_replaced_at_login() -> None:
-    old_settings = hashers.get_hasher()
-    old_settings.time_cost += 1  # type: ignore[attr-defined]  # why: as above
-    user = staff()
-    user.password = old_settings.encode(PASSWORD, old_settings.salt())
-    user.save()
+    user = staff_with_an_old_hash()
 
     assert password_matches(user, PASSWORD)
 
