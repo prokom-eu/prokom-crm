@@ -65,9 +65,9 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
     return event
 
 
-def any_recorded(events: Collection[UUID]) -> bool:
-    """Whether the log still holds one of them; a savepoint may have taken them back."""
-    return Event.objects.filter(pk__in=events).exists()
+def all_recorded(events: Collection[UUID]) -> bool:
+    """Whether the log still holds each of them; a savepoint may have taken some back."""
+    return Event.objects.filter(pk__in=events).count() == len(events)
 
 
 def _require_declared(event_type: EventType, payload: Mapping[str, Fields]) -> None:

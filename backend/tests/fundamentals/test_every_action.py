@@ -1,4 +1,4 @@
-"""Fundaments 1, 3 and 7 (docs/05 §10), checked on every action of the system.
+"""Fundaments 1, 3 and 7 (docs/05 §10) and the ban on machines, on every action of the system.
 
 A new action without an example here stops CI. The core has none of its own yet, so for now a
 made-up action shows that the checks work.
@@ -9,10 +9,12 @@ from dataclasses import dataclass
 
 import pytest
 
-from core.actions.application.context import Context
-from core.actions.registry import Action, registry
+from core.actions.application.context import Context, HumanOnlyError
+from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.tests.builders import CLOCK, staff
+from core.domain.ids import new_id
+from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import event_types
 from core.permissions.application.access import AccessDeniedError
@@ -24,10 +26,11 @@ pytestmark = pytest.mark.django_db
 
 @dataclass(frozen=True)
 class Example:
-    """Input of an action and the number of records it may add."""
+    """How to try an action: it has to add one record and one event."""
 
+    # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
-    records: Callable[[], int]
+    count_records: Callable[[], int]
 
 
 EXAMPLES = {
@@ -35,6 +38,10 @@ EXAMPLES = {
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
 }
 ACTIONS = [*registry, *CATALOGUE]
+
+
+def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
+    return [action for action in ACTIONS if wanted(action.info)]
 
 
 @pytest.fixture(autouse=True)
@@ -46,9 +53,51 @@ def without_example(actions: Iterable[Action]) -> set[str]:
     return {action.info.name for action in actions} - EXAMPLES.keys()
 
 
-def run(action: Action, role: Role) -> None:
-    ctx = Context.for_person(staff(role=role), clock=CLOCK, idempotency_key="k1")
-    action(ctx, **EXAMPLES[action.info.name].inputs())
+@dataclass(frozen=True)
+class Trial:
+    """One action with its input ready, and what it has added since then."""
+
+    action: Action
+    inputs: dict[str, object]
+    before: tuple[int, int]
+
+    @classmethod
+    def of(cls, action: Action) -> Trial:
+        inputs = EXAMPLES[action.info.name].inputs()
+        return cls(action, inputs, _count(action))
+
+    def run(self, ctx: Context) -> object:
+        return self.action(ctx, **self.inputs)
+
+    def added(self) -> tuple[int, int]:
+        records, events = _count(self.action)
+        return records - self.before[0], events - self.before[1]
+
+
+def _count(action: Action) -> tuple[int, int]:
+    return EXAMPLES[action.info.name].count_records(), Event.objects.count()
+
+
+def person(role: Role = Role.OWNER, *, is_active: bool = True) -> Context:
+    user = staff(role=role, is_active=is_active)
+    return Context.for_person(user, clock=CLOCK, idempotency_key="k1")
+
+
+def somebody_without(right: str) -> Context:
+    allowed = permissions.get(right).roles | {Role.OWNER}
+    others = [role for role in Role if role not in allowed]
+    # why: a right that every role has is still refused to a disabled account.
+    return person(others[0]) if others else person(is_active=False)
+
+
+def machines(right: str) -> list[Context]:
+    owner = staff("szef@example.test", role=Role.OWNER)
+    agent = Actor.agent(new_id(), on_behalf_of=owner.pk)
+    automation = Actor.automated("example.nightly")
+    return [
+        Context(actor=agent, user=owner, clock=CLOCK, idempotency_key="k1"),
+        Context(actor=automation, granted={right}, clock=CLOCK, idempotency_key="k1"),
+    ]
 
 
 def test_every_action_has_an_example() -> None:
@@ -70,36 +119,48 @@ def test_every_action_is_declared_with_a_known_right_and_event(action: Action) -
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
 def test_every_action_records_its_event(action: Action) -> None:
-    run(action, Role.OWNER)
+    trial = Trial.of(action)
+    ctx = person()
 
-    event = Event.objects.get(type=action.info.emits)
-    assert (event.actor_kind, event.occurred_at) == ("human", CLOCK.now())
+    trial.run(ctx)
+
+    event = Event.objects.order_by("id").last()
+    assert event
+    assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
+    assert trial.added() == (1, 1)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
 def test_every_action_refuses_without_the_right(action: Action) -> None:
-    outsider = next(
-        role for role in reversed(Role) if role not in permissions.get(action.info.permission).roles
-    )
-    assert outsider is not Role.OWNER
+    trial = Trial.of(action)
 
     with pytest.raises(AccessDeniedError):
-        run(action, outsider)
+        trial.run(somebody_without(action.info.permission))
 
-    assert (EXAMPLES[action.info.name].records(), Event.objects.count()) == (0, 0)
+    assert trial.added() == (0, 0)
 
 
 @pytest.mark.parametrize(
-    "action",
-    [action for action in ACTIONS if action.info.idempotent],
-    ids=lambda action: action.info.name,
+    "action", only(lambda info: info.idempotent), ids=lambda one: one.info.name
 )
 def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
-    example = EXAMPLES[action.info.name]
-    ctx = Context.for_person(staff(role=Role.OWNER), clock=CLOCK, idempotency_key="k1")
-    inputs = example.inputs()
+    trial = Trial.of(action)
+    ctx = person()
 
-    first, second = action(ctx, **inputs), action(ctx, **inputs)
+    first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert (example.records(), Event.objects.count()) == (1, 1)
+    assert trial.added() == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "action", only(lambda info: info.human_only), ids=lambda one: one.info.name
+)
+def test_every_action_for_people_refuses_machines(action: Action) -> None:
+    trial = Trial.of(action)
+
+    for ctx in machines(action.info.permission):
+        with pytest.raises(HumanOnlyError):
+            trial.run(ctx)
+
+    assert trial.added() == (0, 0)

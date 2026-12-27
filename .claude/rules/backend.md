@@ -10,7 +10,7 @@ paths:
 - Value objects: `@dataclass(frozen=True, slots=True)` z walidacją w `__post_init__`. Enumy zamiast stringów.
 - Funkcje do 20 linii (twardy limit 40), do 3 argumentów pozycyjnych (reszta po `*`), bez argumentów-flag, jeden poziom abstrakcji.
 - Przypadek użycia: `application/commands.py` (zapis, dekorator `@command`, który otwiera transakcję) i `application/queries.py` (odczyt, `select_related` / `prefetch_related`, zwraca DTO). Widok DRF tylko go wywołuje.
-- Każda komenda ma `@command` z `core.actions.application.command`: nazwę, opis, prawo, zdarzenie, `idempotent=True` tam, gdzie tworzy rekord lub coś wysyła, i `human_only=True` według `docs/05` §4. Zdarzenie zapisuje przez `ctx.record(...)`, prawo do rekordu sprawdza przez `ctx.require_object(...)`. Przykład dla testów fundamentu dopisz w `tests/fundamentals/test_every_action.py`.
+- Każda komenda ma `@command` z `core.actions.application.command`: nazwę, opis, prawo, zdarzenie, `idempotent=True` tam, gdzie tworzy rekord lub coś wysyła (wtedy zwraca tylko `UUID` albo nic), i `human_only=True` według `docs/05` §4. Zdarzenie zapisuje przez `ctx.record(...)`, prawo do rekordu sprawdza przez `ctx.require_object(...)`. Przykład dla testów fundamentu dopisz w `tests/fundamentals/test_every_action.py`.
 - Inny klocek wołasz przez jego `application/` (publiczne funkcje) albo reagujesz na jego zdarzenie. Import cudzego `models.py`, `domain` albo `infrastructure` to błąd (test architektury).
 - Zewnętrzny świat przez porty (`application/ports.py`, `typing.Protocol`). Domyślne implementacje składa `config/container.py`. W testach fakes.
 - Zadania Celery cienkie, idempotentne, przyjmują ID. Uruchamiane przez `transaction.on_commit`.

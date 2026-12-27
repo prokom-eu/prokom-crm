@@ -14,7 +14,9 @@ class IdempotencyRecord(models.Model):
     key = models.CharField(max_length=100)
     # Digest of the input, so the same key with other data is noticed. The data stays out.
     input_digest = models.CharField(max_length=64)
-    result = models.JSONField(null=True)
+    finished = models.BooleanField(default=False)
+    # Only an identifier: the record itself is always read with the present rights of the person.
+    result_id = models.UUIDField(null=True)
     created_at = models.DateTimeField()
 
     class Meta:

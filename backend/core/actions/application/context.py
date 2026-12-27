@@ -14,7 +14,7 @@ from core.events.application.log import Fields, record_event
 from core.events.domain.actor import Actor, ActorKind, InvalidActorError
 from core.events.domain.recorded import RecordedEvent
 from core.permissions.application.access import AccessDeniedError, require_permission
-from core.permissions.application.records import require_object
+from core.permissions.application.records import RecordDeniedError, record_rules, require_object
 from core.permissions.registry import registry
 
 
@@ -94,9 +94,17 @@ class Context:
             raise AccessDeniedError(permission=permission)
 
     def require_object(self, record: Model) -> None:
-        """Call it before changing the record. An automation is limited by its actions only."""
+        """Call it before changing the record.
+
+        An automation has no records of its own, so it only has to name one that exists and that
+        has a rule. What it may touch is limited by its actions.
+        """
         if self.user:
             require_object(self.user, record)
+            return
+        record_rules.get(type(record))
+        if not type(record)._default_manager.filter(pk=record.pk).exists():
+            raise RecordDeniedError
 
     def record(  # noqa: PLR0913 why: as in `record_event`
         self,

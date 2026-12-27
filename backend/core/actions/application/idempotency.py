@@ -1,11 +1,12 @@
 """One key, one execution (docs/05 §4)."""
 
-import hashlib
-import json
 from collections.abc import Mapping
+from uuid import UUID
+
+from django.utils.crypto import salted_hmac
 
 from core.actions.application.context import Context
-from core.actions.domain.codec import dump
+from core.actions.domain.canonical import canonical
 from core.actions.models import IdempotencyRecord
 from core.domain.errors import DomainError
 from core.events.domain.actor import Actor
@@ -19,6 +20,10 @@ class MissingKeyError(DomainError, code="idempotency_key_missing"):
 
 class KeyReusedError(DomainError, code="idempotency_key_reused"):
     """The same key came with other data. The first result would be an answer to something else."""
+
+
+class ActionInsideItselfError(RuntimeError):
+    """An action called itself with its own key, so there is no result to give back yet."""
 
 
 def claim(
@@ -40,9 +45,18 @@ def claim(
     )
     IdempotencyRecord.objects.bulk_create([mine], ignore_conflicts=True)
     stored = IdempotencyRecord.objects.get(actor=mine.actor, action=action, key=mine.key)
+    is_first = stored.pk == mine.pk
     if stored.input_digest != mine.input_digest:
         raise KeyReusedError
-    return stored, stored.pk == mine.pk
+    if not is_first and not stored.finished:
+        raise ActionInsideItselfError(action)
+    return stored, is_first
+
+
+def finish(record: IdempotencyRecord, result_id: UUID | None) -> None:
+    record.finished = True
+    record.result_id = result_id
+    record.save(update_fields=["finished", "result_id"])
 
 
 def _name_of(actor: Actor) -> str:
@@ -50,5 +64,6 @@ def _name_of(actor: Actor) -> str:
 
 
 def _digest(inputs: Mapping[str, object]) -> str:
-    content = {name: dump(value) for name, value in inputs.items()}
-    return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
+    # why: with the secret of the server, because a bare digest of a phone number can be guessed.
+    text = canonical(inputs)
+    return salted_hmac("core.actions.idempotency", text, algorithm="sha256").hexdigest()

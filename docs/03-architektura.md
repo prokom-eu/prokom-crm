@@ -72,15 +72,21 @@ Każda zmiana danych to jedna funkcja w `application/commands.py`. Tej samej fun
 
 ```python
 # szkic, nie gotowy kod
-@command(name="cases.assign", permission="cases.assign", emits="case.assigned")
-def assign_case(ctx: Context, *, case_id: UUID, owner_id: UUID) -> CaseDTO:
+@command(
+    name="cases.assign",
+    description="Przypisuje sprawę do osoby",
+    permission="cases.assign",
+    emits="case.assigned",
+    idempotent=False,
+    human_only=False,
+)
+def assign_case(ctx: Context, *, case_id: UUID, owner_id: UUID) -> None:
     case = repo.get(case_id)
     ctx.require_object(case)                 # prawo do tego konkretnego rekordu
     before = case.owner_id
     case.assign(owner_id, at=ctx.clock.now())
     repo.save(case)
     ctx.record("case.assigned", subject=case.ref, before={"owner": before}, after={"owner": owner_id})
-    return to_dto(case)
 ```
 
 Dekorator `@command` otwiera transakcję, sprawdza uprawnienie, obsługuje klucz idempotencji i pilnuje, żeby czynność zapisała zadeklarowane zdarzenie. Rejestr czynności jest listą tego, co system potrafi: korzysta z niego bramka AI i testy fundamentu.
