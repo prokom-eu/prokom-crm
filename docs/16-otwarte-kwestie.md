@@ -67,7 +67,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 
 | Nr | Data · krok | Kwestia | Opcje i rekomendacja | Co przyjęto na razie |
 |---|---|---|---|---|
-| S1 | 27.12.2026 · 0.1 | CI nie startuje (`startup_failure`): ustawienia Actions nie dopuszczają `pnpm/action-setup` | uruchomić jeszcze raz `node scripts/ustaw-repo.mjs --tak` z aktualnego zestawu (dopuszcza akcje przypięte skrótem) albo zastąpić akcję przez corepack. Rekomendacja: skrypt | sprawdzenia biegły tylko lokalnie; **blokuje scalanie** |
+| S1 | 27.12.2026 · 0.1 | CI nie startuje (`startup_failure`): organizacja dopuszcza tylko akcje GitHuba i zweryfikowanych twórców, a `pnpm/action-setup` do nich nie należy. Repozytorium nie może tego zmienić samo | dopisać `pnpm/action-setup@*` w ustawieniach Actions organizacji albo zastąpić akcję przez corepack (zmiana `.github/`). Rekomendacja: dopisać | sprawdzenia biegły tylko lokalnie; **blokuje scalanie** |
 | S2 | 27.12.2026 · 0.1 | Lokalny Node 24, a CI i `START-TUTAJ.md` mówią 22 | zostawić 22 w CI i dopuścić nowsze lokalnie albo przejść wszędzie na 24. Rekomendacja: 24 w osobnym PR (zmiana `.github/`) | `engines` dopuszcza oba |
 | S3 | 27.12.2026 · 0.1 | `21-bezpieczenstwo-od-startu.md` §4 pokazuje polską nazwę testu, ADR 0008 każe pisać kod po angielsku | rekomendacja: nazwy testów po angielsku, od nadużycia; poprawić przykład w `21` | angielskie |
 | S4 | 27.12.2026 · 0.1 | `guard.mjs` zatrzymuje polecenie, które ma nazwę pliku środowiska w treści zapisywanego pliku, a nie w ścieżce | zawęzić regułę albo zostawić. Rekomendacja: zostawić, bo fałszywy alarm kosztuje mniej niż dziura | pliki zapisane innym narzędziem |
