@@ -18,7 +18,9 @@ DATABASE_APP_ROLE = "prokom_app"
 
 # Match infra/compose.dev.yml; the defaults for dev and test settings only.
 LOCAL_DATABASE = "127.0.0.1:5441/prokom"
-LOCAL_DATABASE_URL = f"postgres://{DATABASE_APP_ROLE}:prokom_app@{LOCAL_DATABASE}"
+LOCAL_DATABASE_URL = (
+    f"postgres://prokom_app:prokom_app@{LOCAL_DATABASE}"  # pragma: allowlist secret
+)
 LOCAL_OWNER_DATABASE_URL = f"postgres://prokom:prokom@{LOCAL_DATABASE}"  # pragma: allowlist secret
 
 INSTALLED_APPS = [

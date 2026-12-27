@@ -11,7 +11,8 @@ ALLOWED_HOSTS = ["testserver"]
 # why: a separate name, so DATABASE_URL left in a shell never points tests at a real server.
 # The owner creates the test database; tests/plugins/app_account.py then changes the account.
 DATABASES = {"default": env.db("TEST_DATABASE_URL", default=LOCAL_OWNER_DATABASE_URL)}
-DATABASE_APP_ACCOUNT = {"USER": DATABASE_APP_ROLE, "PASSWORD": "prokom_app"}
+_app_database = env.db_url_config(LOCAL_DATABASE_URL)
+DATABASE_APP_ACCOUNT = {name: _app_database[name] for name in ("USER", "PASSWORD")}
 # why: worktrees share one PostgreSQL; pytest-xdist adds its own suffix for every process.
 DATABASES["default"]["TEST"] = {"NAME": database_name(BASE_DIR.parent)}
 
