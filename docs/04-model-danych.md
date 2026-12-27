@@ -15,7 +15,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | Usuwanie | rekordów z historią nie usuwamy, tylko archiwizujemy; usunięcie danych osobowych na żądanie to osobna czynność ze śladem |
 | Czas | znaczniki czasu ze strefą, w bazie UTC |
 | Pieniądze | `NUMERIC(12,2)` i waluta; ilości `NUMERIC(12,3)` |
-| Odniesienie między klockami | `ObjectRef`: typ (`customer`, `case`, `offer`, `draft`…) i identyfikator, bez klucza obcego |
+| Odniesienie między klockami | `ObjectRef`: typ (`customer`, `case`, `offer`, `draft`…) i identyfikator, bez klucza obcego (`core/domain/ids.py`) |
 
 ## 2. Rdzeń
 
