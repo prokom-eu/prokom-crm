@@ -1,0 +1,134 @@
+# Po każdym scaleniu do main (docs/13-ci-cd-i-pr.md §4).
+#
+# Dwa PR zielone osobno mogą zepsuć się razem. Dlatego tu biegnie komplet: pełne `make check`
+# bez pomijania obszarów oraz testy wolne i testy w przeglądarce. Czerwony wynik zakłada zgłoszenie
+# z etykietą `main-czerwony`. Naprawa ma pierwszeństwo przed każdą inną pracą (/napraw-ci main).
+#
+# Gdy scaleń jest kilka pod rząd, starszy bieg jest przerywany i sprawdzamy tylko najnowszy stan.
+name: main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: main
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    name: check (komplet)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          # why: bez pliku blokady (przed krokiem 0.1) pamięć podręczna nie ma czego zapisać i akcja kończy się błędem.
+          enable-cache: ${{ hashFiles('backend/uv.lock') != '' }}
+          cache-dependency-glob: backend/uv.lock
+      - if: hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: frontend/package.json
+      - if: hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: make setup
+      - run: make check
+      - if: hashFiles('backend/pyproject.toml') != ''
+        run: make test-slow
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: czy
+        run: echo "e2e=${{ hashFiles('frontend/playwright.config.ts') != '' }}" >> "$GITHUB_OUTPUT"
+      - if: steps.czy.outputs.e2e == 'true'
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          # why: bez pliku blokady (przed krokiem 0.1) pamięć podręczna nie ma czego zapisać i akcja kończy się błędem.
+          enable-cache: ${{ hashFiles('backend/uv.lock') != '' }}
+          cache-dependency-glob: backend/uv.lock
+      - if: steps.czy.outputs.e2e == 'true'
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: frontend/package.json
+      - if: steps.czy.outputs.e2e == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - if: steps.czy.outputs.e2e == 'true'
+        run: make setup
+      - if: steps.czy.outputs.e2e == 'true'
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: frontend
+      - if: steps.czy.outputs.e2e == 'true'
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - if: steps.czy.outputs.e2e == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: frontend
+      - if: steps.czy.outputs.e2e == 'true'
+        run: make e2e
+      - if: failure() && steps.czy.outputs.e2e == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  alarm:
+    name: zgłoszenie przy czerwonym main
+    needs: [check, e2e]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Załóż albo uzupełnij zgłoszenie main-czerwony
+        env:
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create main-czerwony --color D93F0B --description "Sprawdzenia na main nie przechodzą" --force
+          open=$(gh issue list --label main-czerwony --state open --json number --jq '.[0].number // empty')
+          body="Sprawdzenia na main nie przeszły dla commita ${GITHUB_SHA::7}. Bieg: ${RUN_URL}"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "main jest czerwony" --label main-czerwony --body "$body"
+          fi
+
+  spokoj:
+    name: zamknij zgłoszenie po zielonym main
+    needs: [check, e2e]
+    if: success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for n in $(gh issue list --label main-czerwony --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Main jest zielony na commicie ${GITHUB_SHA::7}."
+          done

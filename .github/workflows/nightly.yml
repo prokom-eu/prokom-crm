@@ -1,0 +1,56 @@
+# Co noc w dni robocze (docs/13-ci-cd-i-pr.md §5): znane podatności w zależnościach.
+# Komplet testów biegnie po każdym scaleniu (main.yml), więc noc nie powtarza go bez potrzeby.
+# Wynik czerwony zakłada zgłoszenie. Nie blokuje pracy, ale czeka na decyzję przy najbliższym odbiorze.
+name: nightly
+
+on:
+  schedule:
+    # 02:17 czasu warszawskiego zimą (GitHub liczy w UTC); poza pełną godziną, żeby nie czekać w kolejce.
+    - cron: "17 1 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  audit:
+    name: podatności w zależnościach
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          # why: bez pliku blokady (przed krokiem 0.1) pamięć podręczna nie ma czego zapisać i akcja kończy się błędem.
+          enable-cache: ${{ hashFiles('backend/uv.lock') != '' }}
+          cache-dependency-glob: backend/uv.lock
+      - if: hashFiles('backend/uv.lock') != ''
+        name: Python
+        run: uv export --locked --no-emit-project --format requirements-txt -o /tmp/requirements.txt && uvx pip-audit --strict -r /tmp/requirements.txt
+        working-directory: backend
+      - if: hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: frontend/package.json
+      - if: hashFiles('frontend/pnpm-lock.yaml') != ''
+        name: JavaScript
+        run: pnpm audit --prod --audit-level high
+        working-directory: frontend
+      - if: failure()
+        name: Zgłoszenie
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create podatnosc --color FBCA04 --description "Znana podatność w zależnościach" --force
+          open=$(gh issue list --label podatnosc --state open --json number --jq '.[0].number // empty')
+          body="Nocne sprawdzenie zależności znalazło podatność. Bieg: ${RUN_URL}"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Podatność w zależnościach" --label podatnosc --body "$body"
+          fi

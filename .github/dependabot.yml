@@ -1,0 +1,55 @@
+# Dependabot: raz w tygodniu, w grupach, żeby nie zalewać CI pojedynczymi PR.
+# Aktualizacje główne (major) Django i Next.js są pomijane: to zaplanowana praca z czytaniem
+# informacji o wydaniu, nie kliknięcie (docs/13-ci-cd-i-pr.md §5).
+# Katalogi backend/ i frontend/ powstają w kroku 0.1; do tego czasu Dependabot nic nie znajdzie.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      python-poprawki:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: django
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      next-react:
+        patterns: ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [minor, patch]
+      js-poprawki:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint-config-next
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: ci

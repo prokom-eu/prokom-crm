@@ -1,0 +1,60 @@
+# Dokumenty tylko na komputerze: strategia, audyty, analizy (ADR 0011). Repozytorium jest na początku publiczne.
+prywatne/
+
+# Sekrety i ustawienia lokalne. W repozytorium jest tylko .env.example.
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/worktrees/
+.pr-body.md
+
+# Kopie baz i dane z prób: nigdy w repozytorium (docs/09-bezpieczenstwo-rodo.md).
+*.bak
+*.mdf
+*.ldf
+*.fdb
+*.fbk
+*.sql.gz
+*.dump
+spikes/**/dane/
+spikes/**/data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+.import_linter_cache/
+backend/staticfiles/
+backend/media/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Typy API powstają z shared/openapi.yaml (pnpm gen:api) i nie są commitowane.
+frontend/src/shared/api/schema.d.ts
+
+# System i edytory
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# Księga: jeden plik złożony z dokumentacji (make ksiega). Źródłem prawdy są pliki w docs/.
+ksiega-prokom-crm.md

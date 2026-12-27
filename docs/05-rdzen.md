@@ -1,0 +1,144 @@
+# 05. Rdzeń
+
+Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna żadnego z nich. Wszystko, co tu jest, powstaje w fali 0 i jest sprawdzane przez testy fundamentu (`backend/tests/fundamentals/`).
+
+## 1. Konta pracowników (`core/auth`)
+
+- `StaffUser`: logowanie e-mailem i hasłem, do tego obowiązkowy drugi składnik (aplikacja z kodami, TOTP) i kody zapasowe. Bez drugiego składnika nie ma dostępu do żadnych danych.
+- Hasła: walidatory Django, minimum 12 znaków. Ograniczenie prób logowania po adresie i po koncie.
+- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po okresie bezczynności ustawianym w `Setting`. Zmiana hasła i wyłączenie konta kończą wszystkie sesje.
+- Konta zakłada właściciel systemu. Nie ma rejestracji.
+- Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
+- Lista przy odejściu pracownika: wyłączenie konta przenosi jego otwarte sprawy i zadania na wskazaną osobę i zostawia zdarzenie.
+
+## 2. Uprawnienia (`core/permissions`)
+
+Dwa poziomy, oba sprawdzane w rdzeniu, nigdy na ekranie:
+
+1. **Prawo do czynności**: kod `klocek.czynność`, np. `offers.send`. Klocek rejestruje swoje kody przy starcie.
+2. **Prawo do rekordu**: reguła klocka, np. „sprawa mojej linii” albo „moja oferta”. Wywołuje ją `ctx.require_object(obj)`.
+
+Role startowe to zestawy praw, a nie sztywne typy:
+
+| Rola | Zakres |
+|---|---|
+| właściciel systemu | wszystko: moduły, dostępy, zgody na oferty, ustawienia |
+| handlowiec i serwisant | swoje linie: klienci, sprawy, oferty z ceną zakupu i zyskiem; bez eksportu i ustawień |
+| sprzedawca | Szybka oferta; cena zakupu tylko po włączeniu przełącznika |
+| tylko czas pracy | własne wpisy czasu (od klocka Czas pracy) |
+
+Przy osobie są przełączniki (`AccessSwitch`): linie, moduły, ceny zakupu, eksport, a od fali 2 skrzynki. Każda zmiana dostępu zapisuje zdarzenie.
+
+Zasady:
+
+- Brak prawa daje odmowę także wtedy, gdy ktoś zna identyfikator rekordu.
+- Lista (zapytanie) filtruje wyniki tą samą regułą co pojedynczy rekord.
+- Cena zakupu, zysk i marża to osobne prawo `offers.view_cost`. Serializer bez tego prawa nie zawiera tych pól.
+
+## 3. Zdarzenia (`core/events`)
+
+```
+Event
+  id, type                "klocek.rzecz.czasownik", np. "offer.version.sent"
+  schema_version          wersja formatu treści
+  occurred_at
+  actor_kind              HUMAN | AUTOMATION | AGENT | CUSTOMER
+  actor_id, on_behalf_of  agent działa w imieniu osoby
+  correlation_id          łączy zdarzenia jednej czynności i jednej sprawy
+  subject                 ObjectRef (typ, identyfikator)
+  customer_id, case_id    do osi czasu (mogą być puste)
+  payload                 {"before": …, "after": …} albo dane zdarzenia
+  data_class              najwyższa klasa danych w treści
+```
+
+- Zapis tylko przez `ctx.record(...)` wewnątrz czynności, w tej samej transakcji co zmiana.
+- Tabela tylko do dopisywania: wyzwalacz w bazie odrzuca `UPDATE` i `DELETE`.
+- Definicja zdarzenia (typ, wersja, pola) jest w `apps/<klocek>/application/events.py`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie.
+- Doręczanie do odbiorców opisuje `03-architektura.md` §5.
+- Oś czasu klienta to zapytanie o zdarzenia z jego `customer_id`, przefiltrowane uprawnieniami i klasą danych.
+
+## 4. Czynności (`core/actions`)
+
+```python
+@command(name="offers.send", permission="offers.send", emits="offer.version.sent", idempotent=True)
+def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> OfferDTO: ...
+```
+
+`Context` niesie: sprawcę i jego rodzaj, numer łączący, klucz idempotencji, zegar. Dekorator:
+
+1. sprawdza prawo do czynności,
+2. otwiera transakcję,
+3. dla `idempotent=True` szuka wyniku pod kluczem (`IdempotencyRecord`); jeśli jest, zwraca go bez ponownego wykonania,
+4. wykonuje funkcję,
+5. sprawdza, że zapisało się zadeklarowane zdarzenie; jeśli nie, zgłasza błąd i cofa transakcję,
+6. zapisuje wynik pod kluczem idempotencji.
+
+Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
+
+- testy fundamentu (każda czynność odmawia bez prawa, każda zapisuje zdarzenie),
+- bramka AI (lista tego, co agent może zaproponować),
+- dokumentacja czynności generowana do `docs/` na żądanie.
+
+Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa dane, ma znacznik `human_only=True`. Sprawca rodzaju `AGENT` albo `AUTOMATION` dostaje odmowę niezależnie od praw.
+
+## 5. Klasy danych (`core/dataclass`)
+
+| Klasa | Przykłady | Strefa i PDF | AI |
+|---|---|---|---|
+| publiczne | nazwa produktu, parametry, cena sprzedaży w ofercie | tak | tak |
+| wewnętrzne | etap sprawy, opiekun, numer oferty | wybrane pola | tak |
+| poufne | cena zakupu, zysk, hurtownia, notatka wewnętrzna, „jak z nim rozmawiać” | nigdy | tylko dla osoby z prawem, po decyzji o AI |
+| nigdy dla AI | płace, hasła, prywatna poczta, dane logowania do hurtowni | nigdy | nigdy |
+
+- Każde pole modelu z danymi osobowymi albo handlowymi ma klasę (adnotacja przy polu). Test rdzenia przechodzi po wszystkich modelach: pole bez klasy to błąd.
+- Bramka AI przepuszcza tylko pola z klasą dozwoloną dla danego agenta. Pole bez klasy nie przechodzi.
+- Logi maskują telefon i e-mail niezależnie od klasy.
+
+## 6. Moduły (`core/modules`)
+
+- Każdy klocek rejestruje przełącznik. Wyłączony moduł znika z menu, pulpitu i powiadomień, a jego API odpowiada 404. Dane zostają.
+- Przełącznik można ustawić dla firmy albo dla jednej osoby (próba nowego modułu).
+- Nie da się wyłączyć: uprawnień, dziennika zdarzeń, numeracji ofert, zasad liczenia pieniędzy, ochrony danych i paska „Wymaga reakcji”.
+- Przełączniki są przy modułach, a nie przy drobiazgach: każdy przełącznik podwaja liczbę wariantów do sprawdzenia.
+
+## 7. Czas i dni robocze (`core/calendar`)
+
+- `Clock` to port. `SystemClock` jest jedynym miejscem z `timezone.now()`. Testy używają `FixedClock`.
+- `BusinessCalendar`: dni robocze bez sobót, niedziel i świąt ustawowych w Polsce (także 24 grudnia) oraz godziny pracy firmy z `Setting`.
+- Dwie operacje: `add_business_days(date, n)` i `add_working_minutes(datetime, n)`. Przypadki w `shared/test-vectors/workdays-*.jsonl`.
+- Terminy reguł („zadzwoń po 2 dniach roboczych”, „odpowiedz w 60 minut pracy”) liczymy tylko tymi funkcjami.
+
+## 8. Pieniądze (`core/domain/money.py`)
+
+- `Money(amount: Decimal, currency: str = "PLN")`, zawsze dwa miejsca, `ROUND_HALF_UP`. Tworzenie z `float` zgłasza błąd.
+- `VatRate`: kod i stawka (`23`, `8`, `5`, `0`, `zw`, `np`). Stawki są danymi z datą obowiązywania.
+- Dodawanie i odejmowanie tylko w tej samej walucie. Mnożenie przez ilość zwraca `Money` po zaokrągleniu.
+- Reguły ofert (sumy, zysk, marża, narzut) są w `apps/offers/domain/pricing.py` i korzystają z tych typów.
+- Oba pliki są na liście „stop”: zmiana istniejącego zachowania wymaga decyzji Krystiana.
+
+## 9. Powiadomienia, pliki, wyszukiwanie, uwagi
+
+| Mechanizm | W fali 0 i 1A | Później |
+|---|---|---|
+| Powiadomienia | w aplikacji: lista i licznik | telefon i poranny skrót w fali 2 |
+| Pliki | port `FileStorage`, katalog lokalny, sprawdzanie uprawnień, limit rozmiaru i typu | magazyn w UE przed prawdziwymi danymi |
+| Wyszukiwanie | rejestr funkcji klocków, jedno pole szukania w panelu | szukanie po znaczeniu po fali 2 |
+| Uwagi | przycisk „Uwaga” na każdym ekranie zapisuje `Feedback` z adresem ekranu | przegląd uwag przy odbiorze fali |
+| Ustawienia | `Setting` z historią: progi, czasy odpowiedzi, ważność ofert, godziny pracy | ekran Ustawień w 1B |
+
+## 10. Dziesięć testów fundamentu
+
+Są w `backend/tests/fundamentals/` i biegną w każdym PR. Źródło: `10-ai-fundament.md`.
+
+| Nr | Test | Od kroku |
+|---|---|---|
+| 1 | każda zarejestrowana czynność zapisuje zdarzenie | 0.4 |
+| 2 | ekran i agent wywołują tę samą czynność (API woła funkcję z rejestru) | 0.4, pełny od 1.11 |
+| 3 | sprawca bez prawa dostaje odmowę, także gdy zna identyfikator | 0.3 |
+| 4 | pole bez klasy danych nie trafia do modelu AI | 0.5 |
+| 5 | dane klasy „nigdy dla AI” nie przechodzą przez bramkę | 1.11 |
+| 6 | polecenie ukryte w treści testowego maila nie wywołuje czynności | 1.11 |
+| 7 | podwójne wysłanie z tym samym kluczem nie tworzy dwóch rekordów | 0.4 |
+| 8 | zamiana dostawcy AI na atrapę nie wymaga zmian poza bramką | 1.11 |
+| 9 | indeks wyszukiwania da się skasować i odbudować | gdy powstanie indeks |
+| 10 | po wyłączeniu AI wszystkie testy CRM przechodzą | 1.11 |

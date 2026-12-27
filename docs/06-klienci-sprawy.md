@@ -1,0 +1,121 @@
+# 06. Klienci, Sprawy, Zadania i Słowo, Szybki zapis, ekran Dziś
+
+Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych: szef zapisuje sprawę w kilka sekund, zespół widzi, komu dziś pomóc, a karta klienta mówi, co mu obiecaliśmy.
+
+## 1. Klienci (`apps/customers`)
+
+### Co potrafi
+
+- Karta firmy, osoby prywatnej i instytucji. Osoby kontaktowe, adresy, opiekun, linie, źródło, „kto polecił”.
+- Dane firmy po NIP z GUS: nazwa, REGON, adres. NIP sprawdzamy sumą kontrolną przed zapytaniem.
+- Wykrywanie podwójnych kart po NIP, telefonie, e-mailu i podobnej nazwie. Wynik to lista do decyzji, a nie blokada.
+- Scalanie dwóch kart: sprawy, oferty, osoby i zdarzenia przechodzą na kartę docelową, stara karta zostaje jako scalona i przekierowuje.
+- Zgody na kontakt osobno dla każdego kanału, z datą i źródłem. Adres podany do wysłania oferty nie jest zgodą na reklamy.
+- Oś czasu z dziennika zdarzeń.
+- Import z Subiekta przez program w firmie: kontrahenci trafiają do poczekalni, a potem na karty (krok 1.2).
+
+### Reguły
+
+| Reguła | Szczegóły |
+|---|---|
+| NIP | 10 cyfr, suma kontrolna; zapis bez kresek; ten sam NIP na dwóch kartach daje ostrzeżenie i pytanie „ta sama firma czy osobna jednostka?” |
+| Płatnik | jednostka kupująca na NIP gminy wskazuje kartę płatnika |
+| Telefon | zapis w formacie międzynarodowym, wyświetlanie po polsku: 883 200 151 |
+| E-mail | małe litery, bez spacji |
+| Opiekun | każda aktywna karta ma jednego opiekuna; karty z importu dostają opiekuna linii |
+| Usunięcie | karty nie usuwamy; archiwizujemy albo scalamy |
+| Dane z Subiekta | pola prowadzone przez Subiekta (nazwa z faktury, NIP, adres siedziby) aktualizują się z importu; pola CRM (opiekun, osoby, notatki) nigdy nie są nadpisywane |
+
+### Karta klienta (ekran `05-klient.png`)
+
+1. Na górze jedna linia: jak z nim rozmawiać i co mu obiecaliśmy. W fali 1A pokazujemy otwarte obietnice i najbliższy krok. Sprzęt, terminy i zaległości dojdą z modułami fal 2 i 3; do tego czasu tych pól nie ma na ekranie.
+2. Grań z ostatnich 12 miesięcy: szczyty to chwile, gdy byliśmy potrzebni.
+3. Otwarte sprawy z następnym krokiem.
+4. Osoby kontaktowe z telefonem do kliknięcia.
+5. Oś czasu.
+6. Dane firmy i zgody.
+
+## 2. Sprawy (`apps/cases`)
+
+Jedno słowo: sprawa. Zapytanie to pierwszy etap sprawy, a „szansa” to sprawa sprzedażowa. Nic nie trzeba przenosić między obiektami.
+
+### Procesy startowe (dane, nie kod)
+
+| Linia | Etapy | Bez czego nie przejdzie dalej |
+|---|---|---|
+| Biznes | zapytanie → kwalifikacja → oferta → negocjacje → wdrożenie → opieka | do oferty: NIP i potrzeba; do wdrożenia: akceptacja i termin |
+| Instalacje | zapytanie → wizja lokalna → oferta → negocjacje → montaż → odbiór → serwis | do oferty: zdjęcia i notatka z wizji; do odbioru: podpisany protokół |
+| Software | zapytanie → rozmowa → wycena → projekt → wdrożenie → utrzymanie | do wyceny: zakres na piśmie; do projektu: akceptacja i zaliczka |
+| Sklepy | zapytanie → oferta → zamówienie → odbiór | do zamówienia: akceptacja oferty |
+
+Etapy sprawdzamy przed startem na ostatniej wygranej sprawie każdej linii (`16-otwarte-kwestie.md`). Dlatego są danymi: zmiana etapu to zmiana rekordu, nie kodu. Warunki przejścia to nazwane reguły w domenie (`has_nip`, `has_need`, `has_site_photos`…), które proces włącza przy etapie.
+
+### Reguły
+
+- Sprawa otwarta ma zawsze opiekuna oraz następny krok z terminem. Zapis bez nich jest odrzucany z komunikatem, co uzupełnić.
+- Zmiana etapu sprawdza warunki. Komunikat mówi, czego brakuje: „Dodaj NIP, żeby przejść do oferty”.
+- Zamknięcie wymaga wyniku i powodu z krótkiej listy oraz, opcjonalnie, jednego zdania.
+- Czas obiecanej odpowiedzi liczy się od chwili zgłoszenia, w godzinach pracy firmy: Biznes 60 minut pracy, Instalacje 24 godziny, Software 1 dzień roboczy. Wartości są w `Setting`. Pierwsza odpowiedź zapisuje się, gdy opiekun zaznaczy kontakt albo wyśle ofertę.
+- Sprawę widzi osoba z dostępem do jej linii. Opiekuna zmienia opiekun, właściciel systemu albo osoba z prawem `cases.assign`.
+- Numer sprawy nadaje baza. Wzór: `S/2027/00123`.
+
+### Tablica i lista
+
+Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny.
+
+## 3. Zadania, Słowo i komentarze (`apps/tasks`)
+
+- **Zadanie**: kto, kiedy, czego dotyczy. Przy kliencie, sprawie, ofercie albo szkicu.
+- **Słowo**: obietnica złożona klientowi. „Oddzwonię w środę” to Słowo z osobą i terminem. Dotrzymane, gdy ktoś oznaczy wykonanie przed terminem. Jeden mechanizm obsługuje czas odpowiedzi, telefon po zakupie i miarę „dotrzymane obietnice”.
+- **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie.
+
+### Przypomnienia w fali 1A
+
+Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Silnik reguł ustawianych na ekranie powstaje w fali 2.
+
+| Gdy | System |
+|---|---|
+| oferta zostaje oznaczona jako wysłana | dodaje zadanie „zadzwoń” po 2 dniach roboczych |
+| do końca ważności oferty zostają 3 dni | dodaje zadanie dla opiekuna |
+| sprawa jest zamykana jako przegrana | wymaga powodu |
+| sprawa zostaje wygrana | dodaje Słowo „telefon po zakupie” po 14 dniach (propozycja; liczba dni w `Setting`) |
+| mija termin obiecanej odpowiedzi | oznacza sprawę jako pilną na ekranie Dziś i powiadamia właścicieli systemu |
+| mija termin Słowa | pokazuje je na ekranie Dziś u osoby, która obiecała |
+
+## 4. Szybki zapis (`apps/capture`)
+
+Szef jest u klienta albo w drodze. Zapisuje sprawę w kilka sekund, a system pilnuje, żeby ją dokończyć.
+
+1. Jeden przycisk „Szybko”: tekst, zdjęcie, nagranie własnej notatki albo sam numer telefonu.
+2. Zapis od razu. Żadne pole nie jest wymagane. Działa bez zasięgu: szkic czeka w kolejce na telefonie i wysyła się sam.
+3. System rozpoznaje, co się da, bez AI: NIP uzupełnia dane z GUS, znany numer telefonu podpina klienta.
+4. Szkic trafia na listę „Do uzupełnienia”. Widać, czego brakuje.
+5. Autor kończy sam albo przekazuje: „Niech dokończy Kuba”.
+
+Zasady:
+
+- Szkic niczego nie wysyła i nie zamawia.
+- Rozpoznane dane mają oznaczenie „sprawdź”. Zdjęcie i nagranie zostają obok do czasu potwierdzenia.
+- Nagrywamy własną notatkę, nie rozmowę z klientem.
+- Odczyt zdjęć i nagrań przez AI dochodzi dopiero po umowie powierzenia danych. Do tego czasu są załącznikami, a tekst pochodzi z dyktowania na klawiaturze telefonu.
+- Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia. „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
+- Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu.
+
+Gotowe, gdy szef zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic nie znika bez decyzji.
+
+## 5. Ekran Dziś (`apps/today`)
+
+Klocek tylko do odczytu: składa widok z zapytań klocków `cases`, `tasks` i `capture`.
+
+- Pokazuje, komu i w czym trzeba dziś pomóc. Nie pokazuje sprzedaży ani zysku.
+- Grań: każdy szczyt to sprawa albo obietnica, wysokość to pilność (`17-gran-ui.md` §3). Najwyżej 7 szczytów; reszta jest w liście pod spodem. Lista jest równorzędnym widokiem, zawsze dostępnym.
+- Pasek „Wymaga reakcji” jest stały i nie da się go ukryć: sprawy po terminie odpowiedzi, przeterminowane Słowa, szkice „klient czeka dziś”.
+- Gdy wszystko jest załatwione, ekran to mówi i pokazuje jutro (`07-dzis-koniec-dnia.png`).
+- Każdy widzi swoje sprawy. Właściciel systemu może przełączyć widok na osobę albo całą firmę.
+- Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (`02-telefon-serwisanta.png`, `09-telefon-na-miejscu.png`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
+
+Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko ją rysuje.
+
+## 6. Czego w tej części nie ma
+
+Poczty, połączeń, należności, sprzętu klienta, umów, limitu kupieckiego, Strefy, kalendarza zespołu, silnika reguł na ekranie, odczytu zdjęć przez AI. Wchodzą w falach 2 i 3. Pola i przyciski tych funkcji nie pojawiają się na ekranach jako wyszarzone.

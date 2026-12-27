@@ -1,0 +1,5 @@
+{"purchase_unit_net": "100.00", "method": "MARKUP", "percent": "10", "expected_sale_unit_net": "110.00"}
+{"purchase_unit_net": "100.00", "method": "MARGIN", "percent": "10", "expected_sale_unit_net": "111.11"}
+{"purchase_unit_net": "1503.25", "method": "MARKUP", "percent": "7.5", "expected_sale_unit_net": "1615.99"}
+{"purchase_unit_net": "1503.25", "method": "MARGIN", "percent": "7.5", "expected_sale_unit_net": "1625.14"}
+{"purchase_unit_net": "0.99", "method": "MARGIN", "percent": "33.33", "expected_sale_unit_net": "1.48"}

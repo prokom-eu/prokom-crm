@@ -1,0 +1,144 @@
+# PRO-KOM System: komendy deweloperskie.
+# `make check` to to samo, co CI: .github/workflows/ci.yml woła cele check-backend,
+# check-frontend, check-api-contract i check-secrets. Zmiana tutaj to zmiana pliku wspólnego:
+# robi ją tylko sesja prowadząca (docs/15-praca-autonomiczna.md).
+
+# why: na Windows GNU make domyślnie używa cmd.exe; receptury są pisane pod bash (Git for Windows).
+ifeq ($(OS),Windows_NT)
+SHELL := C:/PROGRA~1/Git/bin/bash.exe
+else
+SHELL := bash
+endif
+.SHELLFLAGS := -eu -o pipefail -c
+
+COMPOSE := docker compose -f infra/compose.dev.yml
+# Do czasu kroku 0.1 backendu i frontendu nie ma: cele mówią o tym wprost i kończą się powodzeniem,
+# żeby pierwsze wypchnięcie zestawu dało zielone CI.
+HAS_BACKEND := $(wildcard backend/pyproject.toml)
+HAS_FRONTEND := $(wildcard frontend/package.json)
+HAS_COMPOSE := $(wildcard infra/compose.dev.yml)
+# why: atrapy pozwalają sprawdzić, że ustawienia produkcyjne w ogóle się ładują (bez sekretów).
+PROD_CHECK_ENV := DJANGO_SECRET_KEY=check-only DJANGO_ALLOWED_HOSTS=example.test \
+	DJANGO_CSRF_TRUSTED_ORIGINS=https://example.test DATABASE_URL=postgres://u:p@127.0.0.1:5432/db \
+	CELERY_BROKER_URL=redis://127.0.0.1:6379/0
+# Testy w PR: bez wolnych i bez przeglądarki (docs/11-strategia-testow.md).
+FAST := not slow and not e2e
+DETECT_SECRETS := uvx --from detect-secrets==1.5.0
+
+.PHONY: setup dev dev-api dev-web dev-worker services seed gen-api shots \ ksiega
+	check check-fast check-backend check-frontend check-api-contract check-secrets \
+	test-slow e2e ci-czasy clean
+
+## Zależności w tym katalogu. Uruchom raz po sklonowaniu i raz w każdym nowym worktree.
+setup:
+ifneq ($(HAS_BACKEND),)
+	cd backend && uv sync --locked
+endif
+ifneq ($(HAS_FRONTEND),)
+	cd frontend && pnpm install --frozen-lockfile
+endif
+	@echo "make setup: OK"
+
+## Całe środowisko: usługi w Dockerze, API (:8000), panel (:3000) i worker na hoście.
+# why: "$(MAKE)" w cudzysłowie, bo ścieżka do make może zawierać spacje (profil użytkownika Windows).
+dev: services
+	cd backend && uv run python manage.py migrate
+	"$(MAKE)" -j3 dev-api dev-web dev-worker
+
+dev-api:
+	cd backend && uv run python manage.py runserver 127.0.0.1:8000
+
+dev-web:
+	cd frontend && pnpm dev
+
+# why: --pool=solo, bo domyślna pula prefork nie działa na Windows; produkcja ma własną konfigurację.
+dev-worker:
+	cd backend && uv run celery -A config worker --pool=solo --loglevel=info
+
+## Postgres i Redis w Dockerze. Jedna instancja obsługuje wszystkie worktree: każdy ma własną bazę testową.
+services:
+ifneq ($(HAS_COMPOSE),)
+	$(COMPOSE) up -d --wait
+else
+	@echo "services: infra/compose.dev.yml powstaje w kroku 0.1."
+endif
+
+## Zmyślone dane ćwiczebne (nigdy prawdziwe).
+seed:
+	cd backend && uv run python manage.py seed_demo
+
+## Szybka pętla: tylko to, czego dotyczy zmiana.
+check-fast:
+	node scripts/check-fast.mjs
+
+## To samo co CI. Przed każdym PR.
+check: check-backend check-frontend check-api-contract check-secrets
+	@echo "make check: OK"
+
+## Progi pokrycia (docs/11 §6): całość >= 85% (pyproject.toml), domena >= 95%,
+## pieniądze i ceny 100% gałęzi.
+check-backend: services
+ifeq ($(HAS_BACKEND),)
+	@echo "check-backend: backend powstaje w kroku 0.1, nic do sprawdzenia."
+else
+	cd backend && uv run ruff check . && uv run ruff format --check .
+	cd backend && uv run mypy .
+	cd backend && uv run lint-imports --no-cache
+	cd backend && uv run python manage.py makemigrations --check --dry-run
+	cd backend && uv run pytest -q -n auto -m "$(FAST)" --cov --cov-branch --durations=20
+	cd backend && uv run coverage report --include='apps/*/domain/*,core/domain/*' --fail-under=95
+	cd backend && uv run coverage report --include='core/domain/money.py,apps/offers/domain/pricing.py' --fail-under=100
+	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --settings=config.settings.prod
+endif
+
+check-frontend:
+ifeq ($(HAS_FRONTEND),)
+	@echo "check-frontend: frontend powstaje w kroku 0.1, nic do sprawdzenia."
+else
+	cd frontend && pnpm gen:api
+	cd frontend && pnpm lint && pnpm format:check && pnpm typecheck
+	cd frontend && pnpm test:coverage
+	cd frontend && pnpm build
+endif
+
+## Kontrakt API: shared/openapi.yaml w repozytorium musi odpowiadać backendowi.
+## Typy TypeScript powstają z tego pliku (pnpm gen:api) i nie są commitowane.
+check-api-contract:
+ifeq ($(HAS_BACKEND),)
+	@echo "check-api-contract: backend powstaje w kroku 0.1, nic do sprawdzenia."
+else
+	cd backend && uv run python manage.py spectacular --file ../shared/openapi.yaml --validate --fail-on-warn
+	git diff --exit-code -- shared/openapi.yaml
+endif
+
+## Sekrety: żaden klucz, hasło ani token nie może trafić do repozytorium.
+check-secrets:
+	git ls-files -z | xargs -0 $(DETECT_SECRETS) detect-secrets-hook --baseline .secrets.baseline
+
+## Po zmianie endpointu: nowy kontrakt i typy dla frontendu.
+gen-api:
+	cd backend && uv run python manage.py spectacular --file ../shared/openapi.yaml --validate --fail-on-warn
+	cd frontend && pnpm gen:api
+
+## Testy wolne i w przeglądarce. Poza PR: biegną po scaleniu do main i w nocy.
+test-slow: services
+	cd backend && uv run pytest -q -m slow
+
+e2e: services
+	cd frontend && pnpm e2e
+
+## Zrzuty ekranów 1440 i 390 px do porównania z prywatne/ekrany/.
+shots: services
+	cd frontend && pnpm shots
+
+## Ile naprawdę trwa CI i scalanie (docs/13-ci-cd-i-pr.md §7).
+ci-czasy:
+	node scripts/ci-czasy.mjs
+
+## Składa całą dokumentację w jeden plik ksiega-prokom-crm.md (generowany, poza repozytorium).
+ksiega:
+	node scripts/ksiega.mjs
+
+## Usuwa pamięci podręczne i wyniki budowania (bezpieczne: nic z kodu ani danych).
+clean:
+	node -e "for (const d of ['frontend/.next','frontend/coverage','frontend/playwright-report','frontend/test-results','backend/.pytest_cache','backend/htmlcov','backend/.mypy_cache','backend/.ruff_cache','backend/.coverage']) require('node:fs').rmSync(d,{recursive:true,force:true})"

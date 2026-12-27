@@ -1,0 +1,23 @@
+---
+paths:
+  - "backend/**/*.py"
+---
+
+# Reguły backendu (Python / Django)
+
+- Python z typami wszędzie; `mypy` strict dla całego backendu (bez migracji).
+- Warstwy klocka: `domain/` (czysty Python) ← `application/` (przypadki użycia, porty) ← `infrastructure/` (adaptery) i `api/` (cienkie DRF). Zależności idą tylko do środka.
+- Value objects: `@dataclass(frozen=True, slots=True)` z walidacją w `__post_init__`. Enumy zamiast stringów.
+- Funkcje do 20 linii (twardy limit 40), do 3 argumentów pozycyjnych (reszta po `*`), bez argumentów-flag, jeden poziom abstrakcji.
+- Przypadek użycia: `application/commands.py` (zapis, `@transaction.atomic`) i `application/queries.py` (odczyt, `select_related` / `prefetch_related`, zwraca DTO). Widok DRF tylko go wywołuje.
+- Każda komenda: sprawdza uprawnienie w rdzeniu, przyjmuje `idempotency_key` tam, gdzie tworzy rekord lub coś wysyła, i zapisuje zdarzenie przez `core.events.record(...)` w tej samej transakcji.
+- Inny klocek wołasz przez jego `application/` (publiczne funkcje) albo reagujesz na jego zdarzenie. Import cudzego `models.py`, `domain` albo `infrastructure` to błąd (test architektury).
+- Zewnętrzny świat przez porty (`application/ports.py`, `typing.Protocol`). Domyślne implementacje składa `config/container.py`. W testach fakes.
+- Zadania Celery cienkie, idempotentne, przyjmują ID. Uruchamiane przez `transaction.on_commit`.
+- Wyjątki domenowe dziedziczą po `core.domain.errors.DomainError` i niosą dane. Mapowanie na Problem Details w jednym handlerze DRF.
+- Czas: domena dostaje `Clock`. `timezone.now()` tylko w `SystemClock`. Daty zawsze aware, strefa Europe/Warsaw do prezentacji.
+- Pieniądze: `core.domain.money.Money` (Decimal, 2 miejsca, ROUND_HALF_UP). Z plików i API wczytuj przez `Decimal(str(x))`. Nigdy `float`.
+- Nowy endpoint: uprawnienie jawnie, schemat drf-spectacular, test 401/403/kształt odpowiedzi, `django_assert_max_num_queries` dla list.
+- Serializery dla klienta (Strefa, oferta z linku, PDF) tylko w `api/public_serializers.py`. Patrz reguła `public-api.md`.
+- Każde nowe pole modelu z danymi osobowymi lub handlowymi dostaje oznaczenie klasy danych (`core.dataclass`): publiczne, wewnętrzne, poufne, nigdy dla AI. Bez oznaczenia test rdzenia nie przejdzie.
+- Logi: structlog, bez danych osobowych (maskuj telefon i e-mail).

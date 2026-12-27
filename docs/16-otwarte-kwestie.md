@@ -1,0 +1,73 @@
+# 16. Otwarte kwestie
+
+Pytania i braki, które czekają. Sesja Claude Code dopisuje tu każdą rzecz, na której stanęła. Jedna pozycja to jedna decyzja: opcje, rekomendacja, co blokuje. Rozstrzygnięta pozycja przechodzi do sekcji „Zamknięte” z datą i odpowiedzią.
+
+## Do Krystiana: przed pierwszą sesją
+
+| Nr | Pytanie | Opcje i rekomendacja | Blokuje |
+|---|---|---|---|
+| K1 | Kiedy przełączyć repozytorium na prywatne i na jakim planie | rekomendacja: przed próbą 0.8 (kopia Subiekta), najpóźniej przed pierwszymi prawdziwymi danymi; plan według `13-ci-cd-i-pr.md` §6 | 0.8 i produkcja |
+| K2 | Przegląd ADR 0001–0011 | przeczytać jedenaście krótkich plików; zmienić to, z czym się nie zgadzasz | 0.1 |
+| K3 | Kopia aplikacji ofert do wglądu | wskazać katalog z `prokom-oferty` albo pominąć | nic; przyspiesza 0.1 |
+| K4 | Wzór numeru oferty i sprawy | propozycja: `BIZ/2027/01/014` i `S/2027/00123` | 1.4, 1.14 |
+| K5 | Zysk w ofercie netto czy brutto | rekomendacja: netto (firma jest płatnikiem VAT); panel telefonów pokazywał brutto | 1.13 |
+| K6 | „Instalacje: 24 godziny” na odpowiedź | zegarowe z pominięciem dni wolnych (następny dzień roboczy o tej samej porze) albo 24 godziny pracy (trzy dni robocze). Rekomendacja: następny dzień roboczy | 1.4 |
+| K7 | Wysyłka oferty mailem w fali 1A | jedna skrzynka systemowa od razu albo kopiowanie treści do własnej poczty do fali 2. Rekomendacja: skrzynka systemowa, jeśli da się ją założyć w tydzień | 1.16 |
+| K8 | Podpowiedź ceny w Szybkiej ofercie | propozycja: cena dająca minimalną marżę, zaokrąglona w górę do pełnych złotych brutto | 1.18 |
+| K10 | Przedpłata 100% a dokumenty: sama faktura zaliczkowa czy także końcowa | potwierdzić z księgową. Na planszach `Proforma` i `Dokumenty` przyjąłem zaliczkę 50% i fakturę końcową po montażu | epik „proforma” (1B), „dokumenty zlecane Subiektowi” (3) |
+| K11 | Test plansz z Pawłem i Kubą | pięć zadań na klikalnym projekcie (`prywatne/ekrany/README.md`), bez tłumaczenia; gdzie się zatrzymają, plansza wraca do poprawy | 0.6 (system wyglądu) może ruszyć wcześniej; wynik testu przed 1.3 |
+| K12 | Adresy systemu i Stref | `system.pro-kom.eu` dla zespołu, `klient.pro-kom.eu` dla Stref, `staging-system.pro-kom.eu` do testów. Rekomendacja: tak zostawić | uruchomienie stagingu (0.15) |
+| K13 | Pomiar zapasu na VPS | cztery polecenia z `20-wdrozenie-vps.md` §2, wynik porównać z progami | uruchomienie stagingu (0.15) |
+
+## Do Krystiana: materiały do prób i danych
+
+| Nr | Czego potrzeba | Do kroku |
+|---|---|---|
+| M1 | kopia bazy Subiekta, wersja programu, informacja, na którym komputerze stoi baza | 0.8 |
+| M2 | potwierdzenie licencji na Sferę, dostęp do testowej bramki KSeF | 0.9 |
+| M3 | wersja SeKaFi, kopia bazy albo eksport, odpowiedź producenta | 0.10 |
+| M4 | testowa skrzynka pocztowa | 0.11 |
+| M5 | dostęp do środowiska testowego KSeF | 0.12 |
+| M6 | trzy prawdziwe pliki z hurtowni | 0.13 |
+| M7 | klucz GUS (BIR1) | 1.2 |
+| M8 | plik katalogu z prokombiznes.pl | 1.12 |
+| M9 | trzy najlepsze oferty jako wzór stylu PDF (bez danych klientów w repozytorium: tylko układ) | 1.16 |
+
+## Ustalenia firmy, które są ustawieniami w systemie
+
+System działa na wartościach z `Setting`. Dane startowe mają je oznaczone „do ustalenia”, a pierwsza prawdziwa oferta wymaga ich wpisania.
+
+| Nr | Ustawienie | Kto ustala |
+|---|---|---|
+| U1 | próg marży, próg kwoty i próg rabatu, od których oferta wymaga zgody | właściciel firmy |
+| U2 | stawki Cennika usług: cena, koszt, czas | właściciel firmy |
+| U3 | godziny pracy firmy i czasy obiecanej odpowiedzi dla linii | właściciel firmy |
+| U4 | opiekun każdej linii i jego zastępca | właściciel firmy |
+| U5 | etapy procesów czterech linii i proces dla instytucji | Krystian po przejściu ostatniej wygranej sprawy w każdej linii |
+| U6 | ważność ofert według rodzaju towaru | Krystian |
+| U7 | okres przechowywania danych, treść zgód | właściciel firmy z prawnikiem |
+| U8 | treść obietnic w Strefie Biznes (na planszy `SB-Obietnica` są przykładowe) i czasy, które za nimi stoją | właściciel firmy |
+| U9 | godziny sklepów, godziny zamówień w hurtowniach, dni dyżurów | Krystian z zespołem |
+| U10 | miesięczny limit kosztu AI (w planie 100 USD) | Krystian |
+
+## Zanim trafią prawdziwe dane
+
+Lista bramek jest w `09-bezpieczenstwo-rodo.md` §1. Poza kodem zostają: serwer produkcyjny, kopie i próba odtworzenia, koperta awaryjna, umowa powierzenia przed AI, zewnętrzne testy bezpieczeństwa.
+
+## Dopisane przez sesje
+
+Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłem na razie`.
+
+_(pusto)_
+
+## Zamknięte
+
+| Data | Kwestia | Odpowiedź |
+|---|---|---|
+| 26.12.2026 | nazwa repozytorium | `prokom-crm` |
+| 26.12.2026 | zespół startowy | Krystian, szef, Paweł, Kuba |
+| 26.12.2026 | jedna aplikacja czy mikroserwisy | jedna aplikacja z klocków (ADR 0001) |
+| 26.12.2026 | faktury | system zleca, Subiekt wystawia; próba w kroku 0.9 |
+| 27.12.2026 | serwer | obecny VPS firmy, osobne stosy (ADR 0010, `20-wdrozenie-vps.md`) |
+| 27.12.2026 | wygląd | Grań dla całego systemu (`17-gran-ui.md`) |
+| 27.12.2026 | autonomia Claude Code | zgoda na PR, naprawy i scalanie w granicach `15-praca-autonomiczna.md` |

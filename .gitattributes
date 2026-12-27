@@ -1,0 +1,21 @@
+# Jedne końce linii na Windows i Linux: w repozytorium zawsze LF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+*.woff2 binary
+*.xlsx binary
+
+# Pliki generowane: zwijane w podglądzie zmian na GitHubie.
+shared/openapi.yaml linguist-generated=true
+backend/uv.lock linguist-generated=true
+frontend/pnpm-lock.yaml linguist-generated=true
+prywatne/ekrany/zrodla-ekranow/** linguist-vendored=true
+
+# Dwa PR z migracją tego samego klocka mają dać konflikt (docs/adr/0006).
+**/migrations/max_migration.txt merge=binary

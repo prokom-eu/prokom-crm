@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// Jednorazowe ustawienie repozytorium na GitHubie. Uruchamia Krystian, nie Claude Code.
+//   node scripts/ustaw-repo.mjs          pokazuje, co zostanie zrobione
+//   node scripts/ustaw-repo.mjs --tak    wykonuje
+// Wymaga: gh zalogowanego na koncie z prawem administratora repozytorium.
+// Reguła gałęzi (ruleset) w prywatnym repozytorium organizacji działa w planie GitHub Team
+// (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+// Bez niej skrypt pr-merge.mjs sam czeka na CI przed scaleniem, ale GitHub niczego nie wymusza.
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const APPLY = process.argv.includes("--tak");
+const steps = [
+  ["Scalanie tylko przez squash, automatyczne scalanie, usuwanie gałęzi po scaleniu",
+    ["repo", "edit", "--enable-auto-merge", "--delete-branch-on-merge", "--enable-squash-merge", "--enable-merge-commit=false", "--enable-rebase-merge=false"]],
+  ["Etykieta: czeka-na-krystiana", ["label", "create", "czeka-na-krystiana", "--color", "B60205", "--description", "Zmiana z listy stop. Nie scalać bez decyzji Krystiana.", "--force"]],
+  ["Etykieta: zgoda-krystiana", ["label", "create", "zgoda-krystiana", "--color", "0E8A16", "--description", "Krystian przeczytał i pozwala scalić. Nadaje tylko Krystian.", "--force"]],
+  ["Etykieta: main-czerwony", ["label", "create", "main-czerwony", "--color", "D93F0B", "--description", "Sprawdzenia na main nie przechodzą. Najwyższy priorytet.", "--force"]],
+  ["Etykieta: niestabilny-test", ["label", "create", "niestabilny-test", "--color", "FBCA04", "--description", "Test raz przechodzi, raz nie.", "--force"]],
+  ["Komentarze, zgłoszenia i PR tylko od współpracowników przez 6 miesięcy (repozytorium publiczne)",
+    ["api", "--method", "PUT", "repos/{owner}/{repo}/interaction-limits", "-f", "limit=collaborators_only", "-f", "expiry=six_months"]],
+  ["Reguła gałęzi main: tylko PR, wymagane sprawdzenia backend, frontend, api-contract, secrets",
+    ["api", "--method", "POST", "repos/{owner}/{repo}/rulesets", "--input", "infra/github/ruleset-main.json"]],
+];
+
+console.log(APPLY ? "Ustawiam repozytorium:\n" : "Podgląd (dodaj --tak, żeby wykonać):\n");
+let failed = 0;
+for (const [what, args] of steps) {
+  console.log(`- ${what}\n    gh ${args.join(" ")}`);
+  if (!APPLY) continue;
+  const r = spawnSync("gh", args, { cwd: ROOT, encoding: "utf8" });
+  if (r.status !== 0) {
+    failed += 1;
+    console.log(`    NIE UDAŁO SIĘ: ${(r.stderr || r.stdout || "").trim().split("\n")[0]}`);
+  }
+}
+if (APPLY) {
+  console.log(failed ? `\n${failed} kroków nie przeszło. Jeśli nie przeszła reguła gałęzi, sprawdź plan organizacji (docs/13-ci-cd-i-pr.md §6).` : "\nGotowe.");
+  console.log("Sprawdź: gh api repos/{owner}/{repo}/rules/branches/main");
+}

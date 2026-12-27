@@ -1,0 +1,54 @@
+# 90. Pomysły na później
+
+Wszystko, co nie należy do bieżącego kroku. Niczego nie kasujemy i niczego nie budujemy „przy okazji”. Pomysł wchodzi do planu decyzją Krystiana, najlepiej zamiast czegoś innego.
+
+Jak dopisywać: data, kto (Krystian, szef, sesja), jedno zdanie o problemie, jedno o rozwiązaniu, przy której fali ma sens.
+
+## Marketing i promocja (27.12.2026, Krystian)
+
+Jedno miejsce w systemie na marketing firmy. System zna drogę od pierwszego kontaktu do zapłaconej faktury, więc może pokazać, skąd przychodzą klienci i która reklama zarabia.
+
+| Część | Stan |
+|---|---|
+| źródło każdego zapytania, „kto polecił”, zgody na wiadomości | w planie, fala 1A |
+| opinie: jedno pytanie po każdej zamkniętej sprawie | w planie, od fali 2; ta sama prośba do każdego klienta, bez nagrody |
+| wiadomości do grup klientów ze zgodą | w planie, fala 4 |
+| kalendarz publikacji i biblioteka materiałów | nowe |
+| wynik kampanii obok zapytań i zysku | nowe |
+| blog i treści odpowiadające na pytania klientów | nowe; treści powstają w panelu stron |
+
+Zasady: promocja tylko za zgodą, najwyżej dwie wiadomości w miesiącu, żadnej do firmy z otwartą awarią. Do reklamy trafia konkretny wynik z systemu. Strefy pokazujemy klientom po pilotażu.
+
+Materiały (rolki, zdjęcia, plakaty, teksty) i kampanie na Facebooku, Instagramie i TikToku to osobne opracowanie poza tym repozytorium.
+
+## Strony firmy dostosowane do systemu (27.12.2026, Krystian)
+
+Każda strona firmy ma być wejściem do systemu i Stref: formularze, źródło zapytania, oferta z linku, kod QR, logowanie do Stref, podstrona o Strefach, wynik obietnic, opinie, jedna lista usług. Podział na fale jest w `18-strefy.md` §5 i w tabeli epik w `14-plan-realizacji.md`. Zmiany na stronach powstają w repozytorium stron.
+
+## Półka „Rozwój” (27.12.2026, Krystian)
+
+W module Przydatne (fala 2): notatki z książek o sprzedaży i obsłudze, krótkie cytaty ze źródłem, linki do nagrań. Dla całego zespołu. Do systemu trafiają własne notatki i krótkie cytaty, nie kopie cudzych książek ani artykułów.
+
+## Odłożone po audycie (26.12.2026)
+
+Nie rozpisujemy ich dalej, dopóki fale 1A i 2 nie działają: Allegro, Przetargi, Faktury kosztowe, nowe firmy z CEIDG, trasa z zyskiem, wykrywacz wycieków, agent logujący się do paneli hurtowni, komunikator z grupami, program lojalnościowy i wysyłka w Strefie Klienta, czat AI dla klientów, prosta księgowość.
+
+## Dodatki z wyłącznikiem
+
+Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech firmach), jeden abonament, rata przy ofercie, „Twój rok z PRO-KOM”, teczka powykonawcza. Opis: `prywatne/zrodla/raport-audytu.md` i `prywatne/zrodla/plan-calosci-v1.8.md`.
+
+## Technika
+
+| Pomysł | Kiedy wrócić |
+|---|---|
+| aplikacja na telefon (Expo) z pracą bez zasięgu i skanerem | próba po odbiorze 1A |
+| kolejka scalania GitHuba | gdy konflikty po scaleniu zdarzają się częściej niż raz w tygodniu |
+| tańszy runner dla joba `secrets` | po pierwszym miesiącu rozliczenia Actions |
+| automatyczne porównanie zrzutów ekranów | gdy ekranów jest ponad 30 |
+| pamięć podręczna paczek systemowych dla testów w przeglądarce (wzór ze stron) | gdy instalacja przeglądarki w CI trwa ponad 2 minuty |
+| szukanie po znaczeniu po polsku | fala 3, po próbie na tekstach firmy |
+| bramka MCP dla agentów, najpierw odczyt | po fali 3 |
+
+## Dopisane przez sesje
+
+_(pusto)_

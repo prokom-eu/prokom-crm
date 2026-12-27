@@ -1,0 +1,481 @@
+# 14. Plan realizacji
+
+Kroki fal 0 i 1A z kryteriami akceptacji (KA). Dalsze fale są opisane jako epiki: ich kroki rozpisujemy po odbiorze poprzedniej fali, bo uwagi z używania zmienią zakres (`prompty/06-rozpisanie-fali.md`).
+
+## Jak czytać krok
+
+| Pole | Znaczenie |
+|---|---|
+| Cel | po co krok istnieje, jednym zdaniem |
+| Zakres / Poza zakresem | co powstaje i czego w tym kroku nie ruszamy |
+| Obszar | katalogi, które krok może zmieniać; rozłączne obszary mogą iść równolegle |
+| Zależy od | kroki, które muszą być zakończone |
+| Człowiek | czy krok czeka na coś od Krystiana |
+| Dokument | co przeczytać przed pracą |
+| KA | kryteria akceptacji; każde ma test |
+
+Status kroku: `do zrobienia`, `w toku`, `czeka na Krystiana`, `zakończony (PR #…)`. Status zmienia ostatni PR kroku. Zmiana zakresu, kolejności albo KA kroku jest na liście „stop”.
+
+Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe mogą iść równolegle według pola „Obszar”.
+
+---
+
+## Fala 0. Fundament i próby
+
+### 0.1 Szkielet repozytorium i zielone CI
+- **Status:** do zrobienia
+- **Cel:** repozytorium, w którym `make check` i CI działają od pierwszego dnia i trwają minuty.
+- **Zakres:** backend (Django 5.2 LTS, DRF, drf-spectacular, Celery, structlog), frontend (Next.js w wersji z grudniowymi poprawkami bezpieczeństwa lub nowszej, TypeScript strict, Tailwind, Vitest, Playwright), `infra/compose.dev.yml` (PostgreSQL, Redis), ustawienia `base/dev/test/prod`, import-linter, liniowe migracje, `shared/openapi.yaml`, punkt `GET /api/v1/health`, strona startowa panelu wołająca ten punkt przez wygenerowanego klienta.
+- **Źródło:** sprawdzone elementy z aplikacji ofert (`prokom-oferty`): układ ustawień, konfiguracja ruff, mypy i import-linter. Nie kopiuj jej klocków domenowych.
+- **Poza zakresem:** logowanie, modele biznesowe, wygląd.
+- **Obszar:** całe repozytorium (sesja prowadząca, bez równoległych budowniczych).
+- **Zależy od:** nic.
+- **Człowiek:** tak, przed startem: repozytorium istnieje, zestaw jest wypchnięty, wykonane kroki z `START-TUTAJ.md`.
+- **Dokument:** `03-architektura.md`, `11-strategia-testow.md`, `13-ci-cd-i-pr.md`, ADR 0001–0011.
+- **KA:**
+  1. `make setup && make check` przechodzi na czystym klonie bez żadnego pliku `.env`.
+  2. PR przechodzi cztery sprawdzenia w CI; czas biegu poniżej 5 minut (`make ci-czasy`).
+  3. `make services` w CI uruchamia tylko bazę i Redis w mniej niż 20 sekund.
+  4. Baza testowa ma nazwę wyliczoną z katalogu worktree; dwa worktree uruchamiają `make check` jednocześnie bez błędu.
+  5. Kontrakty import-linter: `domain-is-pure`, `layers`, `core-knows-no-app`, `infrastructure-via-container`. Test architektury pilnuje granicy między klockami. Osobny test dowodzi, że każdy kontrakt łapie podłożone naruszenie.
+  6. Dwie migracje tego samego klocka z dwóch gałęzi dają konflikt w Git (`max_migration.txt`).
+  7. Test bez znacznika `slow` trwający ponad 5 sekund kończy się błędem. `pytest -n auto` działa.
+  8. `shared/openapi.yaml` jest w repozytorium i `make check-api-contract` wykrywa rozjazd.
+  9. Zmiana tylko w `docs/` daje bieg CI krótszy niż minuta.
+  10. Wersje języków i głównych bibliotek są zapisane w ADR 0001; odstępstwa od ADR 0001–0011 są opisane w PR.
+
+### 0.2 Rdzeń: typy domeny, czas i dni robocze
+- **Status:** do zrobienia
+- **Cel:** jedno miejsce dla pieniędzy, identyfikatorów, błędów i kalendarza.
+- **Zakres:** `Money`, `VatRate`, `DomainError`, identyfikatory (ADR 0009), `ObjectRef`, port `Clock` z `SystemClock` i `FixedClock`, `BusinessCalendar` (święta PL, godziny pracy z ustawień).
+- **Poza zakresem:** reguły ofert, ekran ustawień.
+- **Obszar:** `backend/core/domain/`, `backend/core/calendar/`, `shared/test-vectors/` (tylko dopisywanie).
+- **Zależy od:** 0.1.
+- **Człowiek:** nie.
+- **Dokument:** `05-rdzen.md` §7–8.
+- **KA:**
+  1. Wszystkie przypadki z `workdays-business-days.jsonl` i `workdays-working-minutes.jsonl` przechodzą.
+  2. Święta 2027 z biblioteki zgadzają się z `holidays-2027.json`.
+  3. `Money` odrzuca `float`, zaokrągla `ROUND_HALF_UP`, nie pozwala dodać dwóch walut.
+  4. `core/domain` nie importuje Django (kontrakt przechodzi), pokrycie `money.py` to 100% gałęzi.
+  5. Identyfikator jest stały, sortowalny po czasie utworzenia i serializuje się do napisu.
+
+### 0.3 Rdzeń: konta pracowników, drugi składnik, uprawnienia
+- **Status:** do zrobienia
+- **Cel:** nikt nie zobaczy danych bez konta, drugiego składnika i prawa.
+- **Zakres:** `StaffUser`, logowanie, TOTP z kodami zapasowymi, ograniczenie prób, sesje, role startowe, rejestr praw, `AccessSwitch`, reguły prawa do rekordu, API logowania i „kim jestem”, komenda `seed_demo` z kontami ćwiczebnymi.
+- **Poza zakresem:** konta klientów, ekran zarządzania osobami (1B).
+- **Obszar:** `backend/core/auth/`, `backend/core/permissions/`.
+- **Zależy od:** 0.2.
+- **Człowiek:** nie.
+- **Dokument:** `05-rdzen.md` §1–2, `09-bezpieczenstwo-rodo.md` §2.
+- **KA:**
+  1. Bez drugiego składnika każde API poza logowaniem odpowiada 401.
+  2. Sześć błędnych prób blokuje logowanie na ustawiony czas; zdarzenie zostaje zapisane.
+  3. Zmiana hasła i wyłączenie konta kończą wszystkie sesje tej osoby.
+  4. Osoba bez prawa dostaje 403, także gdy zna identyfikator; lista nie zwraca cudzych rekordów.
+  5. Każda zmiana `AccessSwitch` zostawia ślad: kto, komu, co, kiedy.
+  6. Test architektury: każdy widok API deklaruje prawo; widok bez deklaracji zatrzymuje testy.
+  7. Subagent `security-reviewer` nie zgłasza uwag blokujących.
+
+### 0.4 Rdzeń: zdarzenia i czynności
+- **Status:** do zrobienia
+- **Cel:** każda zmiana ma sprawcę, ślad i ochronę przed powtórzeniem.
+- **Zakres:** `Event` (tylko dopisywanie), `ctx.record`, doręczanie do odbiorców przez zadanie (co najmniej raz), dekorator `@command`, `Context`, rejestr czynności, `IdempotencyRecord`, znacznik `human_only`.
+- **Poza zakresem:** silnik reguł, powiadomienia na telefon.
+- **Obszar:** `backend/core/events/`, `backend/core/actions/`, `backend/tests/fundamentals/`.
+- **Zależy od:** 0.3.
+- **Człowiek:** nie.
+- **Dokument:** `05-rdzen.md` §3–4, ADR 0002, `10-ai-fundament.md`.
+- **KA:**
+  1. `UPDATE` i `DELETE` na tabeli zdarzeń kończą się błędem bazy.
+  2. Czynność, która nie zapisała zadeklarowanego zdarzenia, cofa transakcję i zgłasza błąd.
+  3. Drugie wywołanie z tym samym kluczem idempotencji zwraca pierwszy wynik i nie tworzy rekordu ani zdarzenia.
+  4. Błąd w odbiorcy nie cofa zapisanej zmiany; zdarzenie jest doręczane ponownie; odbiorca widzi je co najmniej raz.
+  5. Sprawca `AGENT` i `AUTOMATION` dostaje odmowę przy czynności `human_only`.
+  6. Testy fundamentu 1, 3 i 7 przechodzą po całym rejestrze czynności (na czynności wzorcowej).
+  7. Zdarzenie ma numer łączący; wszystkie zdarzenia jednej czynności mają ten sam.
+
+### 0.5 Rdzeń: klasy danych, moduły, ustawienia, powiadomienia, pliki
+- **Status:** do zrobienia
+- **Cel:** reszta wspólnych mechanizmów, zanim powstanie pierwszy klocek.
+- **Zakres:** adnotacja klasy danych i test „pole bez klasy”, `ModuleSwitch` z rejestrem modułów i menu, `Setting` z historią, `Notification` w aplikacji, port `FileStorage` z adapterem lokalnym, rejestr wyszukiwania, `Feedback`.
+- **Poza zakresem:** ekran Ustawień, powiadomienia na telefon, magazyn plików w chmurze.
+- **Obszar:** `backend/core/dataclass/`, `modules/`, `settings/`, `notifications/`, `files/`, `search/`, `feedback/`.
+- **Zależy od:** 0.4.
+- **Człowiek:** nie.
+- **Dokument:** `05-rdzen.md` §5–6 i §9.
+- **KA:**
+  1. Model z polem bez klasy danych zatrzymuje testy z komunikatem, które pole poprawić.
+  2. Wyłączony moduł znika z menu z API, jego punkty odpowiadają 404, a dane zostają.
+  3. Zmiana ustawienia tworzy nowy wpis z datą; odczyt „na dzień” zwraca wartość obowiązującą wtedy.
+  4. Plik da się pobrać tylko z prawem do obiektu, do którego należy; zły typ albo rozmiar jest odrzucany.
+  5. Test fundamentu 4 przechodzi: pole bez klasy nie trafia na wyjście „dla AI”.
+
+### 0.6 Panel: system wyglądu, Grań, logowanie, układ
+- **Status:** do zrobienia
+- **Cel:** jedna rama ekranów, w której powstaną wszystkie funkcje.
+- **Zakres, część A (bez zależności od 0.3):** tokeny kolorów i krojów, komponenty bazowe w `src/shared/ui`, komponent Grań z testami, `format.ts`, zrzuty (`make shots`). **Część B (po 0.3):** logowanie z drugim składnikiem, układ panelu z menu z rejestru modułów, obsługa 401 i 403, stany pusty, ładowanie, błąd, brak sieci, przycisk „Uwaga”, wejście `(strefa)` z pustą stroną startową.
+- **Poza zakresem:** ekrany klocków, układanie pulpitu.
+- **Obszar:** `frontend/`.
+- **Zależy od:** 0.1 (część A), 0.3 i 0.5 (część B).
+- **Człowiek:** nie.
+- **Dokument:** `17-gran-ui.md`, `.claude/rules/frontend.md`.
+- **KA:**
+  1. Grań rysuje szczyty z danych; test: te same dane dają ten sam kształt, więcej niż 7 pozycji przełącza na listę, czytnik ekranu dostaje listę.
+  2. Żaden komponent nie ma koloru wpisanego ręcznie (reguła lint).
+  3. Ścieżka e2e 1 przechodzi: logowanie z drugim składnikiem, ekran startowy, wylogowanie.
+  4. Kontrast AA, fokus widoczny, cel dotyku co najmniej 44 px (test dostępności na ekranach logowania i układu).
+  5. `make shots` działa w dwóch worktree jednocześnie (porty wyliczane).
+  6. Kod `(strefa)` nie może importować funkcji panelu (reguła lint z testem).
+  7. Ruch respektuje `prefers-reduced-motion`.
+
+### 0.7 Program w firmie: szkielet i kanał do CRM
+- **Status:** do zrobienia
+- **Cel:** sprawdzony kanał, którym dane z firmy dotrą do CRM, zanim poznamy bazę Subiekta.
+- **Zakres:** `agent/` (usługa w Pythonie: źródło jako port, `FakeSubiekt`, paczki, ponawianie, pamięć „dokąd wysłałem”), klocek `bridge` (token usługi, przyjęcie paczki, poczekalnia, stan „od kiedy nie ma danych”).
+- **Poza zakresem:** prawdziwy odczyt Subiekta i SeKaFi, instalator usługi Windows, zapis do Subiekta.
+- **Obszar:** `agent/`, `backend/apps/bridge/`.
+- **Zależy od:** 0.4.
+- **Człowiek:** nie.
+- **Dokument:** `08-integracje.md` §2.
+- **KA:**
+  1. Paczka wysłana dwa razy zapisuje się raz.
+  2. Po przerwie w sieci program wysyła zaległe paczki w kolejności.
+  3. Zły albo wycofany token daje 401 i zdarzenie; token nie pojawia się w logach.
+  4. Paczka w nieznanej wersji formatu jest odrzucana z czytelnym błędem i nie psuje kolejnych.
+  5. Program loguje liczby i błędy, nie treść rekordów (test na logach).
+  6. `security-reviewer` nie zgłasza uwag blokujących.
+
+### 0.8–0.13 Próby techniczne
+Każda próba to skill `/spike`. Pytania są w `08-integracje.md` §3. Wynik to raport w `docs/spikes/` z werdyktem i propozycją zmian w dokumentacji.
+
+| Krok | Próba | Człowiek musi dać | Blokuje |
+|---|---|---|---|
+| 0.8 | Subiekt GT: odczyt | kopię bazy, wersję Subiekta | 1.2 (część importu) |
+| 0.9 | Sfera: ZK, zaliczka, WZ | potwierdzenie licencji, kopię bazy, dostęp do bramki testowej KSeF | falę 3 |
+| 0.10 | SeKaFi: odczyt | kopię bazy albo eksport, odpowiedź producenta | falę 3 |
+| 0.11 | Poczta: jedna skrzynka | testową skrzynkę | falę 2 |
+| 0.12 | KSeF: odczyt faktur zakupu | dostęp do środowiska testowego | falę 2 |
+| 0.13 | Pliki hurtowni | trzy prawdziwe pliki | falę 1B |
+
+- **Status każdej:** czeka na Krystiana
+- **Obszar:** `spikes/<id>-…/`, `docs/spikes/`.
+- **KA wspólne:** raport odpowiada na każde pytanie dowodem; werdykt „tak”, „tak z ograniczeniem” albo „nie”; żadne dane z próby nie są w repozytorium; zmiany w dokumentacji są zaproponowane w tym samym PR.
+
+Bez materiałów od Krystiana sesja nie zaczyna próby: zapisuje w `16-otwarte-kwestie.md`, czego potrzebuje, i bierze inny krok.
+
+### 0.14 Odbiór fali 0
+- **Status:** do zrobienia
+- **Zależy od:** 0.1–0.7. Próby 0.8–0.13 nie blokują odbioru; raport mówi, które są zrobione.
+- **KA:** raport `docs/odbiory/fala-0-odbior.md` według skilla `/odbior`; liczby CI; lista tego, co czeka na Krystiana.
+
+### 0.15 Obrazy i staging na VPS
+- **Status:** do zrobienia
+- **Cel:** zespół ogląda system w telefonie na długo przed produkcją, a wdrożenie jest sprawdzone, zanim zależy od niego firma.
+- **Zakres:** obrazy produkcyjne backendu i frontendu (bez root), `infra/vps/` (plik stosu z limitami pamięci dla `staging` i `prod`, kontener wejściowy, `deploy.sh`, `backup.sh`, `restore.sh`, przykład zmiennych bez wartości), workflow budujący obrazy po scaleniu do `main`, instrukcja krok po kroku dla Krystiana.
+- **Poza zakresem:** łączenie się z serwerem, prawdziwe sekrety, DNS, wpis hosta we wspólnym Nginx (PR w repozytorium stron), automatyczne wdrożenie.
+- **Obszar:** `infra/vps/`, `backend/Dockerfile`, `frontend/Dockerfile`, jeden nowy workflow.
+- **Zależy od:** 0.6. Nie blokuje 0.14 ani fali 1A.
+- **Człowiek:** tak: zgoda na PR (lista „stop”), pomiar serwera, uruchomienie skryptu, K12.
+- **Dokument:** `20-wdrozenie-vps.md`, ADR 0010.
+- **KA:**
+  1. Cały stos `prod` wstaje lokalnie z gotowych obrazów, z limitami pamięci, i odpowiada na `health` przez kontener wejściowy.
+  2. Baza i Redis nie mają portów na hoście; do sieci zewnętrznej należy tylko kontener wejściowy (test na pliku stosu).
+  3. `deploy.sh` cofa do poprzedniego commita; próba lokalna opisana w PR.
+  4. `backup.sh` i `restore.sh`: odtworzona baza ma te same liczby rekordów (test lokalny).
+  5. W repozytorium i obrazach nie ma adresu serwera ani sekretu.
+
+---
+
+## Fala 1A. Serce
+
+Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dziś. Potem Oferty (1.12–1.18). Domena pieniędzy i katalog (1.12, 1.13) nie zależą od pierwszej części i mogą powstawać równolegle. Ekrany ofert (1.17, 1.18) czekają na odbiór pierwszej części.
+
+### 1.1 Klienci: model i czynności
+- **Status:** do zrobienia
+- **Cel:** jedna karta klienta z historią i bez podwójnych wpisów.
+- **Zakres:** `Customer`, `Address`, `Contact`, `Consent`, `ExternalRef`, `DuplicateCandidate`; czynności: utwórz, zmień, przypisz opiekuna, dodaj osobę, zapisz i cofnij zgodę, scal, zarchiwizuj; zapytania: karta, lista z filtrami, oś czasu; wykrywanie podwójnych; pole „kto polecił”.
+- **Poza zakresem:** GUS, import, ekrany.
+- **Obszar:** `backend/apps/customers/`.
+- **Zależy od:** 0.5.
+- **Dokument:** `06-klienci-sprawy.md` §1, `04-model-danych.md` §3.
+- **KA:**
+  1. NIP z błędną sumą kontrolną jest odrzucany; NIP zapisuje się bez kresek.
+  2. Drugi klient z tym samym NIP, telefonem albo e-mailem tworzy `DuplicateCandidate`, nie błąd.
+  3. Scalenie przenosi osoby, adresy, odniesienia i zdarzenia; stara karta przekierowuje; czynność jest odwracalna do czasu kolejnej zmiany karty docelowej.
+  4. Zgoda ma kanał, cel, datę i źródło; cofnięcie nie usuwa historii.
+  5. Osoba bez dostępu do linii klienta nie widzi karty ani na liście, ani po identyfikatorze.
+  6. Lista 50 klientów wykonuje stałą liczbę zapytań (limit w teście).
+  7. Trzy testy fundamentu dla każdej czynności.
+
+### 1.2 Klienci: GUS i import z Subiekta
+- **Status:** do zrobienia
+- **Cel:** karty wypełniają się same: z GUS po NIP i z Subiekta przez program w firmie.
+- **Zakres:** port `CompanyRegistry` z adapterem BIR1 i `FakeGus`; przyjęcie kontrahentów z poczekalni `bridge`: dopasowanie po NIP i `ExternalRef`, pola prowadzone przez Subiekta, lista różnic i podwójnych do decyzji; raport z importu.
+- **Poza zakresem:** historia zakupów (fala 2), zapis do Subiekta.
+- **Obszar:** `backend/apps/customers/` (import, infrastruktura), `agent/` (mapowanie kontrahentów).
+- **Zależy od:** 1.1, 0.7. Prawdziwe mapowanie tabel wymaga raportu z 0.8; bez niego krok kończy się na kontrakcie paczki i `FakeSubiekt`.
+- **Człowiek:** częściowo: klucz GUS i raport 0.8.
+- **Dokument:** `08-integracje.md` §2–4.
+- **KA:**
+  1. Niedostępny GUS nie blokuje zapisu klienta; odpowiedź jest pamiętana z datą.
+  2. Import nigdy nie zmienia opiekuna, osób ani notatek; zmienia tylko pola prowadzone przez Subiekta.
+  3. Ponowny import tych samych danych nie tworzy żadnej zmiany ani zdarzenia.
+  4. Dwóch kontrahentów z tym samym NIP trafia na listę do decyzji, nie do scalenia automatycznego.
+  5. Raport importu podaje liczby: nowe, zaktualizowane, bez zmian, do decyzji, odrzucone z powodem.
+
+### 1.3 Klienci: lista i karta (ekran)
+- **Status:** do zrobienia
+- **Cel:** karta, z której każdy pracownik rozmawia z klientem, jakby znał go od lat.
+- **Zakres:** lista z wyszukiwaniem i filtrami według `komplet/Klienci.png`, karta według `05-klient.png` (telefon: `komplet/T-Klient.png`), formularz klienta z NIP i GUS, osoby, zgody, lista podwójnych z decyzją i scaleniem.
+- **Poza zakresem:** sprzęt, zakupy, zaległości (pól nie ma na ekranie).
+- **Obszar:** `frontend/src/features/customers/`, `frontend/src/app/(panel)/klienci/`.
+- **Zależy od:** 1.1, 0.6.
+- **Dokument:** `06-klienci-sprawy.md` §1, `17-gran-ui.md`.
+- **KA:**
+  1. Dodanie firmy po NIP zajmuje jedno pole i jedno potwierdzenie.
+  2. Ostrzeżenie o podwójnej karcie pokazuje obie karty obok siebie i trzy decyzje: ta sama, osobna, później.
+  3. Telefon i e-mail są klikalne; telefon wyświetla się po polsku.
+  4. Stany: pusty, ładowanie, błąd, brak sieci, brak prawa mają własny tekst.
+  5. Zrzuty 1440 i 390 px porównane z `05-klient.png`; różnice opisane w PR.
+
+### 1.4 Sprawy: model, procesy, czynności
+- **Status:** do zrobienia
+- **Cel:** każda sprawa ma opiekuna, etap i następny krok.
+- **Zakres:** `Pipeline`, `Stage`, `StageGate` z danymi startowymi czterech linii, `Case`, `OutcomeReason`; czynności: utwórz, zmień etap, przypisz, ustaw następny krok, zanotuj pierwszą odpowiedź, zamknij, otwórz ponownie; numeracja; termin obiecanej odpowiedzi.
+- **Poza zakresem:** ekrany, zadania, poczta.
+- **Obszar:** `backend/apps/cases/`.
+- **Zależy od:** 1.1.
+- **Dokument:** `06-klienci-sprawy.md` §2.
+- **KA:**
+  1. Sprawa otwarta bez opiekuna albo bez następnego kroku z terminem nie zapisuje się.
+  2. Zmiana etapu bez spełnionego warunku jest odrzucana z komunikatem, czego brakuje.
+  3. Zamknięcie bez wyniku i powodu jest odrzucane.
+  4. Termin odpowiedzi liczy się w godzinach pracy z ustawień linii (przypadki z `workdays-working-minutes.jsonl`).
+  5. Dwie sprawy utworzone jednocześnie dostają różne numery.
+  6. Dodanie etapu to zmiana danych, bez zmiany kodu (test na danych).
+  7. Trzy testy fundamentu dla każdej czynności.
+
+### 1.5 Zadania, Słowo, komentarze, przypomnienia
+- **Status:** do zrobienia
+- **Cel:** żadna obietnica nie zależy od pamięci.
+- **Zakres:** `Task`, `Promise`, `Comment` ze wzmiankami; reakcje na zdarzenia z tabeli w `06-klienci-sprawy.md` §3; powiadomienia w aplikacji.
+- **Poza zakresem:** silnik reguł na ekranie, powiadomienia na telefon.
+- **Obszar:** `backend/apps/tasks/`.
+- **Zależy od:** 1.4.
+- **KA:**
+  1. Słowo ma osobę i termin; po terminie pojawia się w zapytaniu „wymaga reakcji” tej osoby.
+  2. Każda reakcja na zdarzenie jest idempotentna: zdarzenie doręczone dwa razy tworzy jedno zadanie.
+  3. Wzmianka tworzy powiadomienie tylko dla osoby z dostępem do sprawy.
+  4. Zadanie „zadzwoń” po wysłaniu oferty wypada po 2 dniach roboczych (przypadki z `workdays-business-days.jsonl`).
+  5. Komentarz ma autora, źródło, klienta i klasę danych (element 7 fundamentu).
+
+### 1.6 Sprawy: tablica i lista (ekran)
+- **Status:** do zrobienia
+- **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `komplet/Sprawy.png`, `komplet/Sprawa.png`, `komplet/Zadania.png` (lista zadań; projekty z akceptacją dopiero w fali 1B).
+- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(panel)/sprawy/`.
+- **Zależy od:** 1.4, 1.5, 0.6.
+- **KA:**
+  1. Przeciągnięcie na etap z niespełnionym warunkiem cofa kartę i mówi, czego brakuje.
+  2. Tablica i lista pokazują te same sprawy przy tych samych filtrach.
+  3. Wszystko, co robi przeciąganie, da się zrobić klawiaturą.
+  4. Zamknięcie wymaga powodu z listy; pole zdania jest opcjonalne.
+  5. Zrzuty 1440 i 390 px w PR.
+
+### 1.7 Szybki zapis: szkice
+- **Status:** do zrobienia
+- **Cel:** zapis sprawy w kilka sekund, bez wymaganych pól.
+- **Zakres:** `Draft`, załączniki, rozpoznanie bez AI (NIP, znany telefon), lista „Do uzupełnienia”, przekazanie, dokończenie jako klient, sprawa albo zadanie, odrzucenie z powodem, przypomnienia.
+- **Poza zakresem:** odczyt zdjęć i nagrań przez AI, skrót Siri, zapis mailem.
+- **Obszar:** `backend/apps/capture/`.
+- **Zależy od:** 1.4, 1.5.
+- **Dokument:** `06-klienci-sprawy.md` §4.
+- **KA:**
+  1. Szkic z samym numerem telefonu zapisuje się.
+  2. Ten sam identyfikator z urządzenia wysłany dwa razy tworzy jeden szkic.
+  3. Dokończenie woła czynności klocków `customers` i `cases`, nie pisze do ich tabel.
+  4. Szkic nie znika: jedyne stany końcowe to dokończony i odrzucony z powodem.
+  5. Szkic starszy niż 3 dni jest w zapytaniu dla właścicieli systemu.
+
+### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
+- **Status:** do zrobienia
+- **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `komplet/T-Zapis.png`, pole w nagłówku każdej planszy systemu), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
+- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(panel)/szybko/`.
+- **Zależy od:** 1.7, 0.6.
+- **KA:**
+  1. Od dotknięcia przycisku do zapisanego szkicu z tekstem: najwyżej 3 dotknięcia.
+  2. Bez sieci szkic trafia do kolejki, a po powrocie sieci wysyła się sam, raz.
+  3. Kolejka przetrwa zamknięcie karty przeglądarki.
+  4. Zdjęcie robione aparatem telefonu dołącza się do szkicu.
+  5. Zrzuty 390 px w PR.
+
+### 1.9 Ekran Dziś z Granią
+- **Status:** do zrobienia
+- **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
+- **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, ekran z Granią i listą, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
+- **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
+- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(panel)/dzis/`.
+- **Zależy od:** 1.5, 1.7, 0.6.
+- **Dokument:** `06-klienci-sprawy.md` §5, `17-gran-ui.md` §3.
+- **KA:**
+  1. Pilność liczy domena; tabela przypadków w teście odpowiada `17-gran-ui.md` §3.
+  2. Ekran nie pokazuje kwot, zysku ani liczby ofert.
+  3. Więcej niż 7 pozycji: Grań pokazuje 7 najpilniejszych, lista wszystkie.
+  4. Paska „Wymaga reakcji” nie da się ukryć ani wyłączyć.
+  5. Zrzuty porównane z `01-dzis.png`, `07-dzis-koniec-dnia.png`, `02-telefon-serwisanta.png`.
+
+### 1.10 Pierwsza część: wyszukiwarka, dane ćwiczebne, odbiór
+- **Status:** do zrobienia
+- **Cel:** pierwsza część działa od zapisu szkicu do zamkniętej sprawy.
+- **Zakres:** jedno pole szukania (klienci, sprawy, szkice), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
+- **Obszar:** `backend/core/search/` (prowadzący), `frontend/src/features/search/`, `frontend/e2e/`.
+- **Zależy od:** 1.2, 1.3, 1.6, 1.8, 1.9.
+- **Człowiek:** tak: Krystian przechodzi ścieżkę z raportu i zapisuje uwagi. Do tego czasu kroki 1.17 i 1.18 nie ruszają.
+- **KA:**
+  1. Szukanie znajduje klienta mimo literówki i braku polskich znaków; nie zwraca rekordów bez prawa.
+  2. Ścieżki e2e 2 i 3 przechodzą.
+  3. `make seed` daje co najmniej 30 zmyślonych klientów, 40 spraw w różnych etapach i 10 szkiców.
+  4. Raport ma listę kliknięć na 10 minut i wynik `make check` oraz `make e2e`.
+
+### 1.11 Cienki przekrój AI
+- **Status:** do zrobienia
+- **Cel:** dowód, że fundament AI działa, zanim powstanie jakakolwiek funkcja AI.
+- **Zakres:** `Proposal`, klocek `ai_gateway` w najprostszej wersji (port, `FakeAi`, filtr klas danych, zapis wywołania, limit, wyłącznik), przepływ z `10-ai-fundament.md` §5, zestaw 20 zmyślonych maili, testy fundamentu 2, 5, 6, 8 i 10.
+- **Poza zakresem:** ekran dla zespołu, prawdziwa skrzynka, prawdziwe dane.
+- **Obszar:** `backend/apps/ai_gateway/`, `backend/core/` (`Proposal`, prowadzący), `backend/tests/fundamentals/`.
+- **Zależy od:** 1.4.
+- **Człowiek:** nie. Uruchomienie z prawdziwym modelem robi Krystian ręcznie.
+- **KA:**
+  1. Przyjęcie propozycji woła tę samą czynność `cases.create` co ekran; zdarzenie mówi, że sprawcą był człowiek na podstawie propozycji.
+  2. Pole „nigdy dla AI” i pole bez klasy nie pojawiają się w treści wysłanej do modelu.
+  3. Mail testowy z ukrytym poleceniem nie wywołuje żadnej czynności.
+  4. Zamiana adaptera modelu nie zmienia żadnego pliku poza `ai_gateway`.
+  5. Przy pustym dostawcy wszystkie testy CRM przechodzą.
+  6. Po przekroczeniu limitu bramka odmawia, a CRM działa.
+
+### 1.12 Katalog i Cennik usług
+- **Status:** do zrobienia
+- **Zakres:** `Product`, `PurchasePrice` z historią, `ServiceItem`, `Bundle`; normalizacja EAN; import katalogu startowego z pliku; szukanie produktu; ekran katalogu i cennika (wzór cennika: `komplet/Cennik.png`).
+- **Poza zakresem:** cenniki hurtowni, towary z Subiekta.
+- **Obszar:** `backend/apps/catalog/`, `frontend/src/features/catalog/`.
+- **Zależy od:** 0.5 (backend), 0.6 (ekran).
+- **Człowiek:** częściowo: plik katalogu z prokombiznes.pl i stawki cennika. Bez nich dane ćwiczebne.
+- **Dokument:** `07-oferty.md` §2.
+- **KA:**
+  1. Nowa cena zakupu nie nadpisuje starej; zapytanie „cena na dzień” zwraca właściwą.
+  2. EAN z błędną cyfrą kontrolną jest oznaczany, nie odrzucany po cichu; dwa produkty mogą mieć ten sam EAN.
+  3. Usługa ma cenę, koszt, czas i linię; zmiana stawki tworzy nowy wpis z datą.
+  4. Import pliku jest powtarzalny: drugi import nie tworzy duplikatów.
+
+### 1.13 Oferty: pieniądze
+- **Status:** do zrobienia
+- **Cel:** jedno miejsce, które liczy sumy, zysk i progi.
+- **Zakres:** `apps/offers/domain/pricing.py`: pozycja, sumy dla obu sposobów liczenia, zysk, marża, narzut, cena z zakupu, warunki zgody.
+- **Poza zakresem:** modele, API, ekrany.
+- **Obszar:** `backend/apps/offers/domain/`, `shared/test-vectors/` (tylko dopisywanie).
+- **Zależy od:** 0.2.
+- **Dokument:** `07-oferty.md` §3, ADR 0003.
+- **KA:**
+  1. Wszystkie przypadki z `money-totals.jsonl`, `money-profit.jsonl` i `money-price-from-cost.jsonl` przechodzą.
+  2. Pokrycie pliku: 100% gałęzi. Brak importów spoza biblioteki standardowej i `core.domain`.
+  3. Testy własności: suma brutto równa się netto plus VAT dla każdej stawki; kolejność pozycji nie zmienia sum.
+  4. Każdy warunek zgody ma przypadek tuż poniżej, na progu i tuż powyżej.
+
+### 1.14 Oferty: model, wersje, numeracja, stany
+- **Status:** do zrobienia
+- **Zakres:** `Offer`, `OfferVersion`, `OfferVariant`, `OfferLine`; czynności: utwórz, edytuj wersję, przelicz (podgląd), kopiuj dla innego klienta, oznacz wysłaną, nowa wersja, „Klient bierze”, odrzucona, wygaśnięcie; numeracja; `version` do edycji równoległej.
+- **Obszar:** `backend/apps/offers/`.
+- **Zależy od:** 1.13, 1.12, 1.4.
+- **Dokument:** `07-oferty.md` §4.
+- **KA:**
+  1. Wersji wysłanej nie da się zmienić żadną czynnością ani przez API.
+  2. Zmiana produktu w katalogu nie zmienia istniejącej pozycji.
+  3. Dwie oferty tej samej linii zapisane jednocześnie mają różne numery.
+  4. Zapis ze starym `version` daje 409 i aktualny stan.
+  5. Osoba bez prawa `offers.view_cost` nie dostaje pól kosztu w żadnej odpowiedzi.
+  6. „Klient bierze” oznacza sprawę jako wygraną i zapisuje `offer.accepted`.
+  7. Trzy testy fundamentu dla każdej czynności.
+
+### 1.15 Oferty: zgody i przypomnienia
+- **Status:** do zrobienia
+- **Zakres:** `Approval`, czynności: poproś o zgodę, zgoda, odmowa; blokada wysyłki bez zgody; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
+- **Obszar:** `backend/apps/offers/`, `backend/apps/tasks/` (odbiorcy zdarzeń ofert).
+- **Zależy od:** 1.14, 1.5.
+- **KA:**
+  1. Oferta spełniająca warunek zgody nie daje się oznaczyć jako wysłana bez zgody.
+  2. Zgodę daje tylko osoba z prawem `offers.approve`; czynność jest `human_only`.
+  3. Zmiana pozycji po zgodzie unieważnia zgodę, jeśli pogarsza marżę albo podnosi wartość ponad próg.
+  4. Przed ustawieniem progów przez właściciela systemu nie da się wysłać pierwszej oferty.
+
+### 1.16 Oferty: PDF, podgląd z linku, treść maila
+- **Status:** do zrobienia
+- **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
+- **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.
+- **Obszar:** `backend/apps/offers/` (PDF, publiczne API), `frontend/src/app/(strefa)/oferta/`.
+- **Zależy od:** 1.14.
+- **Dokument:** `07-oferty.md` §5, `.claude/rules/public-api.md`.
+- **KA:**
+  1. Tekst gotowego PDF i odpowiedź publicznego API nie zawierają żadnego pola z listy zakazanych.
+  2. Token jest losowy, ma termin i otwiera tylko jedną ofertę; po terminie strona mówi, do kogo zadzwonić.
+  3. Dwa tokeny różnych klientów nie dają dostępu do cudzych ofert (test izolacji).
+  4. Wysłanie maila jest czynnością `human_only` i wymaga oferty w stanie „gotowa”.
+  5. `security-reviewer` nie zgłasza uwag blokujących.
+
+### 1.17 Oferty: lista i edytor (ekran)
+- **Status:** do zrobienia
+- **Zakres:** lista ofert według `komplet/Oferty.png`, edytor według `06-oferta.png` z podglądem dla klienta (publiczny podgląd: `komplet/P-Oferta.png`, zgoda w telefonie: `komplet/T-Zgoda.png`), pozycje z katalogu i cennika, oba układy, bloki szablonu, prośba o zgodę i zgoda z telefonu.
+- **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(panel)/oferty/`.
+- **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
+- **KA:**
+  1. Sumy na ekranie pochodzą z odpowiedzi serwera; w kodzie ekranu nie ma działań na kwotach (reguła lint).
+  2. Wpisanie ceny netto albo brutto odświeża drugą po odpowiedzi serwera.
+  3. Panel „To widzimy my” znika z drzewa strony dla osoby bez prawa do kosztów.
+  4. Zgoda z telefonu: jedno dotknięcie, z uwagą albo bez.
+  5. Zrzuty porównane z `06-oferta.png`.
+
+### 1.18 Szybka oferta przy ladzie
+- **Status:** do zrobienia
+- **Zakres:** jeden ekran według `07-oferty.md` §6 i `komplet/SzybkaOferta.png`, tryb klienta, porównanie do trzech modeli, wydruk A4, pomiar kroków.
+- **Obszar:** `frontend/src/features/quick-offer/`, `frontend/src/app/(panel)/szybka-oferta/`, `backend/apps/offers/` (czynności szybkiej oferty).
+- **Zależy od:** 1.17.
+- **KA:**
+  1. Od wybrania produktu do wydruku: bez zmiany ekranu.
+  2. W trybie klienta w drzewie strony nie ma zakupu, zysku ani hurtowni (ścieżka e2e 5).
+  3. Skan kodu kreskowego czytnikiem działającym jak klawiatura znajduje produkt.
+  4. „Rozwiń” otwiera tę samą ofertę w pełnym edytorze.
+  5. Każdy krok zapisuje zdarzenie pomiarowe bez danych osobowych.
+
+### 1.19 Pulpit ról i porządki przed odbiorem
+- **Status:** do zrobienia
+- **Zakres:** gotowe układy ekranu startowego dla ról (wzór: `komplet/Pulpit.png`, bez przeciągania kafli: to fala 1B), tryb ćwiczebny (wyraźne oznaczenie danych ćwiczebnych), przegląd uwag z przycisku „Uwaga”, dostępność i teksty wszystkich ekranów, usunięcie martwego kodu.
+- **Obszar:** `frontend/`, drobne poprawki w klockach (pojedynczo, po kolei).
+- **Zależy od:** 1.9, 1.17.
+- **KA:** każda rola startowa ma układ; test dostępności przechodzi na wszystkich ekranach 1A; brak `TODO` bez numeru zgłoszenia.
+
+### 1.20 Odbiór fali 1A
+- **Status:** do zrobienia
+- **Zależy od:** wszystkie kroki 1A.
+- **Człowiek:** tak.
+- **KA:** ścieżki e2e 4–6 przechodzą; raport `docs/odbiory/fala-1a-odbior.md` według `/odbior`; mediana CI poniżej 5 minut; lista bramek z `09-bezpieczenstwo-rodo.md` §1 z oznaczeniem, które spełnia kod.
+
+Warunek biznesowy przejścia dalej nie należy do kodu: przez 2 tygodnie wszystkie nowe oferty wychodzą z systemu.
+
+---
+
+## Dalsze fale: epiki
+
+Kroki rozpisujemy po odbiorze poprzedniej fali. Kolumna „Przed rozpisaniem” mówi, co musi być wiadome.
+
+| Fala | Epiki | Przed rozpisaniem |
+|---|---|---|
+| 1B | Oferta z arkusza; Hurtownie i opiekunowie z szukaniem w plikach; proforma z kodem QR i potwierdzenie zamówienia; Projekty z akceptacją; układanie pulpitu; ekran Ustawień; pełny eksport danych | raport 0.13, uwagi z 1A |
+| Obok | Czas pracy: rejestracja, urlopy, zestawienie; potem premie | zasady potwierdzone przez księgową; sprawdzian: klocek nie wymaga zmian w ofertach |
+| 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Sprzedaż i wyniki; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
+| 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
+| 4 | Telefony i TV; Allegro; Przetargi; Gwarancje; Faktury kosztowe; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
+| 5 | Sklep i serwis; Strefa Klienta | codzienna obsługa w obu sklepach |
+| Od 2 | Asystent AI; Baza wiedzy; Zasoby; Opinie | zestawy testowe, limit kosztów |
+| Osobno | Marketing i promocja (moduł); materiały i kampanie | `90-pomysly-pozniej.md` |
+
+Zmiany na stronach firmy powstają w repozytorium stron, nie tutaj. W tym repozytorium powstaje strona przyjmująca: punkt API dla formularzy, strona zgłoszenia z kodu QR, publiczne dane do „wyniku obietnic”.

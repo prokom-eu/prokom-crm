@@ -1,0 +1,106 @@
+# Sprawdzenia pull requesta (docs/13-ci-cd-i-pr.md). Każdy job woła cel z Makefile, więc CI = `make check`.
+#
+# Cztery nazwy jobów są wymaganymi sprawdzeniami w regule gałęzi main: backend, frontend,
+# api-contract, secrets. Nie zmieniaj nazw bez zmiany infra/github/ruleset-main.json.
+#
+# Job zawsze startuje i sam sprawdza, czy PR dotyka jego obszaru (scripts/zmiany.mjs). Jeśli nie,
+# kończy się w kilkanaście sekund. Nie używamy filtra `paths` na poziomie workflow, bo pominięty
+# workflow zostawia wymagane sprawdzenie w stanie „oczekuje” i PR nigdy się nie scali.
+#
+# Testy wolne i testy w przeglądarce tu nie biegną: są w main.yml i nightly.yml.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: zakres
+        run: node scripts/zmiany.mjs --github backend
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('backend/uv.lock') != ''
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('backend/uv.lock') != ''
+        run: uv sync --locked
+        working-directory: backend
+      - if: steps.zakres.outputs.run == 'true'
+        run: make check-backend
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: zakres
+        run: node scripts/zmiany.mjs --github frontend
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v6.1.0
+        with:
+          package_json_file: frontend/package.json
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('frontend/pnpm-lock.yaml') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}-
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('frontend/pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - if: steps.zakres.outputs.run == 'true'
+        run: make check-frontend
+
+  api-contract:
+    name: api-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: zakres
+        run: node scripts/zmiany.mjs --github contract
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('backend/uv.lock') != ''
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - if: steps.zakres.outputs.run == 'true' && hashFiles('backend/uv.lock') != ''
+        run: uv sync --locked
+        working-directory: backend
+      - if: steps.zakres.outputs.run == 'true'
+        run: make check-api-contract
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: false
+      - run: make check-secrets

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "comment": "Zmiana w tych miejscach wymaga decyzji Krystiana (etykieta czeka-na-krystiana). onlyExisting: true oznacza, że utworzenie nowego pliku jest dozwolone, a zmiana lub usunięcie istniejącego już nie. Opis: docs/15-praca-autonomiczna.md. appendOnly: do tych plików wolno dopisywać linie, ale nie wolno zmieniać ani usuwać istniejących.",
+  "liveData": false,
+  "liveDataComment": "Ustaw true w dniu, w którym w systemie pojawią się pierwsze prawdziwe dane. Od tej chwili migracje zmieniające istniejące kolumny lub dane (lista migrationOperations) wymagają decyzji Krystiana. Wcześniej skrypt tylko o nich informuje.",
+  "paths": [
+    {
+      "pattern": ".github/**",
+      "reason": "konfiguracja CI i repozytorium"
+    },
+    {
+      "pattern": ".claude/settings.json",
+      "reason": "uprawnienia Claude Code"
+    },
+    {
+      "pattern": ".claude/hooks/**",
+      "reason": "hooki bezpieczeństwa"
+    },
+    {
+      "pattern": "infra/github/**",
+      "reason": "reguły repozytorium i lista stop"
+    },
+    {
+      "pattern": "infra/claude/**",
+      "reason": "uprawnienia trybu auto"
+    },
+    {
+      "pattern": "infra/vps/**",
+      "reason": "wdrożenie, kopie i stos na serwerze firmy"
+    },
+    {
+      "pattern": "infra/**/prod*",
+      "reason": "infrastruktura produkcyjna"
+    },
+    {
+      "pattern": "scripts/pr-merge.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "docs/15-praca-autonomiczna.md",
+      "reason": "zasady autonomii"
+    },
+    {
+      "pattern": "docs/09-bezpieczenstwo-rodo.md",
+      "reason": "zasady bezpieczeństwa i danych osobowych"
+    },
+    {
+      "pattern": "backend/config/settings/prod*.py",
+      "reason": "ustawienia produkcyjne"
+    },
+    {
+      "pattern": "backend/core/auth/**",
+      "reason": "logowanie i sesje",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/core/permissions/**",
+      "reason": "model uprawnień",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/core/dataclass/**",
+      "reason": "klasy danych i reguła „nigdy dla AI”",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/core/domain/money.py",
+      "reason": "zasady liczenia pieniędzy",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/apps/offers/domain/pricing.py",
+      "reason": "zasady liczenia zysku, narzutu i progów zgody",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "shared/test-vectors/**/*.json",
+      "reason": "dane wzorcowe testów pieniędzy i dni roboczych",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/**/api/public_serializers.py",
+      "reason": "zakres danych widocznych dla klienta",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/apps/portal/**",
+      "reason": "Strefa: konta i dane klientów",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/apps/ai_gateway/**",
+      "reason": "bramka AI: dane wychodzące do dostawcy",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "backend/apps/timesheets/**",
+      "reason": "czas pracy i premie",
+      "onlyExisting": true
+    },
+    {
+      "pattern": "**/regulamin*",
+      "reason": "tekst prawny"
+    },
+    {
+      "pattern": "**/regulamin/**",
+      "reason": "tekst prawny"
+    },
+    {
+      "pattern": "**/polityka-prywatnosci*",
+      "reason": "tekst prawny"
+    },
+    {
+      "pattern": "**/polityka-prywatnosci/**",
+      "reason": "tekst prawny"
+    }
+  ],
+  "migrationOperations": [
+    "RemoveField",
+    "DeleteModel",
+    "RenameField",
+    "RenameModel",
+    "AlterField",
+    "RunPython",
+    "RunSQL",
+    "RemoveConstraint",
+    "RemoveIndex",
+    "AlterUniqueTogether"
+  ],
+  "dependencyFiles": [
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "agent/pyproject.toml",
+    "asystent/pyproject.toml"
+  ],
+  "appendOnly": [
+    {
+      "pattern": "shared/test-vectors/**/*.jsonl",
+      "reason": "zmiana lub usunięcie istniejącego przypadku testowego (dopisanie nowej linii jest dozwolone)"
+    }
+  ]
+}

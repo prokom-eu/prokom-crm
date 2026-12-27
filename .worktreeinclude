@@ -1,0 +1,7 @@
+# Pliki spoza Gita, które Claude Code kopiuje do nowego worktree.
+# Testy i `make check` nie potrzebują żadnego pliku .env (wartości testowe są w config/settings/test.py).
+# Poniższe służą tylko do `make dev` w worktree.
+backend/.env
+frontend/.env.local
+.claude/settings.local.json
+prywatne/

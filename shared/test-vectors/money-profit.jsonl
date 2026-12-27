@@ -1,0 +1,4 @@
+{"name": "narzut 10% to nie marża 10%", "purchase_unit_net": "100.00", "sale_unit_net": "110.00", "quantity": "2", "expected": {"sale_net": "220.00", "cost_net": "200.00", "profit": "20.00", "margin_percent": "9.09", "markup_percent": "10.00"}}
+{"name": "marża 10%", "purchase_unit_net": "100.00", "sale_unit_net": "111.11", "quantity": "1", "expected": {"sale_net": "111.11", "cost_net": "100.00", "profit": "11.11", "margin_percent": "10.00", "markup_percent": "11.11"}}
+{"name": "sprzedaż poniżej zakupu", "purchase_unit_net": "100.00", "sale_unit_net": "95.00", "quantity": "3", "expected": {"sale_net": "285.00", "cost_net": "300.00", "profit": "-15.00", "margin_percent": "-5.26", "markup_percent": "-5.00"}}
+{"name": "usługa bez kosztu", "purchase_unit_net": "0.00", "sale_unit_net": "150.00", "quantity": "1", "expected": {"sale_net": "150.00", "cost_net": "0.00", "profit": "150.00", "margin_percent": "100.00", "markup_percent": null}}

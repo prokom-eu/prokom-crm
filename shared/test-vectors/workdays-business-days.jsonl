@@ -1,0 +1,8 @@
+{"start": "2027-01-05", "add_business_days": 2, "expected": "2027-01-08", "why": "6 stycznia to święto"}
+{"start": "2027-03-26", "add_business_days": 2, "expected": "2027-03-31", "why": "Poniedziałek Wielkanocny"}
+{"start": "2027-12-23", "add_business_days": 1, "expected": "2027-12-27", "why": "Wigilia jest dniem wolnym, potem święta w weekend"}
+{"start": "2027-04-30", "add_business_days": 1, "expected": "2027-05-04", "why": "majówka: sobota, niedziela, 3 maja"}
+{"start": "2027-11-10", "add_business_days": 2, "expected": "2027-11-15", "why": "telefon po ofercie: 11 listopada wypada w czwartek"}
+{"start": "2027-05-26", "add_business_days": 1, "expected": "2027-05-28", "why": "Boże Ciało"}
+{"start": "2027-06-18", "add_business_days": 1, "expected": "2027-06-21", "why": "zwykły weekend"}
+{"start": "2027-06-14", "add_business_days": 0, "expected": "2027-06-14", "why": "zero dni to ten sam dzień"}
