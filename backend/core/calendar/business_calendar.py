@@ -35,7 +35,8 @@ class WorkingHours:
 
     def __post_init__(self) -> None:
         # why: without a working day the search for a deadline would never end.
-        if self.closes <= self.opens or not self.days:
+        works = bool(self.days) and self.days <= frozenset(Day)
+        if self.closes <= self.opens or not works:
             raise InvalidWorkingHoursError(opens=self.opens, closes=self.closes, days=self.days)
 
 
@@ -45,9 +46,11 @@ class BusinessCalendar:
 
     def is_business_day(self, day: date) -> bool:
         """Monday to Friday without holidays, whatever the working hours are."""
+        _require_day(day)
         return day.weekday() < Day.SATURDAY and not _is_holiday(day)
 
     def add_business_days(self, start: date, count: int) -> date:
+        _require_day(start)
         _require_not_negative(count)
         day = start
         while count:
@@ -57,12 +60,12 @@ class BusinessCalendar:
 
     def add_working_minutes(self, start: datetime, count: int) -> datetime:
         """The moment when this much working time has passed, on the clock of the company."""
-        require_zone(start)
         _require_not_negative(count)
+        first_day = company_day(start)
         remaining = timedelta(minutes=count)
         # why: counted in UTC, because an hour is missing or doubled when the clocks change.
         moment = start.astimezone(UTC)
-        shifts = self._shifts_from(start.astimezone(COMPANY_ZONE).date())
+        shifts = self._shifts_from(first_day)
         while remaining:
             opening, closing = next(shifts)
             begin = max(moment, opening)
@@ -79,12 +82,24 @@ class BusinessCalendar:
             day += _ONE_DAY
 
 
+def company_day(moment: datetime) -> date:
+    """The date in the company. Around midnight it differs from the date in UTC."""
+    require_zone(moment)
+    return moment.astimezone(COMPANY_ZONE).date()
+
+
 def _is_holiday(day: date) -> bool:
     return day in polish_holidays(day.year)
 
 
 def _in_utc(day: date, hour: time) -> datetime:
     return datetime.combine(day, hour, COMPANY_ZONE).astimezone(UTC)
+
+
+def _require_day(day: date) -> None:
+    # why: a datetime passes for a date, but never equals a holiday, so holidays would be lost.
+    if isinstance(day, datetime):
+        raise TypeError(type(day))
 
 
 def _require_not_negative(count: int) -> None:

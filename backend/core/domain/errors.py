@@ -6,7 +6,7 @@ from typing import ClassVar
 class DomainError(Exception):
     """Carries a stable `code` for the API and the data of the case, not a text for the user."""
 
-    code: ClassVar[str]
+    code: ClassVar[str] = "domain_error"
 
     def __init_subclass__(cls, *, code: str) -> None:
         super().__init_subclass__()
@@ -17,4 +17,5 @@ class DomainError(Exception):
         self.details = details
 
     def __str__(self) -> str:
-        return f"{self.code}: {self.details}"
+        # why: messages reach the logs, so they name the data without showing it.
+        return f"{self.code} ({', '.join(self.details)})"

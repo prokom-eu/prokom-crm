@@ -12,7 +12,7 @@ class SystemClock:
     """The only place that reads the system time."""
 
     def now(self) -> datetime:
-        return timezone.now()
+        return timezone.now()  # noqa: TID251 why: this is the one place
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,8 +13,9 @@ from core.calendar.business_calendar import (
     InvalidWorkingHoursError,
     NegativeTimeError,
     WorkingHours,
+    company_day,
 )
-from core.calendar.holidays import polish_holidays
+from core.calendar.holidays import UnknownHolidaysError, polish_holidays
 from core.domain.clock import NaiveDatetimeError
 
 VECTORS = Path(__file__).resolve().parents[4] / "shared" / "test-vectors"
@@ -101,6 +102,41 @@ def test_moment_without_a_zone_is_rejected() -> None:
         OFFICE.add_working_minutes(datetime(2027, 1, 14, 9, 0), 60)  # noqa: DTZ001 why: on purpose
 
 
+def test_moment_given_instead_of_a_day_is_rejected() -> None:
+    """A datetime is a date to Python, but never equals a holiday, so holidays would be lost."""
+    epiphany = at("2027-01-06T10:00")
+
+    with pytest.raises(TypeError):
+        OFFICE.is_business_day(epiphany)
+    with pytest.raises(TypeError):
+        OFFICE.add_business_days(epiphany, 0)
+
+
+def test_day_in_the_company_may_be_later_than_in_utc() -> None:
+    assert company_day(datetime(2027, 1, 14, 23, 30, tzinfo=UTC)) == date(2027, 1, 15)
+
+
+def test_day_of_a_moment_without_a_zone_is_unknown() -> None:
+    with pytest.raises(NaiveDatetimeError):
+        company_day(datetime(2027, 1, 14, 23, 30))  # noqa: DTZ001 why: on purpose
+
+
+@pytest.mark.parametrize("year", [1924, 2101])
+def test_year_without_known_holidays_is_rejected(year: int) -> None:
+    """The library would call every day of it a working day."""
+    with pytest.raises(UnknownHolidaysError) as caught:
+        polish_holidays(year)
+
+    assert caught.value.details == {"year": year}
+
+
+def test_absurd_deadline_ends_with_an_error_instead_of_a_long_count() -> None:
+    with pytest.raises(UnknownHolidaysError):
+        OFFICE.add_business_days(date(2027, 1, 14), 10**9)
+    with pytest.raises(UnknownHolidaysError):
+        OFFICE.add_working_minutes(at("2027-01-14T09:00"), 10**9)
+
+
 def test_no_minutes_to_add_leave_the_moment_unchanged() -> None:
     assert OFFICE.add_working_minutes(at("2027-06-19T12:00"), 0) == at("2027-06-19T12:00")
 
@@ -137,10 +173,10 @@ def test_company_must_close_after_it_opens(opens: str, closes: str) -> None:
         hours(opens, closes)
 
 
-def test_company_must_work_on_some_day() -> None:
-    """Otherwise no deadline would ever come and the search for it would not end."""
+@pytest.mark.parametrize("days", [frozenset(), frozenset({7}), frozenset({"mon"})])
+def test_company_must_work_on_real_days_of_the_week(days: Any) -> None:
     with pytest.raises(InvalidWorkingHoursError):
-        hours("09:00", "17:00", frozenset())
+        hours("09:00", "17:00", days)
 
 
 def test_company_works_on_warsaw_time() -> None:
