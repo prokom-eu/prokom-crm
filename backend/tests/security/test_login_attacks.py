@@ -302,27 +302,63 @@ def test_refused_attempt_leaves_a_trace_that_is_really_saved() -> None:
     assert Event.objects.filter(type="second_factor.failed").count() == 1
 
 
-def test_trace_tells_a_guess_in_an_open_session_from_one_outside() -> None:
+def sessions_of_refused() -> list[tuple[str, object]]:
+    refused = Event.objects.filter(type__endswith=".failed").order_by("id")
+    assert {one.actor_kind for one in refused} <= {"anonymous"}
+    return [(one.type, one.payload["data"]["session_of"]) for one in refused]
+
+
+WRONG_FACTORS: list[tuple[str, dict[str, object]]] = [
+    ("second-factor/totp", {"code": "000000"}),
+    ("second-factor/recovery-code", {"code": "AAAA-AAAA-AAAA"}),
+    ("second-factor/passkey", {"credential": {}}),
+]
+
+
+@pytest.mark.parametrize(("address", "guess"), WRONG_FACTORS)
+def test_trace_tells_a_guess_in_an_open_session_from_one_outside(
+    address: str, guess: dict[str, object]
+) -> None:
     """A stolen session and an attack from outside need different answers."""
     user = staff()
     stolen, _ = logged_in(user)
-    guess = dict.fromkeys(("current_password", "new_password"), NEW_PASSWORD)
     outside = Browser()
-
-    stolen.send("password", guess)
-    stolen.send("second-factor/totp", {"code": "000000"})
-    outside.give_password(user, "wrong password")
     outside.give_password(user)
-    outside.send("second-factor/totp", {"code": "000000"})
 
-    refused = Event.objects.filter(type__endswith=".failed").order_by("id")
-    assert [(one.type, one.payload["data"]["in_session"]) for one in refused] == [
-        ("login.failed", True),
-        ("second_factor.failed", True),
-        ("login.failed", False),
-        ("second_factor.failed", False),
+    stolen.send(address, guess)
+    outside.send(address, guess)
+
+    assert sessions_of_refused() == [
+        ("second_factor.failed", str(user.pk)),
+        ("second_factor.failed", None),
     ]
-    assert {one.actor_kind for one in refused} == {"anonymous"}
+
+
+def test_trace_of_a_wrong_password_names_the_session_it_came_from() -> None:
+    """A guess made by a colleague must not look like a stolen session of the boss."""
+    anna, boss = staff(), staff("szef@example.test")
+    browser, _ = logged_in(anna)
+
+    browser.send("password", dict.fromkeys(("current_password", "new_password"), NEW_PASSWORD))
+    browser.give_password(boss, "wrong password")
+    Browser().give_password(boss, "wrong password")
+
+    assert sessions_of_refused() == [
+        ("login.failed", str(anna.pk)),
+        ("login.failed", str(anna.pk)),
+        ("login.failed", None),
+    ]
+
+
+def test_code_given_in_an_open_session_is_not_a_new_login(time: Any) -> None:
+    user = staff()
+    browser, phone = logged_in(user)
+    time.shift(timedelta(minutes=1))
+
+    assert browser.send("second-factor/totp", {"code": phone.code()}).status_code == 200
+
+    accepted = Event.objects.filter(type="second_factor.accepted").order_by("id")
+    assert [one.payload["data"]["session_of"] for one in accepted] == [None, str(user.pk)]
 
 
 # --- the shared address of the office ---

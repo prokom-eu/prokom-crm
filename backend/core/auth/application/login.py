@@ -51,7 +51,7 @@ def normalised_email(email: str) -> str:
 
 
 def check_password(
-    email: str, password: str, *, address: str, in_session: bool, clock: Clock
+    email: str, password: str, *, address: str, session_of: StaffUser | None, clock: Clock
 ) -> StaffUser:
     email = normalised_email(email)
     refused = partial(
@@ -60,7 +60,7 @@ def check_password(
         clock=clock,
         address=address,
         correlation_id=new_id(),
-        in_session=in_session,
+        session_of=session_of.pk if session_of else None,
     )
     if reserve_attempt(Scope.ADDRESS, network_of(address), ADDRESS_LIMIT, clock=clock):
         refused(SecurityEventType.ADDRESS_BLOCKED, subject=None)
@@ -88,10 +88,10 @@ def second_factors_of(user: StaffUser) -> list[SecondFactor]:
 
 
 def check_second_factor(
-    user: StaffUser, method: SecondFactor, code: str, *, in_session: bool, clock: Clock
+    user: StaffUser, method: SecondFactor, code: str, *, session_of: StaffUser | None, clock: Clock
 ) -> None:
     matches = partial(_CHECKS[method], user, code, clock=clock)
-    _attempt(user, method, matches, in_session=in_session, clock=clock)
+    _attempt(user, method, matches, session_of=session_of, clock=clock)
 
 
 def check_passkey(
@@ -99,11 +99,11 @@ def check_passkey(
     challenge: Challenge | None,
     answer: Mapping[str, Any],
     *,
-    in_session: bool,
+    session_of: StaffUser | None,
     clock: Clock,
 ) -> None:
     matches = partial(passkey_matches, user, challenge, answer)
-    _attempt(user, SecondFactor.PASSKEY, matches, in_session=in_session, clock=clock)
+    _attempt(user, SecondFactor.PASSKEY, matches, session_of=session_of, clock=clock)
 
 
 def _attempt(
@@ -111,23 +111,28 @@ def _attempt(
     method: SecondFactor,
     matches: Callable[[], bool],
     *,
-    in_session: bool,
+    session_of: StaffUser | None,
     clock: Clock,
 ) -> None:
     is_last = reserve_attempt(Scope.SECOND_FACTOR, str(user.pk), ACCOUNT_LIMIT, clock=clock)
+    record = partial(
+        record_security_event,
+        subject=user,
+        clock=clock,
+        method=method,
+        session_of=session_of.pk if session_of else None,
+    )
     # why: one transaction, so a used code never disappears without a trace of who used it.
     with transaction.atomic():
         if user.is_active and matches():
             forget_attempts(Scope.SECOND_FACTOR, str(user.pk))
             accepted = SecurityEventType.SECOND_FACTOR_ACCEPTED
-            record_security_event(accepted, actor=user, subject=user, clock=clock, method=method)
+            record(accepted, actor=user)
             return
     refused = (
         SecurityEventType.SECOND_FACTOR_BLOCKED
         if is_last
         else SecurityEventType.SECOND_FACTOR_FAILED
     )
-    record_security_event(
-        refused, actor=None, subject=user, clock=clock, method=method, in_session=in_session
-    )
+    record(refused, actor=None)
     raise InvalidSecondFactorError

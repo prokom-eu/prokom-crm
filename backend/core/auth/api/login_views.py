@@ -15,6 +15,7 @@ from core.auth.api.base import (
     known_person,
     person_in_session,
     session_answer,
+    session_owner,
 )
 from core.auth.api.client_address import client_address
 from core.auth.api.serializers import (
@@ -72,7 +73,7 @@ class LoginView(APIView):
             data["email"],
             data["password"],
             address=client_address(request._request),
-            in_session=bool(request.user),
+            session_of=session_owner(request),
             clock=clock,
         )
         remember_password_given(request._request, user)
@@ -96,7 +97,7 @@ class TotpView(APIView):
         user = known_person(request)
         code = data_of(request, CodeSerializer)["code"]
         check_second_factor(
-            user, SecondFactor.TOTP, code, in_session=bool(request.user), clock=clock
+            user, SecondFactor.TOTP, code, session_of=session_owner(request), clock=clock
         )
         return let_in(request, user)
 
@@ -112,7 +113,7 @@ class RecoveryCodeView(APIView):
         user = known_person(request)
         code = data_of(request, CodeSerializer)["code"]
         check_second_factor(
-            user, SecondFactor.RECOVERY_CODE, code, in_session=bool(request.user), clock=clock
+            user, SecondFactor.RECOVERY_CODE, code, session_of=session_owner(request), clock=clock
         )
         return let_in(request, user)
 
@@ -143,7 +144,7 @@ class PasskeyView(APIView):
         user = known_person(request)
         answer: dict[str, Any] = data_of(request, PasskeyAnswerSerializer)["credential"]
         challenge = take_challenge(request._request, CHECKING)
-        check_passkey(user, challenge, answer, in_session=bool(request.user), clock=clock)
+        check_passkey(user, challenge, answer, session_of=session_owner(request), clock=clock)
         return let_in(request, user)
 
 

@@ -69,7 +69,7 @@ class PasswordView(OwnAccountView):
         require_confirmation(request._request)
         address = client_address(request._request)
         check_password(
-            user.email, data["current_password"], address=address, in_session=True, clock=clock
+            user.email, data["current_password"], address=address, session_of=user, clock=clock
         )
         set_password(user, data["new_password"], actor=user, clock=clock)
         logout(request._request)

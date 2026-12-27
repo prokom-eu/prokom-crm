@@ -30,14 +30,14 @@ class SecurityEventType(StrEnum):
 
 
 _FIELDS = {
-    SecurityEventType.ADDRESS_BLOCKED: {"in_session"},
-    SecurityEventType.LOGIN_FAILED: {"in_session"},
-    SecurityEventType.LOGIN_BLOCKED: {"in_session"},
+    SecurityEventType.ADDRESS_BLOCKED: {"session_of"},
+    SecurityEventType.LOGIN_FAILED: {"session_of"},
+    SecurityEventType.LOGIN_BLOCKED: {"session_of"},
     SecurityEventType.PASSKEY_ADDED: {"passkey"},
     SecurityEventType.PASSKEY_REMOVED: {"passkey"},
-    SecurityEventType.SECOND_FACTOR_ACCEPTED: {"method"},
-    SecurityEventType.SECOND_FACTOR_FAILED: {"method", "in_session"},
-    SecurityEventType.SECOND_FACTOR_BLOCKED: {"method", "in_session"},
+    SecurityEventType.SECOND_FACTOR_ACCEPTED: {"method", "session_of"},
+    SecurityEventType.SECOND_FACTOR_FAILED: {"method", "session_of"},
+    SecurityEventType.SECOND_FACTOR_BLOCKED: {"method", "session_of"},
 }
 
 
@@ -60,8 +60,8 @@ def record_security_event(  # noqa: PLR0913 why: one row of the log, every part 
 ) -> None:
     """Without `actor` nobody has proved who they are, also when a session is already open.
 
-    `subject` is then the account they tried to enter, and `in_session` tells a guess in an open
-    (perhaps stolen) session from one made outside.
+    `subject` is then the account they tried to enter, and `session_of` the account whose session
+    was open at that moment: empty for an attempt from outside.
     """
     now = clock.now()
     with transaction.atomic():
