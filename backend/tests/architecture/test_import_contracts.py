@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 BACKEND = Path(__file__).resolve().parents[2]
-CONTRACT_COUNT = 4
+CONTRACT_COUNT = 5
 ALL_KEPT = f"Contracts: {CONTRACT_COUNT} kept, 0 broken."
 
 # why: `python -m importlinter.cli` exits 0 without linting (the module has no __main__ block).
@@ -102,6 +102,7 @@ def test_allowed_directions_keep_every_contract(project: Path) -> None:
     )
     plant(project, "apps.offers.application.planted", "import config.container\n")
     plant(project, "core.application.planted", "import config.container\n")
+    plant(project, "apps.offers.application.changes", "import core.actions.application.command\n")
     plant(project, "apps.offers.domain.planted", "import decimal\nimport core.domain\n")
     plant(project, "config.container", "import apps.offers.infrastructure.adapter\n")
 
@@ -128,7 +129,10 @@ def test_domain_is_cut_off_from_exactly_these_libraries() -> None:
     }
 
 
-@pytest.mark.parametrize("contract_id", ["domain-is-pure", "infrastructure-via-container"])
+@pytest.mark.parametrize(
+    "contract_id",
+    ["domain-is-pure", "infrastructure-via-container", "changes-go-through-actions"],
+)
 def test_every_name_in_the_configuration_bites(project: Path, contract_id: str) -> None:
     """One planted import for each pair of names; a typo in any of them leaves its pair out."""
     names = contract(contract_id)
@@ -171,6 +175,11 @@ def test_every_name_in_the_configuration_bites(project: Path, contract_id: str) 
             "infrastructure-via-container",
             "apps.offers.application.planted",
             "apps.cases.infrastructure.adapter",
+        ),
+        (
+            "changes-go-through-actions",
+            "apps.offers.application.planted",
+            "core.events.application.log",
         ),
     ],
 )
