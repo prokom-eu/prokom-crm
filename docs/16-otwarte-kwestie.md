@@ -7,7 +7,7 @@ Pytania i braki, które czekają. Sesja Claude Code dopisuje tu każdą rzecz, n
 | Nr | Pytanie | Opcje i rekomendacja | Blokuje |
 |---|---|---|---|
 | K1 | Kiedy przełączyć repozytorium na prywatne i na jakim planie | rekomendacja: przed próbą 0.8 (kopia Subiekta), najpóźniej przed pierwszymi prawdziwymi danymi; plan według `13-ci-cd-i-pr.md` §6 | 0.8 i produkcja |
-| K2 | Przegląd ADR 0001–0011 | przeczytać jedenaście krótkich plików; zmienić to, z czym się nie zgadzasz | 0.1 |
+| K2 | Przegląd ADR 0001–0012 | przeczytać dwanaście krótkich plików; zmienić to, z czym się nie zgadzasz | 0.1 |
 | K3 | Kopia aplikacji ofert do wglądu | wskazać katalog z `prokom-oferty` albo pominąć | nic; przyspiesza 0.1 |
 | K4 | Wzór numeru oferty i sprawy | propozycja: `BIZ/2027/01/014` i `S/2027/00123` | 1.4, 1.14 |
 | K5 | Zysk w ofercie netto czy brutto | rekomendacja: netto (firma jest płatnikiem VAT); panel telefonów pokazywał brutto | 1.13 |
@@ -50,6 +50,13 @@ System działa na wartościach z `Setting`. Dane startowe mają je oznaczone „
 | U9 | godziny sklepów, godziny zamówień w hurtowniach, dni dyżurów | Krystian z zespołem |
 | U10 | miesięczny limit kosztu AI (w planie 100 USD) | Krystian |
 
+## Bezpieczeństwo: do rozstrzygnięcia
+
+| Nr | Pytanie | Rekomendacja | Najpóźniej |
+|---|---|---|---|
+| B2 | Czy firma podlega ustawie o krajowym systemie cyberbezpieczeństwa z powodu usług IT dla firm? | sprawdzić z prawnikiem liczbę osób, obrót i rodzaj usług | styczeń 2027 |
+| B3 | Kto robi zewnętrzny test bezpieczeństwa i za ile? | zebrać oferty w trakcie fali 1A | przed falą 2 |
+
 ## Zanim trafią prawdziwe dane
 
 Lista bramek jest w `09-bezpieczenstwo-rodo.md` §1. Poza kodem zostają: serwer produkcyjny, kopie i próba odtworzenia, koperta awaryjna, umowa powierzenia przed AI, zewnętrzne testy bezpieczeństwa.
@@ -68,6 +75,7 @@ _(pusto)_
 | 26.12.2026 | zespół startowy | Krystian, szef, Paweł, Kuba |
 | 26.12.2026 | jedna aplikacja czy mikroserwisy | jedna aplikacja z klocków (ADR 0001) |
 | 26.12.2026 | faktury | system zleca, Subiekt wystawia; próba w kroku 0.9 |
-| 27.12.2026 | serwer | obecny VPS firmy, osobne stosy (ADR 0010, `20-wdrozenie-vps.md`) |
+| 27.12.2026 | serwer | obecny VPS firmy także dla produkcji z prawdziwymi danymi; osobne stosy i wzmocnienie serwera (ADR 0010, `20-wdrozenie-vps.md` §8) |
 | 27.12.2026 | wygląd | Grań dla całego systemu (`17-gran-ui.md`) |
+| 27.12.2026 | norma bezpieczeństwa | OWASP ASVS 5.0 poziom 2, od kroku 0.1 (ADR 0012, `21-bezpieczenstwo-od-startu.md`) |
 | 27.12.2026 | autonomia Claude Code | zgoda na PR, naprawy i scalanie w granicach `15-praca-autonomiczna.md` |

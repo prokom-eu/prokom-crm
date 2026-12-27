@@ -21,6 +21,13 @@ const steps = [
   ["Etykieta: niestabilny-test", ["label", "create", "niestabilny-test", "--color", "FBCA04", "--description", "Test raz przechodzi, raz nie.", "--force"]],
   ["Komentarze, zgłoszenia i PR tylko od współpracowników przez 6 miesięcy (repozytorium publiczne)",
     ["api", "--method", "PUT", "repos/{owner}/{repo}/interaction-limits", "-f", "limit=collaborators_only", "-f", "expiry=six_months"]],
+  ["Skan sekretów z blokadą przy wypchnięciu", ["repo", "edit", "--enable-secret-scanning", "--enable-secret-scanning-push-protection"]],
+  ["Alerty o podatnych bibliotekach", ["api", "--method", "PUT", "repos/{owner}/{repo}/vulnerability-alerts"]],
+  ["Automatyczne PR z poprawkami bezpieczeństwa", ["api", "--method", "PUT", "repos/{owner}/{repo}/automated-security-fixes"]],
+  ["Prywatne zgłaszanie luk", ["api", "--method", "PUT", "repos/{owner}/{repo}/private-vulnerability-reporting"]],
+  ["Analiza kodu CodeQL", ["api", "--method", "PATCH", "repos/{owner}/{repo}/code-scanning/default-setup", "-f", "state=configured"]],
+  ["GitHub Actions: tylko akcje przypięte do commita", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=all", "-F", "sha_pinning_required=true"]],
+  ["GitHub Actions: domyślnie tylko odczyt, bez zatwierdzania PR", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions/workflow", "-f", "default_workflow_permissions=read", "-F", "can_approve_pull_request_reviews=false"]],
   ["Reguła gałęzi main: tylko PR, wymagane sprawdzenia backend, frontend, api-contract, secrets",
     ["api", "--method", "POST", "repos/{owner}/{repo}/rulesets", "--input", "infra/github/ruleset-main.json"]],
 ];

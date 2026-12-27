@@ -8,7 +8,7 @@ Firma ma już serwer VPS, na którym działają jej strony. Bramka 7 w `09-bezpi
 
 ## Decyzja
 
-PRO-KOM System i Strefy działają na obecnym VPS jako osobne stosy: `prokom-crm-prod` i `prokom-crm-staging`. Szczegóły i kolejność: `docs/20-wdrozenie-vps.md`.
+PRO-KOM System i Strefy działają na obecnym VPS jako osobne stosy: `prokom-crm-prod` i `prokom-crm-staging`. Dotyczy to także produkcji z prawdziwymi danymi (potwierdzone 27.12.2026). Szczegóły i kolejność: `docs/20-wdrozenie-vps.md`.
 
 Warunki, bez których ta decyzja nie obowiązuje:
 
@@ -18,6 +18,7 @@ Warunki, bez których ta decyzja nie obowiązuje:
 4. Obrazy powstają w GitHub Actions. Na serwerze niczego nie budujemy.
 5. Kopie są szyfrowane, poza serwerem i u innego dostawcy, a odtworzenie jest sprawdzone.
 6. Claude Code nie łączy się z serwerem. Wdrożenie uruchamia Krystian.
+7. Przed prawdziwymi danymi serwer spełnia `docs/20-wdrozenie-vps.md` §8, a żadna aplikacja na nim nie ma otwartej uwagi krytycznej ani wysokiej.
 
 ## Konsekwencje
 
