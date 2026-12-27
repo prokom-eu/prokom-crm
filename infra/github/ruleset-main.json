@@ -27,7 +27,9 @@
           { "context": "backend", "integration_id": 15368 },
           { "context": "frontend", "integration_id": 15368 },
           { "context": "api-contract", "integration_id": 15368 },
-          { "context": "secrets", "integration_id": 15368 }
+          { "context": "secrets", "integration_id": 15368 },
+          { "context": "zgoda", "integration_id": 15368 },
+          { "context": "CodeQL", "integration_id": 57789 }
         ]
       }
     }

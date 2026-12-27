@@ -14,7 +14,7 @@ Cel: PR sprawdzony w kilka minut i scalony bez udziału człowieka, przy main, k
 
 ## 2. Sprawdzenia PR
 
-Plik `.github/workflows/ci.yml`. Cztery wymagane sprawdzenia o stałych nazwach:
+Sześć wymaganych sprawdzeń o stałych nazwach (`infra/github/ruleset-main.json`). Pierwsze cztery są w `.github/workflows/ci.yml`:
 
 | Sprawdzenie | Co robi | Cel `make` |
 |---|---|---|
@@ -22,6 +22,8 @@ Plik `.github/workflows/ci.yml`. Cztery wymagane sprawdzenia o stałych nazwach:
 | `frontend` | typy z kontraktu, eslint, format, TypeScript, Vitest z pokryciem, build | `check-frontend` |
 | `api-contract` | `shared/openapi.yaml` odpowiada backendowi | `check-api-contract` |
 | `secrets` | brak kluczy, haseł i tokenów | `check-secrets` |
+| `zgoda` | zwykły PR przechodzi sam; PR z listy „stop” albo z etykietą `czeka-na-krystiana` jest czerwony, dopóki nie ma `zgoda-krystiana` | nie ma, biegnie tylko na GitHubie (`zgoda.yml`) |
+| `CodeQL` | analiza kodu GitHuba: czerwona przy nowym alercie o wysokiej wadze | nie ma, biegnie tylko na GitHubie |
 
 Zasady:
 
@@ -30,10 +32,13 @@ Zasady:
 - Nie używamy filtra ścieżek na poziomie workflow: pominięty workflow zostawia wymagane sprawdzenie w stanie „oczekuje” i PR nigdy się nie scali.
 - Nowszy commit w PR przerywa starszy bieg.
 - Testy `slow` i testy w przeglądarce tu nie biegną.
+- `zgoda` bierze skrypt i listę „stop” z `main`, a nie z PR, więc PR nie może sam sobie dać zgody. Czerwona `zgoda` z komunikatem „Ten PR czeka na etykietę” to oczekiwanie na decyzję, nie błąd do naprawienia. Działa także przy automatycznym scalaniu włączonym na stronie GitHuba.
+- Fałszywy alert CodeQL zamyka Krystian na GitHubie z podaniem powodu. Przed przejściem na prywatne repozytorium `CodeQL` trzeba zdjąć z wymaganych razem z wprowadzeniem zamiennika (`21-bezpieczenstwo-od-startu.md` §5), bo inaczej każdy PR będzie czekał bez końca.
+- Zmianę `infra/github/ruleset-main.json` włącza na GitHubie Krystian po scaleniu: `node scripts/ustaw-repo.mjs --regula --tak`. Nowe sprawdzenie musi najpierw istnieć na `main`. PR otwarty wcześniej dostanie je dopiero po nowym commicie albo zmianie etykiety.
 
 ## 3. Scalanie
 
-1. Skill `/pr` uruchamia `node scripts/pr-merge.mjs --classify`. Wynik `stop` oznacza etykietę `czeka-na-krystiana` i brak scalenia (`15-praca-autonomiczna.md`).
+1. Skill `/pr` uruchamia `node scripts/pr-merge.mjs --classify`. Lista obejmuje też progi pokrycia: w `Makefile`, `backend/pyproject.toml` i `frontend/package.json` tylko wiersze z progiem. Wynik `stop` oznacza etykietę `czeka-na-krystiana` i brak scalenia (`15-praca-autonomiczna.md`).
 2. Dla wyniku `auto` skrypt `node scripts/pr-merge.mjs <numer>`:
    - gdy repozytorium ma regułę gałęzi z wymaganymi sprawdzeniami: włącza automatyczne scalenie (squash, usunięcie gałęzi) i kończy. GitHub scala PR sam, gdy sprawdzenia przejdą. Sesja nie czeka.
    - gdy reguły nie ma: sam czeka na wynik sprawdzeń i scala dopiero po zielonym. Bez tego polecenie z opcją automatycznego scalenia scaliłoby PR od razu.
