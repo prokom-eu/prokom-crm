@@ -2,7 +2,7 @@ from django.db import transaction
 
 from core.auth.application.locking import lock_actor_and_subject
 from core.auth.application.security_log import record_security_event
-from core.auth.models import RecoveryCode, StaffUser, TotpDevice
+from core.auth.models import Passkey, RecoveryCode, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
 from core.permissions.application.access import AccessDeniedError, require_permission
@@ -42,6 +42,7 @@ def reset_second_factor(user: StaffUser, *, actor: StaffUser, clock: Clock) -> N
         raise AccessDeniedError
     TotpDevice.objects.filter(user=user).delete()
     RecoveryCode.objects.filter(user=user).delete()
+    Passkey.objects.filter(user=user).delete()
     user.session_version += 1
     user.save(update_fields=["session_version"])
     record_security_event(SECOND_FACTOR_RESET, actor=actor, subject=user, clock=clock)

@@ -39,7 +39,7 @@ Wartości startowe są szacunkiem. Koryguje je pomiar po tygodniu pracy.
 | Redis | 128 MB | 96 MB |
 | **Razem** | **ok. 3,1 GB** | **ok. 1,8 GB** |
 
-Zasady: osobna sieć i wolumeny na stos, kontenery bez uprawnień root, limit wielkości logów, liczba procesów API ustawiona wprost (nie z liczby rdzeni), nagłówek `X-Forwarded-Proto` przekazywany od wspólnego Nginx bez zmiany.
+Zasady: osobna sieć i wolumeny na stos, kontenery bez uprawnień root, limit wielkości logów, liczba procesów API ustawiona wprost (nie z liczby rdzeni), nagłówki `X-Forwarded-Proto` i `X-Real-IP` nadpisywane przez wspólny Nginx (`proxy_set_header X-Real-IP $remote_addr;`) i przekazywane dalej bez zmiany.
 
 ## 4. Jak powstaje i wchodzi wersja
 

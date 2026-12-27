@@ -13,7 +13,13 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Kodów zapasowych jest dziesięć, każdy działa raz. Widać je tylko przy wydaniu, w bazie są skróty.
 - Ograniczenie prób w oknie 15 minut: 6 na konto, osobno 6 na drugi składnik i 60 na adres sieciowy (biuro ma jeden wspólny adres; w IPv6 liczy się cała sieć /64). Przekroczenie blokuje na 15 minut, także z dobrym hasłem. Odpowiedź jest taka sama dla konta, którego nie ma. Cena: ktoś obcy może zablokować znane konto na kwadrans.
 - Próby i zmiany dostępu zapisuje `SecurityEvent`: kto, komu, co, kiedy. Od kroku 0.4 przejmie to dziennik zdarzeń (§3).
-- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po okresie bezczynności ustawianym w `Setting`. Zmiana hasła i wyłączenie konta kończą wszystkie sesje.
+- Klucz dostępu (WebAuthn: telefon, czytnik linii papilarnych, klucz USB) można dodać po pierwszym logowaniu i używać zamiast kodu. Działa tylko na adresie panelu (`PANEL_ORIGIN`), więc fałszywa strona logowania nic nie dostanie. Klucz musi sprawdzić osobę (PIN, odcisk). Zmiana adresu panelu unieważnia klucze. Pierwszym składnikiem jest zawsze aplikacja z kodami, bo z nią powstają kody zapasowe.
+- Logowanie ma dwa kroki. Po haśle sesja pamięta tylko, że hasło podano (10 minut), i nie otwiera niczego. Po drugim składniku powstaje nowa sesja z nowym identyfikatorem.
+- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po 2 godzinach bezczynności (od kroku 0.5 w `Setting`) i najpóźniej po 12 godzinach. Zmiana hasła, wyzerowanie drugiego składnika i wyłączenie konta kończą wszystkie sesje, także rozpoczęte logowania.
+- Czynność wrażliwa wymaga drugiego składnika podanego w ostatnich 10 minutach (`require_confirmation`). Inaczej API odpowiada 403 z kodem `confirmation_required`, a ekran prosi o kod. Dotyczy własnego hasła, kodów zapasowych, kluczy i wyzerowania drugiego składnika, a w kolejnych krokach eksportu i zmiany dostępu.
+- Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
+- Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
+- `make seed` zakłada konta ćwiczebne, po jednym na rolę. Hasło jest jawne, więc polecenie odmawia pracy poza trybem deweloperskim.
 - Konta zakłada właściciel systemu. Nie ma rejestracji.
 - Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
 - Lista przy odejściu pracownika: wyłączenie konta przenosi jego otwarte sprawy i zadania na wskazaną osobę i zostawia zdarzenie.
@@ -45,7 +51,8 @@ Jak to działa w kodzie (`core/permissions`):
 - Prawo do rekordu sprawdzamy przed zmianą rekordu, na stanie z bazy.
 - Cudzy rekord i nieistniejący identyfikator dają tę samą odmowę.
 - Wyłączone konto nie ma żadnych praw, także konto właściciela.
-- Widok API deklaruje `RequirePermission` i `required_permission` albo `LoggedIn`, gdy dotyczy tylko własnego konta zalogowanej osoby.
+- Widok API deklaruje `RequirePermission` i `required_permission`. `LoggedIn` wystarcza tylko adresom z listy `OWN_ACCOUNT_ENDPOINTS` (własne konto). Pilnuje tego kontrola przy starcie (`core/api/checks.py`).
+- Kto może użyć którego punktu API, mówi tabela w `backend/tests/security/test_role_endpoint_table.py`. Nowy punkt bez wiersza zatrzymuje CI.
 - Dostępami, kontami i drugim składnikiem innych osób zarządza prawo `access.manage`. Ma je tylko właściciel systemu.
 
 Zasady:

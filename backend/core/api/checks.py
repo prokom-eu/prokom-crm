@@ -9,16 +9,20 @@ from django.urls.resolvers import RoutePattern
 from rest_framework.views import APIView
 
 from core.api.permissions import DenyUnlessPublic
-from core.api.public_endpoints import PUBLIC_ENDPOINTS
+from core.api.public_endpoints import OWN_ACCOUNT_ENDPOINTS, PUBLIC_ENDPOINTS
+from core.permissions.api.permissions import LoggedIn, RequirePermission
+from core.permissions.registry import registry
 
 # why: a list of allowed classes, because the ways to write an open permission cannot be counted
 # (AllowAny | X, a subclass, a class with only has_object_permission).
-APPROVED_PERMISSIONS = (DenyUnlessPublic,)
+APPROVED_PERMISSIONS = (DenyUnlessPublic, LoggedIn, RequirePermission)
 # A view that replaces one of these methods decides about access outside `permission_classes`.
 ACCESS_METHODS = (
     "setup",
     "dispatch",
     "initial",
+    "perform_authentication",
+    "get_authenticators",
     "check_permissions",
     "get_permissions",
     "permission_denied",
@@ -46,7 +50,7 @@ def undeclared_public_views(resolver: URLResolver) -> list[str]:
     return sorted(
         route
         for route, pattern, is_exact in _routes(resolver)
-        if not (is_exact if route in PUBLIC_ENDPOINTS else _is_guarded(pattern))
+        if not (is_exact if route in PUBLIC_ENDPOINTS else _is_guarded(route, pattern))
     )
 
 
@@ -66,16 +70,27 @@ def _routes(
             yield route, entry, entry_is_exact
 
 
-def _is_guarded(pattern: URLPattern) -> bool:
+def _is_guarded(route: str, pattern: URLPattern) -> bool:
     view_class = getattr(pattern.callback, "cls", None)
     if view_class is None:
         # why: a plain Django view bypasses DRF, so the default refusal does not protect it.
         return False
     options = getattr(pattern.callback, "initkwargs", {})
     permissions = options.get("permission_classes", view_class.permission_classes)
+    authentication = options.get("authentication_classes", view_class.authentication_classes)
+    if LoggedIn in permissions and route not in OWN_ACCOUNT_ENDPOINTS:
+        return False
+    if RequirePermission in permissions and not _names_a_permission(view_class, options):
+        return False
     return (
         bool(permissions)
+        and authentication == APIView.authentication_classes
         and not set(ACCESS_METHODS) & set(options)
         and all(permission in APPROVED_PERMISSIONS for permission in permissions)
         and all(getattr(view_class, name) is getattr(APIView, name) for name in ACCESS_METHODS)
     )
+
+
+def _names_a_permission(view_class: type[APIView], options: dict[str, Any]) -> bool:
+    code = options.get("required_permission", getattr(view_class, "required_permission", None))
+    return isinstance(code, str) and code in registry

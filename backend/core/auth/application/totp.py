@@ -9,7 +9,7 @@ from core.auth.application.encryption import decrypt, encrypt
 from core.auth.application.recovery_codes import replace_recovery_codes
 from core.auth.application.security_log import SecurityEventType, record_security_event
 from core.auth.domain.totp import matching_step
-from core.auth.models import StaffUser, TotpDevice
+from core.auth.models import Passkey, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
 
@@ -31,7 +31,8 @@ class Enrollment:
 
 
 def has_second_factor(user: StaffUser) -> bool:
-    return TotpDevice.objects.filter(user=user, confirmed_at__isnull=False).exists()
+    has_device = TotpDevice.objects.filter(user=user, confirmed_at__isnull=False).exists()
+    return has_device or Passkey.objects.filter(user=user).exists()
 
 
 @transaction.atomic

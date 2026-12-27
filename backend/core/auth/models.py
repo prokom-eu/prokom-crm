@@ -68,6 +68,20 @@ class RecoveryCode(models.Model):
     used_at = models.DateTimeField(null=True)
 
 
+class Passkey(models.Model):
+    """A passkey (WebAuthn): a security key, a phone or a computer with a fingerprint reader."""
+
+    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
+    user = models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="passkeys")
+    name = models.CharField(max_length=60)
+    credential_id = models.BinaryField(unique=True)
+    # The public key in the format of WebAuthn. There is nothing secret in it.
+    credential_data = models.BinaryField()
+    # Grows with every use of a physical key. A value that does not grow means a copied key.
+    sign_count = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField()
+
+
 class Throttle(models.Model):
     """Attempts counted for one account or one address. The key is a digest, not the address."""
 
