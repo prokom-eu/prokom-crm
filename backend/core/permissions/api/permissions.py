@@ -21,4 +21,5 @@ class RequirePermission(LoggedIn):
     def has_permission(self, request: Request, view: APIView) -> bool:
         # why: no default; a view that forgot the name fails instead of answering.
         code: str = view.required_permission  # type: ignore[attr-defined]
-        return super().has_permission(request, view) and has_permission(request.user, code)
+        user = request.user
+        return isinstance(user, StaffUser) and has_permission(user, code)

@@ -12,19 +12,21 @@ from core.permissions.roles import Role
 pytestmark = pytest.mark.django_db
 
 
-class SendOfferView(APIView):
+class AnswerView(APIView):
+    def get(self, _request: Request) -> Response:
+        return Response({"secret": True})
+
+
+class SendOfferView(AnswerView):
     permission_classes = (RequirePermission,)
     required_permission = "offers.send"
 
-    def get(self, _request: Request) -> Response:
-        return Response({"sent": True})
+
+class ForgottenNameView(AnswerView):
+    permission_classes = (RequirePermission,)
 
 
-class ForgottenNameView(SendOfferView):
-    required_permission = property()  # type: ignore[assignment]  # why: reading it raises
-
-
-class OwnProfileView(SendOfferView):
+class OwnProfileView(AnswerView):
     permission_classes = (LoggedIn,)
 
 

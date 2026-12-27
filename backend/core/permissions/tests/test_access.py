@@ -16,6 +16,8 @@ from core.permissions.roles import Role
 from core.permissions.switches import InvalidSwitchTargetError, Switch, SwitchKind
 
 pytestmark = pytest.mark.django_db
+PURCHASE_PRICES = Switch(SwitchKind.PURCHASE_PRICES)
+EXPORT = Switch(SwitchKind.EXPORT)
 
 
 @pytest.fixture
@@ -46,9 +48,7 @@ def test_role_gives_exactly_these_permissions(role: Role, allowed: set[str]) -> 
 def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
     seller = person(Role.SHOP)
 
-    change_access(
-        seller, Switch(SwitchKind.PURCHASE_PRICES), enabled=True, actor=owner, clock=CLOCK
-    )
+    change_access(seller, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
 
     assert permissions_of(seller) == {"offers.view_cost"}
     assert has_permission(seller, "offers.view_cost")
@@ -57,9 +57,7 @@ def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
 def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
     salesperson = person(Role.SALES)
 
-    change_access(
-        salesperson, Switch(SwitchKind.PURCHASE_PRICES), enabled=False, actor=owner, clock=CLOCK
-    )
+    change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
     assert permissions_of(salesperson) == {"offers.send"}
     assert not has_permission(salesperson, "offers.view_cost")
@@ -69,7 +67,7 @@ def test_switch_of_one_person_does_not_help_another(owner: StaffUser) -> None:
     seller = person(Role.SHOP)
     other = staff("piotr@example.test", role=Role.SHOP)
 
-    change_access(seller, Switch(SwitchKind.EXPORT), enabled=True, actor=owner, clock=CLOCK)
+    change_access(seller, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
     assert not has_permission(other, "customers.export")
 
@@ -121,7 +119,7 @@ def test_setting_the_same_value_again_leaves_no_second_trace(owner: StaffUser) -
     user = person(Role.SALES)
 
     for _ in range(2):
-        change_access(user, Switch(SwitchKind.EXPORT), enabled=True, actor=owner, clock=CLOCK)
+        change_access(user, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
     assert SecurityEvent.objects.count() == 1
 
@@ -131,7 +129,7 @@ def test_person_cannot_widen_their_own_access(role: Role) -> None:
     user = person(role)
 
     with pytest.raises(AccessDeniedError):
-        change_access(user, Switch(SwitchKind.EXPORT), enabled=True, actor=user, clock=CLOCK)
+        change_access(user, EXPORT, enabled=True, actor=user, clock=CLOCK)
 
     assert not AccessSwitch.objects.exists()
     assert not SecurityEvent.objects.exists()

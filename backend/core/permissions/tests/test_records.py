@@ -40,7 +40,8 @@ def foreign() -> RecoveryCode:
     return RecoveryCode.objects.create(user=staff("piotr@example.test"), code_hash="x")
 
 
-def test_list_hides_records_of_other_people(anna: StaffUser, foreign: RecoveryCode) -> None:
+@pytest.mark.usefixtures("foreign")
+def test_list_hides_records_of_other_people(anna: StaffUser) -> None:
     own = RecoveryCode.objects.create(user=anna, code_hash="x")
 
     assert list(visible(anna, RecoveryCode.objects.all())) == [own]
@@ -77,8 +78,9 @@ def test_owner_of_the_system_sees_every_record(foreign: RecoveryCode) -> None:
     assert get_visible(owner, RecoveryCode.objects.all(), foreign.pk) == foreign
 
 
+@pytest.mark.usefixtures("foreign")
 @pytest.mark.parametrize("role", list(Role))
-def test_disabled_account_sees_nothing(role: Role, foreign: RecoveryCode) -> None:
+def test_disabled_account_sees_nothing(role: Role) -> None:
     user = staff(role=role, is_active=False)
 
     assert not visible(user, RecoveryCode.objects.all()).exists()
