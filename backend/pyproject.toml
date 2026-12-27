@@ -193,7 +193,7 @@ omit = [
     "config/settings/dev.py",
 ]
 
-# Próg całości z docs/11 §6; domena i pieniądze mają osobne raporty w Makefile.
+# Próg całości z docs/11 §6; domena i pieniądze mają osobne w scripts/progi-pokrycia.mjs.
 [tool.coverage.report]
 fail_under = 85
 show_missing = true

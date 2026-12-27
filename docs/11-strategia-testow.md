@@ -98,6 +98,8 @@ Zasady e2e: dane z `make seed`, każda ścieżka niezależna, bez czekania na cz
 | `core/domain/money.py`, `apps/offers/domain/pricing.py` | 100% gałęzi |
 | frontend: `src/features/*/lib` i `src/shared` | 90% linii |
 
+Progi domeny i pieniędzy sprawdza `scripts/progi-pokrycia.mjs`, osobno dla linii i osobno dla gałęzi.
+
 Pokrycie jest podłogą, nie celem. Progów nie obniżamy, żeby PR przeszedł.
 
 ## 7. Zrzuty ekranów

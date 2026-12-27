@@ -66,7 +66,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   13. Reguły `S` w ruff są włączone; menedżery pakietów pomijają wersje młodsze niż 7 dni; `make check-deps` i `make check-workflows` przechodzą.
 
 ### 0.2 Rdzeń: typy domeny, czas i dni robocze
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #7, #8, #9)
 - **Cel:** jedno miejsce dla pieniędzy, identyfikatorów, błędów i kalendarza.
 - **Zakres:** `Money`, `VatRate`, `DomainError`, identyfikatory (ADR 0009), `ObjectRef`, port `Clock` z `SystemClock` i `FixedClock`, `BusinessCalendar` (święta PL, godziny pracy z ustawień).
 - **Poza zakresem:** reguły ofert, ekran ustawień.
