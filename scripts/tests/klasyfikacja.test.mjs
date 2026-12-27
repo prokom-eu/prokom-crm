@@ -1,10 +1,10 @@
 // Tests that try to merge a protected change without consent (docs/21: every safeguard has a test that attacks it).
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { join, posix } from "node:path";
 import { describe, test } from "node:test";
 import { classify } from "../lib/klasyfikacja.mjs";
-import { VECTORS, commit, git, put, read, replace, repo } from "./pomoc/repo-na-probe.mjs";
+import { MIGRATION, VECTORS, commit, git, put, read, replace, repo } from "./pomoc/repo-na-probe.mjs";
 
 const decision = () => { commit(); return classify({ root: repo, base: "main", head: "HEAD" }).decision; };
 
@@ -18,6 +18,30 @@ describe("changes that merge on their own", () => {
     "a frontend dependency": () => replace("frontend/package.json", '"@vitest/coverage-v8": "', '"@vitest/coverage-v8": "9'),
     "another make target": () => replace("Makefile", "\nclean:\n", "\nnew-target:\n\techo x\n\nclean:\n"),
   })) test(name, () => { change(); assert.equal(decision(), "auto"); });
+});
+
+test("a threshold raised on main in the meantime does not stop a branch that leaves it alone", () => {
+  replace("Makefile", "\nclean:\n", "\nnew-target:\n\techo x\n\nclean:\n");
+  commit();
+  git("checkout", "-q", "-B", "moved-main", "main");
+  replace("backend/pyproject.toml", "fail_under = 85", "fail_under = 90");
+  replace("Makefile", " --cov --cov-branch", " --cov --cov-branch --cov-context=test");
+  commit();
+  assert.equal(classify({ root: repo, base: "moved-main", head: "change" }).decision, "auto");
+});
+
+test("a new migration that changes data waits for consent once there is real data", () => {
+  const add = () => { put("backend/apps/x/migrations/0002_drop.py", "operations = [migrations.RemoveField()]\n"); commit(); };
+  add();
+  const before = classify({ root: repo, base: "main", head: "HEAD" });
+  assert.deepEqual([before.decision, before.notes.length], ["auto", 1]);
+
+  git("checkout", "-q", "-B", "live-main", "main");
+  replace("infra/github/stop-paths.json", '"liveData": false', '"liveData": true');
+  commit();
+  git("checkout", "-q", "-B", "change");
+  add();
+  assert.equal(classify({ root: repo, base: "live-main", head: "HEAD" }).decision, "stop");
 });
 
 // why: put into the index directly, because Windows cannot create such a file.
@@ -35,7 +59,7 @@ test("every script behind the decision waits for consent, also the ones it impor
     seen.add(file);
     for (const [, path] of read(file).matchAll(/from "(\.[^"]+)"/g)) follow(posix.join(posix.dirname(file), path));
   };
-  ["scripts/pr-merge.mjs", "scripts/zgoda.mjs"].forEach(follow);
+  ["scripts/pr-merge.mjs", "scripts/zgoda.mjs", "scripts/ustaw-repo.mjs"].forEach(follow);
   assert.ok(seen.size > 2);
   for (const file of seen) put(file, `${read(file)}\n// changed\n`);
   commit();
@@ -47,6 +71,8 @@ describe("changes that wait for consent", () => {
   for (const [name, change] of Object.entries({
     "protected code": () => put("backend/core/auth/login.py", "x = 2\n"),
     "protected code in a file with Polish letters": () => put("backend/core/auth/żądanie.py", "x = 2\n"),
+    "a file moved into a protected place": () => { mkdirSync(join(repo, ".github")); git("mv", "docs/notes.md", ".github/notes.md"); },
+    "a migration that is already on main": () => put(MIGRATION, "x = 2\n"),
     "protected code moved elsewhere": () => git("mv", "backend/core/auth/login.py", "backend/core/login.py"),
     "a branch that takes itself off the list": () => {
       put("infra/github/stop-paths.json", JSON.stringify({ paths: [], migrationOperations: [], dependencyFiles: [] }));

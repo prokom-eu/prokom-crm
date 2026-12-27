@@ -18,6 +18,7 @@ const REAL_FILES = [
   "infra/github/stop-paths.json", "scripts/progi-pokrycia.mjs", "scripts/pr-merge.mjs", "scripts/ustaw-repo.mjs",
   "scripts/zgoda.mjs", "scripts/lib", "scripts/tests",
 ];
+export const MIGRATION = "backend/apps/x/migrations/0001_initial.py";
 export const VECTORS = "shared/test-vectors/money.jsonl";
 export let repo;
 export const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: "pipe" }).trim();
@@ -41,6 +42,7 @@ before(() => {
   for (const path of REAL_FILES) cpSync(join(root, path), join(repo, path), { recursive: true });
   put("backend/core/auth/login.py", "x = 1\n");
   put("backend/core/auth/żądanie.py", "x = 1\n");
+  put(MIGRATION, "x = 1\n");
   put(VECTORS, '{"a": 1}\n{"a": 2}\n');
   put("docs/notes.md", "notes\n");
   commit();

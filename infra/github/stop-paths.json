@@ -49,6 +49,10 @@
       "reason": "mechanizm scalania"
     },
     {
+      "pattern": "scripts/lib/regula.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
       "pattern": "scripts/tests/**",
       "reason": "testy zabezpieczeń",
       "onlyExisting": true

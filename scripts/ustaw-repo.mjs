@@ -10,23 +10,21 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LIST_RULES, setRule } from "./lib/regula.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APPLY = process.argv.includes("--tak");
 const ONLY_RULE = process.argv.includes("--regula");
-const RULESETS = "repos/{owner}/{repo}/rulesets";
 
-// why: drugie POST założyłoby drugą regułę obok starej, więc istniejącą podmieniamy.
 function ruleStep() {
-  const r = spawnSync("gh", ["api", RULESETS, "--jq", '.[] | select(.name == "main" and .source_type == "Repository") | .id'], { cwd: ROOT, encoding: "utf8" });
-  const ids = (r.stdout ?? "").split("\n").filter(Boolean);
-  if (r.status !== 0 || ids.length > 1) {
-    console.error("Nie udało się ustalić, która reguła main istnieje. Niczego nie zmieniam.");
+  const r = spawnSync("gh", LIST_RULES, { cwd: ROOT, encoding: "utf8" });
+  try {
+    if (r.status !== 0) throw new Error("GitHub nie podał listy reguł");
+    return ["Reguła gałęzi main: tylko PR i wymagane sprawdzenia z infra/github/ruleset-main.json", setRule(r.stdout)];
+  } catch (error) {
+    console.error(`Nie udało się ustalić, którą regułę podmienić (${error.message}). Niczego nie zmieniam.`);
     process.exit(1);
   }
-  const target = ids.length ? ["--method", "PUT", `${RULESETS}/${ids[0]}`] : ["--method", "POST", RULESETS];
-  return ["Reguła gałęzi main: tylko PR i wymagane sprawdzenia z infra/github/ruleset-main.json",
-    ["api", ...target, "--input", "infra/github/ruleset-main.json"]];
 }
 
 const steps = [

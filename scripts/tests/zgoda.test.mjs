@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { setRule } from "../lib/regula.mjs";
 import { commit, git, put, repo, root } from "./pomoc/repo-na-probe.mjs";
 
 describe("the required check", () => {
@@ -64,6 +65,19 @@ describe("the rules of main", () => {
   test("require consent and the result of CodeQL", () => {
     const contexts = required.map((check) => check.context);
     assert.deepEqual(contexts.sort(), ["CodeQL", "api-contract", "backend", "frontend", "secrets", "zgoda"]);
+  });
+  test("replace the existing rule instead of adding a second one", () => {
+    assert.deepEqual(setRule("7\n").slice(1, 4), ["--method", "PUT", "repos/{owner}/{repo}/rulesets/7"]);
+    assert.deepEqual(setRule("").slice(1, 4), ["--method", "POST", "repos/{owner}/{repo}/rulesets"]);
+    assert.throws(() => setRule("7\n8\n"));
+  });
+  test("take the consent check from main and repeat it after every label", () => {
+    const text = readFileSync(join(workflows, "zgoda.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+    assert.match(text, /^  pull_request_target:/m);
+    assert.doesNotMatch(text, /^  pull_request:/m);
+    assert.match(text, /types: \[opened, reopened, synchronize, labeled, unlabeled\]/);
+    assert.deepEqual(text.match(/^\s+ref: .*$/gm).map((line) => line.trim()), ["ref: main"]);
+    assert.doesNotMatch(text, /: write/);
   });
   test("name only jobs that exist, because a missing one blocks every pull request", () => {
     const text = readdirSync(workflows).map((file) => readFileSync(join(workflows, file), "utf8")).join("\n");
