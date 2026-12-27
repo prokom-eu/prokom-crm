@@ -37,7 +37,7 @@ prokom-crm/
 | Warstwa | Katalog | Co zawiera | Od czego zależy |
 |---|---|---|---|
 | Domena | `domain/` | reguły firmy: zysk, próg zgody, zamrożenie oferty, pilność sprawy | od niczego: czysty Python i `core.domain` |
-| Przypadki użycia | `application/` | `commands.py` (zapis), `queries.py` (odczyt), `dto.py`, `events.py`, `ports.py` | od domeny i portów |
+| Przypadki użycia | `application/` | `commands.py` (zapis), `queries.py` (odczyt), `reactions.py` (reakcje na zdarzenia), `dto.py`, `events.py`, `ports.py` | od domeny i portów |
 | Modele | `models.py` | tabele klocka (ORM) | od domeny |
 | Adaptery | `infrastructure/` | baza, PDF, GUS, poczta, pliki, AI | implementują porty |
 | Wejścia | `api/`, `tasks.py` | cienkie widoki DRF i zadania Celery | wołają przypadki użycia |
