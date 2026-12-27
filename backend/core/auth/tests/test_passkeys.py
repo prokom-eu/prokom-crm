@@ -122,10 +122,12 @@ def test_challenge_for_adding_a_key_does_not_confirm_the_person() -> None:
     assert browser.send("second-factor/passkey", {"credential": answer}).status_code == 400
 
 
-def test_copied_key_is_noticed_by_its_counter() -> None:
+@pytest.mark.parametrize("behind", [1, 2])
+def test_copied_key_is_noticed_by_its_counter(behind: int) -> None:
+    """The copy sends the value used last time, or zero."""
     user, key = person_with_key()
     use(waiting_browser(user), key)
-    key.counter = 0
+    key.counter -= behind
 
     assert use(waiting_browser(user), key).status_code == 400
 
