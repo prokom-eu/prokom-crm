@@ -5,7 +5,7 @@ from config.worktree import database_name
 from .base import *
 
 DEBUG = False
-SECRET_KEY = "test-only-insecure-key"
+SECRET_KEY = "test-only-insecure-key"  # pragma: allowlist secret
 ALLOWED_HOSTS = ["testserver"]
 
 DATABASES = {"default": env.db("DATABASE_URL", default=LOCAL_DATABASE_URL)}

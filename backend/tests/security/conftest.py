@@ -9,7 +9,7 @@ import pytest
 from django.test import Client, override_settings
 
 PROD_ENVIRONMENT = {
-    "DJANGO_SECRET_KEY": "only-for-this-test-" * 4,
+    "DJANGO_SECRET_KEY": "only-for-this-test-" * 4,  # pragma: allowlist secret
     "DJANGO_ALLOWED_HOSTS": "system.example.test",
     "DJANGO_CSRF_TRUSTED_ORIGINS": "https://system.example.test",
     "DATABASE_URL": "postgres://user@127.0.0.1:5432/none",
