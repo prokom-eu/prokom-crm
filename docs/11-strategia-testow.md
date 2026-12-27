@@ -50,6 +50,7 @@ Testy w przeglądarce nie blokują PR (ADR 0005). Czerwony wynik po scaleniu zak
 | Port | Atrapa |
 |---|---|
 | `Clock` | `FixedClock` |
+| `BreachedPasswords` (wycieki haseł) | `FakeBreachedPasswords` |
 | `Mailer` | `InMemoryMailer` |
 | `CompanyRegistry` (GUS) | `FakeGus` z zapisanymi odpowiedziami |
 | `PdfRenderer` | `FakePdf` (zwraca tekst, który da się sprawdzić) |

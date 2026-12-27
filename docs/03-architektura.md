@@ -58,7 +58,7 @@ Pilnują tego:
 
 | Reguła | Narzędzie |
 |---|---|
-| adapter (`infrastructure`) importuje tylko `config.container`, a kontener tylko warstwa `application`; dotyczy każdego pliku, także spoza warstw | test `backend/tests/architecture/test_app_boundaries.py` |
+| adapter (`infrastructure`) importuje tylko `config.container`, a kontener tylko warstwa `application`; dotyczy każdego pliku, także spoza warstw, w klockach i w modułach rdzenia (`core/auth/application`) | test `backend/tests/architecture/test_app_boundaries.py` |
 | domena bez Django, DRF, Celery, httpx | import-linter, kontrakt `domain-is-pure` |
 | kierunek warstw w klocku | import-linter, kontrakt `layers` |
 | rdzeń nie zna klocków | import-linter, kontrakt `core-knows-no-app` |

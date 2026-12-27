@@ -41,8 +41,8 @@ def _crosses_boundary(module: list[str], target: list[str]) -> bool:
 
 def _reaches_adapter(module: str, target: list[str]) -> bool:
     match target:
-        case ["apps", app, "infrastructure", *_]:
-            own_adapters = f"apps.{app}.infrastructure"
+        case ["apps" | "core" as root, owner, "infrastructure", *_]:
+            own_adapters = f"{root}.{owner}.infrastructure"
             return module != CONTAINER and not f"{module}.".startswith(f"{own_adapters}.")
         case _:
             return False
@@ -52,8 +52,10 @@ def _reaches_container(module: str, target: str) -> bool:
     if not f"{target}.".startswith(f"{CONTAINER}."):
         return False
     match module.split("."):
-        case ["apps", _, layer, *_] | ["core", layer, *_]:
-            return layer != PUBLIC_LAYER
+        case ["core", "application", *_] | ["core" | "apps", _, "application", *_]:
+            return False
+        case ["core" | "apps", _, *_]:
+            return True
         case _:
             return False
 

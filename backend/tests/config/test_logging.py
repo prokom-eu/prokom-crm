@@ -137,3 +137,12 @@ def test_personal_data_does_not_reach_the_log_output(source: str, log_output: io
     assert "[e-mail]" in output
     assert "a@example.com" not in output
     assert "600 100 200" not in output
+
+
+def test_question_about_a_breached_password_does_not_reach_the_logs(
+    log_output: io.StringIO,
+) -> None:
+    """The address of the question holds a part of the digest of the password."""
+    logging.getLogger("httpx").info("HTTP Request: GET https://example.test/range/5BAA6")
+
+    assert log_output.getvalue() == ""
