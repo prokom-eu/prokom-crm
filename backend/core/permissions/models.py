@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 
 from core.domain.ids import new_id
-from core.permissions.switches import SwitchKind
+from core.permissions.switches import KINDS_WITH_TARGET, SwitchKind
 
 
 class AccessSwitch(models.Model):
@@ -17,7 +17,7 @@ class AccessSwitch(models.Model):
     kind = models.CharField(
         max_length=30, choices=[(kind.value, kind.value) for kind in SwitchKind]
     )
-    # Code of the line or the module; empty for the other kinds.
+    # Code of the line; empty for the other kinds.
     target = models.CharField(max_length=50, blank=True)
     enabled = models.BooleanField()
 
@@ -25,5 +25,12 @@ class AccessSwitch(models.Model):
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(
                 fields=["user", "kind", "target"], name="accessswitch_one_per_target"
-            )
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind__in=sorted(KINDS_WITH_TARGET)) & ~models.Q(target="")
+                    | ~models.Q(kind__in=sorted(KINDS_WITH_TARGET)) & models.Q(target="")
+                ),
+                name="accessswitch_target_matches_kind",
+            ),
         ]

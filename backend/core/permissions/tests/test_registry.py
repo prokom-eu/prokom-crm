@@ -32,6 +32,11 @@ def test_app_started_twice_registers_the_same_permission_again() -> None:
     registry.register(registry.get("offers.send"))
 
 
+def test_registry_tells_which_codes_it_knows() -> None:
+    assert "offers.send" in registry
+    assert "offers.sned" not in registry
+
+
 def test_unknown_code_is_an_error() -> None:
     with pytest.raises(UnknownPermissionError):
         registry.get("offers.sned")

@@ -1,5 +1,6 @@
 from django.db import transaction
 
+from core.auth.application.locking import lock_actor_and_subject
 from core.auth.application.security_log import record_security_event
 from core.auth.models import StaffUser
 from core.domain.clock import Clock
@@ -13,18 +14,16 @@ ACCESS_CHANGED = "access.changed"
 
 @transaction.atomic
 def change_access(
-    user: StaffUser, switch: Switch, *, enabled: bool, actor: StaffUser, clock: Clock
+    user: StaffUser, switch: Switch, *, enabled: bool | None, actor: StaffUser, clock: Clock
 ) -> None:
+    """None removes the switch: the role of this person decides again."""
+    actor, user = lock_actor_and_subject(actor, user)
     require_permission(actor, ACCESS_MANAGE)
-    # why: the lock puts parallel changes in order, so every trace has the true previous value.
-    StaffUser.objects.select_for_update().get(pk=user.pk)
     current = AccessSwitch.objects.filter(user=user, kind=switch.kind, target=switch.target)
     before = current.values_list("enabled", flat=True).first()
     if before == enabled:
         return
-    AccessSwitch.objects.update_or_create(
-        user=user, kind=switch.kind, target=switch.target, defaults={"enabled": enabled}
-    )
+    _store(user, switch, enabled=enabled)
     record_security_event(
         ACCESS_CHANGED,
         actor=actor,
@@ -34,4 +33,13 @@ def change_access(
         target=switch.target,
         before=before,
         after=enabled,
+    )
+
+
+def _store(user: StaffUser, switch: Switch, *, enabled: bool | None) -> None:
+    if enabled is None:
+        AccessSwitch.objects.filter(user=user, kind=switch.kind, target=switch.target).delete()
+        return
+    AccessSwitch.objects.update_or_create(
+        user=user, kind=switch.kind, target=switch.target, defaults={"enabled": enabled}
     )
