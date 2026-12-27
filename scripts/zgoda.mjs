@@ -17,7 +17,7 @@ try {
   const result = classify({ root: ROOT, head });
   if (waitsForConsent(result, labels)) {
     console.log(`Ten PR czeka na etykietę ${OK}. To nie jest błąd do naprawienia.`);
-    for (const reason of result.reasons) console.log(`  - ${reason}`);
+    for (const reason of result.reasons) console.log(`  - ${reason.replace(/[\r\n]+/g, " ")}`);
     process.exitCode = 1;
   } else {
     console.log(result.decision === "stop" ? "PR z listy „stop” ma zgodę." : "PR nie wymaga zgody.");

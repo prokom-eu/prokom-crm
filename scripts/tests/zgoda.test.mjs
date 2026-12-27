@@ -25,6 +25,15 @@ describe("the required check", () => {
     assert.equal(status, 1);
     assert.match(stdout, /backend\/core\/auth\/login\.py/);
   });
+  test("is not deceived by a tag that pretends to be main", () => {
+    protectedChange();
+    git("tag", "origin/main");
+    try {
+      assert.equal(check([]).status, 1);
+    } finally {
+      git("tag", "-d", "origin/main");
+    }
+  });
   test("stops an ordinary change that was set aside by hand", () => {
     ordinaryChange();
     assert.equal(check(["czeka-na-krystiana"]).status, 1);

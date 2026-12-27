@@ -45,6 +45,15 @@
       "reason": "mechanizm scalania"
     },
     {
+      "pattern": "scripts/lib/repo.mjs",
+      "reason": "mechanizm scalania"
+    },
+    {
+      "pattern": "scripts/tests/**",
+      "reason": "testy zabezpieczeń",
+      "onlyExisting": true
+    },
+    {
       "pattern": "scripts/ustaw-repo.mjs",
       "reason": "mechanizm scalania"
     },
@@ -57,8 +66,20 @@
       "reason": "progi pokrycia"
     },
     {
-      "pattern": "backend/.coveragerc",
+      "pattern": "backend/.coveragerc*",
       "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "backend/*pytest.*",
+      "reason": "progi pokrycia"
+    },
+    {
+      "pattern": "GNUmakefile",
+      "reason": "plik, który przesłania Makefile"
+    },
+    {
+      "pattern": "makefile",
+      "reason": "plik, który przesłania Makefile"
     },
     {
       "pattern": "backend/setup.cfg",
@@ -77,7 +98,7 @@
       "reason": "zasady bezpieczeństwa i danych osobowych"
     },
     {
-      "pattern": "backend/config/settings/prod*.py",
+      "pattern": "backend/config/settings/prod**",
       "reason": "ustawienia produkcyjne"
     },
     {

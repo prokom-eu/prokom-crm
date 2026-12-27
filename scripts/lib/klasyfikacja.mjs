@@ -4,9 +4,11 @@ import { git } from "./repo.mjs";
 export const WAIT = "czeka-na-krystiana";
 export const OK = "zgoda-krystiana";
 const CONFIG = "infra/github/stop-paths.json";
-const MIGRATION = /\/migrations\/\d{4}_.*\.py$/;
+const MIGRATION = /\/migrations\/\d{4}_.*\.py$/s;
+// why: pełna nazwa, bo samo „origin/main” git czyta najpierw jako tag, a tag może wskazywać na PR.
+const MAIN = "refs/remotes/origin/main";
 
-export function classify({ root, base = "origin/main", head = "HEAD" }) {
+export function classify({ root, base = MAIN, head = "HEAD" }) {
   const run = (...args) => git(args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
   const show = (ref, file) => run("show", `${ref}:${file}`);
   // why: lista z main, żeby gałąź nie mogła się z niej sama wykreślić.
@@ -65,6 +67,8 @@ function protectedLines(text, { lines, section }) {
 function globToRegExp(glob) {
   // Jedno przejście: wstawione fragmenty wyrażenia nie mogą być zamieniane drugi raz.
   const esc = glob.replace(/[.+^${}()|[\]\\?]/g, "\\$&");
-  const map = { "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" };
-  return new RegExp("^" + esc.replace(/\*\*\/|\*\*|\*/g, (m) => map[m]) + "$");
+  // why: „katalog/**” pasuje też do samego katalogu, bo może go zastąpić plik albo dowiązanie.
+  const map = { "/**": "(?:/.*)?", "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" };
+  // why: flaga `s`, bo bez niej kropka nie pasuje do znaku końca wiersza w nazwie pliku.
+  return new RegExp("^" + esc.replace(/\/\*\*$|\*\*\/|\*\*|\*/g, (m) => map[m]) + "$", "s");
 }

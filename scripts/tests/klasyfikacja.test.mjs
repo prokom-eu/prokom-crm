@@ -1,7 +1,7 @@
 // Tests that try to merge a protected change without consent (docs/21: every safeguard has a test that attacks it).
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { describe, test } from "node:test";
 import { classify } from "../lib/klasyfikacja.mjs";
 import { VECTORS, commit, git, put, read, replace, repo } from "./pomoc/repo-na-probe.mjs";
@@ -18,6 +18,29 @@ describe("changes that merge on their own", () => {
     "a frontend dependency": () => replace("frontend/package.json", '"@vitest/coverage-v8": "', '"@vitest/coverage-v8": "9'),
     "another make target": () => replace("Makefile", "\nclean:\n", "\nnew-target:\n\techo x\n\nclean:\n"),
   })) test(name, () => { change(); assert.equal(decision(), "auto"); });
+});
+
+// why: put into the index directly, because Windows cannot create such a file.
+test("a line separator in the name does not hide a protected file", () => {
+  const blob = git("hash-object", "-w", "docs/notes.md");
+  git("update-index", "--add", "--cacheinfo", `100644,${blob},.github/workflows/x\u2028y.yml`);
+  git("commit", "-qm", "change");
+  assert.equal(classify({ root: repo, base: "main", head: "HEAD" }).decision, "stop");
+});
+
+test("every script behind the decision waits for consent, also the ones it imports", () => {
+  const seen = new Set();
+  const follow = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, path] of read(file).matchAll(/from "(\.[^"]+)"/g)) follow(posix.join(posix.dirname(file), path));
+  };
+  ["scripts/pr-merge.mjs", "scripts/zgoda.mjs"].forEach(follow);
+  assert.ok(seen.size > 2);
+  for (const file of seen) put(file, `${read(file)}\n// changed\n`);
+  commit();
+  const { reasons } = classify({ root: repo, base: "main", head: "HEAD" });
+  assert.deepEqual([...seen].filter((file) => !reasons.some((reason) => reason.startsWith(`${file}:`))), []);
 });
 
 describe("changes that wait for consent", () => {
@@ -42,6 +65,13 @@ describe("changes that wait for consent", () => {
     "backend tests without coverage": () => replace("Makefile", " --cov --cov-branch", ""),
     "the domain threshold no longer checked": () => replace("Makefile", "\tcd backend && uv run coverage json -q -o - | node ../scripts/progi-pokrycia.mjs\n", ""),
     "the result of the threshold ignored": () => replace("Makefile", "node ../scripts/progi-pokrycia.mjs\n", "node ../scripts/progi-pokrycia.mjs || true\n"),
+    "a threshold in a new pytest file": () => put("backend/pytest.ini", "[pytest]\naddopts = --cov-fail-under=5\n"),
+    "a threshold in a hidden pytest file": () => put("backend/.pytest.toml", "x = 1\n"),
+    "coverage settings in a TOML file": () => put("backend/.coveragerc.toml", "x = 1\n"),
+    "a makefile that replaces the whole Makefile": () => put("GNUmakefile", "check-backend:\n"),
+    "a package that replaces production settings": () => put("backend/config/settings/prod/__init__.py", "DEBUG = True\n"),
+    "a file in place of a protected directory": () => put("infra/vps", "../elsewhere"),
+    "a test of the safeguards": () => put("scripts/tests/zgoda.test.mjs", "\n"),
     "the Makefile removed": () => rmSync(join(repo, "Makefile")),
     "the classification": () => put("scripts/lib/klasyfikacja.mjs", "export const classify = () => ({ decision: 'auto' });\n"),
     "the check itself": () => put("scripts/zgoda.mjs", "process.exit(0);\n"),

@@ -16,7 +16,7 @@ Object.assign(process.env, { GIT_CONFIG_GLOBAL: join(tmpdir(), "no-such-gitconfi
 const REAL_FILES = [
   "Makefile", "backend/pyproject.toml", "frontend/package.json", "frontend/vitest.config.mts",
   "infra/github/stop-paths.json", "scripts/progi-pokrycia.mjs", "scripts/pr-merge.mjs", "scripts/ustaw-repo.mjs",
-  "scripts/zgoda.mjs", "scripts/lib",
+  "scripts/zgoda.mjs", "scripts/lib", "scripts/tests",
 ];
 export const VECTORS = "shared/test-vectors/money.jsonl";
 export let repo;

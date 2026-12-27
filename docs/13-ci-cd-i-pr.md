@@ -32,9 +32,9 @@ Zasady:
 - Nie używamy filtra ścieżek na poziomie workflow: pominięty workflow zostawia wymagane sprawdzenie w stanie „oczekuje” i PR nigdy się nie scali.
 - Nowszy commit w PR przerywa starszy bieg.
 - Testy `slow` i testy w przeglądarce tu nie biegną.
-- `zgoda` bierze skrypt i listę „stop” z `main`, a nie z PR, więc PR nie może sam sobie dać zgody. Czerwona `zgoda` to oczekiwanie na decyzję, nie błąd do naprawienia. Działa także przy automatycznym scalaniu włączonym na stronie GitHuba.
+- `zgoda` bierze skrypt i listę „stop” z `main`, a nie z PR, więc PR nie może sam sobie dać zgody. Czerwona `zgoda` z komunikatem „Ten PR czeka na etykietę” to oczekiwanie na decyzję, nie błąd do naprawienia. Działa także przy automatycznym scalaniu włączonym na stronie GitHuba.
 - Fałszywy alert CodeQL zamyka Krystian na GitHubie z podaniem powodu. Przed przejściem na prywatne repozytorium `CodeQL` trzeba zdjąć z wymaganych razem z wprowadzeniem zamiennika (`21-bezpieczenstwo-od-startu.md` §5), bo inaczej każdy PR będzie czekał bez końca.
-- Zmianę `infra/github/ruleset-main.json` włącza na GitHubie Krystian po scaleniu: `node scripts/ustaw-repo.mjs --regula --tak`. Nowe sprawdzenie musi najpierw istnieć na `main`.
+- Zmianę `infra/github/ruleset-main.json` włącza na GitHubie Krystian po scaleniu: `node scripts/ustaw-repo.mjs --regula --tak`. Nowe sprawdzenie musi najpierw istnieć na `main`. PR otwarty wcześniej dostanie je dopiero po nowym commicie albo zmianie etykiety.
 
 ## 3. Scalanie
 
