@@ -84,6 +84,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S15 | 27.12.2026 · 0.3 | Ustawienie hasła pyta zewnętrzną usługę Have I Been Pwned (bezpłatna, bez konta, dostaje pięć znaków skrótu) | zostawić albo trzymać listę wycieków u siebie (kilkadziesiąt GB). Rekomendacja: zostawić | usługa włączona; serwer musi mieć wyjście do `api.pwnedpasswords.com` |
 | S16 | 27.12.2026 · 0.3 | Do dokończenia z ekranem zarządzania osobami (1B) albo wcześniej przy stagingu (0.15) | polecenie, które zakłada pierwsze konto właściciela na serwerze; hasło tymczasowe z terminem i wymuszoną zmianą; sprzątanie starych wierszy `Throttle` i wygasłych sesji zadaniem okresowym (po 0.4) | zapisane, bez kodu |
 | S17 | 27.12.2026 · 0.3 | `docs/21` §3 wymaga powiadomienia właścicieli o czynnościach wrażliwych (zmiana dostępu, wyzerowanie drugiego składnika), a powiadomienia powstają w kroku 0.5 | dopisać powiadomienie w kroku 0.5, razem z `Notification`. Rekomendacja: tak | zostaje ślad w `SecurityEvent`, bez powiadomienia |
+| S18 | 27.12.2026 · 0.3 | Czerwony wynik CodeQL nie zatrzymuje scalenia: PR 10 wszedł na `main` z alertem `py/weak-sensitive-data-hashing` w `core/auth/infrastructure/pwned_passwords.py`. Alert jest fałszywy (SHA-1 to format usługi Have I Been Pwned, hasła zapisuje Argon2id), ale prawdziwy przeszedłby tak samo | Krystian zamyka alert na GitHubie jako fałszywy, a wynik CodeQL staje się wymagany. Rekomendacja: tak, razem z S11 i S13 (`infra/github/`) | alert otwarty, a przed scaleniem trzeba spojrzeć na wynik CodeQL |
 
 ## Zamknięte
 
