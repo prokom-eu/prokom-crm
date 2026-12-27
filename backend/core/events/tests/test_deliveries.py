@@ -338,6 +338,11 @@ def test_dead_queue_does_not_spoil_the_change(
     subscribe("example.inbox", Inbox())
 
     with django_capture_on_commit_callbacks(execute=True):
+        # why: other work planned earlier in the change must not pass for the request.
+        transaction.on_commit(lambda: None)
+        with transaction.atomic():
+            an_event()
+            transaction.set_rollback(True)
         an_event()
         an_event()
 

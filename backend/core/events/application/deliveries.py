@@ -21,7 +21,7 @@ DELIVER_TASK = "core.events.deliver"
 _IMPATIENT = {"socket_connect_timeout": 1, "socket_timeout": 1, "max_retries": 0}
 _WAKE_UP_IS_OLD_AFTER_SECONDS = 60
 # why: shorter than the minute after which the schedule asks again, so nothing waits longer.
-_ROUND = timedelta(seconds=50)
+ROUND = timedelta(seconds=50)
 
 logger = structlog.get_logger(__name__)
 
@@ -39,7 +39,7 @@ def plan_deliveries(event: Event, *, due: datetime) -> None:
 
 def deliver_due(clock: Clock) -> None:
     """What does not fit in one round waits for the next one, so a worker is never held for ever."""
-    end = clock.now() + _ROUND
+    end = clock.now() + ROUND
     while clock.now() < end and (delivery := _claim(clock)):
         _deliver(delivery, clock)
 

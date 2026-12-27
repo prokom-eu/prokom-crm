@@ -7,6 +7,9 @@ from tests.architecture.action_rules import action_violations
 BACKEND = Path(__file__).resolve().parents[2]
 COMMANDS = "apps.offers.application.commands"
 ACTION = "@command(name='offers.send')\ndef send(ctx): ..."
+REACTIONS = "apps.offers.application.reactions"
+REACTION = "@subscriber('offers.follow', events=E)\ndef follow(event, clock): ..."
+FOR_REACTION = "Context.for_reaction(event, granted={'offers.send'}, clock=clock)"
 
 
 def plant(backend: Path, module: str, source: str) -> None:
@@ -32,7 +35,17 @@ def test_every_change_in_the_current_code_is_an_action() -> None:
         ("apps.offers.api.views", "from apps.offers.models import Offer"),
         ("apps.offers.api.views", "from ..models import Offer"),
         (COMMANDS, f"{ACTION[:-3]}\n    other(Context.for_reaction(event))"),
-        ("apps.offers.application.reactions", "from apps.offers.models import Offer"),
+        ("apps.offers.api.views", FOR_REACTION),
+        ("apps.offers.tasks", FOR_REACTION),
+        ("apps.offers.infrastructure.mail", FOR_REACTION),
+        ("apps.offers.application.reactions.sent", FOR_REACTION),
+        ("apps.offers.api.views", "Context(actor=Actor.automated('offers.x'), granted=R)"),
+        ("apps.offers.tasks", "Context.for_person(user, clock=clock)"),
+        ("apps.offers.application.handlers", REACTION),
+        ("apps.offers.application.reactions.sent", REACTION),
+        (REACTIONS, "from apps.offers.models import Offer"),
+        (REACTIONS, "from .. import models"),
+        (REACTIONS, "from core.auth.models import StaffUser"),
     ],
 )
 def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, source: str) -> None:
@@ -49,7 +62,7 @@ def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, sourc
         ("apps.offers.api.views", "from apps.offers.application import commands"),
         ("apps.offers.api.views", "Context.for_person(user, clock=clock)"),
         ("apps.offers.tests.test_commands", ACTION),
-        ("apps.offers.application.reactions", "Context.for_reaction(event, clock=clock)"),
+        (REACTIONS, f"{REACTION}\n{FOR_REACTION}"),
     ],
 )
 def test_the_right_way_is_allowed(tmp_path: Path, module: str, source: str) -> None:

@@ -6,7 +6,7 @@ import pytest
 
 from core.actions.application.context import Context
 from core.actions.tests.example import ADDED, RIGHT, add_code, codes, context
-from core.auth.tests.builders import CLOCK, NOW
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.calendar.clock import FixedClock
 from core.domain.clock import Clock
 from core.events.application.deliveries import deliver_due
@@ -63,3 +63,16 @@ def test_two_subscribers_that_call_the_same_action_both_act(
     deliver_due(CLOCK)
 
     assert codes() == ["a", "reaction", "reaction"]
+
+
+def test_every_event_gets_its_own_reaction(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With one key for all events the second change would disappear without a word."""
+    monkeypatch.setattr(subscribers, "_subscribers", {})
+    subscribers.register(Subscriber("example.follow", {ADDED.name}, follow))
+    user = staff()
+    add_code(context(user, key="k1"), name="a")
+    add_code(context(user, key="k2"), name="a")
+
+    deliver_due(CLOCK)
+
+    assert codes() == ["a", "a", "reaction", "reaction"]

@@ -23,7 +23,9 @@ def example(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_reaction_does_not_inherit_the_rights_of_the_person() -> None:
     def greedy(event: RecordedEvent, clock: Clock) -> None:
-        add_code(Context.for_reaction(event, granted=set(), clock=clock), name="reaction")
+        # why: not to its own event, or without the protection the test would never end.
+        if event.payload["after"]["name"] == "a":
+            add_code(Context.for_reaction(event, granted=set(), clock=clock), name="reaction")
 
     subscribers.register(Subscriber("example.greedy", {ADDED.name}, greedy))
     add_code(context(), name="a")
