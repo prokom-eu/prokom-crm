@@ -36,7 +36,7 @@ node scripts/opracowanie.mjs --brak   # które kroki, etapy i fale nie mają pry
 make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozytorium)
 ```
 
-Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy), `API_ORIGIN` (adres API dla panelu).
+Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` (konto aplikacji), `DATABASE_OWNER_URL` (konto do migracji) i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy), `API_ORIGIN` (adres API dla panelu).
 
 `make e2e` wymaga przeglądarki: `cd frontend && pnpm exec playwright install chromium`.
 

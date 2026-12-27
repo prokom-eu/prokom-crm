@@ -45,7 +45,8 @@ Zasady: osobna sieć i wolumeny na stos, kontenery bez uprawnień root, limit wi
 
 1. Scalenie do `main` buduje obrazy w GitHub Actions i zapisuje je w prywatnym rejestrze pod numerem commita.
 2. Krystian uruchamia na serwerze `deploy.sh staging <commit>`.
-3. Skrypt pobiera obrazy, robi kopię bazy (produkcja: zawsze), wykonuje migracje, uruchamia kontenery i sprawdza `health`.
+3. Skrypt pobiera obrazy, robi kopię bazy (produkcja: zawsze), wykonuje migracje, sprawdza konto bazy (`manage.py check_database_account`), uruchamia kontenery i sprawdza `health`.
+   Migracje biegną z `DATABASE_URL` właściciela tabel, kontenery z `DATABASE_URL` konta aplikacji (`prokom_app`). Baza ma od początku dwa konta z różnymi hasłami, a hasła właściciela nie zna żaden stale działający kontener. Właściciel tabel nie jest superużytkownikiem, ale jest właścicielem bazy.
 4. Produkcja: ten sam commit, który przeszedł staging, poleceniem `deploy.sh prod <commit>`.
 5. Cofnięcie: `deploy.sh prod <poprzedni commit>`. Dlatego migracje są wstecznie zgodne (`.claude/rules/migrations.md`).
 
