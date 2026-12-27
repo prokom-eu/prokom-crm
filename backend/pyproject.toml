@@ -182,6 +182,9 @@ source_modules = ["apps"]
 forbidden_modules = ["core.events.application.log", "core.events.models"]
 # why: klocek zapisuje zdarzenie przez `ctx.record` w czynności, a ta woła dziennik za niego.
 allow_indirect_imports = true
+# why: test czynności sprawdza w dzienniku, że powstał wpis z właściwym sprawcą.
+ignore_imports = ["apps.*.tests.** -> core.events.models"]
+unmatched_ignore_imports_alerting = "none"
 
 [tool.mypy]
 strict = true

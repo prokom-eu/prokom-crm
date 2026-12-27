@@ -1,5 +1,7 @@
 """Ways around the rules of actions (docs/05 §4): machines, borrowed rights, foreign records."""
 
+from uuid import UUID
+
 import pytest
 
 from core.actions.application.context import Context, HumanOnlyError
@@ -20,7 +22,11 @@ from core.domain.ids import new_id
 from core.events.domain.actor import Actor, ActorKind, InvalidActorError
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
-from core.permissions.application.records import RecordDeniedError, record_rules
+from core.permissions.application.records import (
+    MissingRecordRuleError,
+    RecordDeniedError,
+    record_rules,
+)
 from core.permissions.registry import Permission, UnknownPermissionError, registry
 from core.permissions.roles import Role
 
@@ -100,7 +106,9 @@ def test_nested_action_asks_for_its_own_right() -> None:
     assert codes() == []
 
 
-@pytest.mark.parametrize("change", [{"is_active": False}, {"role": Role.SHOP}])
+@pytest.mark.parametrize(
+    "change", [{"is_active": False}, {"role": Role.SHOP}, {"session_version": 1}]
+)
 def test_right_lost_a_moment_ago_counts(change: dict[str, object]) -> None:
     ctx = context()
     StaffUser.objects.update(**change)
@@ -133,18 +141,54 @@ def test_foreign_record_is_refused_also_with_a_known_identifier(
     assert codes() == ["ola"]
 
 
-def test_context_cannot_borrow_the_rights_of_somebody_else() -> None:
-    owner, seller = staff("szef@example.test", role=Role.OWNER), staff()
-    borrowed = [
-        {"actor": Actor.person(seller.pk), "user": owner},
-        {"actor": Actor.person(seller.pk)},
-        {"actor": Actor.agent(new_id(), on_behalf_of=seller.pk), "user": owner},
-        {"actor": Actor.automated("example.nightly"), "user": owner},
-        {"actor": Actor.person(seller.pk), "user": seller, "granted": frozenset({RIGHT})},
-        {"actor": Actor(ActorKind.CUSTOMER, new_id())},
-        {"actor": Actor(ActorKind.ANONYMOUS)},
-    ]
+def test_action_sees_the_person_as_they_are_now() -> None:
+    registry.register(Permission("example.shop", "Sklep", {Role.SALES, Role.SHOP}))
+    seen: list[str] = []
 
-    for parts in borrowed:
-        with pytest.raises(InvalidActorError):
-            Context(**parts, clock=CLOCK)  # type: ignore[arg-type]  # why: wrong data on purpose
+    def work(ctx: Context) -> None:
+        assert ctx.user
+        seen.append(ctx.user.role)
+        note(ctx, write_code(ctx, "a"))
+
+    ctx = context()
+    StaffUser.objects.update(role=Role.SHOP)
+    action(work, permission="example.shop")(ctx)
+
+    assert seen == [Role.SHOP]
+
+
+def test_automation_has_to_name_a_record_that_exists_and_has_a_rule(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    code = RecoveryCode.objects.create(user=staff(), code_hash="a")
+
+    with pytest.raises(MissingRecordRuleError):
+        automation(RIGHT).require_object(code)
+    monkeypatch.setattr(record_rules, "_rules", {RecoveryCode: lambda _, records: records})
+    automation(RIGHT).require_object(code)
+    with pytest.raises(RecordDeniedError):
+        automation(RIGHT).require_object(RecoveryCode(user=code.user))
+
+
+SELLER, OWNER = new_id(), new_id()
+
+
+@pytest.mark.parametrize(
+    ("actor", "person", "granted"),
+    [
+        (Actor.person(SELLER), OWNER, frozenset()),
+        (Actor.person(SELLER), None, frozenset()),
+        (Actor.agent(new_id(), on_behalf_of=SELLER), OWNER, frozenset()),
+        (Actor.automated("example.nightly"), OWNER, frozenset()),
+        (Actor.person(SELLER), SELLER, frozenset({RIGHT})),
+        (Actor(ActorKind.CUSTOMER, SELLER), None, frozenset()),
+        (Actor(ActorKind.ANONYMOUS), None, frozenset()),
+    ],
+)
+def test_context_cannot_borrow_the_rights_of_somebody_else(
+    actor: Actor, person: UUID | None, granted: frozenset[str]
+) -> None:
+    user = StaffUser(pk=person) if person else None
+
+    with pytest.raises(InvalidActorError):
+        Context(actor=actor, user=user, granted=granted, clock=CLOCK)

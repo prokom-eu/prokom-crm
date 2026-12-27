@@ -102,6 +102,7 @@ def test_allowed_directions_keep_every_contract(project: Path) -> None:
     )
     plant(project, "apps.offers.application.planted", "import config.container\n")
     plant(project, "core.application.planted", "import config.container\n")
+    plant(project, "apps.offers.tests.test_commands", "import core.events.models\n")
     plant(project, "apps.offers.application.changes", "import core.actions.application.command\n")
     plant(project, "apps.offers.domain.planted", "import decimal\nimport core.domain\n")
     plant(project, "config.container", "import apps.offers.infrastructure.adapter\n")

@@ -2,15 +2,18 @@
 
 import pytest
 
-from core.actions.application.command import UnprotectedActionError, command
+from core.actions.application.command import InvalidResultError, UnprotectedActionError, command
 from core.actions.application.context import Context
-from core.actions.application.idempotency import KeyReusedError, MissingKeyError
+from core.actions.application.idempotency import (
+    ActionInsideItselfError,
+    KeyReusedError,
+    MissingKeyError,
+)
 from core.actions.models import IdempotencyRecord
 from core.actions.registry import ActionRegistry
 from core.actions.tests.example import (
     ADDED,
     RIGHT,
-    CodeDTO,
     action,
     add_code,
     codes,
@@ -18,7 +21,7 @@ from core.actions.tests.example import (
     note,
     write_code,
 )
-from core.auth.models import StaffUser
+from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import CLOCK, staff
 from core.domain.ids import new_id
 from core.events.domain.actor import Actor
@@ -36,7 +39,7 @@ def test_second_call_gives_the_first_result_and_does_nothing() -> None:
     second = add_code(context(user), name="a")
 
     assert second == first
-    assert isinstance(second, CodeDTO)
+    assert RecoveryCode.objects.get().pk == second
     assert (codes(), Event.objects.count()) == (["a"], 1)
 
 
@@ -56,6 +59,7 @@ def test_same_key_in_another_action_is_another_call() -> None:
         permission=RIGHT,
         emits=ADDED.name,
         idempotent=True,
+        human_only=False,
         catalogue=ActionRegistry(),
     )
     def add_other(ctx: Context, *, name: str) -> None:
@@ -87,7 +91,7 @@ def test_key_of_somebody_else_never_gives_their_result() -> None:
     anna, ola, machine = staff(), staff("ola@example.test"), new_id()
 
     results = {
-        add_code(ctx, name="a").id
+        add_code(ctx, name="a")
         for ctx in (context(anna), context(ola), agent(machine, anna), agent(machine, ola))
     }
 
@@ -125,6 +129,7 @@ def test_failed_call_does_not_use_up_the_key() -> None:
         permission=RIGHT,
         emits=ADDED.name,
         idempotent=True,
+        human_only=False,
         catalogue=ActionRegistry(),
     )
     def unlucky(ctx: Context) -> None:
@@ -156,6 +161,7 @@ def test_nested_calls_are_covered_by_the_key_of_the_outer_action() -> None:
         permission=RIGHT,
         emits=ADDED.name,
         idempotent=True,
+        human_only=False,
         catalogue=ActionRegistry(),
     )
     def add_two(ctx: Context) -> None:
@@ -188,3 +194,38 @@ def test_stored_record_holds_a_digest_instead_of_the_input() -> None:
 
     assert len(record.input_digest) == 64
     assert record.created_at == CLOCK.now()
+
+
+def test_action_with_a_key_gives_back_nothing_but_an_identifier() -> None:
+    def read_price(_ctx: Context) -> str:
+        return "cena zakupu"
+
+    with pytest.raises(InvalidResultError):
+        command(
+            name="example.price",
+            description="Oddaje dane rekordu",
+            permission=RIGHT,
+            emits=ADDED.name,
+            idempotent=True,
+            human_only=False,
+            catalogue=ActionRegistry(),
+        )(read_price)
+
+
+def test_action_that_calls_itself_with_its_own_key_is_refused() -> None:
+    def again(ctx: Context) -> None:
+        note(ctx, write_code(ctx, "a"))
+        loop(context(StaffUser.objects.get()))
+
+    loop = command(
+        name="example.loop",
+        description="Woła samą siebie",
+        permission=RIGHT,
+        emits=ADDED.name,
+        idempotent=True,
+        human_only=False,
+        catalogue=ActionRegistry(),
+    )(again)
+
+    with pytest.raises(ActionInsideItselfError):
+        loop(context())
