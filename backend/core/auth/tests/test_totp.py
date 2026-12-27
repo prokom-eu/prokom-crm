@@ -14,9 +14,10 @@ from core.auth.application.totp import (
     has_second_factor,
     totp_matches,
 )
-from core.auth.models import SecurityEvent, StaffUser, TotpDevice
+from core.auth.models import StaffUser, TotpDevice
 from core.auth.tests.builders import CLOCK, NOW, staff
 from core.calendar.clock import FixedClock
+from core.events.models import Event
 
 pytestmark = pytest.mark.django_db
 NEW_KEY = {
@@ -128,7 +129,7 @@ def test_enrolled_person_gets_working_recovery_codes_and_a_trace() -> None:
     codes = confirm_enrollment(user, code_at(secret), clock=CLOCK)
 
     assert recovery_code_matches(user, codes[9], clock=CLOCK)
-    types = SecurityEvent.objects.values_list("type", "actor", "subject")
+    types = Event.objects.values_list("type", "actor_id", "subject_id")
     assert set(types) == {
         ("second_factor.enrolled", user.pk, user.pk),
         ("recovery_codes.replaced", user.pk, user.pk),

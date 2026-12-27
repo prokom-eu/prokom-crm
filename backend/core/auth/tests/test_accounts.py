@@ -4,8 +4,9 @@ import pytest
 from core.auth.application.accounts import LastOwnerError, disable_account, reset_second_factor
 from core.auth.application.recovery_codes import recovery_code_matches
 from core.auth.application.totp import begin_enrollment, confirm_enrollment, has_second_factor
-from core.auth.models import SecurityEvent, StaffUser
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, NOW, staff
+from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.roles import Role
 
@@ -28,8 +29,8 @@ def test_disabled_account_loses_its_sessions_for_good() -> None:
     user.refresh_from_db()
     assert not user.is_active
     assert user.get_session_auth_hash() != session
-    event = SecurityEvent.objects.get()
-    assert (event.type, event.actor, event.subject) == ("account.disabled", owner, user)
+    event = Event.objects.get()
+    assert (event.type, event.actor_id, event.subject_id) == ("account.disabled", owner.pk, user.pk)
 
 
 def test_disabling_twice_leaves_one_trace() -> None:
@@ -39,7 +40,7 @@ def test_disabling_twice_leaves_one_trace() -> None:
     for _ in range(2):
         disable_account(user, actor=owner, clock=CLOCK)
 
-    assert SecurityEvent.objects.count() == 1
+    assert Event.objects.count() == 1
 
 
 def test_reset_touches_only_this_person() -> None:
@@ -65,8 +66,8 @@ def test_lost_phone_is_replaced_by_enrolling_again() -> None:
     assert not has_second_factor(user)
     assert not recovery_code_matches(user, codes[0], clock=CLOCK)
     assert user.get_session_auth_hash() != session
-    event = SecurityEvent.objects.get(type="second_factor.reset")
-    assert (event.actor, event.subject) == (owner, user)
+    event = Event.objects.get(type="second_factor.reset")
+    assert (event.actor_id, event.subject_id) == (owner.pk, user.pk)
     begin_enrollment(user)
 
 

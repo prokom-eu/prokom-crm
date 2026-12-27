@@ -10,8 +10,9 @@ from django.db import connection
 
 from core.auth.application.accounts import LastOwnerError, disable_account, reset_second_factor
 from core.auth.application.locking import AccountChangedError
-from core.auth.models import SecurityEvent, StaffUser
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, staff
+from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.switches import change_access
 from core.permissions.models import AccessSwitch
@@ -67,7 +68,7 @@ def test_right_taken_away_during_the_request_no_longer_works(
     with pytest.raises(AccessDeniedError):
         change(third, second)
 
-    assert not SecurityEvent.objects.filter(actor=second).exists()
+    assert not Event.objects.filter(actor_id=second.pk).exists()
 
 
 @pytest.mark.django_db
@@ -124,7 +125,7 @@ def test_the_same_change_sent_twice_at_once_leaves_one_trace() -> None:
 
     assert errors == [None] * 6
     assert AccessSwitch.objects.count() == 1
-    assert SecurityEvent.objects.count() == 1
+    assert Event.objects.count() == 1
 
 
 @pytest.mark.django_db

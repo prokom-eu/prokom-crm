@@ -18,10 +18,11 @@ from core.auth.application.passkeys import add_passkey, begin_adding
 from core.auth.application.passwords import set_password
 from core.auth.application.recovery_codes import replace_recovery_codes
 from core.auth.application.totp import begin_enrollment
-from core.auth.models import Passkey, RecoveryCode, SecurityEvent, StaffUser, TotpDevice
+from core.auth.models import LoginAddress, Passkey, RecoveryCode, StaffUser, TotpDevice
 from core.auth.tests.browser import AUTH, Browser, enrolled_phone, logged_in
 from core.auth.tests.builders import CLOCK, NOW, PASSWORD, staff
 from core.auth.tests.software_key import SoftwareKey
+from core.events.models import Event
 from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
@@ -295,7 +296,7 @@ def test_address_of_the_client_comes_from_our_nginx_only() -> None:
     forger.defaults["HTTP_X_REAL_IP"] = "192.0.2.78"
     forger.give_password(user, "wrong password")
 
-    addresses = [event.details["address"] for event in SecurityEvent.objects.order_by("id")]
+    addresses = list(LoginAddress.objects.order_by("event_id").values_list("address", flat=True))
     assert addresses == ["192.0.2.77", "127.0.0.1", "127.0.0.1"]
 
 
@@ -345,7 +346,7 @@ def test_deeply_nested_answer_of_a_key_is_an_ordinary_refusal(response: dict[str
     checked = browser.send("second-factor/passkey", {"credential": credential})
 
     assert (added.status_code, checked.status_code) == (400, 400)
-    assert SecurityEvent.objects.filter(type="second_factor.failed").count() == 1
+    assert Event.objects.filter(type="second_factor.failed").count() == 1
 
 
 def test_key_with_an_identifier_longer_than_the_standard_allows_is_refused() -> None:

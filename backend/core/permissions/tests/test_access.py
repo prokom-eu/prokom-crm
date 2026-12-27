@@ -1,8 +1,9 @@
 import pytest
 from django.db import IntegrityError
 
-from core.auth.models import SecurityEvent, StaffUser
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, NOW, staff
+from core.events.models import Event
 from core.permissions.application.access import (
     AccessDeniedError,
     has_line,
@@ -107,10 +108,10 @@ def test_removed_switch_gives_the_decision_back_to_the_role(owner: StaffUser) ->
     change_access(user, PURCHASE_PRICES, enabled=None, actor=owner, clock=CLOCK)
 
     assert has_permission(user, "offers.view_cost")
-    last = SecurityEvent.objects.order_by("id").last()
+    last = Event.objects.order_by("id").last()
     assert last
-    assert last.details["before"] is False
-    assert last.details["after"] is None
+    assert last.payload["data"]["before"] is False
+    assert last.payload["data"]["after"] is None
 
 
 def test_switches_are_independent(owner: StaffUser) -> None:
@@ -123,7 +124,7 @@ def test_switches_are_independent(owner: StaffUser) -> None:
 
     assert permissions_of(anna) == {"customers.export", "offers.view_cost"}
     assert permissions_of(piotr) == {"customers.export"}
-    assert SecurityEvent.objects.count() == 3
+    assert Event.objects.count() == 3
 
 
 def test_person_works_in_the_lines_switched_on_for_them(owner: StaffUser) -> None:
@@ -173,11 +174,13 @@ def test_change_of_access_records_who_whom_what_and_when(owner: StaffUser) -> No
     change_access(user, Switch(SwitchKind.LINE, "BIZNES"), enabled=True, actor=owner, clock=CLOCK)
     change_access(user, Switch(SwitchKind.LINE, "BIZNES"), enabled=False, actor=owner, clock=CLOCK)
 
-    first, second = SecurityEvent.objects.order_by("id")
-    assert (first.type, first.actor, first.subject) == ("access.changed", owner, user)
+    line = {"kind": "LINE", "target": "BIZNES"}
+    first, second = Event.objects.order_by("id")
+    assert (first.type, first.actor_id) == ("access.changed", owner.pk)
+    assert (first.subject_kind, first.subject_id) == ("staff_user", user.pk)
     assert first.occurred_at == NOW
-    assert first.details == {"kind": "LINE", "target": "BIZNES", "before": None, "after": True}
-    assert second.details == {"kind": "LINE", "target": "BIZNES", "before": True, "after": False}
+    assert first.payload["data"] == {**line, "before": None, "after": True}
+    assert second.payload["data"] == {**line, "before": True, "after": False}
 
 
 def test_setting_the_same_value_again_leaves_no_second_trace(owner: StaffUser) -> None:
@@ -186,7 +189,7 @@ def test_setting_the_same_value_again_leaves_no_second_trace(owner: StaffUser) -
     for _ in range(2):
         change_access(user, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
-    assert SecurityEvent.objects.count() == 1
+    assert Event.objects.count() == 1
 
 
 @pytest.mark.parametrize("role", [Role.SALES, Role.SHOP, Role.TIME_ONLY])
@@ -197,7 +200,7 @@ def test_person_cannot_widen_their_own_access(role: Role) -> None:
         change_access(user, EXPORT, enabled=True, actor=user, clock=CLOCK)
 
     assert not AccessSwitch.objects.exists()
-    assert not SecurityEvent.objects.exists()
+    assert not Event.objects.exists()
 
 
 @pytest.mark.parametrize(

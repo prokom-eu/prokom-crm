@@ -26,7 +26,7 @@ def lock_actor_and_subject(actor: StaffUser, subject: StaffUser) -> tuple[StaffU
     """Both people as they are now. For changes that one person makes in the account of another."""
     active_owners = Q(role=Role.OWNER, is_active=True)
     # why: always the same order, and owners together, so two of them cannot disable each other.
-    # `no_key` lets others still write traces that point at these accounts.
+    # `no_key` lets others still write records that point at these accounts.
     people = {
         person.pk: person
         for person in StaffUser.objects.select_for_update(no_key=True)
