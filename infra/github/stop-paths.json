@@ -121,9 +121,17 @@
       "onlyExisting": true
     },
     {
+      "pattern": "backend/core/domain/money/**",
+      "reason": "zasady liczenia pieniędzy: pakiet przesłania plik .py"
+    },
+    {
       "pattern": "backend/core/domain/money.py",
       "reason": "zasady liczenia pieniędzy",
       "onlyExisting": true
+    },
+    {
+      "pattern": "backend/apps/offers/domain/pricing/**",
+      "reason": "zasady liczenia zysku, narzutu i progów zgody: pakiet przesłania plik .py"
     },
     {
       "pattern": "backend/apps/offers/domain/pricing.py",

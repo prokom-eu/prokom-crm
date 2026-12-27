@@ -96,6 +96,8 @@ describe("changes that wait for consent", () => {
     "coverage settings in a TOML file": () => put("backend/.coveragerc.toml", "x = 1\n"),
     "a makefile that replaces the whole Makefile": () => put("GNUmakefile", "check-backend:\n"),
     "a package that replaces production settings": () => put("backend/config/settings/prod/__init__.py", "DEBUG = True\n"),
+    "a package that replaces the rules of money": () => put("backend/core/domain/money/__init__.py", "x = 1\n"),
+    "a package that replaces the rules of prices": () => put("backend/apps/offers/domain/pricing/__init__.py", "x = 1\n"),
     "a file in place of a protected directory": () => put("infra/vps", "../elsewhere"),
     "a test of the safeguards": () => put("scripts/tests/zgoda.test.mjs", "\n"),
     "the Makefile removed": () => rmSync(join(repo, "Makefile")),
