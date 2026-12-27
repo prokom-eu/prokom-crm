@@ -18,12 +18,30 @@ Status kroku: `do zrobienia`, `w toku`, `czeka na Krystiana`, `zakończony (PR #
 
 Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe mogą iść równolegle według pola „Obszar”.
 
+## Etapy
+
+Etap to część fali, którą Krystian uruchamia jednym poleceniem `/fala`. Po ostatnim kroku etapu powstaje opracowanie etapu.
+
+| Etap | Kroki |
+|---|---|
+| 0-A | 0.1 |
+| 0-B | 0.2–0.7 |
+| 0-C | 0.14 |
+| 0-D | 0.15 |
+| 0-F | 0.8–0.13 |
+| 1A-1 | 1.1–1.10 |
+| 1A-2 | 1.11–1.16 |
+| 1A-3 | 1.17–1.19 |
+| 1A-4 | 1.20 |
+
+Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwymi danymi) nie mają własnych kroków.
+
 ---
 
 ## Fala 0. Fundament i próby
 
 ### 0.1 Szkielet repozytorium i zielone CI
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #5)
 - **Cel:** repozytorium, w którym `make check` i CI działają od pierwszego dnia i trwają minuty.
 - **Zakres:** backend (Django 5.2 LTS, DRF, drf-spectacular, Celery, structlog), frontend (Next.js w wersji z grudniowymi poprawkami bezpieczeństwa lub nowszej, TypeScript strict, Tailwind, Vitest, Playwright), `infra/compose.dev.yml` (PostgreSQL, Redis), ustawienia `base/dev/test/prod`, import-linter, liniowe migracje, `shared/openapi.yaml`, punkt `GET /api/v1/health`, strona startowa panelu wołająca ten punkt przez wygenerowanego klienta.
 - **Źródło:** sprawdzone elementy z aplikacji ofert (`prokom-oferty`): układ ustawień, konfiguracja ruff, mypy i import-linter. Nie kopiuj jej klocków domenowych.
@@ -31,7 +49,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
 - **Obszar:** całe repozytorium (sesja prowadząca, bez równoległych budowniczych).
 - **Zależy od:** nic.
 - **Człowiek:** tak, przed startem: repozytorium istnieje, zestaw jest wypchnięty, wykonane kroki z `START-TUTAJ.md`.
-- **Dokument:** `03-architektura.md`, `11-strategia-testow.md`, `13-ci-cd-i-pr.md`, ADR 0001–0011.
+- **Dokument:** `03-architektura.md`, `11-strategia-testow.md`, `13-ci-cd-i-pr.md`, ADR 0001–0012.
 - **KA:**
   1. `make setup && make check` przechodzi na czystym klonie bez żadnego pliku `.env`.
   2. PR przechodzi cztery sprawdzenia w CI; czas biegu poniżej 5 minut (`make ci-czasy`).
@@ -42,10 +60,13 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   7. Test bez znacznika `slow` trwający ponad 5 sekund kończy się błędem. `pytest -n auto` działa.
   8. `shared/openapi.yaml` jest w repozytorium i `make check-api-contract` wykrywa rozjazd.
   9. Zmiana tylko w `docs/` daje bieg CI krótszy niż minuta.
-  10. Wersje języków i głównych bibliotek są zapisane w ADR 0001; odstępstwa od ADR 0001–0011 są opisane w PR.
+  10. Wersje języków i głównych bibliotek są zapisane w ADR 0001; odstępstwa od ADR 0001–0012 są opisane w PR.
+  11. Bezpieczeństwo od startu (`21-bezpieczenstwo-od-startu.md`): API domyślnie odmawia, a publiczne punkty są na jawnej liście; `health` nie zdradza wersji ani konfiguracji.
+  12. Zestaw `backend/tests/security/` istnieje i sprawdza nagłówki (HSTS, CSP, `nosniff`, `frame-ancestors`), ciasteczka i brak trybu debug w ustawieniach `prod`.
+  13. Reguły `S` w ruff są włączone; menedżery pakietów pomijają wersje młodsze niż 7 dni; `make check-deps` i `make check-workflows` przechodzą.
 
 ### 0.2 Rdzeń: typy domeny, czas i dni robocze
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #7, #8, #9)
 - **Cel:** jedno miejsce dla pieniędzy, identyfikatorów, błędów i kalendarza.
 - **Zakres:** `Money`, `VatRate`, `DomainError`, identyfikatory (ADR 0009), `ObjectRef`, port `Clock` z `SystemClock` i `FixedClock`, `BusinessCalendar` (święta PL, godziny pracy z ustawień).
 - **Poza zakresem:** reguły ofert, ekran ustawień.
@@ -61,7 +82,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   5. Identyfikator jest stały, sortowalny po czasie utworzenia i serializuje się do napisu.
 
 ### 0.3 Rdzeń: konta pracowników, drugi składnik, uprawnienia
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #10, #11, #12)
 - **Cel:** nikt nie zobaczy danych bez konta, drugiego składnika i prawa.
 - **Zakres:** `StaffUser`, logowanie, TOTP z kodami zapasowymi, ograniczenie prób, sesje, role startowe, rejestr praw, `AccessSwitch`, reguły prawa do rekordu, API logowania i „kim jestem”, komenda `seed_demo` z kontami ćwiczebnymi.
 - **Poza zakresem:** konta klientów, ekran zarządzania osobami (1B).
@@ -77,6 +98,10 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   5. Każda zmiana `AccessSwitch` zostawia ślad: kto, komu, co, kiedy.
   6. Test architektury: każdy widok API deklaruje prawo; widok bez deklaracji zatrzymuje testy.
   7. Subagent `security-reviewer` nie zgłasza uwag blokujących.
+  8. Hasła: Argon2id i odmowa dla haseł ze znanych wycieków. Odpowiedź i czas logowania nie zdradzają, czy konto istnieje.
+  9. Właściciel systemu loguje się kluczem dostępu (WebAuthn) albo TOTP; pozostali co najmniej TOTP. Kod TOTP działa raz.
+  10. Identyfikator sesji zmienia się po zalogowaniu. Czynności wrażliwe wymagają ponownego potwierdzenia tożsamości.
+  11. Test przechodzi przez całą tabelę rola × punkt API; nowy punkt bez wpisu w tabeli zatrzymuje CI.
 
 ### 0.4 Rdzeń: zdarzenia i czynności
 - **Status:** do zrobienia
@@ -95,6 +120,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   5. Sprawca `AGENT` i `AUTOMATION` dostaje odmowę przy czynności `human_only`.
   6. Testy fundamentu 1, 3 i 7 przechodzą po całym rejestrze czynności (na czynności wzorcowej).
   7. Zdarzenie ma numer łączący; wszystkie zdarzenia jednej czynności mają ten sam.
+  8. Aplikacja łączy się z bazą kontem, które nie może zmienić ani usunąć zdarzenia i nie jest właścicielem tabel; migracje mają osobne konto.
 
 ### 0.5 Rdzeń: klasy danych, moduły, ustawienia, powiadomienia, pliki
 - **Status:** do zrobienia
@@ -111,6 +137,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   3. Zmiana ustawienia tworzy nowy wpis z datą; odczyt „na dzień” zwraca wartość obowiązującą wtedy.
   4. Plik da się pobrać tylko z prawem do obiektu, do którego należy; zły typ albo rozmiar jest odrzucany.
   5. Test fundamentu 4 przechodzi: pole bez klasy nie trafia na wyjście „dla AI”.
+  6. Typ pliku jest rozpoznawany po treści; HTML i SVG udające zdjęcie są odrzucane; pobranie ma `Content-Disposition` i `nosniff`.
 
 ### 0.6 Panel: system wyglądu, Grań, logowanie, układ
 - **Status:** do zrobienia
@@ -129,6 +156,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   5. `make shots` działa w dwóch worktree jednocześnie (porty wyliczane).
   6. Kod `(strefa)` nie może importować funkcji panelu (reguła lint z testem).
   7. Ruch respektuje `prefers-reduced-motion`.
+  8. CSP bez `unsafe-inline` dla skryptów; żaden token nie leży w `localStorage`; skrypt wpisany w nazwę nie wykonuje się (test e2e).
 
 ### 0.7 Program w firmie: szkielet i kanał do CRM
 - **Status:** do zrobienia
@@ -146,6 +174,7 @@ Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe
   4. Paczka w nieznanej wersji formatu jest odrzucana z czytelnym błędem i nie psuje kolejnych.
   5. Program loguje liczby i błędy, nie treść rekordów (test na logach).
   6. `security-reviewer` nie zgłasza uwag blokujących.
+  7. Token usługi jest w bazie tylko jako skrót, osobny dla każdego komputera; połączenie wymaga poprawnego certyfikatu.
 
 ### 0.8–0.13 Próby techniczne
 Każda próba to skill `/spike`. Pytania są w `08-integracje.md` §3. Wynik to raport w `docs/spikes/` z werdyktem i propozycją zmian w dokumentacji.
@@ -185,6 +214,8 @@ Bez materiałów od Krystiana sesja nie zaczyna próby: zapisuje w `16-otwarte-k
   3. `deploy.sh` cofa do poprzedniego commita; próba lokalna opisana w PR.
   4. `backup.sh` i `restore.sh`: odtworzona baza ma te same liczby rekordów (test lokalny).
   5. W repozytorium i obrazach nie ma adresu serwera ani sekretu.
+  6. Kontenery działają bez root, z systemem plików tylko do odczytu, bez dodatkowych uprawnień i bez dostępu do gniazda Dockera (test na pliku stosu).
+  7. Obrazy bazowe są przypięte skrótem, a skan nie pokazuje podatności krytycznych, które mają poprawkę.
 
 ---
 
@@ -457,7 +488,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Status:** do zrobienia
 - **Zależy od:** wszystkie kroki 1A.
 - **Człowiek:** tak.
-- **KA:** ścieżki e2e 4–6 przechodzą; raport `docs/odbiory/fala-1a-odbior.md` według `/odbior`; mediana CI poniżej 5 minut; lista bramek z `09-bezpieczenstwo-rodo.md` §1 z oznaczeniem, które spełnia kod.
+- **KA:** ścieżki e2e 4–6 przechodzą; raport `docs/odbiory/fala-1a-odbior.md` według `/odbior`; mediana CI poniżej 5 minut; lista bramek z `09-bezpieczenstwo-rodo.md` §1 z oznaczeniem, które spełnia kod. Próba ataku na lokalnym stosie (OWASP ZAP i lista OWASP Top 10:2025) bez otwartych uwag wysokich; raport szczegółowy zostaje w `prywatne/`, w repozytorium tylko wynik.
 
 Warunek biznesowy przejścia dalej nie należy do kodu: przez 2 tygodnie wszystkie nowe oferty wychodzą z systemu.
 

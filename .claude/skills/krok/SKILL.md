@@ -11,7 +11,7 @@ Pracujesz samodzielnie. Zatrzymujesz się tylko w sytuacjach z punktu „Kiedy s
 ## 1. Zrozum (bez pisania kodu)
 
 1. Przeczytaj sekcję kroku w `docs/14-plan-realizacji.md`: cel, zakres, poza zakresem, obszar, zależności, KA.
-2. Przeczytaj dokument dziedzinowy wskazany w kroku oraz `docs/12-standardy-kodu.md` dla dotykanych warstw. Jeśli krok ma ekran, obejrzyj wskazany plik z `prywatne/ekrany/`.
+2. Przeczytaj dokument dziedzinowy wskazany w kroku oraz `docs/12-standardy-kodu.md` dla dotykanych warstw. Sprawdź wiersz kroku w `docs/21-bezpieczenstwo-od-startu.md` §2. Jeśli krok ma ekran, obejrzyj wskazany plik z `prywatne/ekrany/`.
 3. Sprawdź stan: `git status`, `git log --oneline -5`, czy kroki z pola „Zależy od” mają status „zakończony”.
 4. Załóż gałąź od aktualnego main: `git fetch origin && git switch -c krok-<id>-<slug> origin/main`. W worktree budowniczego gałąź już jest.
 
@@ -38,7 +38,7 @@ Co kilka cykli `make check-fast`. Commituj często, małymi krokami. Trzymaj si�
 
 1. `make check`. Napraw przyczyny, nie objawy.
 2. Ekran: uruchom aplikację, zrzuty 1440 i 390 px, porównanie z `prywatne/ekrany/`, różnice wypisz w PR.
-3. Subagent `code-reviewer` na diffie względem `origin/main` z KA kroku. Zmiana w obszarze klienta, uprawnień, logowania lub danych osobowych: także `security-reviewer`.
+3. Subagent `code-reviewer` na diffie względem `origin/main` z KA kroku. Każda zmiana kodu: także `security-reviewer`. Uwaga blokująca bezpieczeństwa zatrzymuje scalenie.
 4. Popraw uwagi krytyczne. Ważne popraw albo opisz w PR, dlaczego zostają.
 
 ## 5. Domknij
@@ -46,7 +46,8 @@ Co kilka cykli `make check-fast`. Commituj często, małymi krokami. Trzymaj si�
 1. Dokumentacja: zaktualizuj dokument dziedzinowy, jeśli zmieniło się zachowanie. Decyzja architektoniczna: `/adr`.
 2. W ostatnim PR kroku ustaw status kroku na „zakończony” w `docs/14-plan-realizacji.md` i dopisz numer PR.
 3. `/pr`. Po scaleniu sprawdź, czy main jest zielony.
-4. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte.
+4. `/opracowanie krok <id>` po scaleniu ostatniego PR kroku. Gdy PR czeka na `zgoda-krystiana`, napisz opracowanie od razu, zaznacz w nim stan i popraw po scaleniu. Jeśli to ostatni krok etapu (tabela „Etapy” w `docs/14`), także `/opracowanie etap <id>`. Budowniczy tego nie robi: opracowanie pisze sesja prowadząca.
+5. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte.
 
 ## Kiedy stajesz
 

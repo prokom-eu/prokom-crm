@@ -7,7 +7,7 @@ Pytania i braki, które czekają. Sesja Claude Code dopisuje tu każdą rzecz, n
 | Nr | Pytanie | Opcje i rekomendacja | Blokuje |
 |---|---|---|---|
 | K1 | Kiedy przełączyć repozytorium na prywatne i na jakim planie | rekomendacja: przed próbą 0.8 (kopia Subiekta), najpóźniej przed pierwszymi prawdziwymi danymi; plan według `13-ci-cd-i-pr.md` §6 | 0.8 i produkcja |
-| K2 | Przegląd ADR 0001–0011 | przeczytać jedenaście krótkich plików; zmienić to, z czym się nie zgadzasz | 0.1 |
+| K2 | Przegląd ADR 0001–0012 | przeczytać dwanaście krótkich plików; zmienić to, z czym się nie zgadzasz | 0.1 |
 | K3 | Kopia aplikacji ofert do wglądu | wskazać katalog z `prokom-oferty` albo pominąć | nic; przyspiesza 0.1 |
 | K4 | Wzór numeru oferty i sprawy | propozycja: `BIZ/2027/01/014` i `S/2027/00123` | 1.4, 1.14 |
 | K5 | Zysk w ofercie netto czy brutto | rekomendacja: netto (firma jest płatnikiem VAT); panel telefonów pokazywał brutto | 1.13 |
@@ -50,6 +50,13 @@ System działa na wartościach z `Setting`. Dane startowe mają je oznaczone „
 | U9 | godziny sklepów, godziny zamówień w hurtowniach, dni dyżurów | Krystian z zespołem |
 | U10 | miesięczny limit kosztu AI (w planie 100 USD) | Krystian |
 
+## Bezpieczeństwo: do rozstrzygnięcia
+
+| Nr | Pytanie | Rekomendacja | Najpóźniej |
+|---|---|---|---|
+| B2 | Czy firma podlega ustawie o krajowym systemie cyberbezpieczeństwa z powodu usług IT dla firm? | sprawdzić z prawnikiem liczbę osób, obrót i rodzaj usług | styczeń 2027 |
+| B3 | Kto robi zewnętrzny test bezpieczeństwa i za ile? | zebrać oferty w trakcie fali 1A | przed falą 2 |
+
 ## Zanim trafią prawdziwe dane
 
 Lista bramek jest w `09-bezpieczenstwo-rodo.md` §1. Poza kodem zostają: serwer produkcyjny, kopie i próba odtworzenia, koperta awaryjna, umowa powierzenia przed AI, zewnętrzne testy bezpieczeństwa.
@@ -58,7 +65,27 @@ Lista bramek jest w `09-bezpieczenstwo-rodo.md` §1. Poza kodem zostają: serwer
 
 Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłem na razie`.
 
-_(pusto)_
+| Nr | Data · krok | Kwestia | Opcje i rekomendacja | Co przyjęto na razie |
+|---|---|---|---|---|
+| S1 | 27.12.2026 · 0.1 | CI nie startowało (`startup_failure`): organizacja dopuszczała tylko akcje GitHuba i zweryfikowanych twórców, a `pnpm/action-setup` do nich nie należy | **rozwiązane 27.12.2026**: `pnpm/action-setup@*` dopisane w ustawieniach Actions organizacji | CI działa |
+| S2 | 27.12.2026 · 0.1 | Lokalny Node 24, a CI i `START-TUTAJ.md` mówią 22 | zostawić 22 w CI i dopuścić nowsze lokalnie albo przejść wszędzie na 24. Rekomendacja: 24 w osobnym PR (zmiana `.github/`) | `engines` dopuszcza oba |
+| S3 | 27.12.2026 · 0.1 | `21-bezpieczenstwo-od-startu.md` §4 pokazuje polską nazwę testu, ADR 0008 każe pisać kod po angielsku | rekomendacja: nazwy testów po angielsku, od nadużycia; poprawić przykład w `21` | angielskie |
+| S4 | 27.12.2026 · 0.1 | `guard.mjs` zatrzymuje polecenie, które ma nazwę pliku środowiska w treści zapisywanego pliku, a nie w ścieżce | zawęzić regułę albo zostawić. Rekomendacja: zostawić, bo fałszywy alarm kosztuje mniej niż dziura | pliki zapisane innym narzędziem |
+| S5 | 27.12.2026 · 0.1 | `.env.example` jest zablokowany do odczytu razem z prawdziwymi plikami środowiska | Krystian sprawdza, czy ma porty 5441 (PostgreSQL) i 6381 (Redis), nazwę `TEST_DATABASE_URL` dla testów i `API_ORIGIN`; można też zdjąć blokadę dla samego przykładu | niesprawdzone |
+| S6 | 27.12.2026 · 0.1 | Pierwszy `prod.py` trafia na listę „stop”, choć `15` §2 dopuszcza utworzenie nowego pliku | dodać `onlyExisting` przy `prod*.py` albo zostawić. Rekomendacja: zostawić | PR czeka na zgodę |
+| S7 | 27.12.2026 · 0.1 | Do zrobienia w kroku 0.15 po przeglądzie bezpieczeństwa | wspólny Nginx nadpisuje `X-Forwarded-Proto` i `X-Real-IP`, a `gateway` przyjmuje je tylko od niego (bez `X-Real-IP` cała firma dzieli jeden limit prób logowania, a podrobiony omija limit); `DJANGO_SETTINGS_MODULE` ustawione w obrazie; `manage.py check --deploy` w skrypcie wdrożenia; dane osobowe w logach dostępu Nginx i gunicorn (parametry adresu); `API_ORIGIN` nieustawione w obrazie frontendu | zapisane, bez kodu |
+| S8 | 27.12.2026 · 0.1 | `coverage --fail-under` liczy linie i gałęzie łącznie, a `11` §6 mówi o obu osobno | **rozwiązane w kroku 0.2**: `scripts/progi-pokrycia.mjs` | osobne progi dla domeny i pieniędzy |
+| S9 | 27.12.2026 · 0.1 | `nightly.yml` uruchamia najnowszy `pip-audit` bez kwarantanny 7 dni; w `Makefile` jest już przypięty | nocny bieg ma wołać `make check-deps`. Rekomendacja: tak, w osobnym PR (zmiana `.github/`) | bez zmian |
+| S10 | 27.12.2026 · 0.1 | `guard.mjs` nie zna `git -c core.hooksPath=…`, którym można pominąć blokadę `prywatne/` | dopisać regułę. Rekomendacja: tak, w osobnym PR (zmiana `.claude/hooks/`) | zakaz obowiązuje z `15` §3 |
+| S11 | 27.12.2026 · 0.1 | Automatyczne scalanie włączone poza `pr-merge.mjs` (strona GitHuba, aplikacja) nie patrzy na etykiety. PR 3 i 4 z `czeka-na-krystiana` scaliły się tak po zielonym CI bez `zgoda-krystiana` | wymagane sprawdzenie, które jest czerwone, gdy PR ma `czeka-na-krystiana` bez `zgoda-krystiana`. Rekomendacja: tak, w osobnym PR (zmiana `.github/` i `infra/github/`) | W PR, który dodaje sprawdzenie `zgoda`. Do zrobienia po scaleniu: Krystian włącza regułę (`node scripts/ustaw-repo.mjs --regula --tak`) |
+| S12 | 27.12.2026 · 0.2 | Godziny pracy firmy: czy są takie same w każdy dzień i czy sobota się liczy (razem z U3). Tabela `Setting` powstaje dopiero w kroku 0.5 | jedne godziny na wszystkie dni pracy albo osobne na każdy dzień. Rekomendacja: jedne, dopóki firma nie powie inaczej | jedne godziny i lista dni; krok 0.5 wczyta je z `Setting` |
+| S13 | 27.12.2026 · 0.2 | Progi pokrycia da się obniżyć w PR, który `pr-merge.mjs` uzna za `auto`: listy „stop” nie obejmują `scripts/progi-pokrycia.mjs`, `Makefile` ani progu w `backend/pyproject.toml` | dopisać skrypt progów do `infra/github/stop-paths.json`; dla `Makefile` i `pyproject.toml` pilnować samych linii z progiem, bo zmieniają się często. Rekomendacja: tak, w jednym PR z S11 | W tym samym PR co S11: progi są na liście „stop” |
+| S14 | 27.12.2026 · 0.3 | KA2 i KA5 kroku 0.3 wymagają zapisu zdarzeń, a tabela `Event` powstaje dopiero w kroku 0.4 | osobna tabela `SecurityEvent` na jeden krok albo zmiana kolejności kroków. Rekomendacja: tabela, a krok 0.4 przepina `record_security_event` na dziennik | tabela `SecurityEvent` w `core/auth` |
+| S15 | 27.12.2026 · 0.3 | Ustawienie hasła pyta zewnętrzną usługę Have I Been Pwned (bezpłatna, bez konta, dostaje pięć znaków skrótu) | zostawić albo trzymać listę wycieków u siebie (kilkadziesiąt GB). Rekomendacja: zostawić | usługa włączona; serwer musi mieć wyjście do `api.pwnedpasswords.com` |
+| S16 | 27.12.2026 · 0.3 | Do dokończenia z ekranem zarządzania osobami (1B) albo wcześniej przy stagingu (0.15) | polecenie, które zakłada pierwsze konto właściciela na serwerze; hasło tymczasowe z terminem i wymuszoną zmianą; sprzątanie starych wierszy `Throttle` i wygasłych sesji zadaniem okresowym (po 0.4) | zapisane, bez kodu |
+| S17 | 27.12.2026 · 0.3 | `docs/21` §3 wymaga powiadomienia właścicieli o czynnościach wrażliwych (zmiana dostępu, wyzerowanie drugiego składnika), a powiadomienia powstają w kroku 0.5 | dopisać powiadomienie w kroku 0.5, razem z `Notification`. Rekomendacja: tak | zostaje ślad w `SecurityEvent`, bez powiadomienia |
+| S18 | 27.12.2026 · 0.3 | Czerwony wynik CodeQL nie zatrzymuje scalenia: PR 10 wszedł na `main` z alertem `py/weak-sensitive-data-hashing` w `core/auth/infrastructure/pwned_passwords.py`. Alert jest fałszywy (SHA-1 to format usługi Have I Been Pwned, hasła zapisuje Argon2id), ale prawdziwy przeszedłby tak samo | Krystian zamyka alert na GitHubie jako fałszywy, a wynik CodeQL staje się wymagany. Rekomendacja: tak, razem z S11 i S13 (`infra/github/`) | W tym samym PR co S11: `CodeQL` jest w regule. Do zrobienia: Krystian zamyka alert nr 1 jako fałszywy i włącza regułę |
+| S19 | 27.12.2026 · 0.3 | Czego sprawdzenie `zgoda` nie wykryje: (1) kto nadał etykietę, bo Claude Code i Krystian pracują na tym samym koncie GitHuba; (2) zmian dopisanych do PR już po zgodzie; (3) osłabienia CI przez `scripts/zmiany.mjs` albo inne wiersze `Makefile`; (4) drugiego zadania o nazwie `zgoda` dodanego w `ci.yml`: nie sprawdziliśmy, który wynik GitHub wtedy uzna | osobne konto dla Claude Code; zdejmowanie `zgoda-krystiana` po nowym commicie; dopisanie `scripts/zmiany.mjs` do listy „stop”. Rekomendacja: osobne konto, gdy dojdą prawdziwe dane, reszta według uznania | pilnują tego zasady z `15` §2–3 |
 
 ## Zamknięte
 
@@ -68,6 +95,7 @@ _(pusto)_
 | 26.12.2026 | zespół startowy | Krystian, szef, Paweł, Kuba |
 | 26.12.2026 | jedna aplikacja czy mikroserwisy | jedna aplikacja z klocków (ADR 0001) |
 | 26.12.2026 | faktury | system zleca, Subiekt wystawia; próba w kroku 0.9 |
-| 27.12.2026 | serwer | obecny VPS firmy, osobne stosy (ADR 0010, `20-wdrozenie-vps.md`) |
+| 27.12.2026 | serwer | obecny VPS firmy także dla produkcji z prawdziwymi danymi; osobne stosy i wzmocnienie serwera (ADR 0010, `20-wdrozenie-vps.md` §8) |
 | 27.12.2026 | wygląd | Grań dla całego systemu (`17-gran-ui.md`) |
+| 27.12.2026 | norma bezpieczeństwa | OWASP ASVS 5.0 poziom 2, od kroku 0.1 (ADR 0012, `21-bezpieczenstwo-od-startu.md`) |
 | 27.12.2026 | autonomia Claude Code | zgoda na PR, naprawy i scalanie w granicach `15-praca-autonomiczna.md` |

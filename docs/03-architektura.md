@@ -58,6 +58,7 @@ Pilnują tego:
 
 | Reguła | Narzędzie |
 |---|---|
+| adapter (`infrastructure`) importuje tylko `config.container`, a kontener tylko warstwa `application`; dotyczy każdego pliku, także spoza warstw, w klockach i w modułach rdzenia (`core/auth/application`) | test `backend/tests/architecture/test_app_boundaries.py` |
 | domena bez Django, DRF, Celery, httpx | import-linter, kontrakt `domain-is-pure` |
 | kierunek warstw w klocku | import-linter, kontrakt `layers` |
 | rdzeń nie zna klocków | import-linter, kontrakt `core-knows-no-app` |
@@ -107,7 +108,7 @@ Do fali 2 reakcje na zdarzenia to zwykłe funkcje w kodzie klocka. Silnik reguł
 Zasady:
 
 - Kontrakt opisuje `shared/openapi.yaml`, generowany przez drf-spectacular i trzymany w repozytorium. Typy TypeScript powstają z niego poleceniem `pnpm gen:api` i nie są commitowane (ADR 0004).
-- Błędy w formacie Problem Details (`application/problem+json`): `type`, `title`, `status`, `detail`, `code`, a dla formularzy `errors` z nazwami pól. Mapowanie w jednym handlerze.
+- Błędy w formacie Problem Details (`application/problem+json`): `type`, `title`, `status`, `code`, a dla formularzy `errors` z nazwami pól. Słabe hasło ma jeszcze `reasons`, a przekroczony limit prób `retry_after`. Mapowanie w jednym handlerze (`core/api/problems.py`): klocek rejestruje wygląd swojego błędu przez `register_problem`, a dane błędu wychodzą na zewnątrz tylko wtedy, gdy je tam wymieni.
 - Pieniądze jako napisy z dwoma miejscami i walutą: `{"net": "1849.00", "currency": "PLN"}`. Nigdy liczby zmiennoprzecinkowe.
 - Daty w ISO 8601 ze strefą. Prezentacja w strefie Europe/Warsaw po stronie ekranu.
 - `POST`, który tworzy rekord albo coś wysyła, przyjmuje nagłówek `Idempotency-Key`.

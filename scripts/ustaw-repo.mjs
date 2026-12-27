@@ -2,6 +2,7 @@
 // Jednorazowe ustawienie repozytorium na GitHubie. Uruchamia Krystian, nie Claude Code.
 //   node scripts/ustaw-repo.mjs          pokazuje, co zostanie zrobione
 //   node scripts/ustaw-repo.mjs --tak    wykonuje
+//   node scripts/ustaw-repo.mjs --regula [--tak]   tylko reguła gałęzi main (po zmianie ruleset-main.json)
 // Wymaga: gh zalogowanego na koncie z prawem administratora repozytorium.
 // Reguła gałęzi (ruleset) w prywatnym repozytorium organizacji działa w planie GitHub Team
 // (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
@@ -9,9 +10,23 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LIST_RULES, setRule } from "./lib/regula.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APPLY = process.argv.includes("--tak");
+const ONLY_RULE = process.argv.includes("--regula");
+
+function ruleStep() {
+  const r = spawnSync("gh", LIST_RULES, { cwd: ROOT, encoding: "utf8" });
+  try {
+    if (r.status !== 0) throw new Error("GitHub nie podał listy reguł");
+    return ["Reguła gałęzi main: tylko PR i wymagane sprawdzenia z infra/github/ruleset-main.json", setRule(r.stdout)];
+  } catch (error) {
+    console.error(`Nie udało się ustalić, którą regułę podmienić (${error.message}). Niczego nie zmieniam.`);
+    process.exit(1);
+  }
+}
+
 const steps = [
   ["Scalanie tylko przez squash, automatyczne scalanie, usuwanie gałęzi po scaleniu",
     ["repo", "edit", "--enable-auto-merge", "--delete-branch-on-merge", "--enable-squash-merge", "--enable-merge-commit=false", "--enable-rebase-merge=false"]],
@@ -21,13 +36,21 @@ const steps = [
   ["Etykieta: niestabilny-test", ["label", "create", "niestabilny-test", "--color", "FBCA04", "--description", "Test raz przechodzi, raz nie.", "--force"]],
   ["Komentarze, zgłoszenia i PR tylko od współpracowników przez 6 miesięcy (repozytorium publiczne)",
     ["api", "--method", "PUT", "repos/{owner}/{repo}/interaction-limits", "-f", "limit=collaborators_only", "-f", "expiry=six_months"]],
-  ["Reguła gałęzi main: tylko PR, wymagane sprawdzenia backend, frontend, api-contract, secrets",
-    ["api", "--method", "POST", "repos/{owner}/{repo}/rulesets", "--input", "infra/github/ruleset-main.json"]],
+  ["Skan sekretów z blokadą przy wypchnięciu", ["repo", "edit", "--enable-secret-scanning", "--enable-secret-scanning-push-protection"]],
+  ["Alerty o podatnych bibliotekach", ["api", "--method", "PUT", "repos/{owner}/{repo}/vulnerability-alerts"]],
+  ["Automatyczne PR z poprawkami bezpieczeństwa", ["api", "--method", "PUT", "repos/{owner}/{repo}/automated-security-fixes"]],
+  ["Prywatne zgłaszanie luk", ["api", "--method", "PUT", "repos/{owner}/{repo}/private-vulnerability-reporting"]],
+  ["Analiza kodu CodeQL", ["api", "--method", "PATCH", "repos/{owner}/{repo}/code-scanning/default-setup", "-f", "state=configured"]],
+  // why: the organization allows only selected actions, so a repository cannot switch to "all".
+  // pnpm/action-setup has to be allowed in the organization settings (docs/16, S1).
+  ["GitHub Actions: tylko akcje przypięte do commita", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=selected", "-F", "sha_pinning_required=true"]],
+  ["GitHub Actions: domyślnie tylko odczyt, bez zatwierdzania PR", ["api", "--method", "PUT", "repos/{owner}/{repo}/actions/permissions/workflow", "-f", "default_workflow_permissions=read", "-F", "can_approve_pull_request_reviews=false"]],
+  ruleStep(),
 ];
 
 console.log(APPLY ? "Ustawiam repozytorium:\n" : "Podgląd (dodaj --tak, żeby wykonać):\n");
 let failed = 0;
-for (const [what, args] of steps) {
+for (const [what, args] of ONLY_RULE ? steps.slice(-1) : steps) {
   console.log(`- ${what}\n    gh ${args.join(" ")}`);
   if (!APPLY) continue;
   const r = spawnSync("gh", args, { cwd: ROOT, encoding: "utf8" });

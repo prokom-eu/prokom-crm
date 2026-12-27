@@ -6,7 +6,7 @@ Jedna aplikacja dla całej firmy PRO-KOM: klienci, sprawy, oferty, zlecenia, ter
 
 ## Stan
 
-Repozytorium zawiera zasady, dokumentację, plan i sprawdzenia. Kod aplikacji powstaje od kroku 0.1 (`docs/14-plan-realizacji.md`).
+Stoi szkielet z kroku 0.1: API z jednym punktem `GET /api/v1/health` i strona startowa panelu, która go wywołuje. Dalsze kroki: `docs/14-plan-realizacji.md`.
 
 ## Mapa
 
@@ -32,8 +32,13 @@ make check-fast   # szybka pętla: tylko to, czego dotyczy zmiana
 make check        # to samo co CI; przed każdym PR
 make e2e          # testy w przeglądarce
 make ci-czasy     # ile naprawdę trwa CI i scalanie
+node scripts/opracowanie.mjs --brak   # które kroki, etapy i fale nie mają prywatnego opracowania
 make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozytorium)
 ```
+
+Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy), `API_ORIGIN` (adres API dla panelu).
+
+`make e2e` wymaga przeglądarki: `cd frontend && pnpm exec playwright install chromium`.
 
 ## Zasady w trzech zdaniach
 
@@ -44,3 +49,5 @@ make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozyto
 ## Bezpieczeństwo
 
 Repozytorium jest na początku publiczne (ADR 0011): wszystko, co tu trafi, przeczyta każdy, także po późniejszym ukryciu. Nie trafiają do niego prawdziwe dane klientów, kopie baz, sekrety, adresy serwerów ani wyniki audytów (`docs/09-bezpieczenstwo-rodo.md`).
+
+`make setup` instaluje hooki Gita dla wszystkich gałęzi i worktree tego repozytorium. Zatrzymują commit i wypchnięcie pliku z `prywatne/`, także skopiowanego pod inną nazwą albo usuniętego w późniejszym commicie. Samą ścieżkę sprawdza też `make check-secrets` w CI: na GitHubie nie ma `prywatne/`, więc kopii pod inną nazwą CI nie rozpozna. Hook łapie tylko dokładne kopie: zmienionego pliku ani wklejonego fragmentu nie zauważy.

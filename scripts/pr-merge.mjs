@@ -4,13 +4,11 @@
 //   node scripts/pr-merge.mjs <numer PR>      scala albo włącza automatyczne scalenie
 // Zasady: docs/15-praca-autonomiczna.md. Lista ścieżek: infra/github/stop-paths.json.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { classify, WAIT, waitsForConsent } from "./lib/klasyfikacja.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const WAIT = "czeka-na-krystiana";
-const OK = "zgoda-krystiana";
 const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const tryJson = (cmd, args, fallback) => {
   try {
@@ -19,43 +17,6 @@ const tryJson = (cmd, args, fallback) => {
     return fallback;
   }
 };
-
-function globToRegExp(glob) {
-  // Jedno przejście: wstawione fragmenty wyrażenia nie mogą być zamieniane drugi raz.
-  const esc = glob.replace(/[.+^${}()|[\]\\?]/g, "\\$&");
-  const map = { "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" };
-  return new RegExp("^" + esc.replace(/\*\*\/|\*\*|\*/g, (m) => map[m]) + "$");
-}
-
-function classify() {
-  const cfg = JSON.parse(readFileSync(join(ROOT, "infra/github/stop-paths.json"), "utf8"));
-  try { sh("git", ["fetch", "origin", "main", "--quiet"]); } catch { console.error("Uwaga: nie udało się pobrać origin/main, porównuję z ostatnim znanym stanem."); }
-  const changed = sh("git", ["diff", "--no-renames", "--name-status", "origin/main...HEAD"]).split("\n").filter(Boolean)
-    .map((line) => { const [status, ...rest] = line.split("\t"); return { status, file: rest.join("\t") }; });
-  const reasons = [], notes = [];
-  for (const { status, file } of changed) {
-    for (const rule of cfg.paths) {
-      if (!globToRegExp(rule.pattern).test(file)) continue;
-      // why: krok, który dopiero tworzy plik w chronionym miejscu, nie zmienia niczego, co już działa.
-      if (rule.onlyExisting && status === "A") continue;
-      reasons.push(`${file}: ${rule.reason}`);
-    }
-    if (/\/migrations\/\d{4}_.*\.py$/.test(file) && status !== "D" && existsSync(join(ROOT, file))) {
-      const body = readFileSync(join(ROOT, file), "utf8");
-      const hit = cfg.migrationOperations.filter((op) => new RegExp(`\\bmigrations\\.${op}\\b`).test(body));
-      // Do pierwszych prawdziwych danych (liveData: false) taka migracja niczego nie niszczy, więc tylko o niej informujemy.
-      if (hit.length) (cfg.liveData ? reasons : notes).push(`${file}: migracja zmienia istniejące dane lub kolumny (${hit.join(", ")})`);
-    }
-    if (/\/migrations\/\d{4}_.*\.py$/.test(file) && (status === "M" || status === "D")) reasons.push(`${file}: zmiana migracji, która jest już na main`);
-    for (const rule of cfg.appendOnly ?? []) {
-      if (!globToRegExp(rule.pattern).test(file) || status === "A") continue;
-      const removed = status === "D" ? 1 : Number(sh("git", ["diff", "--numstat", "origin/main...HEAD", "--", file]).split("\t")[1] ?? 0);
-      if (removed > 0) reasons.push(`${file}: ${rule.reason}`);
-    }
-    if (cfg.dependencyFiles.includes(file)) notes.push(`${file}: zmiana zależności, uzasadnij ją w opisie PR`);
-  }
-  return { decision: reasons.length ? "stop" : "auto", reasons: [...new Set(reasons)], notes, files: changed.length };
-}
 
 function hasRequiredChecks() {
   const rules = tryJson("gh", ["api", "repos/{owner}/{repo}/rules/branches/main"], []);
@@ -71,9 +32,10 @@ if (!arg) {
   console.error("Użycie: node scripts/pr-merge.mjs --classify | <numer PR>");
   process.exit(64);
 }
+try { sh("git", ["fetch", "origin", "main", "--quiet"]); } catch { console.error("Uwaga: nie udało się pobrać origin/main, porównuję z ostatnim znanym stanem."); }
 let result;
 try {
-  result = classify();
+  result = classify({ root: ROOT });
 } catch (error) {
   console.error(`Nie udało się porównać gałęzi z origin/main (${String(error.message).split("\n")[0]}). Sprawdź, czy repozytorium ma zdalne origin z gałęzią main.`);
   process.exit(1);
@@ -95,7 +57,7 @@ const labels = pr.labels.map((l) => l.name);
 if (pr.state !== "OPEN") { console.log(`PR #${pr.number} ma stan ${pr.state}. Nic do zrobienia.`); process.exit(0); }
 if (pr.isDraft) { console.error("PR jest szkicem. Oznacz go jako gotowy (gh pr ready) albo dokończ pracę."); process.exit(1); }
 
-if ((result.decision === "stop" || labels.includes(WAIT)) && !labels.includes(OK)) {
+if (waitsForConsent(result, labels)) {
   if (!labels.includes(WAIT)) gh(["pr", "edit", String(pr.number), "--add-label", WAIT]);
   console.log(`PR #${pr.number} czeka na Krystiana i nie zostanie scalony:`);
   for (const r of result.reasons) console.log(`  - ${r}`);

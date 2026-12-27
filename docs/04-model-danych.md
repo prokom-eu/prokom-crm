@@ -15,14 +15,14 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | Usuwanie | rekordów z historią nie usuwamy, tylko archiwizujemy; usunięcie danych osobowych na żądanie to osobna czynność ze śladem |
 | Czas | znaczniki czasu ze strefą, w bazie UTC |
 | Pieniądze | `NUMERIC(12,2)` i waluta; ilości `NUMERIC(12,3)` |
-| Odniesienie między klockami | `ObjectRef`: typ (`customer`, `case`, `offer`, `draft`…) i identyfikator, bez klucza obcego |
+| Odniesienie między klockami | `ObjectRef`: typ (`customer`, `case`, `offer`, `draft`…) i identyfikator, bez klucza obcego (`core/domain/ids.py`) |
 
 ## 2. Rdzeń
 
 | Obiekt | Najważniejsze pola | Uwagi |
 |---|---|---|
 | `StaffUser` | e-mail, imię i nazwisko, rola startowa, aktywny, drugi składnik, ostatnie logowanie | konta pracowników |
-| `AccessSwitch` | osoba, rodzaj (linia, moduł, ceny zakupu, eksport, skrzynka), wartość | przełączniki dostępu przy osobie |
+| `AccessSwitch` | osoba, rodzaj (linia, ceny zakupu, eksport, skrzynka), której linii dotyczy, włączony | przełączniki dostępu przy osobie |
 | `Event` | typ, wersja formatu, kiedy, rodzaj sprawcy (człowiek, automat, agent, klient), sprawca, w czyim imieniu, numer łączący, przedmiot (`ObjectRef`), klient, sprawa, treść (przed i po), klasa danych | tylko dopisywanie |
 | `IdempotencyRecord` | klucz, sprawca, czynność, wynik, kiedy | chroni przed podwójnym wykonaniem |
 | `ModuleSwitch` | moduł, włączony, dla kogo (firma albo osoba), kto i kiedy zmienił | wyłączenie nie usuwa danych |

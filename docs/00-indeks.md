@@ -38,6 +38,7 @@ Rozjazd między nimi zapisz w `16-otwarte-kwestie.md`. Nie rozstrzygaj go po cic
 | `18-strefy.md` | Strefa Biznes i Strefa Klienta: zasady i co powstaje w której fali | gotowy; szczegóły przed falą 3 |
 | `19-katalog-funkcji.md` | 39 funkcji w sześciu obszarach, Strefy, ekrany publiczne: fala, ekran, klocek, sprawdzian „gotowe, gdy” | gotowy; rośnie z rozpisaniem fal |
 | `20-wdrozenie-vps.md` | staging i produkcja na VPS firmy: kolejność, pomiar, limity, kopie, podział pracy | gotowy; liczby po pomiarze |
+| `21-bezpieczenstwo-od-startu.md` | zagrożenia, zabezpieczenia krok po kroku, testy „atakujący”, automatyczne sprawdzenia, procedura po włamaniu | gotowy |
 | `90-pomysly-pozniej.md` | pomysły poza bieżącym zakresem | żywy |
 
 ## Decyzje (ADR)
@@ -57,6 +58,7 @@ Decyzje Krystiana z 26–27.12.2026. Zmienia je tylko nowy ADR albo decyzja Krys
 | 0009 | Identyfikatory UUID i czytelne numery nadawane przez bazę | obowiązuje |
 | 0010 | System stoi na obecnym VPS firmy, w osobnych stosach | obowiązuje |
 | 0011 | Repozytorium na początku publiczne, dokumenty wewnętrzne w lokalnym katalogu `prywatne/` | obowiązuje do przełączenia |
+| 0012 | Bezpieczeństwo według OWASP ASVS 5.0 poziom 2, od kroku 0.1 | obowiązuje |
 
 ## Ekrany
 
@@ -68,6 +70,7 @@ Decyzje Krystiana z 26–27.12.2026. Zmienia je tylko nowy ADR albo decyzja Krys
 |---|---|
 | `docs/spikes/` | raporty z prób technicznych (skill `/spike`) |
 | `docs/odbiory/` | dzienniki i raporty odbioru fal (skille `/fala`, `/odbior`) |
+| `prywatne/opracowania/` | tylko lokalnie: opracowania kroków, etapów i fal w PDF (skill `/opracowanie`) |
 | `prompty/` | gotowe polecenia startowe dla sesji Claude Code |
 | `shared/test-vectors/` | wspólne przypadki testowe pieniędzy i dni roboczych |
 | `infra/github/` | reguła gałęzi main i lista „stop” |

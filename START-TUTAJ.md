@@ -9,20 +9,21 @@ Przeczytaj ten plik raz, w całości. Zajmie około 15 minut, a pierwsze uruchom
 | Co | Gdzie |
 |---|---|
 | zasady dla Claude Code | `CLAUDE.md`, `.claude/rules/` (5 plików) |
-| polecenia | `.claude/skills/`: `/krok`, `/pr`, `/fala`, `/napraw-ci`, `/odbior`, `/spike`, `/adr`, `/przeglad` oraz zasady dla wbudowanego `/steward` |
+| polecenia | `.claude/skills/`: `/krok`, `/pr`, `/fala`, `/napraw-ci`, `/odbior`, `/spike`, `/adr`, `/przeglad`, `/opracowanie` oraz zasady dla wbudowanego `/steward` |
 | pomocnicy | `.claude/agents/`: budowniczy, recenzent kodu, recenzent bezpieczeństwa, planista testów |
 | blokady | `.claude/settings.json`, `.claude/hooks/guard.mjs`, `infra/github/stop-paths.json` |
-| dokumentacja i plan | `docs/` (23 dokumenty, 11 decyzji, katalog 39 funkcji, dokumentacja dla szefa w `prywatne/zrodla/`) |
+| dokumentacja i plan | `docs/` (23 dokumenty, 12 decyzji, katalog 39 funkcji, dokumentacja dla szefa w `prywatne/zrodla/`) |
 | ekrany | `prywatne/ekrany/`: komplet 61 plansz systemu, telefonu i obu Stref, źródła HTML, mapa plansza → funkcja → krok |
 | księga | `make ksiega` składa całą dokumentację w jeden plik do czytania albo do przekazania modelowi |
 | sprawdzenia | `Makefile`, `.github/workflows/` |
 | skrypty | `scripts/`: scalanie, pomiar CI, ustawienie repozytorium |
 | gotowe polecenia startowe | `prompty/` |
 
-## 2. Dwie sprawy przed startem
+## 2. Trzy sprawy przed startem
 
 1. **Repozytorium na początku jest publiczne** (ADR 0011). Actions i reguły gałęzi są wtedy bezpłatne. Katalog `prywatne/` zostaje na Twoim komputerze: Git go pomija. Przełączenie na prywatne: przed krokiem 0.8.
-2. **Jedenaście decyzji** w `docs/adr/`. To Twoje decyzje z naszych rozmów zapisane po inżyniersku. Przeczytaj je i popraw to, z czym się nie zgadzasz, zanim powstanie kod.
+2. **Dwanaście decyzji** w `docs/adr/`. To Twoje decyzje z naszych rozmów zapisane po inżyniersku. Przeczytaj je i popraw to, z czym się nie zgadzasz, zanim powstanie kod.
+3. **Bezpieczeństwo działa od pierwszego kroku** (ADR 0012, `docs/21-bezpieczenstwo-od-startu.md`). Zanim wypchniesz kod, włącz w organizacji `prokom-eu` wymóg dwuskładnikowego logowania (Settings → Authentication security) i sprawdź, że dysk komputera jest zaszyfrowany. Resztę ustawia skrypt z punktu 4.
 
 ## 3. Czego potrzebujesz na komputerze
 
@@ -43,6 +44,8 @@ node scripts/ustaw-repo.mjs --tak    # wykonanie
 ```
 
 Kolejność ma znaczenie: pierwsze wypchnięcie idzie prosto do `main`, a reguła gałęzi dochodzi po nim. Skrypt ogranicza też komentarze i PR do współpracowników na 6 miesięcy.
+
+Przeczytaj wynik skryptu: każdy wiersz „NIE UDAŁO SIĘ” oznacza zabezpieczenie, którego nie ma. Włącz je ręcznie w Settings → Advanced Security albo Settings → Actions, zanim ruszy krok 0.1.
 
 Sprawdź, że pierwszy bieg na GitHubie jest zielony: `gh run list --limit 3`.
 
@@ -76,7 +79,8 @@ Potem długie sesje: `/fala 0`, a po odbiorze `/fala 1A` (`prompty/02-sesja-dlug
 2. `scripts/pr-merge.mjs` klasyfikuje PR. Zwykła zmiana scala się po zielonych sprawdzeniach. Zmiana z listy „stop” dostaje etykietę `czeka-na-krystiana`.
 3. Ty zaglądasz, kiedy chcesz: `gh pr list --label czeka-na-krystiana`, `docs/16-otwarte-kwestie.md`, dziennik w `docs/odbiory/`.
 4. Na PR z etykietą odpowiadasz etykietą `zgoda-krystiana` (komentarz to za mało, bo repozytorium jest publiczne).
-5. Na końcu fali dostajesz raport z `/odbior` i sam przechodzisz 10 minut klikania.
+5. Po każdym kroku, etapie i fali powstaje opracowanie w PDF: `prywatne/opracowania/`. Jest tylko na Twoim komputerze, więc rób jego kopię.
+6. Na końcu fali dostajesz raport z `/odbior` i sam przechodzisz 10 minut klikania.
 
 Lista „stop” obejmuje to, czego nie da się cofnąć jednym `git revert` albo co dotyczy pieniędzy, bezpieczeństwa, danych klientów i samych zasad pracy. Pełna lista: `docs/15-praca-autonomiczna.md`.
 

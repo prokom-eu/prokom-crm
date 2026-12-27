@@ -5,8 +5,21 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 ## 1. Konta pracowników (`core/auth`)
 
 - `StaffUser`: logowanie e-mailem i hasłem, do tego obowiązkowy drugi składnik (aplikacja z kodami, TOTP) i kody zapasowe. Bez drugiego składnika nie ma dostępu do żadnych danych.
-- Hasła: walidatory Django, minimum 12 znaków. Ograniczenie prób logowania po adresie i po koncie.
-- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po okresie bezczynności ustawianym w `Setting`. Zmiana hasła i wyłączenie konta kończą wszystkie sesje.
+- Hasła: minimum 12 znaków, bez wymogu cyfr i znaków specjalnych, zapis Argon2id. Odrzucamy hasła popularne, podobne do nazwiska lub adresu i znane z wycieków. Wycieki sprawdza usługa Have I Been Pwned: dostaje pięć znaków skrótu, nigdy hasło. Gdy nie odpowiada, hasła nie da się ustawić (błąd sprawdzenia to odmowa); logowanie działa dalej.
+- Kod TOTP działa raz, także ten, który potwierdził aplikację. Sekret aplikacji jest w bazie zaszyfrowany kluczem z `SECRET_KEY`. Przy wymianie `SECRET_KEY` stary klucz zostaje w `SECRET_KEY_FALLBACKS`, inaczej kody aplikacji przestają działać i trzeba je wyzerować każdej osobie.
+- Osoba z samym hasłem nie założy drugiego składnika na koncie, które już go ma.
+- Zgubiony telefon: osoba zalogowana kodem zapasowym albo właściciel systemu zeruje drugi składnik. Kończy to sesje tej osoby, a następne logowanie zakłada nowe urządzenie.
+- Ostatniego aktywnego właściciela systemu nie da się wyłączyć.
+- Kodów zapasowych jest dziesięć, każdy działa raz. Widać je tylko przy wydaniu, w bazie są skróty.
+- Ograniczenie prób w oknie 15 minut: 6 na konto, osobno 6 na drugi składnik i 60 na adres sieciowy (biuro ma jeden wspólny adres; w IPv6 liczy się cała sieć /64). Przekroczenie blokuje na 15 minut, także z dobrym hasłem. Odpowiedź jest taka sama dla konta, którego nie ma. Cena: ktoś obcy może zablokować znane konto na kwadrans.
+- Próby i zmiany dostępu zapisuje `SecurityEvent`: kto, komu, co, kiedy. Od kroku 0.4 przejmie to dziennik zdarzeń (§3).
+- Klucz dostępu (WebAuthn: telefon, czytnik linii papilarnych, klucz USB) można dodać po pierwszym logowaniu i używać zamiast kodu. Działa tylko na adresie panelu (`PANEL_ORIGIN`), więc fałszywa strona logowania nic nie dostanie. Klucz musi sprawdzić osobę (PIN, odcisk). Zmiana adresu panelu unieważnia klucze. Najpierw zawsze zakłada się aplikację z kodami, bo z nią powstają kody zapasowe.
+- Logowanie ma dwa kroki. Po haśle sesja pamięta tylko, że hasło podano (10 minut), i nie otwiera niczego. Po drugim składniku powstaje nowa sesja z nowym identyfikatorem.
+- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po 2 godzinach bezczynności (od kroku 0.5 w `Setting`) i najpóźniej po 12 godzinach. Zmiana hasła, wyzerowanie drugiego składnika i wyłączenie konta kończą wszystkie sesje, także rozpoczęte logowania. Żądanie, które zaczęło się przed taką zmianą, dostaje odmowę (`lock_as_seen`), więc złodziej sesji nie zdąży zostawić sobie klucza ani kodów.
+- Czynność wrażliwa wymaga drugiego składnika podanego w ostatnich 10 minutach (`require_confirmation`). Inaczej API odpowiada 403 z kodem `confirmation_required`, a ekran prosi o kod. Dotyczy własnego hasła, kodów zapasowych, kluczy i wyzerowania drugiego składnika, a w kolejnych krokach eksportu i zmiany dostępu.
+- Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
+- Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
+- `make seed` zakłada konta ćwiczebne, po jednym na rolę. Hasło jest jawne, więc polecenie odmawia pracy poza trybem deweloperskim i przy bazie na innym komputerze.
 - Konta zakłada właściciel systemu. Nie ma rejestracji.
 - Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
 - Lista przy odejściu pracownika: wyłączenie konta przenosi jego otwarte sprawy i zadania na wskazaną osobę i zostawia zdarzenie.
@@ -27,7 +40,20 @@ Role startowe to zestawy praw, a nie sztywne typy:
 | sprzedawca | Szybka oferta; cena zakupu tylko po włączeniu przełącznika |
 | tylko czas pracy | własne wpisy czasu (od klocka Czas pracy) |
 
-Przy osobie są przełączniki (`AccessSwitch`): linie, moduły, ceny zakupu, eksport, a od fali 2 skrzynki. Każda zmiana dostępu zapisuje zdarzenie.
+Przy osobie są przełączniki (`AccessSwitch`): linie, ceny zakupu, eksport, a od fali 2 skrzynki. Każda zmiana dostępu zapisuje zdarzenie. Moduł dla jednej osoby włącza `ModuleSwitch` (§6), żeby jedna rzecz nie miała dwóch przełączników.
+
+Jak to działa w kodzie (`core/permissions`):
+
+- Klocek rejestruje prawo przy starcie: `registry.register(Permission("offers.send", "Wysłanie oferty", {Role.SALES}))`. Podaje role inne niż właściciel systemu, bo właściciel ma wszystkie prawa.
+- Prawo może wskazać przełącznik (ceny zakupu, eksport). Ustawiony przełącznik wygrywa z rolą: daje prawo albo je odbiera. Nieustawiony zostawia decyzję roli; ustawiony można usunąć. Przełącznik nie ogranicza właściciela systemu.
+- O linię pyta `has_line(user, "BIZNES")`, a reguła rekordu używa `lines_switched_on(user)`.
+- Regułę rekordu klocek podaje jako filtr zapytania: `record_rules.register(Case, rule)`. Ten sam filtr obsługuje listę (`visible`) i jeden rekord (`get_visible`, `require_object`). Model bez reguły jest zamknięty dla każdego. Reguła obejmuje tylko ten model: rekordy powiązane (`prefetch_related`, `values_list` przez relację) klocek filtruje osobno, przez `visible` dla ich modelu.
+- Prawo do rekordu sprawdzamy przed zmianą rekordu, na stanie z bazy.
+- Cudzy rekord i nieistniejący identyfikator dają tę samą odmowę.
+- Wyłączone konto nie ma żadnych praw, także konto właściciela.
+- Widok API deklaruje `RequirePermission` i `required_permission`. `LoggedIn` wystarcza tylko adresom z listy `OWN_ACCOUNT_ENDPOINTS` (własne konto). Pilnuje tego kontrola przy starcie (`core/api/checks.py`).
+- Kto może użyć którego punktu API, mówi tabela w `backend/tests/security/test_role_endpoint_table.py`. Nowy punkt bez wiersza zatrzymuje CI.
+- Dostępami, kontami i drugim składnikiem innych osób zarządza prawo `access.manage`. Ma je tylko właściciel systemu.
 
 Zasady:
 
@@ -103,16 +129,21 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ## 7. Czas i dni robocze (`core/calendar`)
 
-- `Clock` to port. `SystemClock` jest jedynym miejscem z `timezone.now()`. Testy używają `FixedClock`.
-- `BusinessCalendar`: dni robocze bez sobót, niedziel i świąt ustawowych w Polsce (także 24 grudnia) oraz godziny pracy firmy z `Setting`.
+- `Clock` to port (`core/domain/clock.py`, żeby mogła go przyjąć każda domena). `SystemClock` jest jedynym miejscem z `timezone.now()`; pilnuje tego ruff (`TID251`), poza `auto_now` i `timezone.localtime()` bez argumentu, których nie rozpoznaje. Testy używają `FixedClock`.
+- `BusinessCalendar`: dni robocze bez sobót, niedziel i świąt ustawowych w Polsce (także 24 grudnia) oraz godziny pracy firmy z `Setting`. Święta zna biblioteka `holidays`, porównywana z `shared/test-vectors/holidays-2027.json`.
+- Godziny pracy (`WorkingHours`) to jedna para otwarcie–zamknięcie i lista dni tygodnia. Kalendarz dostaje je z zewnątrz i nie ma wartości domyślnej. Dzień roboczy to zawsze poniedziałek–piątek bez świąt, także gdy firma pracuje w sobotę: sobota liczy się wtedy tylko do minut pracy.
 - Dwie operacje: `add_business_days(date, n)` i `add_working_minutes(datetime, n)`. Przypadki w `shared/test-vectors/workdays-*.jsonl`.
+- „Dzisiaj” to `company_day(clock.now())`: data na zegarze firmy, nie w UTC. Funkcje dni nie przyjmują `datetime`, bo gubiłyby święta.
+- Biblioteka zna lata 1925–2100. Rok spoza zakresu to błąd, nie rok bez świąt.
+- Minuty liczymy na zegarze firmy (Europe/Warsaw), także w noc zmiany czasu. Moment bez strefy i liczba ujemna to błąd. Zero dni albo minut zwraca ten sam moment.
 - Terminy reguł („zadzwoń po 2 dniach roboczych”, „odpowiedz w 60 minut pracy”) liczymy tylko tymi funkcjami.
 
 ## 8. Pieniądze (`core/domain/money.py`)
 
-- `Money(amount: Decimal, currency: str = "PLN")`, zawsze dwa miejsca, `ROUND_HALF_UP`. Tworzenie z `float` zgłasza błąd.
-- `VatRate`: kod i stawka (`23`, `8`, `5`, `0`, `zw`, `np`). Stawki są danymi z datą obowiązywania.
-- Dodawanie i odejmowanie tylko w tej samej walucie. Mnożenie przez ilość zwraca `Money` po zaokrągleniu.
+- `Money(amount: Decimal, currency: str = "PLN")`, zawsze dwa miejsca, `ROUND_HALF_UP`. Tworzenie z czegokolwiek poza `Decimal` (także `float` i `int`) zgłasza błąd. Kwota mieści się w `NUMERIC(12,2)`, waluta to trzy wielkie litery.
+- `VatRate`: kod i stawka (`23`, `8`, `5`, `0`, `zw`, `np`). Stawki są danymi z datą obowiązywania; `vat_rate_on(kod, dzień)` zwraca obowiązującą. Zmiana stawki to nowy wpis, a stary dostaje `valid_to`. `zw` i `np` liczą się jak 0%, ale nie są stawką `0`.
+- Dodawanie i odejmowanie tylko w tej samej walucie. Mnożenie przez ilość i dzielenie przez liczbę zwracają `Money` po jednym zaokrągleniu. Cenę z marży i netto z brutto liczymy dzieleniem, nie mnożeniem przez odwrotność: 1100,11 zł z marżą 12% to 1250,13 zł, a odwrotność daje 1250,12 zł.
+- Błędy reguł dziedziczą po `DomainError` (`core/domain/errors.py`): mają stały kod dla API i dane, a nie tekst dla użytkownika. Tekst wyjątku trafia do logów, więc wymienia tylko nazwy danych. Handler API wypuszcza jawnie wybrane pola, nigdy całe `details`. Pomyłka programisty, na przykład `float`, to `TypeError`.
 - Reguły ofert (sumy, zysk, marża, narzut) są w `apps/offers/domain/pricing.py` i korzystają z tych typów.
 - Oba pliki są na liście „stop”: zmiana istniejącego zachowania wymaga decyzji Krystiana.
 

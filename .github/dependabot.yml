@@ -12,6 +12,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Warsaw
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore
@@ -30,6 +32,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Warsaw
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore
@@ -50,6 +54,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     commit-message:
       prefix: ci

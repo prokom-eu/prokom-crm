@@ -1,0 +1,18 @@
+import { expect, test } from "@playwright/test";
+
+// why: jedyna ścieżka do czasu logowania (krok 0.6). Sprawdza to, czego nie widać niżej:
+// że zbudowana strona, przekazywanie /api i Django działają razem pod polityką CSP.
+test("strona startowa panelu rozmawia z API", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(`${message.text()} ${message.location().url}`);
+  });
+  page.on("pageerror", (error) => problems.push(error.message));
+
+  const response = await page.goto("/");
+
+  await expect(page.getByRole("status")).toHaveText("System działa.");
+  expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(response?.headers()).not.toHaveProperty("x-powered-by");
+  expect(problems).toEqual([]);
+});

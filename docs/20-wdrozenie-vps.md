@@ -39,7 +39,7 @@ Wartości startowe są szacunkiem. Koryguje je pomiar po tygodniu pracy.
 | Redis | 128 MB | 96 MB |
 | **Razem** | **ok. 3,1 GB** | **ok. 1,8 GB** |
 
-Zasady: osobna sieć i wolumeny na stos, kontenery bez uprawnień root, limit wielkości logów, liczba procesów API ustawiona wprost (nie z liczby rdzeni), nagłówek `X-Forwarded-Proto` przekazywany od wspólnego Nginx bez zmiany.
+Zasady: osobna sieć i wolumeny na stos, kontenery bez uprawnień root, limit wielkości logów, liczba procesów API ustawiona wprost (nie z liczby rdzeni), nagłówki `X-Forwarded-Proto` i `X-Real-IP` nadpisywane przez wspólny Nginx (`proxy_set_header X-Real-IP $remote_addr;`) i przekazywane dalej bez zmiany.
 
 ## 4. Jak powstaje i wchodzi wersja
 
@@ -71,3 +71,22 @@ Mechanizm można wziąć ze stosów, które już działają na serwerze.
 | Krystian | pomiar, sekrety na serwerze, DNS, uruchomienie skryptu, próba odtworzenia |
 
 Klucz do serwera nie trafia do sesji Claude Code ani do GitHub Actions na tym etapie.
+
+## 8. Zabezpieczenie serwera przed prawdziwymi danymi
+
+Wykonuje Krystian. Claude Code przygotowuje instrukcję, ale nie łączy się z serwerem.
+
+1. SSH tylko kluczem, bez logowania hasłem i bez konta root. Panel dostawcy z drugim składnikiem.
+2. Zapora: z internetu dostępne tylko 80 i 443, a SSH z ograniczonych adresów albo przez VPN. Sprawdzić z zewnątrz, bo Docker potrafi ominąć regułę zapory.
+3. Automatyczne poprawki bezpieczeństwa systemu i termin na restart.
+4. Kontener wejściowy to jedyny punkt styku. Żaden kontener nie ma gniazda Dockera ani trybu uprzywilejowanego.
+5. Sekrety czytelne tylko dla konta wdrożenia, inne dla stagingu i produkcji.
+6. Kopie szyfrowane kluczem, którego nie ma na serwerze. Konto do kopii może dopisywać, nie może kasować.
+7. Logi logowań i alarmy poza serwerem: seria błędnych prób, nowe konto, duży eksport, brak kopii.
+8. Pozostałe aplikacje na tym serwerze mają te same poprawki. Najsłabsza strona wyznacza poziom bezpieczeństwa całości.
+
+Produkcja zostaje na tym serwerze (ADR 0010). Dlatego dochodzą trzy wymagania:
+
+9. Stos CRM ma osobne konto systemowe do wdrożeń i katalog, którego nie czyta żadne inne konto poza rootem.
+10. Kontenery wszystkich aplikacji, także stron, działają bez root, bez trybu uprzywilejowanego i bez gniazda Dockera. To zamyka najkrótszą drogę z zaatakowanej strony na serwer.
+11. Kontrola całego serwera (punkty 1–10) przed prawdziwymi danymi, a potem co kwartał i po każdej nowej aplikacji. Wynik zostaje poza repozytorium. Otwarta uwaga krytyczna albo wysoka w dowolnej aplikacji na serwerze wstrzymuje start produkcji CRM.

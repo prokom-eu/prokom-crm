@@ -50,6 +50,7 @@ Testy w przeglądarce nie blokują PR (ADR 0005). Czerwony wynik po scaleniu zak
 | Port | Atrapa |
 |---|---|
 | `Clock` | `FixedClock` |
+| `BreachedPasswords` (wycieki haseł) | `FakeBreachedPasswords` |
 | `Mailer` | `InMemoryMailer` |
 | `CompanyRegistry` (GUS) | `FakeGus` z zapisanymi odpowiedziami |
 | `PdfRenderer` | `FakePdf` (zwraca tekst, który da się sprawdzić) |
@@ -79,6 +80,7 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 
 | Nr | Ścieżka | Od kroku |
 |---|---|---|
+| 0 | strona startowa panelu woła API przez przekazywanie `/api`, bez błędów w konsoli; zastępuje ją ścieżka 1 | 0.1 |
 | 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |
@@ -96,6 +98,8 @@ Zasady e2e: dane z `make seed`, każda ścieżka niezależna, bez czekania na cz
 | `apps/*/domain` i `core/domain` | 95% linii i gałęzi |
 | `core/domain/money.py`, `apps/offers/domain/pricing.py` | 100% gałęzi |
 | frontend: `src/features/*/lib` i `src/shared` | 90% linii |
+
+Progi domeny i pieniędzy sprawdza `scripts/progi-pokrycia.mjs`, osobno dla linii i osobno dla gałęzi.
 
 Pokrycie jest podłogą, nie celem. Progów nie obniżamy, żeby PR przeszedł.
 

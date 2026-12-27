@@ -1,0 +1,102 @@
+"""Settings shared by every environment. Environment files add secrets, hosts and the database."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import environ
+import structlog
+
+from config.logging import configure_structlog, logging_config
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env()
+
+# Matches infra/compose.dev.yml; the default for dev and test settings only.
+LOCAL_DATABASE_URL = "postgres://prokom:prokom@127.0.0.1:5441/prokom"  # pragma: allowlist secret
+
+INSTALLED_APPS = [
+    # why: `django.contrib.auth` gives password hashing and sessions tied to an account. Its groups
+    # and permissions stay unused: rights live in core/permissions.
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.sessions",
+    "django_linear_migrations",
+    "rest_framework",
+    "drf_spectacular",
+    "core",
+    "core.auth",
+    "core.permissions",
+]
+
+MIDDLEWARE = [
+    # why: outermost, so redirects and error pages carry the headers too.
+    "core.api.middleware.ApiSecurityHeadersMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+LANGUAGE_CODE = "pl"
+TIME_ZONE = "Europe/Warsaw"
+USE_I18N = True
+USE_TZ = True
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "core_auth.StaffUser"
+AUTHENTICATION_BACKENDS = ["core.auth.api.sessions.StaffBackend"]
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+_VALIDATORS = "django.contrib.auth.password_validation"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"{_VALIDATORS}.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {
+        "NAME": f"{_VALIDATORS}.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "full_name")},
+    },
+    {"NAME": f"{_VALIDATORS}.CommonPasswordValidator"},
+]
+# Adapter of the port `core.auth.application.ports.BreachedPasswords`.
+BREACH_CHECK_ADAPTER = "core.auth.infrastructure.pwned_passwords.PwnedPasswords"
+
+# Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
+# why: a session unused for two hours ends; `core/auth/api/sessions.py` prolongs it and holds the
+# other limits.
+SESSION_COOKIE_AGE = int(timedelta(hours=2).total_seconds())
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Address of the panel. Passkeys work only on this page and are tied to its host name.
+PANEL_ORIGIN = "http://localhost:3000"
+# why: the panel passes requests on to the API, so the browser names the panel as their origin.
+CSRF_TRUSTED_ORIGINS = [PANEL_ORIGIN]
+# Header with the address of the client, set by our own Nginx; None: the connection tells it.
+CLIENT_ADDRESS_HEADER: str | None = None
+
+configure_structlog()
+LOGGING = logging_config(structlog.processors.JSONRenderer())
+
+REST_FRAMEWORK = {
+    # Default deny (docs/21 §3): open endpoints are listed in core/api/public_endpoints.py.
+    "DEFAULT_PERMISSION_CLASSES": ["core.api.permissions.DenyUnlessPublic"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["core.auth.api.authentication.StaffSessionAuthentication"],
+    # why: "nobody" is None; an object that pretends to be a person is easy to let in by mistake.
+    "UNAUTHENTICATED_USER": None,
+    "EXCEPTION_HANDLER": "core.api.problems.exception_handler",
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["core.api.parsers.SafeJSONParser"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "PRO-KOM System API",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
