@@ -18,10 +18,15 @@ class SecretError(DomainError, code="example_secret"):
     pass
 
 
+class SuspiciousRefusal(PermissionDenied):
+    pass
+
+
 ERRORS = {
     "domain": SecretError(purchase_price="100.00"),
     "missing": Http404("no such customer: Anna"),
     "refused": PermissionDenied("the record belongs to Anna"),
+    "refused by a kind": SuspiciousRefusal("the record belongs to Anna"),
     "form": ValidationError({"name": ["To pole jest wymagane."]}),
 }
 
@@ -60,8 +65,9 @@ def test_missing_page_has_the_same_format() -> None:
     assert "Anna" not in response.content.decode()
 
 
-def test_text_of_a_refusal_stays_on_the_server() -> None:
-    response = APIClient().get("/fail/refused")
+@pytest.mark.parametrize("name", ["refused", "refused by a kind"])
+def test_text_of_a_refusal_stays_on_the_server(name: str) -> None:
+    response = APIClient().get(f"/fail/{name}")
 
     assert (response.status_code, response.json()["code"]) == (403, "permission_denied")
     assert "Anna" not in response.content.decode()

@@ -1,4 +1,4 @@
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -20,7 +20,15 @@ def password_matches(user: StaffUser | None, password: str) -> bool:
     if user is None:
         make_password(password)
         return False
-    return user.check_password(password) and user.is_active
+    seen = user.password
+
+    def save_with_current_settings(raw_password: str) -> None:
+        # why: `user.check_password` would save it even over a password changed in the meantime.
+        renewed = make_password(raw_password)
+        if StaffUser.objects.filter(pk=user.pk, password=seen).update(password=renewed):
+            user.password = renewed
+
+    return check_password(password, seen, save_with_current_settings) and user.is_active
 
 
 def require_strong_password(user: StaffUser, password: str) -> None:

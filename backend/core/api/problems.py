@@ -27,11 +27,6 @@ class ProblemType:
 
 _UNKNOWN = ProblemType(status.HTTP_400_BAD_REQUEST, "Nie można wykonać tej czynności.")
 _types: dict[str, ProblemType] = {}
-# why: the text given to these errors is meant for logs and may hold data of the record.
-_TITLES_OF_DJANGO: dict[type[Exception], str] = {
-    Http404: "Nie ma takiej strony.",
-    PermissionDenied: "Brak dostępu.",
-}
 
 
 def register_problem(error: type[DomainError], problem: ProblemType) -> None:
@@ -68,12 +63,20 @@ def _framework_problem(error: Exception, context: dict[str, Any]) -> Response | 
             answer.status_code, "invalid", "Popraw zaznaczone pola.", errors=answer.data
         )
     else:
-        title = _TITLES_OF_DJANGO.get(type(error), answer.data["detail"])
-        problem = _response(answer.status_code, _code_of(error), str(title))
+        problem = _response(answer.status_code, _code_of(error), _title_of(error, answer))
     for name in ("WWW-Authenticate", "Retry-After"):
         if name in answer:
             problem[name] = answer[name]
     return problem
+
+
+def _title_of(error: Exception, answer: Response) -> str:
+    # why: the text given to errors of Django is meant for logs and may hold data of the record.
+    if isinstance(error, Http404):
+        return "Nie ma takiej strony."
+    if isinstance(error, PermissionDenied):
+        return "Brak dostępu."
+    return str(answer.data["detail"])
 
 
 def _code_of(error: Exception) -> str:
