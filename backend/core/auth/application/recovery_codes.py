@@ -6,6 +6,7 @@ from string import ascii_uppercase, digits
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
 
+from core.auth.application.locking import lock_as_seen
 from core.auth.application.security_log import SecurityEventType, record_security_event
 from core.auth.models import RecoveryCode, StaffUser
 from core.domain.clock import Clock
@@ -20,7 +21,7 @@ ALPHABET = "".join(sorted({*digits, *ascii_uppercase} - {"0", "1", "I", "O"}))
 @transaction.atomic
 def replace_recovery_codes(user: StaffUser, *, clock: Clock) -> list[str]:
     """New codes cancel the old ones. They are returned once; the database keeps only hashes."""
-    StaffUser.objects.select_for_update().get(pk=user.pk)
+    lock_as_seen(user)
     codes = [_new_code() for _ in range(CODES)]
     RecoveryCode.objects.filter(user=user).delete()
     RecoveryCode.objects.bulk_create(

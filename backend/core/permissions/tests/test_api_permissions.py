@@ -13,6 +13,9 @@ pytestmark = pytest.mark.django_db
 
 
 class AnswerView(APIView):
+    # The tests say who is asking, so there is no session to read.
+    authentication_classes = ()
+
     def get(self, _request: Request) -> Response:
         return Response({"secret": True})
 

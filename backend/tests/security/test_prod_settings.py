@@ -88,6 +88,26 @@ def test_crash_does_not_reveal_details(prod_client: Client) -> None:
     assert b"Traceback" not in response.content
 
 
+def test_old_secret_keys_are_read_only_when_somebody_gives_them(
+    prod: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert prod.SECRET_KEY_FALLBACKS == []
+
+    monkeypatch.setenv("DJANGO_SECRET_KEY_FALLBACKS", "old-one,older-one")
+    monkeypatch.delitem(sys.modules, prod.__name__)
+
+    again = importlib.import_module("config.settings.prod")
+    assert again.SECRET_KEY_FALLBACKS == ["old-one", "older-one"]
+
+
+def test_passkeys_work_only_on_the_panel(prod: ModuleType) -> None:
+    assert prod.PANEL_ORIGIN == "https://system.example.test"
+
+
+def test_attempts_are_counted_for_the_client_and_not_for_nginx(prod: ModuleType) -> None:
+    assert prod.CLIENT_ADDRESS_HEADER == "HTTP_X_REAL_IP"
+
+
 def test_debug_and_django_admin_are_off(prod: ModuleType) -> None:
     assert prod.DEBUG is False
     assert "django.contrib.admin" not in prod.INSTALLED_APPS

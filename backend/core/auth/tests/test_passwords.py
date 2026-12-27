@@ -12,9 +12,9 @@ from core.auth.application.passwords import (
     set_password,
 )
 from core.auth.application.ports import BreachCheckUnavailableError
-from core.auth.models import SecurityEvent
+from core.auth.models import SecurityEvent, StaffUser
 from core.auth.tests.builders import CLOCK, PASSWORD, staff
-from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD
+from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD, QuickArgon2PasswordHasher
 
 pytestmark = pytest.mark.django_db
 NEW_KEY = {
@@ -105,6 +105,41 @@ def test_address_with_capital_letters_cannot_be_stored() -> None:
     """Logging in would never find such an account."""
     with pytest.raises(IntegrityError):
         staff("Anna@example.test")
+
+
+class EarlierHasher(QuickArgon2PasswordHasher):
+    time_cost = QuickArgon2PasswordHasher.time_cost + 1
+
+
+def staff_with_an_old_hash() -> StaffUser:
+    hasher = EarlierHasher()
+    user = staff()
+    user.password = hasher.encode(PASSWORD, hasher.salt())
+    user.save()
+    assert hashers.get_hasher().must_update(user.password)
+    return user
+
+
+def test_stronger_hashing_does_not_bring_back_a_password_changed_meanwhile() -> None:
+    """After a change of Argon2 settings logging in saves the hash again."""
+    user = staff_with_an_old_hash()
+    request_that_waits = StaffUser.objects.get(pk=user.pk)
+    set_password(user, "Niebieski-Rower-23", actor=user, clock=CLOCK)
+    changed = StaffUser.objects.get(pk=user.pk).password
+
+    password_matches(request_that_waits, PASSWORD)
+
+    assert StaffUser.objects.get(pk=user.pk).password == changed
+
+
+def test_hash_with_old_settings_is_replaced_at_login() -> None:
+    user = staff_with_an_old_hash()
+
+    assert password_matches(user, PASSWORD)
+
+    saved = StaffUser.objects.get(pk=user.pk)
+    assert saved.password == user.password
+    assert not hashers.get_hasher().must_update(saved.password)
 
 
 def test_text_of_an_account_does_not_show_the_address() -> None:

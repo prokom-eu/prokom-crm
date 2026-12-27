@@ -9,6 +9,7 @@ import pytest
 from django.db import connection
 
 from core.auth.application.accounts import LastOwnerError, disable_account, reset_second_factor
+from core.auth.application.locking import AccountChangedError
 from core.auth.models import SecurityEvent, StaffUser
 from core.auth.tests.builders import CLOCK, staff
 from core.permissions.application.access import AccessDeniedError
@@ -92,23 +93,25 @@ def test_two_owners_disabling_each_other_leave_one() -> None:
         )
 
         assert StaffUser.objects.filter(is_active=True).count() == 1
-        assert [type(error) for error in errors if error] == [AccessDeniedError]
+        refused = [error for error in errors if error]
+        assert len(refused) == 1
+        assert isinstance(refused[0], AccessDeniedError)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_changes_made_by_two_people_to_each_other_do_not_lock_forever() -> None:
-    first, second = owners(2)
+    """A reset ends the session of the other person, so they may be refused, never left waiting."""
+    people = owners(2)
 
     for _ in range(ROUNDS):
-        assert (
-            at_the_same_moment(
-                lambda: reset_second_factor(second, actor=first, clock=CLOCK),
-                lambda: reset_second_factor(first, actor=second, clock=CLOCK),
-                lambda: change_access(first, EXPORT, enabled=True, actor=second, clock=CLOCK),
-                lambda: change_access(second, EXPORT, enabled=True, actor=first, clock=CLOCK),
-            )
-            == [None] * 4
+        first, second = (StaffUser.objects.get(pk=person.pk) for person in people)
+        errors = at_the_same_moment(
+            partial(reset_second_factor, second, actor=first, clock=CLOCK),
+            partial(reset_second_factor, first, actor=second, clock=CLOCK),
+            partial(change_access, first, EXPORT, enabled=True, actor=second, clock=CLOCK),
+            partial(change_access, second, EXPORT, enabled=True, actor=first, clock=CLOCK),
         )
+        assert all(error is None or isinstance(error, AccountChangedError) for error in errors)
 
 
 @pytest.mark.django_db(transaction=True)

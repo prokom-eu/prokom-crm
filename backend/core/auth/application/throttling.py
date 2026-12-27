@@ -51,7 +51,8 @@ def reserve_attempt(scope: Scope, value: str, limit: AttemptLimit, *, clock: Clo
 
 
 def forget_attempts(scope: Scope, value: str) -> None:
-    Throttle.objects.filter(key=_key(scope, value)).delete()
+    # why: not deleted, because a parallel attempt may be just about to lock this row.
+    Throttle.objects.filter(key=_key(scope, value)).update(count=0, blocked_until=None)
 
 
 def _key(scope: Scope, value: str) -> str:

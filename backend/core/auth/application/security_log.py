@@ -10,6 +10,8 @@ class SecurityEventType(StrEnum):
     ADDRESS_BLOCKED = "address.blocked"
     LOGIN_FAILED = "login.failed"
     LOGIN_BLOCKED = "login.blocked"
+    PASSKEY_ADDED = "passkey.added"
+    PASSKEY_REMOVED = "passkey.removed"
     SECOND_FACTOR_ACCEPTED = "second_factor.accepted"
     SECOND_FACTOR_FAILED = "second_factor.failed"
     SECOND_FACTOR_BLOCKED = "second_factor.blocked"

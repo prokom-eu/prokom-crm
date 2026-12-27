@@ -175,8 +175,9 @@ def test_knowing_the_password_does_not_give_more_guesses_of_the_second_factor() 
 
 
 def test_second_factor_does_not_open_an_account_disabled_in_the_meantime() -> None:
-    user = staff(is_active=False)
+    user = staff()
     code = replace_recovery_codes(user, clock=CLOCK)[0]
+    user.is_active = False
 
     with pytest.raises(InvalidSecondFactorError):
         check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)

@@ -14,8 +14,10 @@ from core.auth.application import recovery_codes
 from core.auth.application.recovery_codes import recovery_code_matches, replace_recovery_codes
 from core.auth.application.throttling import (
     ACCOUNT_LIMIT,
+    ADDRESS_LIMIT,
     Scope,
     TooManyAttemptsError,
+    forget_attempts,
     reserve_attempt,
 )
 from core.auth.application.totp import begin_enrollment, confirm_enrollment, totp_matches
@@ -61,6 +63,16 @@ def test_totp_code_is_accepted_once() -> None:
     confirm_enrollment(user, codes.at(NOW - timedelta(seconds=30)), clock=CLOCK)
 
     assert accepted(lambda: totp_matches(user, codes.at(NOW), clock=CLOCK)) == 1
+
+
+def test_guess_and_successful_login_at_the_same_moment_do_not_crash() -> None:
+    def guess_or_log_in() -> bool:
+        reserve_attempt(Scope.ACCOUNT, "anna@example.test", ADDRESS_LIMIT, clock=CLOCK)
+        forget_attempts(Scope.ACCOUNT, "anna@example.test")
+        return True
+
+    for _ in range(5):
+        assert accepted(guess_or_log_in) == REQUESTS
 
 
 def test_number_of_guesses_does_not_exceed_the_limit() -> None:

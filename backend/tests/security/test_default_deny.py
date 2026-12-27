@@ -1,11 +1,13 @@
 """The API refuses by default; public endpoints are one explicit list (docs/21 §3)."""
 
+from functools import wraps
 from typing import Any
 
 import pytest
 from django.http import HttpRequest, HttpResponse
 from django.test import override_settings
 from django.urls import URLPattern, URLResolver, get_resolver, include, path, re_path
+from rest_framework.authentication import BasicAuthentication
 from rest_framework.permissions import (
     AllowAny,
     BasePermission,
@@ -20,10 +22,13 @@ from rest_framework.views import APIView
 from core.api import public_endpoints
 from core.api.checks import APPROVED_PERMISSIONS, undeclared_public_views
 from core.api.permissions import DenyUnlessPublic
+from core.permissions.api.permissions import LoggedIn, RequirePermission
 
 
 class ForgottenView(APIView):
     """A developer forgot to declare a permission."""
+
+    required_permission: object = None
 
     def get(self, _request: Request) -> Response:
         return Response({"customers": ["secret"]})
@@ -94,7 +99,7 @@ urlpatterns = [
 def test_endpoint_without_a_declared_permission_refuses(url: str) -> None:
     response = APIClient().get(url)
 
-    assert response.status_code == 403
+    assert response.status_code == 401
     assert "secret" not in response.content.decode()
 
 
@@ -129,6 +134,38 @@ def test_system_check_stops_a_permission_outside_the_approved_list(permission: o
     assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
 
 
+def test_view_with_a_registered_permission_is_accepted() -> None:
+    view = ForgottenView.as_view(
+        permission_classes=[RequirePermission], required_permission="access.manage"
+    )
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == []
+
+
+def test_system_check_stops_a_view_that_only_asks_for_logging_in() -> None:
+    """Every employee could read everything; a permission has to be named."""
+    view = ForgottenView.as_view(permission_classes=[LoggedIn])
+
+    assert undeclared_public_views(resolver_of(path("customers", view))) == ["customers"]
+
+
+@pytest.mark.parametrize("code", [None, "customers.veiw", 7])
+def test_system_check_stops_a_permission_that_nobody_registered(code: object) -> None:
+    view = ForgottenView.as_view(permission_classes=[RequirePermission], required_permission=code)
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+def test_system_check_stops_a_view_with_its_own_way_of_logging_in() -> None:
+    view = ForgottenView.as_view(
+        permission_classes=[RequirePermission],
+        required_permission="access.manage",
+        authentication_classes=[BasicAuthentication],
+    )
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
 @pytest.mark.parametrize("view", [OverriddenGetPermissions, OverriddenCheck, OverriddenInitial])
 def test_system_check_stops_a_view_that_replaces_the_permission_check(view: type[APIView]) -> None:
     assert undeclared_public_views(resolver_of(path("x", view.as_view()))) == ["x"]
@@ -145,6 +182,16 @@ def test_system_check_stops_a_permission_check_replaced_in_the_url() -> None:
     view = ForgottenView.as_view(get_permissions=list)
 
     assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+def test_system_check_stops_a_decorator_that_pretends_to_be_the_view() -> None:
+    """`wraps` copies the attributes of the view, but the decorator answers instead of it."""
+    guarded = ForgottenView.as_view(
+        permission_classes=[RequirePermission], required_permission="access.manage"
+    )
+    decorated = wraps(guarded)(answer)
+
+    assert undeclared_public_views(resolver_of(path("x", decorated))) == ["x"]
 
 
 def test_system_check_stops_a_regular_expression_equal_to_a_public_address() -> None:
@@ -166,7 +213,7 @@ def test_view_named_like_a_public_one_refuses(impostor: URLResolver) -> None:
     with override_settings(ROOT_URLCONF=type("Urls", (), {"urlpatterns": [impostor]})):
         response = APIClient().get("/bridge/health")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 @pytest.mark.parametrize(
@@ -186,11 +233,34 @@ def test_real_api_has_no_view_opened_outside_the_public_list() -> None:
 
 
 def test_list_of_public_endpoints_is_exactly_this() -> None:
-    assert frozenset({"api/v1/health"}) == public_endpoints.PUBLIC_ENDPOINTS
+    assert {
+        "api/v1/health",
+        "api/v1/auth/session",
+        "api/v1/auth/login",
+        "api/v1/auth/logout",
+        "api/v1/auth/second-factor/totp",
+        "api/v1/auth/second-factor/recovery-code",
+        "api/v1/auth/second-factor/passkey/options",
+        "api/v1/auth/second-factor/passkey",
+        "api/v1/auth/enrollment/totp",
+        "api/v1/auth/enrollment/totp/confirm",
+    } == public_endpoints.PUBLIC_ENDPOINTS
+
+
+def test_list_of_endpoints_of_the_own_account_is_exactly_this() -> None:
+    assert {
+        "api/v1/auth/me",
+        "api/v1/auth/password",
+        "api/v1/auth/recovery-codes",
+        "api/v1/auth/second-factor/reset",
+        "api/v1/auth/passkeys",
+        "api/v1/auth/passkeys/options",
+        "api/v1/auth/passkeys/<uuid:pk>",
+    } == public_endpoints.OWN_ACCOUNT_ENDPOINTS
 
 
 def test_list_of_approved_permissions_is_exactly_this() -> None:
-    assert (DenyUnlessPublic,) == APPROVED_PERMISSIONS
+    assert {DenyUnlessPublic, LoggedIn, RequirePermission} == set(APPROVED_PERMISSIONS)
 
 
 def test_default_permission_is_refusal() -> None:

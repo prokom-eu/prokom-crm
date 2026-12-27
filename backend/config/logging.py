@@ -54,5 +54,7 @@ def logging_config(renderer: Processor) -> dict[str, Any]:
             # why: they log every address, and an address may hold a secret or personal data.
             "httpx": {"level": "WARNING"},
             "httpcore": {"level": "WARNING"},
+            # why: it logs the identifier of every key at every login.
+            "fido2": {"level": "WARNING"},
         },
     }
