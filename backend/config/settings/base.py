@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "core.auth",
+    "core.permissions",
 ]
 
 MIDDLEWARE = [

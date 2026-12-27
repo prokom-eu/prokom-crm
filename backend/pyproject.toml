@@ -126,7 +126,7 @@ forbidden_modules = [
 id = "layers"
 name = "layers"
 type = "layers"
-containers = ["core", "core.auth", "apps.*"]
+containers = ["core", "core.auth", "core.permissions", "apps.*"]
 # Nawiasy: warstwa opcjonalna. `|`: warstwy niezależne od siebie.
 layers = [
     "(api)",
