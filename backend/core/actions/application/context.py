@@ -12,6 +12,7 @@ from core.domain.clock import Clock
 from core.domain.ids import ObjectRef, new_id
 from core.events.application.log import Fields, record_event
 from core.events.domain.actor import Actor, ActorKind, InvalidActorError
+from core.events.domain.recorded import RecordedEvent
 from core.permissions.application.access import AccessDeniedError, require_permission
 from core.permissions.application.records import RecordDeniedError, record_rules, require_object
 from core.permissions.registry import registry
@@ -70,6 +71,22 @@ class Context:
     def for_person(cls, user: StaffUser, *, clock: Clock, idempotency_key: str = "") -> Self:
         return cls(
             actor=Actor.person(user.pk), user=user, clock=clock, idempotency_key=idempotency_key
+        )
+
+    @classmethod
+    def for_reaction(
+        cls, event: RecordedEvent, *, automation: str, granted: Set[str], clock: Clock
+    ) -> Self:
+        """A reaction to an event. Delivered again, it uses the same key, so it acts once.
+
+        One key means one call of a given action for one event and one `automation`.
+        """
+        return cls(
+            actor=Actor.automated(automation),
+            granted=granted,
+            clock=clock,
+            correlation_id=event.correlation_id,
+            idempotency_key=f"event:{event.id}",
         )
 
     def require_right(self, permission: str) -> None:

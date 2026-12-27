@@ -26,7 +26,7 @@ Stoi szkielet z kroku 0.1: API z jednym punktem `GET /api/v1/health` i strona st
 
 ```bash
 make setup        # zależności (raz po sklonowaniu i w każdym nowym worktree)
-make dev          # usługi w Dockerze, API :8000, panel :3000
+make dev          # usługi w Dockerze, API :8000, panel :3000, worker i harmonogram
 make migrate      # migracje lokalnej bazy na koncie właściciela tabel (robi to też make dev)
 make seed         # zmyślone dane ćwiczebne
 make check-fast   # szybka pętla: tylko to, czego dotyczy zmiana

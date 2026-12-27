@@ -9,6 +9,7 @@ from django.db import connection
 from core.domain.clock import require_zone
 from core.domain.errors import DomainError
 from core.domain.ids import ObjectRef
+from core.events.application.deliveries import plan_deliveries
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import EventType, event_types
@@ -45,7 +46,7 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
     parts = {"before": before, "after": after, "data": data}
     payload = {part: dict(fields) for part, fields in parts.items() if fields is not None}
     _require_declared(event_type, payload)
-    return Event.objects.create(
+    event = Event.objects.create(
         type=event_type.name,
         schema_version=event_type.version,
         occurred_at=occurred_at,
@@ -60,6 +61,8 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
         case_id=case_id,
         payload=payload,
     )
+    plan_deliveries(event, due=occurred_at)
+    return event
 
 
 def all_recorded(events: Collection[UUID]) -> bool:

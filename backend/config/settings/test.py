@@ -24,5 +24,6 @@ BREACH_CHECK_ADAPTER = "tests.fakes.FakeBreachedPasswords"
 
 # why: tasks run inside the test process, so tests need no broker and see the result at once.
 CELERY_BROKER_URL = "memory://"
+# why: deliveries of events start by name, so they do not run here; a test calls `deliver_due`.
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
