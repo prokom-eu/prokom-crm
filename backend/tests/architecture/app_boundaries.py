@@ -17,7 +17,7 @@ def boundary_violations(backend: Path) -> list[str]:
     """Imports that reach into another app past its `application` package."""
     return sorted(
         f"{module}: {target}"
-        for module, target in _imports(backend)
+        for module, target in imports(backend)
         if _crosses_boundary(module.split("."), target.split("."))
     )
 
@@ -26,7 +26,7 @@ def adapter_violations(backend: Path) -> list[str]:
     """Imports of adapters, or of the container, from places that should not know them."""
     return sorted(
         f"{module}: {target}"
-        for module, target in _imports(backend)
+        for module, target in imports(backend)
         if _reaches_adapter(module, target.split(".")) or _reaches_container(module, target)
     )
 
@@ -60,7 +60,7 @@ def _reaches_container(module: str, target: str) -> bool:
             return False
 
 
-def _imports(backend: Path) -> Iterator[tuple[str, str]]:
+def imports(backend: Path) -> Iterator[tuple[str, str]]:
     for package in ROOT_PACKAGES:
         for file in (backend / package).rglob("*.py"):
             parts = file.relative_to(backend).with_suffix("").parts

@@ -3,10 +3,11 @@ from collections.abc import Callable
 import pytest
 from django.db import transaction
 
-from core.actions.application.command import MissingEventError
+from core.actions.application.command import MissingEventError, command
 from core.actions.application.context import Context, OutsideActionError, UndeclaredEventError
 from core.actions.registry import (
     ActionInfo,
+    ActionRegistry,
     DuplicateActionError,
     InvalidActionError,
     UnknownActionError,
@@ -37,7 +38,7 @@ def test_action_saves_the_change_and_its_trace_together() -> None:
     event = Event.objects.get()
     assert codes() == ["a"]
     assert (event.type, event.actor_kind, event.actor_id) == (ADDED.name, "human", user.pk)
-    assert (event.subject_id, event.occurred_at) == (added.id, CLOCK.now())
+    assert (event.subject_id, event.occurred_at) == (added, CLOCK.now())
 
 
 def silent(ctx: Context) -> None:
@@ -51,7 +52,12 @@ def traceless_after_savepoint(ctx: Context) -> None:
         transaction.set_rollback(True)
 
 
-@pytest.mark.parametrize("work", [silent, traceless_after_savepoint])
+def half_traceless(ctx: Context) -> None:
+    note(ctx, write_code(ctx, "traced"))
+    traceless_after_savepoint(ctx)
+
+
+@pytest.mark.parametrize("work", [silent, traceless_after_savepoint, half_traceless])
 def test_action_without_its_declared_event_changes_nothing(
     work: Callable[[Context], None],
 ) -> None:
@@ -98,6 +104,29 @@ def test_event_cannot_be_recorded_before_or_after_the_action() -> None:
     assert Event.objects.count() == 1
 
 
+def test_context_kept_after_the_action_cannot_run_another_one() -> None:
+    kept: list[Context] = []
+
+    @command(
+        name="example.keep",
+        description="Zatrzymuje kontekst",
+        permission=RIGHT,
+        emits=ADDED.name,
+        idempotent=True,
+        human_only=False,
+        catalogue=ActionRegistry(),
+    )
+    def keep(ctx: Context) -> None:
+        kept.append(ctx)
+        note(ctx, write_code(ctx, "a"))
+
+    keep(context())
+
+    with pytest.raises(OutsideActionError):
+        add_code(kept[0], name="after")
+    assert codes() == ["a"]
+
+
 def test_events_of_one_call_share_a_number_that_the_next_call_does_not() -> None:
     def work(ctx: Context) -> None:
         note(ctx, write_code(ctx, "a"))
@@ -140,7 +169,23 @@ def test_incomplete_declaration_is_refused(mistake: dict[str, str]) -> None:
     declaration = {"name": "example.x", "description": "x", "permission": RIGHT, "emits": "x"}
 
     with pytest.raises(InvalidActionError):
-        ActionInfo(**(declaration | mistake))  # type: ignore[arg-type]  # why: only texts here
+        ActionInfo(**(declaration | mistake), idempotent=False, human_only=False)
+
+
+@pytest.mark.parametrize("left_out", ["idempotent", "human_only"])
+def test_declaration_has_to_decide_about_repetition_and_machines(left_out: str) -> None:
+    decisions = {"idempotent": False, "human_only": False}
+    del decisions[left_out]
+
+    with pytest.raises(TypeError, match=left_out):
+        command(
+            name="example.x",
+            description="x",
+            permission=RIGHT,
+            emits="x",
+            catalogue=ActionRegistry(),
+            **decisions,
+        )
 
 
 def test_second_action_of_the_same_name_is_refused() -> None:

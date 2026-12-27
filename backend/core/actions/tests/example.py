@@ -1,9 +1,6 @@
 """Made-up actions for tests of the mechanism. They write codes: the core has no records yet."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime
-from decimal import Decimal
 from uuid import UUID
 
 import pytest
@@ -23,23 +20,14 @@ RIGHT = "example.add"
 CATALOGUE = ActionRegistry()
 
 
-@dataclass(frozen=True, slots=True)
-class CodeDTO:
-    id: UUID
-    name: str
-    price: Decimal
-    added_at: datetime
-
-
-def write_code(ctx: Context, name: str) -> CodeDTO:
+def write_code(_ctx: Context, name: str) -> RecoveryCode:
     holder = StaffUser.objects.order_by("id").first()
     assert holder
-    code = RecoveryCode.objects.create(user=holder, code_hash=name)
-    return CodeDTO(code.pk, name, Decimal("12.50"), ctx.clock.now())
+    return RecoveryCode.objects.create(user=holder, code_hash=name)
 
 
-def note(ctx: Context, code: CodeDTO) -> None:
-    ctx.record(ADDED.name, subject=ObjectRef("code", code.id), after={"name": code.name})
+def note(ctx: Context, code: RecoveryCode) -> None:
+    ctx.record(ADDED.name, subject=ObjectRef("code", code.pk), after={"name": code.code_hash})
 
 
 @command(
@@ -48,12 +36,13 @@ def note(ctx: Context, code: CodeDTO) -> None:
     permission=RIGHT,
     emits=ADDED.name,
     idempotent=True,
+    human_only=False,
     catalogue=CATALOGUE,
 )
-def add_code(ctx: Context, *, name: str) -> CodeDTO:
+def add_code(ctx: Context, *, name: str) -> UUID:
     code = write_code(ctx, name)
     note(ctx, code)
-    return code
+    return code.pk
 
 
 @command(
@@ -61,6 +50,7 @@ def add_code(ctx: Context, *, name: str) -> CodeDTO:
     description="Wysyła kod do klienta",
     permission=RIGHT,
     emits=ADDED.name,
+    idempotent=True,
     human_only=True,
     catalogue=CATALOGUE,
 )
@@ -81,6 +71,8 @@ def action(
         description="Na jeden test",
         permission=permission,
         emits=ADDED.name,
+        idempotent=False,
+        human_only=False,
         catalogue=ActionRegistry(),
     )(run)
 
