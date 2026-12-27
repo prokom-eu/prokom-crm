@@ -98,18 +98,38 @@ Prawa nadaje każda migracja od nowa, więc nowa tabela działa od razu, a prawo
 ## 4. Czynności (`core/actions`)
 
 ```python
-@command(name="offers.send", permission="offers.send", emits="offer.version.sent", idempotent=True)
+@command(
+    name="offers.send",
+    description="Wysyła ofertę do klienta",
+    permission="offers.send",
+    emits="offer.version.sent",
+    idempotent=True,
+    human_only=True,
+)
 def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> OfferDTO: ...
 ```
 
-`Context` niesie: sprawcę i jego rodzaj, numer łączący, klucz idempotencji, zegar. Dekorator:
+`Context` niesie: sprawcę, osobę, której prawa decydują, numer łączący, klucz idempotencji i zegar. Agent ma prawa osoby, w której imieniu działa. Automat nie ma osoby, więc kod, który go uruchamia, wymienia jego prawa w `granted`; bez nich dostaje odmowę. Zakresu rekordów automat nie ma: ogranicza go tylko lista praw i to, co robi sama czynność.
 
-1. sprawdza prawo do czynności,
-2. otwiera transakcję,
-3. dla `idempotent=True` szuka wyniku pod kluczem (`IdempotencyRecord`); jeśli jest, zwraca go bez ponownego wykonania,
-4. wykonuje funkcję,
-5. sprawdza, że zapisało się zadeklarowane zdarzenie; jeśli nie, zgłasza błąd i cofa transakcję,
-6. zapisuje wynik pod kluczem idempotencji.
+Dekorator:
+
+1. odmawia maszynie, gdy czynność jest tylko dla ludzi,
+2. otwiera transakcję, czyta osobę z bazy od nowa i sprawdza prawo do czynności,
+3. dla `idempotent=True` rezerwuje klucz (`IdempotencyRecord`) **przed** wykonaniem; drugie równoczesne wywołanie z tym kluczem czeka na koniec pierwszego. Jeśli klucz ma już wynik, zwraca go bez ponownego wykonania,
+4. wykonuje funkcję; zdarzenie zapisuje ona sama przez `ctx.record(...)`, a prawo do rekordu sprawdza przez `ctx.require_object(...)`,
+5. pyta bazę, czy jest w niej zadeklarowane zdarzenie; jeśli nie, zgłasza błąd i cofa transakcję. Zdarzenie innego typu niż `emits` też jest błędem,
+6. zapisuje wynik pod kluczem.
+
+Klucz idempotencji:
+
+- należy do sprawcy i czynności, więc cudzy klucz nigdy nie oddaje cudzego wyniku,
+- ten sam klucz z innymi danymi to odmowa 409; w bazie zostaje tylko skrót danych wejściowych,
+- nieudane wywołanie nie zużywa klucza, a utracone prawo zatrzymuje także oddanie starego wyniku,
+- czynność wywołana w innej korzysta z ochrony zewnętrznej. Czynności z kluczem nie wolno wywołać z czynności bez klucza.
+
+Wynik czynności z kluczem to DTO z prostych typów (`core/actions/domain/codec.py`). Typ, którego nie da się zapisać i odczytać bez straty, np. `float`, zatrzymuje start aplikacji.
+
+Klocek nie zapisuje do dziennika sam: pilnuje tego kontrakt importów `changes-go-through-actions`.
 
 Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
 

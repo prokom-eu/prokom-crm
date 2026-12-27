@@ -91,6 +91,8 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S22 | 27.12.2026 · 0.4 | Kolumna `Event.data_class` z `05` §3 potrzebuje klas danych, które powstają w kroku 0.5 | dodać ją w kroku 0.5; zdarzenia zapisane wcześniej dostają klasę „nigdy dla AI”. Rekomendacja: tak | bez kolumny |
 | S23 | 27.12.2026 · 0.4 | `guard.mjs` zatrzymuje też zapis testu, w którego treści jest polecenie usunięcia tabeli | zostawić. Rekomendacja: tak | przypadek pominięty; prawo usunięcia tabeli mają tylko właściciel tabeli i właściciel schematu, a oba przypadki wykrywa `check_database_account` i jego testy |
 | S24 | 27.12.2026 · 0.4 | Krystian: własny plik środowiska z `DATABASE_URL` konta `prokom` trzeba zmienić na `prokom_app` (`make dev` zatrzyma się i powie to samo). `.env.example` nadal niesprawdzony (S5) | poprawić plik albo go usunąć: domyślne wartości wystarczą. Kto podaje własne adresy, podaje oba: `DATABASE_URL` i `DATABASE_OWNER_URL` tej samej bazy | – |
+| S25 | 27.12.2026 · 0.4 | `IdempotencyRecord` przechowuje wynik czynności, czyli także dane klienta, i nikt go nie usuwa | zadanie, które codziennie usuwa wpisy starsze niż 7 dni; po tym czasie ten sam klucz wykona czynność od nowa. Rekomendacja: tak, razem z pierwszą czynnością klocka | wpisy zostają; żadna prawdziwa czynność jeszcze nie używa klucza |
+| S26 | 27.12.2026 · 0.4 | Czynność, która niczego nie zmieniła (np. zapis tego samego telefonu), i tak musi zapisać zdarzenie, inaczej kończy się błędem | ekran nie wysyła zapisu bez zmian, a czynność zapisuje zdarzenie także wtedy. Rekomendacja: tak; wrócić do tego, gdy oś czasu zacznie się zaśmiecać | zdarzenie zawsze |
 
 ## Zamknięte
 
