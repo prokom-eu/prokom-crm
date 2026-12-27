@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { worktreePorts } from "./e2e/ports";
 
-const ports = worktreePorts(import.meta.dirname);
+const ports = worktreePorts(__dirname);
 const webUrl = `http://127.0.0.1:${String(ports.web)}`;
 const apiUrl = `http://127.0.0.1:${String(ports.api)}`;
 
