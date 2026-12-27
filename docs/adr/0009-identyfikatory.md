@@ -8,7 +8,7 @@ Rekordy muszą mieć stały identyfikator: do linków, zdarzeń, scalania kart i
 
 ## Decyzja
 
-Klucz główny to UUID w wersji 7 (sortowalny po czasie utworzenia). Krok 0.1 sprawdza, czy używana wersja Pythona ma go w bibliotece standardowej; jeśli nie, zapisuje w tym pliku wybraną bibliotekę. Numer sprawy i oferty nadaje baza przy zapisie, z osobnego licznika. Publiczne linki używają losowych tokenów z terminem, nie identyfikatorów.
+Klucz główny to UUID w wersji 7 (sortowalny po czasie utworzenia). Python 3.14 ma go w bibliotece standardowej (`uuid.uuid7()`), więc osobnej biblioteki nie potrzebujemy. Numer sprawy i oferty nadaje baza przy zapisie, z osobnego licznika. Publiczne linki używają losowych tokenów z terminem, nie identyfikatorów.
 
 ## Konsekwencje
 

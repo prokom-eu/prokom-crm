@@ -8,7 +8,7 @@ Kilka sesji Claude Code pracuje równolegle. Wymóg „gałąź aktualna z main�
 
 ## Decyzja
 
-Reguła gałęzi main wymaga czterech sprawdzeń, bez wymogu aktualnej gałęzi. Scalanie tylko przez squash. Po każdym scaleniu biegnie komplet sprawdzeń na main. Czerwony main ma pierwszeństwo przed każdą inną pracą. Migracje są liniowe w klocku (`max_migration.txt`), a kontrakt API jest w jednym pliku, więc kolizje wychodzą jako konflikt w Git. Do liniowych migracji używamy pakietu django-linear-migrations; krok 0.1 potwierdza jego zgodność z używaną wersją Django.
+Reguła gałęzi main wymaga czterech sprawdzeń, bez wymogu aktualnej gałęzi. Scalanie tylko przez squash. Po każdym scaleniu biegnie komplet sprawdzeń na main. Czerwony main ma pierwszeństwo przed każdą inną pracą. Migracje są liniowe w klocku (`max_migration.txt`), a kontrakt API jest w jednym pliku, więc kolizje wychodzą jako konflikt w Git. Do liniowych migracji używamy pakietu django-linear-migrations; krok 0.1 potwierdził zgodność wersji 2.19 z Django 5.2 i Pythonem 3.14 (`backend/tests/architecture/test_linear_migrations.py`).
 
 ## Konsekwencje
 

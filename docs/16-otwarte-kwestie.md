@@ -65,7 +65,16 @@ Lista bramek jest w `09-bezpieczenstwo-rodo.md` §1. Poza kodem zostają: serwer
 
 Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłem na razie`.
 
-_(pusto)_
+| Nr | Data · krok | Kwestia | Opcje i rekomendacja | Co przyjęto na razie |
+|---|---|---|---|---|
+| S1 | 27.12.2026 · 0.1 | CI nie startuje (`startup_failure`): ustawienia Actions nie dopuszczają `pnpm/action-setup` | uruchomić jeszcze raz `node scripts/ustaw-repo.mjs --tak` z aktualnego zestawu (dopuszcza akcje przypięte skrótem) albo zastąpić akcję przez corepack. Rekomendacja: skrypt | sprawdzenia biegły tylko lokalnie; **blokuje scalanie** |
+| S2 | 27.12.2026 · 0.1 | Lokalny Node 24, a CI i `START-TUTAJ.md` mówią 22 | zostawić 22 w CI i dopuścić nowsze lokalnie albo przejść wszędzie na 24. Rekomendacja: 24 w osobnym PR (zmiana `.github/`) | `engines` dopuszcza oba |
+| S3 | 27.12.2026 · 0.1 | `21-bezpieczenstwo-od-startu.md` §4 pokazuje polską nazwę testu, ADR 0008 każe pisać kod po angielsku | rekomendacja: nazwy testów po angielsku, od nadużycia; poprawić przykład w `21` | angielskie |
+| S4 | 27.12.2026 · 0.1 | `guard.mjs` zatrzymuje polecenie, które ma nazwę pliku środowiska w treści zapisywanego pliku, a nie w ścieżce | zawęzić regułę albo zostawić. Rekomendacja: zostawić, bo fałszywy alarm kosztuje mniej niż dziura | pliki zapisane innym narzędziem |
+| S5 | 27.12.2026 · 0.1 | `.env.example` jest zablokowany do odczytu razem z prawdziwymi plikami środowiska | Krystian sprawdza, czy ma porty 5441 (PostgreSQL) i 6381 (Redis), nazwę `TEST_DATABASE_URL` dla testów i `API_ORIGIN`; można też zdjąć blokadę dla samego przykładu | niesprawdzone |
+| S6 | 27.12.2026 · 0.1 | Pierwszy `prod.py` trafia na listę „stop”, choć `15` §2 dopuszcza utworzenie nowego pliku | dodać `onlyExisting` przy `prod*.py` albo zostawić. Rekomendacja: zostawić | PR czeka na zgodę |
+| S7 | 27.12.2026 · 0.1 | Do zrobienia w kroku 0.15 po przeglądzie bezpieczeństwa | wspólny Nginx nadpisuje `X-Forwarded-Proto`, a `gateway` przyjmuje go tylko od niego; `DJANGO_SETTINGS_MODULE` ustawione w obrazie; `manage.py check --deploy` w skrypcie wdrożenia; dane osobowe w logach dostępu Nginx i gunicorn (parametry adresu); `API_ORIGIN` nieustawione w obrazie frontendu | zapisane, bez kodu |
+| S8 | 27.12.2026 · 0.1 | `coverage --fail-under` liczy linie i gałęzie łącznie, a `11` §6 mówi o obu osobno; próg 100% dla pieniędzy włącza się dopiero, gdy powstanie `money.py` | rozdzielić progi w kroku 0.2 razem z pierwszym kodem domeny | próg łączny |
 
 ## Zamknięte
 
