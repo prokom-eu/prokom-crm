@@ -27,9 +27,10 @@ class ActionInfo:
     permission: str
     # The event that must be recorded; the action may record no other.
     emits: str
-    idempotent: bool = False
+    # Creates a record or sends something: a repeated call must not do it again.
+    idempotent: bool
     # Sends something to a customer, changes a price, gives a discount or removes data.
-    human_only: bool = False
+    human_only: bool
 
     def __post_init__(self) -> None:
         if not _NAME.fullmatch(self.name) or not self.description or not self.emits:

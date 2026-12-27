@@ -106,18 +106,20 @@ Prawa nadaje każda migracja od nowa, więc nowa tabela działa od razu, a prawo
     idempotent=True,
     human_only=True,
 )
-def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> OfferDTO: ...
+def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> UUID: ...
 ```
 
-`Context` niesie: sprawcę, osobę, której prawa decydują, numer łączący, klucz idempotencji i zegar. Agent ma prawa osoby, w której imieniu działa. Automat nie ma osoby, więc kod, który go uruchamia, wymienia jego prawa w `granted`; bez nich dostaje odmowę. Zakresu rekordów automat nie ma: ogranicza go tylko lista praw i to, co robi sama czynność.
+`Context` niesie: sprawcę, osobę, której prawa decydują, numer łączący, klucz idempotencji i zegar. Agent ma prawa osoby, w której imieniu działa. Automat nie ma osoby, więc kod, który go uruchamia, wymienia jego prawa w `granted`; bez nich dostaje odmowę. Zakresu rekordów automat nie ma: rekord musi istnieć i mieć regułę, a resztę ogranicza lista praw i to, co robi sama czynność.
+
+`idempotent` i `human_only` nie mają wartości domyślnych: autor czynności decyduje o nich wprost.
 
 Dekorator:
 
-1. odmawia maszynie, gdy czynność jest tylko dla ludzi,
-2. otwiera transakcję, czyta osobę z bazy od nowa i sprawdza prawo do czynności,
-3. dla `idempotent=True` rezerwuje klucz (`IdempotencyRecord`) **przed** wykonaniem; drugie równoczesne wywołanie z tym kluczem czeka na koniec pierwszego. Jeśli klucz ma już wynik, zwraca go bez ponownego wykonania,
+1. odmawia maszynie, gdy czynność jest tylko dla ludzi, i każdemu, kto używa kontekstu zakończonej czynności,
+2. otwiera transakcję i dla `idempotent=True` rezerwuje klucz (`IdempotencyRecord`) **przed** wykonaniem; drugie równoczesne wywołanie z tym kluczem czeka na koniec pierwszego,
+3. czyta osobę z bazy od nowa i sprawdza prawo do czynności; prawo odebrane w trakcie czekania albo zakończona sesja to odmowa. Jeśli klucz ma już wynik, zwraca go bez ponownego wykonania,
 4. wykonuje funkcję; zdarzenie zapisuje ona sama przez `ctx.record(...)`, a prawo do rekordu sprawdza przez `ctx.require_object(...)`,
-5. pyta bazę, czy jest w niej zadeklarowane zdarzenie; jeśli nie, zgłasza błąd i cofa transakcję. Zdarzenie innego typu niż `emits` też jest błędem,
+5. pyta bazę, czy są w niej wszystkie zapisane zdarzenia, przynajmniej jedno; jeśli nie, zgłasza błąd i cofa transakcję. Zdarzenie innego typu niż `emits` też jest błędem,
 6. zapisuje wynik pod kluczem.
 
 Klucz idempotencji:
@@ -125,11 +127,12 @@ Klucz idempotencji:
 - należy do sprawcy i czynności, więc cudzy klucz nigdy nie oddaje cudzego wyniku,
 - ten sam klucz z innymi danymi to odmowa 409; w bazie zostaje tylko skrót danych wejściowych,
 - nieudane wywołanie nie zużywa klucza, a utracone prawo zatrzymuje także oddanie starego wyniku,
-- czynność wywołana w innej korzysta z ochrony zewnętrznej. Czynności z kluczem nie wolno wywołać z czynności bez klucza.
+- czynność wywołana w innej korzysta z ochrony zewnętrznej. Czynności z kluczem nie wolno wywołać z czynności bez klucza,
+- chroni tylko zapis w bazie. Mail i plik wysyła reakcja na zdarzenie, po zatwierdzeniu transakcji (`03` §5).
 
-Wynik czynności z kluczem to DTO z prostych typów (`core/actions/domain/codec.py`). Typ, którego nie da się zapisać i odczytać bez straty, np. `float`, zatrzymuje start aplikacji.
+Czynność z kluczem zwraca tylko identyfikator rekordu (`UUID`) albo nic. Ekran czyta resztę zapytaniem, z obecnymi prawami osoby. Gdyby klucz oddawał zapisany obiekt, powtórzenie pokazałoby cenę zakupu komuś, kto stracił do niej prawo.
 
-Klocek nie zapisuje do dziennika sam: pilnuje tego kontrakt importów `changes-go-through-actions`.
+Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zapisuje do dziennika sam) i `tests/architecture/action_rules.py` (każda publiczna funkcja w `application/commands.py` jest czynnością, czynności nie ma nigdzie indziej, API nie sięga do modeli, czynność nie buduje sobie kontekstu).
 
 Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
 
