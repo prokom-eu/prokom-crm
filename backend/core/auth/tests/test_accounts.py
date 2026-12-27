@@ -32,6 +32,27 @@ def test_disabled_account_loses_its_sessions_for_good() -> None:
     assert (event.type, event.actor, event.subject) == ("account.disabled", owner, user)
 
 
+def test_disabling_twice_leaves_one_trace() -> None:
+    owner = staff("szef@example.test", role=Role.OWNER)
+    user = staff()
+
+    for _ in range(2):
+        disable_account(user, actor=owner, clock=CLOCK)
+
+    assert SecurityEvent.objects.count() == 1
+
+
+def test_reset_touches_only_this_person() -> None:
+    owner = staff("szef@example.test", role=Role.OWNER)
+    other = staff("piotr@example.test")
+    codes = enroll(other)
+
+    reset_second_factor(staff(), actor=owner, clock=CLOCK)
+
+    assert has_second_factor(other)
+    assert recovery_code_matches(other, codes[0], clock=CLOCK)
+
+
 def test_lost_phone_is_replaced_by_enrolling_again() -> None:
     owner = staff("szef@example.test", role=Role.OWNER)
     user = staff()

@@ -7,6 +7,7 @@ from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import staff
 from core.domain.ids import new_id
 from core.permissions.application.records import (
+    DuplicateRecordRuleError,
     MissingRecordRuleError,
     RecordDeniedError,
     get_visible,
@@ -70,6 +71,24 @@ def test_own_record_is_available(anna: StaffUser) -> None:
 
     assert get_visible(anna, RecoveryCode.objects.all(), own.pk) == own
     require_object(anna, own)
+
+
+def test_query_narrowed_by_the_screen_stays_narrowed(anna: StaffUser) -> None:
+    used = RecoveryCode.objects.create(user=anna, code_hash="used")
+    unused = RecoveryCode.objects.create(user=anna, code_hash="unused")
+    narrowed = RecoveryCode.objects.filter(code_hash="unused")
+
+    assert list(visible(anna, narrowed)) == [unused]
+    with pytest.raises(RecordDeniedError):
+        get_visible(anna, narrowed, used.pk)
+
+
+def test_second_rule_for_the_same_records_is_an_error() -> None:
+    """It could quietly open what the first one closes."""
+    record_rules.register(RecoveryCode, own_codes)
+
+    with pytest.raises(DuplicateRecordRuleError):
+        record_rules.register(RecoveryCode, lambda _user, codes: codes)
 
 
 def test_owner_of_the_system_sees_every_record(foreign: RecoveryCode) -> None:

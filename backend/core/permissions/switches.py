@@ -8,17 +8,16 @@ class SwitchKind(StrEnum):
     """What can be turned on or off for one person (docs/05 §2)."""
 
     LINE = "LINE"
-    MODULE = "MODULE"
     PURCHASE_PRICES = "PURCHASE_PRICES"
     EXPORT = "EXPORT"
 
 
-# These switches name their object: which line, which module.
-KINDS_WITH_TARGET = frozenset({SwitchKind.LINE, SwitchKind.MODULE})
+# These switches name their object: which line.
+KINDS_WITH_TARGET = frozenset({SwitchKind.LINE})
 
 
 class InvalidSwitchTargetError(DomainError, code="invalid_switch_target"):
-    """A line or a module has to be named; the other switches have nothing to name."""
+    """A line has to be named; the other switches have nothing to name."""
 
 
 @dataclass(frozen=True, slots=True)

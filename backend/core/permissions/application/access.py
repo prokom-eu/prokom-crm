@@ -32,10 +32,18 @@ def permissions_of(user: StaffUser) -> frozenset[str]:
     )
 
 
-def switched_on(user: StaffUser, kind: SwitchKind) -> frozenset[str]:
-    """Lines or modules turned on for this person."""
-    enabled = AccessSwitch.objects.filter(user=user, kind=kind, enabled=True)
-    return frozenset(enabled.values_list("target", flat=True))
+def has_line(user: StaffUser, line: str) -> bool:
+    if user.is_active and user.role == Role.OWNER:
+        return True
+    return line in lines_switched_on(user)
+
+
+def lines_switched_on(user: StaffUser) -> frozenset[str]:
+    """For record rules. The owner needs no switches: rules never run for them (`records.py`)."""
+    if not user.is_active:
+        return frozenset()
+    lines = AccessSwitch.objects.filter(user=user, kind=SwitchKind.LINE, enabled=True)
+    return frozenset(lines.values_list("target", flat=True))
 
 
 def _switches(user: StaffUser) -> Mapping[str, bool]:

@@ -1,10 +1,11 @@
 from django.db import transaction
 
+from core.auth.application.locking import lock_actor_and_subject
 from core.auth.application.security_log import record_security_event
 from core.auth.models import RecoveryCode, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
-from core.permissions.application.access import require_permission
+from core.permissions.application.access import AccessDeniedError, require_permission
 from core.permissions.registry import ACCESS_MANAGE
 from core.permissions.roles import Role
 
@@ -19,26 +20,33 @@ class LastOwnerError(DomainError, code="last_owner"):
 @transaction.atomic
 def disable_account(user: StaffUser, *, actor: StaffUser, clock: Clock) -> None:
     """Ends every session of this person; enabling the account later does not bring them back."""
+    actor, user = lock_actor_and_subject(actor, user)
     require_permission(actor, ACCESS_MANAGE)
-    # why: owners are locked together, so two of them cannot disable each other at the same time.
-    owners = StaffUser.objects.select_for_update().filter(role=Role.OWNER, is_active=True)
-    if {owner.pk for owner in owners.order_by("pk")} == {user.pk}:
+    if not user.is_active:
+        return
+    if not _other_active_owner_exists(user):
         raise LastOwnerError
-    locked = StaffUser.objects.select_for_update().get(pk=user.pk)
-    locked.is_active = False
-    locked.session_version += 1
-    locked.save(update_fields=["is_active", "session_version"])
+    user.is_active = False
+    user.session_version += 1
+    user.save(update_fields=["is_active", "session_version"])
     record_security_event(ACCOUNT_DISABLED, actor=actor, subject=user, clock=clock)
 
 
 @transaction.atomic
 def reset_second_factor(user: StaffUser, *, actor: StaffUser, clock: Clock) -> None:
     """For a lost or replaced phone: the next login enrolls a new device."""
+    actor, user = lock_actor_and_subject(actor, user)
     if actor != user:
         require_permission(actor, ACCESS_MANAGE)
-    locked = StaffUser.objects.select_for_update().get(pk=user.pk)
+    elif not user.is_active:
+        raise AccessDeniedError
     TotpDevice.objects.filter(user=user).delete()
     RecoveryCode.objects.filter(user=user).delete()
-    locked.session_version += 1
-    locked.save(update_fields=["session_version"])
+    user.session_version += 1
+    user.save(update_fields=["session_version"])
     record_security_event(SECOND_FACTOR_RESET, actor=actor, subject=user, clock=clock)
+
+
+def _other_active_owner_exists(user: StaffUser) -> bool:
+    owners = StaffUser.objects.filter(role=Role.OWNER, is_active=True)
+    return owners.exclude(pk=user.pk).exists()
