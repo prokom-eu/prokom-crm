@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Zatrzymuje commit i wypchnięcie treści z katalogu prywatne/ (repozytorium jest publiczne, ADR 0011).
-// Tryby: pre-commit, pre-push (z .githooks/) oraz tracked (make check-secrets, także w CI).
+// Tryby: pre-commit, pre-push (hooki z scripts/instaluj-hooki.mjs) oraz tracked (make check-secrets, także w CI).
 // Rozpoznaje plik po ścieżce i po treści, więc kopia pod inną nazwą też nie przejdzie.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -12,7 +12,10 @@ const NO_COMMIT = /^0+$/;
 function privateBlobs() {
   const root = mainCheckout();
   const dir = join(root, "prywatne");
-  if (!existsSync(dir)) return new Set();
+  if (!existsSync(dir)) {
+    if (mode !== "tracked") console.error(`blokada-prywatne: uwaga, nie ma katalogu prywatne/ w ${root}. Sprawdzam same ścieżki, bez kopii.`);
+    return new Set();
+  }
   const files = readdirSync(dir, { recursive: true })
     .map((name) => join(dir, name))
     .filter((path) => statSync(path).isFile() && statSync(path).size > 0)

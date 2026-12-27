@@ -32,7 +32,7 @@ function browser() {
     ...programs.flatMap((p) => names.map((n) => join(p, n))),
     "/usr/bin/google-chrome", "/usr/bin/chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   ];
-  return paths.find(existsSync) ?? fail("nie znalazłem Chrome ani Edge, a to one składają PDF.");
+  return paths.find(existsSync) ?? null;
 }
 
 function print(source, target) {
@@ -41,14 +41,18 @@ function print(source, target) {
   const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>${title.replace(/[<&]/g, "")}</title><style>${CSS}</style></head><body>${toHtml(readFileSync(source, "utf8"))}</body></html>`;
+  const program = browser();
+  if (!program) fail("nie znalazłem Chrome ani Edge, a to one składają PDF.");
   const work = mkdtempSync(join(tmpdir(), "opracowanie-"));
   const page = join(work, "page.html");
   const pdf = join(work, "page.pdf");
   try {
     writeFileSync(page, html);
-    execFileSync(browser(), ["--headless=new", "--disable-gpu", "--no-first-run", `--user-data-dir=${join(work, "profile")}`,
-      "--no-pdf-header-footer", `--print-to-pdf=${pdf}`, pathToFileURL(page).href], { stdio: "ignore", timeout: 60_000 });
-    if (!existsSync(pdf)) fail("przeglądarka nie utworzyła PDF.");
+    execFileSync(program, ["--headless=new", "--disable-gpu", "--no-first-run", `--user-data-dir=${join(work, "profile")}`,
+      // why: the browser itself would talk to Google services on every run.
+      "--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND", "--no-pdf-header-footer", `--print-to-pdf=${pdf}`, pathToFileURL(page).href], { stdio: "ignore", timeout: 60_000 });
+    // why: an exception, not process.exit, so that `finally` removes the private text from the temp directory.
+    if (!existsSync(pdf)) throw new Error("przeglądarka nie utworzyła PDF.");
     writeFileSync(target, readFileSync(pdf));
   } finally {
     rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -86,6 +90,10 @@ else if (args[0] === "--sciezka") {
   const missing = missingSections(readFileSync(source, "utf8"));
   if (missing.length) fail(`brakuje rozdziałów: ${missing.join(", ")}.`);
   const target = join(dir, `${name}.pdf`);
-  print(source, target);
+  try {
+    print(source, target);
+  } catch (error) {
+    fail(error.message);
+  }
   console.log(`opracowanie: ${target}`);
 }

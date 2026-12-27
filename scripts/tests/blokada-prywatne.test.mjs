@@ -31,7 +31,7 @@ before(() => {
   git("config", "user.email", "test@example.test");
   git("init", "-q", "--bare", join(base, "origin.git"));
   git("remote", "add", "origin", "../origin.git");
-  for (const path of [".githooks", "scripts/blokada-prywatne.mjs", "scripts/lib"]) {
+  for (const path of ["scripts/instaluj-hooki.mjs", "scripts/blokada-prywatne.mjs", "scripts/lib"]) {
     cpSync(join(root, path), join(repo, path), { recursive: true });
   }
   put(".gitignore", "prywatne/\n");
@@ -39,12 +39,13 @@ before(() => {
   git("add", ".");
   commitWithoutHooks("start");
   git("push", "-q", "origin", "main");
-  git("config", "core.hooksPath", ".githooks");
 });
 beforeEach(() => {
   base = mkdtempSync(join(tmpdir(), "blokada-"));
   repo = join(base, "repo");
   cpSync(template, base, { recursive: true });
+  // why: the installed path is absolute, so it belongs to one repository and cannot be copied.
+  execFileSync("node", ["scripts/instaluj-hooki.mjs"], { cwd: repo, env, stdio: "pipe" });
 });
 after(() => rmSync(template, { recursive: true, force: true }));
 afterEach(() => rmSync(base, { recursive: true, force: true }));
@@ -103,6 +104,24 @@ test("commit from a worktree sees private files of the main checkout", () => {
   writeFileSync(join(base, "wt", "copy.md"), "private study\n");
   execFileSync("git", ["add", "."], { cwd: join(base, "wt"), env });
   assert.notEqual(spawnSync("git", ["commit", "-m", "leak"], { cwd: join(base, "wt"), env }).status, 0);
+});
+
+test("a branch without the guard's files is guarded too", () => {
+  git("switch", "-q", "--orphan", "old");
+  put("docs/copy.md", "private study\n");
+  git("add", "docs/copy.md");
+  assert.notEqual(tryGit("commit", "-m", "leak").status, 0);
+  commitWithoutHooks("leak");
+  assert.notEqual(tryGit("push", "origin", "old").status, 0);
+});
+
+test("a missing private directory is said aloud, because copies cannot be recognised then", () => {
+  rmSync(join(repo, "prywatne"), { recursive: true });
+  put("docs/a.md", "public\n");
+  git("add", ".");
+  const result = tryGit("commit", "-m", "docs");
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /nie ma katalogu prywatne/);
 });
 
 test("tracked mode fails when a private file is already in the repository", () => {

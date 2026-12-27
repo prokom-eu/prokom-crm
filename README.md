@@ -50,4 +50,4 @@ Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym kompute
 
 Repozytorium jest na początku publiczne (ADR 0011): wszystko, co tu trafi, przeczyta każdy, także po późniejszym ukryciu. Nie trafiają do niego prawdziwe dane klientów, kopie baz, sekrety, adresy serwerów ani wyniki audytów (`docs/09-bezpieczenstwo-rodo.md`).
 
-`make setup` włącza hooki Gita z `.githooks/`. Zatrzymują commit i wypchnięcie pliku z `prywatne/`, także skopiowanego pod inną nazwą albo usuniętego w późniejszym commicie. Samą ścieżkę sprawdza też `make check-secrets` w CI: na GitHubie nie ma `prywatne/`, więc kopii pod inną nazwą CI nie rozpozna.
+`make setup` instaluje hooki Gita dla wszystkich gałęzi i worktree tego repozytorium. Zatrzymują commit i wypchnięcie pliku z `prywatne/`, także skopiowanego pod inną nazwą albo usuniętego w późniejszym commicie. Samą ścieżkę sprawdza też `make check-secrets` w CI: na GitHubie nie ma `prywatne/`, więc kopii pod inną nazwą CI nie rozpozna. Hook łapie tylko dokładne kopie: zmienionego pliku ani wklejonego fragmentu nie zauważy.
