@@ -5,7 +5,9 @@ from django.db import models
 from django.db.models import Q
 
 from core.domain.ids import new_id
-from core.events.domain.actor import ActorKind
+from core.events.domain.actor import WITHOUT_ACCOUNT, ActorKind
+
+_WITHOUT_ACCOUNT = sorted(kind.value for kind in WITHOUT_ACCOUNT)
 
 
 class Event(models.Model):
@@ -43,14 +45,24 @@ class Event(models.Model):
             ),
             models.CheckConstraint(
                 condition=(
-                    Q(actor_kind=ActorKind.AUTOMATION, actor_id=None) & ~Q(automation="")
-                    | ~Q(actor_kind=ActorKind.AUTOMATION) & Q(automation="")
+                    Q(actor_kind=ActorKind.AUTOMATION.value) & ~Q(automation="")
+                    | ~Q(actor_kind=ActorKind.AUTOMATION.value) & Q(automation="")
                 ),
                 name="event_automation_has_a_name",
             ),
             models.CheckConstraint(
-                condition=~Q(actor_kind=ActorKind.AGENT) | Q(on_behalf_of__isnull=False),
-                name="event_agent_works_for_somebody",
+                condition=(
+                    Q(actor_kind__in=_WITHOUT_ACCOUNT, actor_id=None)
+                    | ~Q(actor_kind__in=_WITHOUT_ACCOUNT) & Q(actor_id__isnull=False)
+                ),
+                name="event_actor_has_an_account",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(actor_kind=ActorKind.AGENT.value, on_behalf_of__isnull=False)
+                    | ~Q(actor_kind=ActorKind.AGENT.value) & Q(on_behalf_of=None)
+                ),
+                name="event_only_agent_works_for_somebody",
             ),
             models.CheckConstraint(
                 condition=(

@@ -27,6 +27,7 @@ Stoi szkielet z kroku 0.1: API z jednym punktem `GET /api/v1/health` i strona st
 ```bash
 make setup        # zależności (raz po sklonowaniu i w każdym nowym worktree)
 make dev          # usługi w Dockerze, API :8000, panel :3000
+make migrate      # migracje lokalnej bazy na koncie właściciela tabel (robi to też make dev)
 make seed         # zmyślone dane ćwiczebne
 make check-fast   # szybka pętla: tylko to, czego dotyczy zmiana
 make check        # to samo co CI; przed każdym PR
@@ -36,7 +37,7 @@ node scripts/opracowanie.mjs --brak   # które kroki, etapy i fale nie mają pry
 make ksiega       # cała dokumentacja w jednym pliku (generowany, poza repozytorium)
 ```
 
-Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` (konto aplikacji), `DATABASE_OWNER_URL` (konto do migracji) i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy), `API_ORIGIN` (adres API dla panelu).
+Usługi lokalne: PostgreSQL na porcie 5441 i Redis na 6381, tylko na tym komputerze (`infra/compose.dev.yml`). Żaden plik środowiska nie jest potrzebny. Zmienne, które można podać: `DATABASE_URL` (konto aplikacji), `DATABASE_OWNER_URL` (konto do migracji tej samej bazy) i `CELERY_BROKER_URL` (praca lokalna), `TEST_DATABASE_URL` (testy, konto superużytkownika), `API_ORIGIN` (adres API dla panelu).
 
 `make e2e` wymaga przeglądarki: `cd frontend && pnpm exec playwright install chromium`.
 

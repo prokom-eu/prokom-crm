@@ -18,39 +18,61 @@ CHANGE = "SELECT, INSERT, UPDATE, DELETE"
 MIGRATIONS_TABLE = "django_migrations"
 
 
+# What an account must not be able to do besides changing the append-only tables.
+_FORBIDDEN = {
+    "may change the schema": """
+        SELECT pg_has_role(nspowner, 'MEMBER') OR has_schema_privilege(oid, 'CREATE')
+        FROM pg_namespace WHERE nspname = 'public'
+    """,
+    "may change the database": """
+        SELECT pg_has_role(datdba, 'MEMBER') OR has_database_privilege(oid, 'CREATE')
+        FROM pg_database WHERE datname = current_database()
+    """,
+    # why: a temporary table named like the log hides it from the code that reads it.
+    "may hide a table": "SELECT has_database_privilege(current_database(), 'TEMPORARY')",
+}
+_OWNED_TABLES = """
+    SELECT count(*) FROM pg_class
+    WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
+    AND pg_has_role(relowner, 'MEMBER')
+"""
+# why: asks about columns, because a right to one of them does not show as a right to the table.
+_CHANGES = {
+    "UPDATE": "SELECT has_any_column_privilege(%s, 'UPDATE')",
+    "DELETE": "SELECT has_table_privilege(%s, 'DELETE')",
+    "TRUNCATE": "SELECT has_table_privilege(%s, 'TRUNCATE')",
+}
+
+
+class NotMigratedError(RuntimeError):
+    """The database has no tables yet, so there is nothing to say about rights."""
+
+
 def grant_application_rights(*, using: str, **_kwargs: Any) -> None:
     """Runs after every migration, so a new table is usable and an append-only one stays closed."""
     connection = connections[using]
-    role = settings.DATABASE_APP_ROLE
     quote = connection.ops.quote_name
+    role = quote(settings.DATABASE_APP_ROLE)
+    database = quote(connection.settings_dict["NAME"])
     with transaction.atomic(using=using), connection.cursor() as cursor:
-        if _account(cursor) == role:
-            # why: tests empty the tables on this account, and Django reports that as a migration.
-            return
-        # why: a temporary table named like the log would hide it from the code that reads it.
-        database = quote(connection.settings_dict["NAME"])
-        cursor.execute(f"REVOKE TEMPORARY ON DATABASE {database} FROM PUBLIC, {quote(role)}")
+        cursor.execute(f"REVOKE TEMPORARY ON DATABASE {database} FROM PUBLIC, {role}")
         for table in connection.introspection.table_names(cursor):
-            cursor.execute(f"REVOKE ALL ON {quote(table)} FROM {quote(role)}")
-            cursor.execute(f"GRANT {_rights_to(table)} ON {quote(table)} TO {quote(role)}")
+            cursor.execute(f"REVOKE ALL ON {quote(table)} FROM PUBLIC, {role}")
+            cursor.execute(f"GRANT {_rights_to(table)} ON {quote(table)} TO {role}")
 
 
 def excessive_rights(*, using: str) -> list[str]:
     """What the current account could do to rewrite history; empty for a proper one."""
-    connection = connections[using]
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT count(*) FROM pg_class JOIN pg_namespace n ON n.oid = relnamespace"
-            " WHERE nspname = current_schema() AND relkind IN ('r', 'p')"
-            " AND pg_has_role(relowner, 'MEMBER')"
-        )
-        [count] = cursor.fetchone()
-        owned = [f"owns {count} tables"] if count else []
-        return owned + [
-            f"may {right} in {table}"
+    with connections[using].cursor() as cursor:
+        _require_migrated(cursor)
+        count = _ask(cursor, _OWNED_TABLES)
+        found = [f"owns {count} tables"] if count else []
+        found += [name for name, question in _FORBIDDEN.items() if _ask(cursor, question)]
+        return found + [
+            f"may {change} in {table}"
             for table in sorted(append_only_tables())
-            for right in ("UPDATE", "DELETE", "TRUNCATE")
-            if _may(cursor, right, table)
+            for change, question in _CHANGES.items()
+            if _ask(cursor, question, table)
         ]
 
 
@@ -66,13 +88,13 @@ def _rights_to(table: str) -> str:
     return APPEND if table in append_only_tables() else CHANGE
 
 
-def _account(cursor: CursorWrapper) -> str:
-    cursor.execute("SELECT current_user::text")
-    [name] = cursor.fetchone()
-    return str(name)
+def _require_migrated(cursor: CursorWrapper) -> None:
+    for table in append_only_tables():
+        if _ask(cursor, "SELECT to_regclass(%s) IS NULL", table):
+            raise NotMigratedError(table)
 
 
-def _may(cursor: CursorWrapper, right: str, table: str) -> bool:
-    cursor.execute("SELECT has_table_privilege(%s, %s)", [table, right])
+def _ask(cursor: CursorWrapper, question: str, *parameters: str) -> int:
+    cursor.execute(question, parameters)
     [answer] = cursor.fetchone()
-    return bool(answer)
+    return int(answer)

@@ -68,8 +68,9 @@ Event
   id, type                "klocek.rzecz.czasownik", np. "offer.version.sent"
   schema_version          wersja formatu treści
   occurred_at
-  actor_kind              HUMAN | AUTOMATION | AGENT | CUSTOMER
+  actor_kind              HUMAN | AUTOMATION | AGENT | CUSTOMER | ANONYMOUS
   actor_id, on_behalf_of  agent działa w imieniu osoby
+  automation              kod automatu
   correlation_id          łączy zdarzenia jednej czynności i jednej sprawy
   subject                 ObjectRef (typ, identyfikator)
   customer_id, case_id    do osi czasu (mogą być puste)
@@ -79,9 +80,9 @@ Event
 
 - Zapis tylko przez `ctx.record(...)` wewnątrz czynności, w tej samej transakcji co zmiana.
 - Tabela tylko do dopisywania, na dwa sposoby: aplikacja nie ma prawa zmienić ani usunąć wiersza, a wyzwalacz odrzuca `UPDATE`, `DELETE` i `TRUNCATE` każdemu, także właścicielowi tabeli. Właściciel może wyzwalacz wyłączyć, dlatego jego konto służy tylko do migracji.
-- Definicja zdarzenia (typ, wersja, pola) jest w `apps/<klocek>/application/events.py`. Nazwa ma dwa albo trzy człony: `case.assigned`, `offer.version.sent`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie. Pole spoza definicji zatrzymuje zapis.
+- Definicja zdarzenia (typ, wersja, pola) jest w `apps/<klocek>/application/events.py`. Nazwa ma dwa albo trzy człony: `case.assigned`, `offer.version.sent`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie. Pole spoza definicji zatrzymuje zapis, a wartością pola nie może być obiekt, bo ukryłby w sobie inne pola.
 - Treść ma części `before` i `after` (zmiana) albo `data` (reszta). Zdarzenia nie da się usunąć, więc nie wpisujemy do niego danych osobowych: wystarczy identyfikator osoby i nazwy zmienionych pól.
-- Sprawca: człowiek, klient i agent mają identyfikator, agent także osobę, w której imieniu działa (`on_behalf_of`). Automat ma kod w kolumnie `automation`, np. `reports.nightly`.
+- Sprawca: człowiek, klient i agent mają identyfikator, agent także osobę, w której imieniu działa (`on_behalf_of`). Automat nie ma konta, tylko kod w kolumnie `automation`, np. `reports.nightly`. `ANONYMOUS` to ktoś przed zalogowaniem. Pilnują tego także ograniczenia w bazie.
 - Doręczanie do odbiorców opisuje `03-architektura.md` §5.
 - Oś czasu klienta to zapytanie o zdarzenia z jego `customer_id`, przefiltrowane uprawnieniami i klasą danych.
 
@@ -90,9 +91,9 @@ Dwa konta bazy (`core/database_account.py`):
 | Konto | Do czego | Prawa |
 |---|---|---|
 | właściciel tabel | tylko migracje (`make migrate`, skrypt wdrożenia) | schemat |
-| aplikacja (`DATABASE_APP_ROLE`) | API, zadania, polecenia, wszystkie testy | wiersze: odczyt, dopisanie, zmiana, usunięcie; dziennik zdarzeń: tylko odczyt i dopisanie |
+| aplikacja (`DATABASE_APP_ROLE`) | API, zadania, polecenia, testy | wiersze: odczyt, dopisanie, zmiana, usunięcie; dziennik zdarzeń: tylko odczyt i dopisanie |
 
-Prawa nadaje każda migracja od nowa, więc nowa tabela działa od razu, a prawo dopisane ręcznie znika. Tabelę tylko do dopisywania oznacza `append_only = True` w modelu; wyzwalacz dodaje jej migracja. `manage.py check_database_account` odmawia, gdy aplikacja łączy się kontem, które mogłoby zmienić historię.
+Prawa nadaje każda migracja od nowa, więc nowa tabela działa od razu, a prawo dopisane ręcznie znika. Tabelę tylko do dopisywania oznacza `append_only = True` w modelu; wyzwalacz dodaje jej migracja. `manage.py check_database_account` odmawia, gdy aplikacja łączy się kontem, które mogłoby zmienić albo zasłonić historię: ma tabele, schemat, bazę, prawo do tabel tymczasowych albo choć jedno prawo zmiany w dzienniku.
 
 ## 4. Czynności (`core/actions`)
 

@@ -3,16 +3,9 @@
 -- (backend/core/database_account.py). Hasło jest celowo jawne, jak w compose.dev.yml.
 DO $$
 BEGIN
-    CREATE ROLE prokom_app LOGIN;
+    CREATE ROLE prokom_app LOGIN PASSWORD 'prokom_app'; -- pragma: allowlist secret
 EXCEPTION
     -- why: konto już jest albo właśnie zakłada je `make services` z innego worktree.
     WHEN duplicate_object OR unique_violation THEN NULL;
-END
-$$;
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_authid WHERE rolname = 'prokom_app' AND rolpassword IS NOT NULL) THEN
-        ALTER ROLE prokom_app PASSWORD 'prokom_app'; -- pragma: allowlist secret
-    END IF;
 END
 $$;

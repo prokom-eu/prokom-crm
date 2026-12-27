@@ -9,7 +9,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 
-from core.database_account import excessive_rights
+from core.database_account import NotMigratedError, excessive_rights
 
 
 class Command(BaseCommand):
@@ -20,7 +20,13 @@ class Command(BaseCommand):
 
     def handle(self, *_args: Any, database: str, **_options: Any) -> None:
         account = connections[database].settings_dict["USER"]
-        rights = excessive_rights(using=database)
+        try:
+            rights = excessive_rights(using=database)
+        except NotMigratedError as error:
+            raise CommandError(  # noqa: TRY003 why: one use
+                "W tej bazie nie ma tabel systemu. Uruchom migracje (`make migrate`) i sprawdź, czy"
+                " DATABASE_URL i DATABASE_OWNER_URL wskazują tę samą bazę."
+            ) from error
         if rights:
             raise CommandError(  # noqa: TRY003 why: one use
                 f"Konto bazy „{account}” ma za duże prawa: {'; '.join(rights)}."

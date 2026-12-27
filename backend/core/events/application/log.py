@@ -64,6 +64,17 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
 
 def _require_declared(event_type: EventType, payload: Mapping[str, Fields]) -> None:
     # why: the log cannot be cleaned, so a field gets in only when somebody has listed it.
-    undeclared = set().union(*payload.values()) - event_type.fields
+    undeclared = {
+        name
+        for part in payload.values()
+        for name, value in part.items()
+        if name not in event_type.fields or _hides_fields(value)
+    }
     if undeclared:
         raise UndeclaredFieldsError(type=event_type.name, fields=sorted(undeclared))
+
+
+def _hides_fields(value: object) -> bool:
+    if isinstance(value, list | tuple | set | frozenset):
+        return any(_hides_fields(item) for item in value)
+    return isinstance(value, Mapping)

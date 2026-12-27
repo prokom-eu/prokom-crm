@@ -12,9 +12,10 @@ from django.db.backends.base.base import BaseDatabaseWrapper
 
 EVENT = """
     INSERT INTO core_events_event
-        (id, type, schema_version, occurred_at, actor_kind, automation, correlation_id,
+        (id, type, schema_version, occurred_at, actor_kind, actor_id, automation, correlation_id,
          subject_kind, payload)
-    VALUES (gen_random_uuid(), 'example.changed', 1, now(), 'human', '', gen_random_uuid(),
+    VALUES (gen_random_uuid(), 'example.changed', 1, now(), 'human', gen_random_uuid(), '',
+         gen_random_uuid(),
          '', '{}')
 """
 

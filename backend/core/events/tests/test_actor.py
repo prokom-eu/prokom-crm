@@ -9,6 +9,8 @@ from core.events.domain.actor import Actor, ActorKind, InvalidActorError
     [
         {"kind": ActorKind.HUMAN},
         {"kind": ActorKind.CUSTOMER},
+        {"kind": ActorKind.ANONYMOUS, "id": new_id()},
+        {"kind": ActorKind.ANONYMOUS, "automation": "reports.nightly"},
         {"kind": ActorKind.AUTOMATION},
         {"kind": ActorKind.AUTOMATION, "automation": "Nocny raport"},
         {"kind": ActorKind.AUTOMATION, "automation": "reports.nightly", "id": new_id()},

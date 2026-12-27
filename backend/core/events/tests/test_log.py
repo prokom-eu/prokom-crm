@@ -93,6 +93,19 @@ def test_field_missing_from_the_definition_is_not_stored(part: str) -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("hiding", [{"purchase_price": "90.00"}, [{"purchase_price": "90.00"}]])
+def test_field_hidden_inside_a_declared_one_is_not_stored(hiding: object) -> None:
+    with pytest.raises(UndeclaredFieldsError):
+        record_event(
+            EXAMPLE.name,
+            actor=ACTOR,
+            correlation_id=new_id(),
+            occurred_at=NOW,
+            after={"name": hiding},
+        )
+
+
+@pytest.mark.django_db
 def test_event_nobody_defined_is_not_stored() -> None:
     with pytest.raises(UnknownEventTypeError):
         record_event("nobody.knows", actor=ACTOR, correlation_id=new_id(), occurred_at=NOW)
@@ -136,9 +149,15 @@ def test_event_disappears_together_with_the_change_it_describes() -> None:
     [
         {"actor_kind": "automation"},
         {"actor_kind": "human", "automation": "reports.nightly"},
+        {"actor_kind": "automation", "automation": "reports.nightly", "actor_id": new_id()},
         {"actor_kind": "agent", "actor_id": new_id()},
-        {"actor_kind": "human", "subject_kind": "offer"},
-        {"actor_kind": "robot"},
+        {"actor_kind": "agent", "on_behalf_of": new_id()},
+        {"actor_kind": "human"},
+        {"actor_kind": "customer"},
+        {"actor_kind": "anonymous", "actor_id": new_id()},
+        {"actor_kind": "human", "actor_id": new_id(), "on_behalf_of": new_id()},
+        {"actor_kind": "human", "actor_id": new_id(), "subject_kind": "offer"},
+        {"actor_kind": "robot", "actor_id": new_id()},
     ],
 )
 def test_database_refuses_an_event_that_does_not_add_up(broken: dict[str, object]) -> None:

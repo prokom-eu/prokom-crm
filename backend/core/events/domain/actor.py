@@ -16,6 +16,11 @@ class ActorKind(StrEnum):
     AUTOMATION = "automation"
     AGENT = "agent"
     CUSTOMER = "customer"
+    # Somebody who has not logged in, e.g. a wrong password.
+    ANONYMOUS = "anonymous"
+
+
+WITHOUT_ACCOUNT = frozenset({ActorKind.AUTOMATION, ActorKind.ANONYMOUS})
 
 
 class InvalidActorError(DomainError, code="invalid_actor"):
@@ -32,13 +37,14 @@ class Actor:
     on_behalf_of: UUID | None = None
 
     def __post_init__(self) -> None:
-        is_automation = self.kind is ActorKind.AUTOMATION
-        is_named = bool(_AUTOMATION.fullmatch(self.automation))
+        named = self.kind is ActorKind.AUTOMATION
+        name_fits = bool(_AUTOMATION.fullmatch(self.automation)) if named else not self.automation
+        has_account = self.id is not None
+        works_for_somebody = self.on_behalf_of is not None
         if (
-            is_automation is not is_named
-            or bool(self.automation) is not is_named
-            or is_automation is not (self.id is None)
-            or (self.kind is ActorKind.AGENT) is not (self.on_behalf_of is not None)
+            not name_fits
+            or has_account == (self.kind in WITHOUT_ACCOUNT)
+            or works_for_somebody != (self.kind is ActorKind.AGENT)
         ):
             raise InvalidActorError(kind=self.kind)
 
