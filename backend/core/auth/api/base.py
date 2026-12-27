@@ -55,6 +55,11 @@ def person_in_session(request: Request) -> StaffUser | None:
     return person_after_password(request._request)
 
 
+def session_owner(request: Request) -> StaffUser | None:
+    """Whose session is open, if any: somebody who has gone through both steps."""
+    return request.user if isinstance(request.user, StaffUser) else None
+
+
 def known_person(request: Request) -> StaffUser:
     """Somebody who gave the password: during logging in or confirming who they are."""
     user = person_in_session(request)

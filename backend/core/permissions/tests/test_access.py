@@ -110,8 +110,8 @@ def test_removed_switch_gives_the_decision_back_to_the_role(owner: StaffUser) ->
     assert has_permission(user, "offers.view_cost")
     last = Event.objects.order_by("id").last()
     assert last
-    assert last.payload["data"]["before"] is False
-    assert last.payload["data"]["after"] is None
+    assert last.payload["before"] == {"enabled": False}
+    assert last.payload["after"] == {"enabled": None}
 
 
 def test_switches_are_independent(owner: StaffUser) -> None:
@@ -176,11 +176,12 @@ def test_change_of_access_records_who_whom_what_and_when(owner: StaffUser) -> No
 
     line = {"kind": "LINE", "target": "BIZNES"}
     first, second = Event.objects.order_by("id")
-    assert (first.type, first.actor_id) == ("access.changed", owner.pk)
+    assert (first.type, first.actor_kind, first.actor_id) == ("access.changed", "human", owner.pk)
     assert (first.subject_kind, first.subject_id) == ("staff_user", user.pk)
     assert first.occurred_at == NOW
-    assert first.payload["data"] == {**line, "before": None, "after": True}
-    assert second.payload["data"] == {**line, "before": True, "after": False}
+    unset, on, off = ({"enabled": value} for value in (None, True, False))
+    assert first.payload == {"data": line, "before": unset, "after": on}
+    assert second.payload == {"data": line, "before": on, "after": off}
 
 
 def test_setting_the_same_value_again_leaves_no_second_trace(owner: StaffUser) -> None:

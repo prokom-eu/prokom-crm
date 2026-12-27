@@ -134,6 +134,7 @@ def test_enrolled_person_gets_working_recovery_codes_and_a_trace() -> None:
         ("second_factor.enrolled", user.pk, user.pk),
         ("recovery_codes.replaced", user.pk, user.pk),
     }
+    assert Event.objects.values("correlation_id").distinct().count() == 1
 
 
 def test_database_does_not_reveal_the_secret() -> None:

@@ -12,7 +12,8 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Ostatniego aktywnego właściciela systemu nie da się wyłączyć.
 - Kodów zapasowych jest dziesięć, każdy działa raz. Widać je tylko przy wydaniu, w bazie są skróty.
 - Ograniczenie prób w oknie 15 minut: 6 na konto, osobno 6 na drugi składnik i 60 na adres sieciowy (biuro ma jeden wspólny adres; w IPv6 liczy się cała sieć /64). Przekroczenie blokuje na 15 minut, także z dobrym hasłem. Odpowiedź jest taka sama dla konta, którego nie ma. Cena: ktoś obcy może zablokować znane konto na kwadrans.
-- Próby i zmiany dostępu zapisuje dziennik zdarzeń (§3): kto, komu, co, kiedy. Nieudane logowanie ma sprawcę `ANONYMOUS`, a konto, do którego ktoś próbował wejść, jest przedmiotem zdarzenia.
+- Próby i zmiany dostępu zapisuje dziennik zdarzeń (§3): kto, komu, co, kiedy. Nieudana próba ma sprawcę `ANONYMOUS`, bo nikt nie potwierdził, kim jest; konto, do którego ktoś próbował wejść, jest przedmiotem zdarzenia. Pole `session_of` mówi, w czyjej otwartej sesji padła próba (puste: przed zalogowaniem). To samo konto w `session_of` i w przedmiocie może znaczyć skradzioną sesję.
+- Konta pracownika się nie usuwa, tylko wyłącza: w dzienniku zostaje sam identyfikator, a imię i nazwisko jest tylko w koncie.
 - Adres IP nieudanej próby jest w osobnej tabeli `LoginAddress`, bo to dana osobowa, a z dziennika niczego nie da się usunąć. Usunięcie adresu zostawia sam ślad.
 - Klucz dostępu (WebAuthn: telefon, czytnik linii papilarnych, klucz USB) można dodać po pierwszym logowaniu i używać zamiast kodu. Działa tylko na adresie panelu (`PANEL_ORIGIN`), więc fałszywa strona logowania nic nie dostanie. Klucz musi sprawdzić osobę (PIN, odcisk). Zmiana adresu panelu unieważnia klucze. Najpierw zawsze zakłada się aplikację z kodami, bo z nią powstają kody zapasowe.
 - Logowanie ma dwa kroki. Po haśle sesja pamięta tylko, że hasło podano (10 minut), i nie otwiera niczego. Po drugim składniku powstaje nowa sesja z nowym identyfikatorem.
@@ -81,9 +82,9 @@ Event
 
 - Zapis tylko przez `ctx.record(...)` wewnątrz czynności, w tej samej transakcji co zmiana.
 - Tabela tylko do dopisywania, na dwa sposoby: aplikacja nie ma prawa zmienić ani usunąć wiersza, a wyzwalacz odrzuca `UPDATE`, `DELETE` i `TRUNCATE` każdemu, także właścicielowi tabeli. Właściciel może wyzwalacz wyłączyć, dlatego jego konto służy tylko do migracji.
-- Definicja zdarzenia (typ, wersja, pola) jest w `apps/<klocek>/application/events.py`. Nazwa ma dwa albo trzy człony: `case.assigned`, `offer.version.sent`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie. Pole spoza definicji zatrzymuje zapis, a wartością pola nie może być obiekt, bo ukryłby w sobie inne pola.
+- Definicja zdarzenia (typ, wersja, pola) jest w `apps/<klocek>/application/events.py`. Nazwa ma dwa albo trzy człony: `case.assigned`, `offer.version.sent`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie. Zasada obowiązuje od pierwszego wdrożenia; wcześniej poprawiamy wersję 1. Pole spoza definicji zatrzymuje zapis, a wartością pola nie może być obiekt, bo ukryłby w sobie inne pola.
 - Treść ma części `before` i `after` (zmiana) albo `data` (reszta). Zdarzenia nie da się usunąć, więc nie wpisujemy do niego danych osobowych: wystarczy identyfikator osoby i nazwy zmienionych pól.
-- Sprawca: człowiek, klient i agent mają identyfikator, agent także osobę, w której imieniu działa (`on_behalf_of`). Automat nie ma konta, tylko kod w kolumnie `automation`, np. `reports.nightly`. `ANONYMOUS` to ktoś przed zalogowaniem. Pilnują tego także ograniczenia w bazie.
+- Sprawca: człowiek, klient i agent mają identyfikator, agent także osobę, w której imieniu działa (`on_behalf_of`). Automat nie ma konta, tylko kod w kolumnie `automation`, np. `reports.nightly`. `ANONYMOUS` to ktoś, kto nie potwierdził tożsamości, także w otwartej sesji. Pilnują tego także ograniczenia w bazie.
 - Doręczanie do odbiorców opisuje `03-architektura.md` §5.
 - Oś czasu klienta to zapytanie o zdarzenia z jego `customer_id`, przefiltrowane uprawnieniami i klasą danych.
 

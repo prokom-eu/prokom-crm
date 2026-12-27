@@ -10,9 +10,7 @@ from core.permissions.models import AccessSwitch
 from core.permissions.registry import ACCESS_MANAGE
 from core.permissions.switches import Switch
 
-ACCESS_CHANGED = EventType(
-    "access.changed", version=1, fields={"kind", "target", "before", "after"}
-)
+ACCESS_CHANGED = EventType("access.changed", version=1, fields={"kind", "target", "enabled"})
 
 
 @transaction.atomic
@@ -34,8 +32,8 @@ def change_access(
         clock=clock,
         kind=switch.kind,
         target=switch.target,
-        before=before,
-        after=enabled,
+        before={"enabled": before},
+        after={"enabled": enabled},
     )
 
 

@@ -15,6 +15,7 @@ from core.auth.api.base import (
     known_person,
     person_in_session,
     session_answer,
+    session_owner,
 )
 from core.auth.api.client_address import client_address
 from core.auth.api.serializers import (
@@ -69,7 +70,11 @@ class LoginView(APIView):
     def post(self, request: Request) -> Response:
         data = data_of(request, LoginSerializer)
         user = check_password(
-            data["email"], data["password"], address=client_address(request._request), clock=clock
+            data["email"],
+            data["password"],
+            address=client_address(request._request),
+            session_of=session_owner(request),
+            clock=clock,
         )
         remember_password_given(request._request, user)
         return session_answer(user, logged_in=False)
@@ -91,7 +96,9 @@ class TotpView(APIView):
     def post(self, request: Request) -> Response:
         user = known_person(request)
         code = data_of(request, CodeSerializer)["code"]
-        check_second_factor(user, SecondFactor.TOTP, code, clock=clock)
+        check_second_factor(
+            user, SecondFactor.TOTP, code, session_of=session_owner(request), clock=clock
+        )
         return let_in(request, user)
 
 
@@ -105,7 +112,9 @@ class RecoveryCodeView(APIView):
     def post(self, request: Request) -> Response:
         user = known_person(request)
         code = data_of(request, CodeSerializer)["code"]
-        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=clock)
+        check_second_factor(
+            user, SecondFactor.RECOVERY_CODE, code, session_of=session_owner(request), clock=clock
+        )
         return let_in(request, user)
 
 
@@ -135,7 +144,7 @@ class PasskeyView(APIView):
         user = known_person(request)
         answer: dict[str, Any] = data_of(request, PasskeyAnswerSerializer)["credential"]
         challenge = take_challenge(request._request, CHECKING)
-        check_passkey(user, challenge, answer, clock=clock)
+        check_passkey(user, challenge, answer, session_of=session_owner(request), clock=clock)
         return let_in(request, user)
 
 
