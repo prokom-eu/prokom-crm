@@ -4,9 +4,9 @@ import pytest
 import time_machine
 
 from core.auth.application.totp import has_second_factor
-from core.auth.models import SecurityEvent
 from core.auth.tests.browser import AUTH, Browser, Phone, enrolled_phone, logged_in
 from core.auth.tests.builders import PASSWORD, staff
+from core.events.models import Event
 from core.permissions.roles import Role
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("time")]
@@ -187,7 +187,7 @@ def test_person_replaces_a_lost_phone_after_logging_in_with_a_recovery_code() ->
     assert not has_second_factor(user)
     assert not browser.is_logged_in()
     assert Browser().give_password(user).json()["state"] == "enrollment"
-    assert SecurityEvent.objects.filter(type="second_factor.reset", actor=user).exists()
+    assert Event.objects.filter(type="second_factor.reset", actor_id=user.pk).exists()
 
 
 def test_confirmation_opens_sensitive_actions_again(time: time_machine.Traveller) -> None:

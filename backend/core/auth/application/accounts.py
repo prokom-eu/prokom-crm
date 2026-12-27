@@ -1,16 +1,13 @@
 from django.db import transaction
 
 from core.auth.application.locking import lock_actor_and_subject
-from core.auth.application.security_log import record_security_event
+from core.auth.application.security_log import SecurityEventType, record_security_event
 from core.auth.models import Passkey, RecoveryCode, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
 from core.permissions.application.access import require_permission
 from core.permissions.registry import ACCESS_MANAGE
 from core.permissions.roles import Role
-
-ACCOUNT_DISABLED = "account.disabled"
-SECOND_FACTOR_RESET = "second_factor.reset"
 
 
 class LastOwnerError(DomainError, code="last_owner"):
@@ -29,7 +26,9 @@ def disable_account(user: StaffUser, *, actor: StaffUser, clock: Clock) -> None:
     user.is_active = False
     user.session_version += 1
     user.save(update_fields=["is_active", "session_version"])
-    record_security_event(ACCOUNT_DISABLED, actor=actor, subject=user, clock=clock)
+    record_security_event(
+        SecurityEventType.ACCOUNT_DISABLED, actor=actor, subject=user, clock=clock
+    )
 
 
 @transaction.atomic
@@ -43,7 +42,9 @@ def reset_second_factor(user: StaffUser, *, actor: StaffUser, clock: Clock) -> N
     Passkey.objects.filter(user=user).delete()
     user.session_version += 1
     user.save(update_fields=["session_version"])
-    record_security_event(SECOND_FACTOR_RESET, actor=actor, subject=user, clock=clock)
+    record_security_event(
+        SecurityEventType.SECOND_FACTOR_RESET, actor=actor, subject=user, clock=clock
+    )
 
 
 def _other_active_owner_exists(user: StaffUser) -> bool:

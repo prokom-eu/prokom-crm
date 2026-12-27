@@ -12,8 +12,9 @@ from core.auth.application.passwords import (
     set_password,
 )
 from core.auth.application.ports import BreachCheckUnavailableError
-from core.auth.models import SecurityEvent, StaffUser
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, PASSWORD, staff
+from core.events.models import Event
 from tests.fakes import BREACHED_PASSWORD, UNCHECKABLE_PASSWORD, QuickArgon2PasswordHasher
 
 pytestmark = pytest.mark.django_db
@@ -79,8 +80,9 @@ def test_password_change_ends_every_session_and_leaves_a_trace() -> None:
 
     assert user.get_session_auth_hash() != session
     assert user.session_version == 1
-    event = SecurityEvent.objects.get()
-    assert (event.type, event.actor, event.subject) == ("password.changed", user, user)
+    event = Event.objects.get()
+    assert (event.type, event.actor_id) == ("password.changed", user.pk)
+    assert event.subject_id == user.pk
 
 
 def test_raising_the_session_version_is_enough_to_end_sessions() -> None:
