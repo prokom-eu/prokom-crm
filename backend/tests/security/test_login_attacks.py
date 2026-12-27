@@ -280,6 +280,51 @@ def test_guessing_the_password_on_the_change_screen_is_limited_too() -> None:
     assert statuses == [400] * 6 + [429]
 
 
+# --- the trace of a refused attempt ---
+
+
+@pytest.mark.django_db(transaction=True)
+def test_refused_attempt_leaves_a_trace_that_is_really_saved() -> None:
+    """Saves for real: the transaction of an ordinary test would hide a missing one."""
+    user = staff()
+    enrolled_phone(user)
+    guesser, thief = Browser(), Browser()
+    thief.give_password(user)
+
+    statuses = [
+        guesser.give_password(user, "wrong password").status_code,
+        thief.send("second-factor/totp", {"code": "000000"}).status_code,
+    ]
+
+    assert statuses == [400, 400]
+    login = Event.objects.get(type="login.failed")
+    assert LoginAddress.objects.get().event_id == login.pk
+    assert Event.objects.filter(type="second_factor.failed").count() == 1
+
+
+def test_trace_tells_a_guess_in_an_open_session_from_one_outside() -> None:
+    """A stolen session and an attack from outside need different answers."""
+    user = staff()
+    stolen, _ = logged_in(user)
+    guess = dict.fromkeys(("current_password", "new_password"), NEW_PASSWORD)
+    outside = Browser()
+
+    stolen.send("password", guess)
+    stolen.send("second-factor/totp", {"code": "000000"})
+    outside.give_password(user, "wrong password")
+    outside.give_password(user)
+    outside.send("second-factor/totp", {"code": "000000"})
+
+    refused = Event.objects.filter(type__endswith=".failed").order_by("id")
+    assert [(one.type, one.payload["data"]["in_session"]) for one in refused] == [
+        ("login.failed", True),
+        ("second_factor.failed", True),
+        ("login.failed", False),
+        ("second_factor.failed", False),
+    ]
+    assert {one.actor_kind for one in refused} == {"anonymous"}
+
+
 # --- the shared address of the office ---
 
 

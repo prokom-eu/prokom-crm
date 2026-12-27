@@ -68,7 +68,9 @@ class PasswordView(OwnAccountView):
         data = data_of(request, ChangePasswordSerializer)
         require_confirmation(request._request)
         address = client_address(request._request)
-        check_password(user.email, data["current_password"], address=address, clock=clock)
+        check_password(
+            user.email, data["current_password"], address=address, in_session=True, clock=clock
+        )
         set_password(user, data["new_password"], actor=user, clock=clock)
         logout(request._request)
         return Response(status=204)

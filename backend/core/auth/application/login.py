@@ -23,6 +23,7 @@ from core.auth.domain.attempts import network_of
 from core.auth.models import Passkey, StaffUser
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
+from core.domain.ids import new_id
 
 
 class InvalidCredentialsError(DomainError, code="invalid_credentials"):
@@ -49,22 +50,26 @@ def normalised_email(email: str) -> str:
     return email.strip().lower()
 
 
-def check_password(email: str, password: str, *, address: str, clock: Clock) -> StaffUser:
+def check_password(
+    email: str, password: str, *, address: str, in_session: bool, clock: Clock
+) -> StaffUser:
     email = normalised_email(email)
+    refused = partial(
+        record_security_event,
+        actor=None,
+        clock=clock,
+        address=address,
+        correlation_id=new_id(),
+        in_session=in_session,
+    )
     if reserve_attempt(Scope.ADDRESS, network_of(address), ADDRESS_LIMIT, clock=clock):
-        record_security_event(
-            SecurityEventType.ADDRESS_BLOCKED,
-            actor=None,
-            subject=None,
-            clock=clock,
-            address=address,
-        )
+        refused(SecurityEventType.ADDRESS_BLOCKED, subject=None)
     is_last = reserve_attempt(Scope.ACCOUNT, email, ACCOUNT_LIMIT, clock=clock)
     user = StaffUser.objects.filter(email=email).first()
     matches = password_matches(user, password)
     if user is None or not matches:
         event = SecurityEventType.LOGIN_BLOCKED if is_last else SecurityEventType.LOGIN_FAILED
-        record_security_event(event, actor=None, subject=user, clock=clock, address=address)
+        refused(event, subject=user)
         raise InvalidCredentialsError
     forget_attempts(Scope.ACCOUNT, email)
     return user
@@ -82,19 +87,32 @@ def second_factors_of(user: StaffUser) -> list[SecondFactor]:
     ]
 
 
-def check_second_factor(user: StaffUser, method: SecondFactor, code: str, *, clock: Clock) -> None:
-    _attempt(user, method, partial(_CHECKS[method], user, code, clock=clock), clock=clock)
+def check_second_factor(
+    user: StaffUser, method: SecondFactor, code: str, *, in_session: bool, clock: Clock
+) -> None:
+    matches = partial(_CHECKS[method], user, code, clock=clock)
+    _attempt(user, method, matches, in_session=in_session, clock=clock)
 
 
 def check_passkey(
-    user: StaffUser, challenge: Challenge | None, answer: Mapping[str, Any], *, clock: Clock
+    user: StaffUser,
+    challenge: Challenge | None,
+    answer: Mapping[str, Any],
+    *,
+    in_session: bool,
+    clock: Clock,
 ) -> None:
     matches = partial(passkey_matches, user, challenge, answer)
-    _attempt(user, SecondFactor.PASSKEY, matches, clock=clock)
+    _attempt(user, SecondFactor.PASSKEY, matches, in_session=in_session, clock=clock)
 
 
 def _attempt(
-    user: StaffUser, method: SecondFactor, matches: Callable[[], bool], *, clock: Clock
+    user: StaffUser,
+    method: SecondFactor,
+    matches: Callable[[], bool],
+    *,
+    in_session: bool,
+    clock: Clock,
 ) -> None:
     is_last = reserve_attempt(Scope.SECOND_FACTOR, str(user.pk), ACCOUNT_LIMIT, clock=clock)
     # why: one transaction, so a used code never disappears without a trace of who used it.
@@ -109,5 +127,7 @@ def _attempt(
         if is_last
         else SecurityEventType.SECOND_FACTOR_FAILED
     )
-    record_security_event(refused, actor=None, subject=user, clock=clock, method=method)
+    record_security_event(
+        refused, actor=None, subject=user, clock=clock, method=method, in_session=in_session
+    )
     raise InvalidSecondFactorError

@@ -30,7 +30,8 @@ def test_disabled_account_loses_its_sessions_for_good() -> None:
     assert not user.is_active
     assert user.get_session_auth_hash() != session
     event = Event.objects.get()
-    assert (event.type, event.actor_id, event.subject_id) == ("account.disabled", owner.pk, user.pk)
+    assert (event.type, event.subject_id) == ("account.disabled", user.pk)
+    assert (event.actor_kind, event.actor_id) == ("human", owner.pk)
 
 
 def test_disabling_twice_leaves_one_trace() -> None:

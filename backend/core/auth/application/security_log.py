@@ -1,13 +1,14 @@
 """Everything that concerns access goes to the event log (docs/05 §1)."""
 
 from enum import StrEnum
+from uuid import UUID
 
 from django.db import transaction
 
 from core.auth.models import LoginAddress, StaffUser
 from core.domain.clock import Clock
 from core.domain.ids import ObjectRef, new_id
-from core.events.application.log import record_event
+from core.events.application.log import Fields, record_event
 from core.events.domain.actor import Actor, ActorKind
 from core.events.registry import EventType, event_types
 
@@ -29,11 +30,14 @@ class SecurityEventType(StrEnum):
 
 
 _FIELDS = {
+    SecurityEventType.ADDRESS_BLOCKED: {"in_session"},
+    SecurityEventType.LOGIN_FAILED: {"in_session"},
+    SecurityEventType.LOGIN_BLOCKED: {"in_session"},
     SecurityEventType.PASSKEY_ADDED: {"passkey"},
     SecurityEventType.PASSKEY_REMOVED: {"passkey"},
     SecurityEventType.SECOND_FACTOR_ACCEPTED: {"method"},
-    SecurityEventType.SECOND_FACTOR_FAILED: {"method"},
-    SecurityEventType.SECOND_FACTOR_BLOCKED: {"method"},
+    SecurityEventType.SECOND_FACTOR_FAILED: {"method", "in_session"},
+    SecurityEventType.SECOND_FACTOR_BLOCKED: {"method", "in_session"},
 }
 
 
@@ -42,24 +46,33 @@ def register_security_events() -> None:
         event_types.register(EventType(name, version=1, fields=_FIELDS.get(name, set())))
 
 
-def record_security_event(
+def record_security_event(  # noqa: PLR0913 why: one row of the log, every part of it named
     event_type: str,
     *,
     actor: StaffUser | None,
     subject: StaffUser | None,
     clock: Clock,
     address: str = "",
+    correlation_id: UUID | None = None,
+    before: Fields | None = None,
+    after: Fields | None = None,
     **details: object,
 ) -> None:
-    """Without `actor` nobody has logged in yet; `subject` is the account they tried to enter."""
+    """Without `actor` nobody has proved who they are, also when a session is already open.
+
+    `subject` is then the account they tried to enter, and `in_session` tells a guess in an open
+    (perhaps stolen) session from one made outside.
+    """
     now = clock.now()
     with transaction.atomic():
         event = record_event(
             event_type,
             actor=Actor.person(actor.pk) if actor else Actor(ActorKind.ANONYMOUS),
-            correlation_id=new_id(),
+            correlation_id=correlation_id or new_id(),
             occurred_at=now,
             subject=ObjectRef("staff_user", subject.pk) if subject else None,
+            before=before,
+            after=after,
             data=details or None,
         )
         if address:

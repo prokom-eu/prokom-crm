@@ -59,6 +59,7 @@ def test_added_passkey_leaves_a_trace_and_is_listed() -> None:
     assert created["name"] == "Klucz"
     event = Event.objects.get(type="passkey.added")
     assert (event.actor_id, event.subject_id) == (user.pk, user.pk)
+    assert event.payload == {"data": {"passkey": created["id"]}}
 
 
 def test_removed_passkey_no_longer_works_and_leaves_a_trace() -> None:

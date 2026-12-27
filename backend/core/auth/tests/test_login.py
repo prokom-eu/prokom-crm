@@ -35,7 +35,7 @@ def log_in(
     address: str = OFFICE,
     clock: FixedClock = CLOCK,
 ) -> StaffUser:
-    return check_password(email, password, address=address, clock=clock)
+    return check_password(email, password, address=address, in_session=False, clock=clock)
 
 
 def fail(times: int, *, email: str = "anna@example.test") -> None:
@@ -175,10 +175,10 @@ def test_guessing_the_second_factor_is_blocked() -> None:
     code = replace_recovery_codes(user, clock=CLOCK)[0]
     for _ in range(6):
         with pytest.raises(InvalidSecondFactorError):
-            check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
+            check_second_factor(user, SecondFactor.TOTP, "000000", in_session=False, clock=CLOCK)
 
     with pytest.raises(TooManyAttemptsError):
-        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, in_session=False, clock=CLOCK)
 
     assert event_types()[-1] == "second_factor.blocked"
 
@@ -188,11 +188,11 @@ def test_knowing_the_password_does_not_give_more_guesses_of_the_second_factor() 
     for _ in range(6):
         log_in()
         with pytest.raises(InvalidSecondFactorError):
-            check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
+            check_second_factor(user, SecondFactor.TOTP, "000000", in_session=False, clock=CLOCK)
     log_in()
 
     with pytest.raises(TooManyAttemptsError):
-        check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
+        check_second_factor(user, SecondFactor.TOTP, "000000", in_session=False, clock=CLOCK)
 
 
 def test_second_factor_does_not_open_an_account_disabled_in_the_meantime() -> None:
@@ -201,7 +201,7 @@ def test_second_factor_does_not_open_an_account_disabled_in_the_meantime() -> No
     user.is_active = False
 
     with pytest.raises(InvalidSecondFactorError):
-        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, in_session=False, clock=CLOCK)
 
 
 def test_correct_code_clears_earlier_mistakes() -> None:
@@ -211,8 +211,10 @@ def test_correct_code_clears_earlier_mistakes() -> None:
     for code in codes[:2]:
         for _ in range(5):
             with pytest.raises(InvalidSecondFactorError):
-                check_second_factor(user, SecondFactor.TOTP, "000000", clock=CLOCK)
-        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+                check_second_factor(
+                    user, SecondFactor.TOTP, "000000", in_session=False, clock=CLOCK
+                )
+        check_second_factor(user, SecondFactor.RECOVERY_CODE, code, in_session=False, clock=CLOCK)
 
 
 def test_refusal_cannot_be_rolled_back_together_with_its_counter() -> None:
@@ -225,7 +227,7 @@ def test_use_of_a_recovery_code_is_recorded() -> None:
     user = staff()
     code = replace_recovery_codes(user, clock=CLOCK)[0]
 
-    check_second_factor(user, SecondFactor.RECOVERY_CODE, code, clock=CLOCK)
+    check_second_factor(user, SecondFactor.RECOVERY_CODE, code, in_session=False, clock=CLOCK)
 
     event = Event.objects.get(type="second_factor.accepted")
     assert (event.actor_id, event.subject_id) == (user.pk, user.pk)
