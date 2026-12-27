@@ -18,6 +18,24 @@ Status kroku: `do zrobienia`, `w toku`, `czeka na Krystiana`, `zakończony (PR #
 
 Kroki rdzenia (0.2–0.5) i 0.1 wykonuje sesja prowadząca, po kolei. Pozostałe mogą iść równolegle według pola „Obszar”.
 
+## Etapy
+
+Etap to część fali, którą Krystian uruchamia jednym poleceniem `/fala`. Po ostatnim kroku etapu powstaje opracowanie etapu.
+
+| Etap | Kroki |
+|---|---|
+| 0-A | 0.1 |
+| 0-B | 0.2–0.7 |
+| 0-C | 0.14 |
+| 0-D | 0.15 |
+| 0-F | 0.8–0.13 |
+| 1A-1 | 1.1–1.10 |
+| 1A-2 | 1.11–1.16 |
+| 1A-3 | 1.17–1.19 |
+| 1A-4 | 1.20 |
+
+Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwymi danymi) nie mają własnych kroków.
+
 ---
 
 ## Fala 0. Fundament i próby
