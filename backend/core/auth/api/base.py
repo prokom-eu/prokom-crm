@@ -27,7 +27,9 @@ def documented[View: Callable[..., Any]](
     status: int = 200,
 ) -> Callable[[View], View]:
     """Description of an endpoint for `shared/openapi.yaml`."""
-    refusals = {(code, "application/problem+json"): ProblemSerializer for code in problems}
+    # why: every request that writes may be refused for a missing CSRF token.
+    codes = sorted({*problems, 403} if body else problems)
+    refusals = {(code, "application/problem+json"): ProblemSerializer for code in codes}
     return extend_schema(
         operation_id=operation_id, request=body, responses={status: answer, **refusals}
     )

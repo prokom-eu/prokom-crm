@@ -5,7 +5,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from core.auth.models import StaffUser
-from core.permissions.application.access import has_permission
+from core.permissions.application.access import require_permission
 
 
 class LoggedIn(BasePermission):
@@ -22,4 +22,8 @@ class RequirePermission(LoggedIn):
         # why: no default; a view that forgot the name fails instead of answering.
         code: str = view.required_permission  # type: ignore[attr-defined]
         user = request.user
-        return isinstance(user, StaffUser) and has_permission(user, code)
+        if not isinstance(user, StaffUser):
+            return False
+        # why: the same refusal as in an action, so the screen gets one code for a missing right.
+        require_permission(user, code)
+        return True

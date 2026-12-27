@@ -1,6 +1,7 @@
-"""One format of errors, and nothing in it that the user should not see (docs/03 §7)."""
+"""One format of errors, and nothing in it that the user should not see (docs/03 §6)."""
 
 import pytest
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.test import override_settings
 from django.urls import path
@@ -20,6 +21,7 @@ class SecretError(DomainError, code="example_secret"):
 ERRORS = {
     "domain": SecretError(purchase_price="100.00"),
     "missing": Http404("no such customer: Anna"),
+    "refused": PermissionDenied("the record belongs to Anna"),
     "form": ValidationError({"name": ["To pole jest wymagane."]}),
 }
 
@@ -56,6 +58,31 @@ def test_missing_page_has_the_same_format() -> None:
     assert (response.status_code, response.json()["code"]) == (404, "not_found")
     assert response.headers["Content-Type"] == "application/problem+json"
     assert "Anna" not in response.content.decode()
+
+
+def test_text_of_a_refusal_stays_on_the_server() -> None:
+    response = APIClient().get("/fail/refused")
+
+    assert (response.status_code, response.json()["code"]) == (403, "permission_denied")
+    assert "Anna" not in response.content.decode()
+
+
+def test_refusal_is_logged_with_the_route_and_without_the_address(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    APIClient().get("/fail/refused?email=anna@example.test")
+
+    entry = str(next(r.msg for r in caplog.records if "request_refused" in str(r.msg)))
+    assert "fail/<str:name>" in entry
+    assert "example.test" not in entry
+
+
+def test_nobody_logged_in_is_told_how_to_log_in() -> None:
+    """Without this header HTTP does not allow the answer 401."""
+    with override_settings(ROOT_URLCONF="config.urls"):
+        response = APIClient().get("/api/v1/auth/me")
+
+    assert (response.status_code, response.headers["WWW-Authenticate"]) == (401, "Session")
 
 
 def test_form_errors_name_the_fields() -> None:

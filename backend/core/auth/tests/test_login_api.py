@@ -110,7 +110,7 @@ def test_wrong_password_answers_with_a_problem() -> None:
     assert response.headers["Content-Type"] == "application/problem+json"
     assert response.json() == {
         "type": "urn:prokom:problem:invalid_credentials",
-        "title": "Nieprawidłowy adres lub hasło.",
+        "title": "Nieprawidłowe dane logowania.",
         "status": 400,
         "code": "invalid_credentials",
     }
@@ -152,12 +152,27 @@ def test_weak_new_password_is_refused_with_reasons() -> None:
 
 
 def test_new_recovery_codes_replace_the_old_ones() -> None:
-    browser, _ = logged_in(staff())
+    user = staff()
+    phone, old = enrolled_phone(user)
+    browser = Browser()
+    browser.log_in(user, phone)
 
-    codes = browser.send("recovery-codes").json()["codes"]
+    new = browser.send("recovery-codes").json()["codes"]
 
-    assert len(set(codes)) == 10
-    browser.send("logout")
+    assert len(set(new)) == 10
+    assert browser.send("second-factor/recovery-code", {"code": old[0]}).status_code == 400
+    assert browser.send("second-factor/recovery-code", {"code": new[0]}).status_code == 200
+
+
+def test_person_can_go_back_after_the_password() -> None:
+    user = staff()
+    enrolled_phone(user)
+    browser = Browser()
+    browser.give_password(user)
+
+    assert browser.send("logout").status_code == 204
+
+    assert browser.get(f"{AUTH}/session").json()["state"] == "anonymous"
 
 
 def test_person_replaces_a_lost_phone_after_logging_in_with_a_recovery_code() -> None:

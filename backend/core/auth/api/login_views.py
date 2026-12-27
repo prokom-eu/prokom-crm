@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.contrib.auth import logout
 from django.middleware.csrf import get_token
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -72,6 +73,15 @@ class LoginView(APIView):
         )
         remember_password_given(request._request, user)
         return session_answer(user, logged_in=False)
+
+
+class LogoutView(APIView):
+    @documented("auth_logout", None, body=EmptySerializer, problems=(400,), status=204)
+    def post(self, request: Request) -> Response:
+        """Ends the session at any step, also right after the password."""
+        data_of(request)
+        logout(request._request)
+        return Response(status=204)
 
 
 class TotpView(APIView):

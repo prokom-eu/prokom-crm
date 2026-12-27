@@ -1,5 +1,6 @@
 """Attempts to get in without the password, the second factor or the session of the person."""
 
+import json
 from datetime import timedelta
 from typing import Any
 
@@ -8,12 +9,19 @@ import time_machine
 from django.conf import settings
 from django.contrib.sessions.models import Session
 from django.test import override_settings
+from fido2.utils import websafe_encode
+from rest_framework.utils.encoders import JSONEncoder
 
-from core.auth.application.accounts import disable_account
+from core.auth.application.accounts import disable_account, reset_second_factor
+from core.auth.application.locking import AccountChangedError
+from core.auth.application.passkeys import add_passkey, begin_adding
 from core.auth.application.passwords import set_password
-from core.auth.models import SecurityEvent, StaffUser
+from core.auth.application.recovery_codes import replace_recovery_codes
+from core.auth.application.totp import begin_enrollment
+from core.auth.models import Passkey, RecoveryCode, SecurityEvent, StaffUser, TotpDevice
 from core.auth.tests.browser import AUTH, Browser, enrolled_phone, logged_in
 from core.auth.tests.builders import CLOCK, NOW, PASSWORD, staff
+from core.auth.tests.software_key import SoftwareKey
 from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
@@ -106,6 +114,52 @@ def test_answer_is_the_same_for_every_kind_of_account() -> None:
     assert len(answers) == 1
 
 
+# --- a request of the thief that is still running when the person saves the account ---
+
+
+def reset(user: StaffUser) -> None:
+    reset_second_factor(user, actor=user, clock=CLOCK)
+
+
+def add_key(user: StaffUser) -> None:
+    key = SoftwareKey()
+    options, challenge = begin_adding(user)
+    add_passkey(user, "Klucz", challenge, key.register(json_of(options)), clock=CLOCK)
+
+
+def json_of(options: Any) -> Any:
+    return json.loads(json.dumps(options, cls=JSONEncoder))
+
+
+@pytest.mark.parametrize("rescue", [change_password, switch_off, reset])
+@pytest.mark.parametrize(
+    "theft",
+    [
+        lambda user: replace_recovery_codes(user, clock=CLOCK),
+        add_key,
+        lambda user: set_password(user, "Haslo-Zlodzieja-99", actor=user, clock=CLOCK),
+        begin_enrollment,
+        reset,
+    ],
+    ids=["recovery codes", "passkey", "password", "phone", "reset"],
+)
+def test_running_request_of_the_thief_changes_nothing_after_the_rescue(
+    theft: Any, rescue: Any
+) -> None:
+    user = staff()
+    in_the_request_of_the_thief = StaffUser.objects.get(pk=user.pk)
+    rescue(user)
+    before = StaffUser.objects.values().get(pk=user.pk)
+
+    with pytest.raises(AccountChangedError):
+        theft(in_the_request_of_the_thief)
+
+    assert StaffUser.objects.values().get(pk=user.pk) == before
+    assert not Passkey.objects.exists()
+    assert not RecoveryCode.objects.exists()
+    assert not TotpDevice.objects.exists()
+
+
 # --- the session ---
 
 
@@ -179,7 +233,7 @@ def test_request_sent_by_another_page_is_refused(address: str) -> None:
 
     response = browser.post(f"{AUTH}/{address}", {}, format="json")
 
-    assert response.status_code == 403
+    assert (response.status_code, response.json()["code"]) == (403, "csrf_failed")
     assert browser.is_logged_in()
 
 
@@ -243,6 +297,66 @@ def test_address_of_the_client_comes_from_our_nginx_only() -> None:
 
     addresses = [event.details["address"] for event in SecurityEvent.objects.order_by("id")]
     assert addresses == ["192.0.2.77", "127.0.0.1", "127.0.0.1"]
+
+
+# --- requests made to break the server ---
+
+DEEP_CBOR = websafe_encode(b"\x81" * 100_000)
+DEEP_JSON = websafe_encode(b"[" * 200_000)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        r'{"\ud800": 1}',
+        r'{"email": "anna@example.test", "password": "\ud800"}',
+        "[" * 200_000,
+        "[]",
+        "7",
+        '"text"',
+        "{",
+    ],
+    ids=["key", "value", "deep", "list", "number", "text", "cut"],
+)
+def test_nonsense_sent_without_logging_in_is_an_ordinary_refusal(body: str) -> None:
+    browser = Browser()
+    headers = {"X-CSRFToken": browser.cookies["csrftoken"].value}
+
+    response = browser.generic("POST", f"{AUTH}/login", body, "application/json", headers=headers)
+
+    assert response.status_code == 400
+    assert response.headers["Content-Type"] == "application/problem+json"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"attestationObject": DEEP_CBOR, "clientDataJSON": "e30"},
+        {"authenticatorData": "AA", "clientDataJSON": DEEP_JSON, "signature": "AA"},
+        {"authenticatorData": DEEP_CBOR, "clientDataJSON": "e30", "signature": "AA"},
+    ],
+)
+def test_deeply_nested_answer_of_a_key_is_an_ordinary_refusal(response: dict[str, str]) -> None:
+    browser, _ = logged_in(staff())
+    credential = {"id": "AA", "rawId": "AA", "type": "public-key", "response": response}
+    browser.send("passkeys/options")
+    added = browser.send("passkeys", {"name": "x", "credential": credential})
+    browser.send("second-factor/passkey/options")
+    checked = browser.send("second-factor/passkey", {"credential": credential})
+
+    assert (added.status_code, checked.status_code) == (400, 400)
+    assert SecurityEvent.objects.filter(type="second_factor.failed").count() == 1
+
+
+def test_key_with_an_identifier_longer_than_the_standard_allows_is_refused() -> None:
+    browser, _ = logged_in(staff())
+    key = SoftwareKey()
+    key.credential_id = b"x" * 6000
+    options = browser.send("passkeys/options").json()
+
+    response = browser.send("passkeys", {"name": "x", "credential": key.register(options)})
+
+    assert (response.status_code, response.json()["code"]) == (400, "invalid_passkey")
 
 
 # --- unknown fields ---

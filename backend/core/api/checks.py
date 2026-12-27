@@ -72,7 +72,7 @@ def _routes(
 
 def _is_guarded(route: str, pattern: URLPattern) -> bool:
     view_class = getattr(pattern.callback, "cls", None)
-    if view_class is None:
+    if view_class is None or not _is_undecorated(pattern.callback):
         # why: a plain Django view bypasses DRF, so the default refusal does not protect it.
         return False
     options = getattr(pattern.callback, "initkwargs", {})
@@ -94,3 +94,19 @@ def _is_guarded(route: str, pattern: URLPattern) -> bool:
 def _names_a_permission(view_class: type[APIView], options: dict[str, Any]) -> bool:
     code = options.get("required_permission", getattr(view_class, "required_permission", None))
     return isinstance(code, str) and code in registry
+
+
+def _is_undecorated(callback: Any) -> bool:
+    """Whether the address leads straight to a DRF view.
+
+    A decorator made with `wraps` copies the attributes of the view and may answer instead of it.
+    """
+    return _code_of(callback) == _code_of(APIView.as_view())
+
+
+def _code_of(callback: Any) -> list[Any]:
+    layers = []
+    while callback is not None:
+        layers.append(getattr(callback, "__code__", None))
+        callback = getattr(callback, "__wrapped__", None)
+    return layers

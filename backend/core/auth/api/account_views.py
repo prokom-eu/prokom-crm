@@ -21,10 +21,14 @@ from core.auth.api.serializers import (
 from core.auth.api.sessions import keep_challenge, require_confirmation, take_challenge
 from core.auth.application.accounts import reset_second_factor
 from core.auth.application.login import check_password
-from core.auth.application.passkeys import add_passkey, begin_adding, remove_passkey
+from core.auth.application.passkeys import (
+    add_passkey,
+    begin_adding,
+    list_passkeys,
+    remove_passkey,
+)
 from core.auth.application.passwords import set_password
 from core.auth.application.recovery_codes import replace_recovery_codes
-from core.auth.models import Passkey
 from core.permissions.api.permissions import LoggedIn
 from core.permissions.application.access import lines_switched_on, permissions_of
 
@@ -48,14 +52,6 @@ class MeView(OwnAccountView):
             "lines": sorted(lines_switched_on(user)),
         }
         return Response(MeSerializer(me).data)
-
-
-class LogoutView(OwnAccountView):
-    @documented("auth_logout", None, body=EmptySerializer, problems=(400, 401), status=204)
-    def post(self, request: Request) -> Response:
-        data_of(request)
-        logout(request._request)
-        return Response(status=204)
 
 
 class PasswordView(OwnAccountView):
@@ -115,8 +111,7 @@ class ResetSecondFactorView(OwnAccountView):
 class PasskeysView(OwnAccountView):
     @documented("auth_passkeys", PasskeySerializer(many=True), problems=(401,))
     def get(self, request: Request) -> Response:
-        passkeys = Passkey.objects.filter(user=own_account(request)).order_by("created_at")
-        return Response(PasskeySerializer(passkeys, many=True).data)
+        return Response(PasskeySerializer(list_passkeys(own_account(request)), many=True).data)
 
     @documented(
         "auth_passkeys_add",

@@ -1,4 +1,4 @@
-"""Every refusal and error of the API in one format: Problem Details (docs/03 §7)."""
+"""Every refusal and error of the API in one format: Problem Details (docs/03 §6)."""
 
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -27,6 +27,11 @@ class ProblemType:
 
 _UNKNOWN = ProblemType(status.HTTP_400_BAD_REQUEST, "Nie można wykonać tej czynności.")
 _types: dict[str, ProblemType] = {}
+# why: the text given to these errors is meant for logs and may hold data of the record.
+_TITLES_OF_DJANGO: dict[type[Exception], str] = {
+    Http404: "Nie ma takiej strony.",
+    PermissionDenied: "Brak dostępu.",
+}
 
 
 def register_problem(error: type[DomainError], problem: ProblemType) -> None:
@@ -63,8 +68,7 @@ def _framework_problem(error: Exception, context: dict[str, Any]) -> Response | 
             answer.status_code, "invalid", "Popraw zaznaczone pola.", errors=answer.data
         )
     else:
-        # why: the text given to Http404 is meant for logs and may hold data of the record.
-        title = "Nie ma takiej strony." if isinstance(error, Http404) else answer.data["detail"]
+        title = _TITLES_OF_DJANGO.get(type(error), answer.data["detail"])
         problem = _response(answer.status_code, _code_of(error), str(title))
     for name in ("WWW-Authenticate", "Retry-After"):
         if name in answer:

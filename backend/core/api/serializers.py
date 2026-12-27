@@ -17,7 +17,7 @@ class StrictSerializer(serializers.Serializer[Any]):
 
 
 class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
-    """Problem Details, the only format of errors (docs/03 §7)."""
+    """Problem Details, the only format of errors (docs/03 §6)."""
 
     type = serializers.CharField()
     title = serializers.CharField()

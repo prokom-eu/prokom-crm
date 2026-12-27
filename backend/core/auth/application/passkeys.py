@@ -5,8 +5,10 @@ from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from cryptography.exceptions import UnsupportedAlgorithm
 from django.conf import settings
 from django.db import transaction
+from django.db.models import QuerySet
 from fido2.server import Fido2Server, reject_cross_origin
 from fido2.webauthn import (
     AttestedCredentialData,
@@ -16,6 +18,7 @@ from fido2.webauthn import (
     UserVerificationRequirement,
 )
 
+from core.auth.application.locking import lock_as_seen
 from core.auth.application.security_log import SecurityEventType, record_security_event
 from core.auth.models import Passkey, StaffUser
 from core.domain.clock import Clock
@@ -24,7 +27,17 @@ from core.permissions.application.records import RecordDeniedError
 
 SYSTEM_NAME = "PRO-KOM System"
 # What the library raises for an answer that is wrong or makes no sense.
-BAD_ANSWER = (ValueError, KeyError, TypeError, AttributeError, IndexError)
+# RuntimeError: nesting too deep (RecursionError) or an unknown kind of key (NotImplementedError).
+BAD_ANSWER = (
+    ValueError,
+    KeyError,
+    TypeError,
+    AttributeError,
+    IndexError,
+    RuntimeError,
+    UnsupportedAlgorithm,
+)
+LONGEST_CREDENTIAL_ID = 1023  # WebAuthn, section 4
 
 # State of one question to a key: it is asked once and answered once.
 type Challenge = dict[str, Any]
@@ -64,8 +77,9 @@ def add_passkey(
     except BAD_ANSWER as error:
         raise InvalidPasskeyError from error
     credential = data.credential_data
-    if credential is None:
+    if credential is None or len(credential.credential_id) > LONGEST_CREDENTIAL_ID:
         raise InvalidPasskeyError
+    lock_as_seen(user)
     passkey, is_new = Passkey.objects.get_or_create(
         credential_id=credential.credential_id,
         defaults={
@@ -90,12 +104,17 @@ def add_passkey(
 
 @transaction.atomic
 def remove_passkey(user: StaffUser, pk: UUID, *, clock: Clock) -> None:
+    lock_as_seen(user)
     removed, _ = Passkey.objects.filter(user=user, pk=pk).delete()
     if not removed:
         raise RecordDeniedError
     record_security_event(
         SecurityEventType.PASSKEY_REMOVED, actor=user, subject=user, clock=clock, passkey=str(pk)
     )
+
+
+def list_passkeys(user: StaffUser) -> QuerySet[Passkey]:
+    return Passkey.objects.filter(user=user).order_by("created_at")
 
 
 def begin_check(user: StaffUser) -> tuple[Options, Challenge]:

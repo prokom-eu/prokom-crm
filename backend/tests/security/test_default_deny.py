@@ -1,5 +1,6 @@
 """The API refuses by default; public endpoints are one explicit list (docs/21 §3)."""
 
+from functools import wraps
 from typing import Any
 
 import pytest
@@ -183,6 +184,16 @@ def test_system_check_stops_a_permission_check_replaced_in_the_url() -> None:
     assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
 
 
+def test_system_check_stops_a_decorator_that_pretends_to_be_the_view() -> None:
+    """`wraps` copies the attributes of the view, but the decorator answers instead of it."""
+    guarded = ForgottenView.as_view(
+        permission_classes=[RequirePermission], required_permission="access.manage"
+    )
+    decorated = wraps(guarded)(answer)
+
+    assert undeclared_public_views(resolver_of(path("x", decorated))) == ["x"]
+
+
 def test_system_check_stops_a_regular_expression_equal_to_a_public_address() -> None:
     """Without anchors it also answers at /zzz/api/v1/health/customers."""
     impostor = include([re_path("api/v1/health", ForgottenView.as_view())])
@@ -226,6 +237,7 @@ def test_list_of_public_endpoints_is_exactly_this() -> None:
         "api/v1/health",
         "api/v1/auth/session",
         "api/v1/auth/login",
+        "api/v1/auth/logout",
         "api/v1/auth/second-factor/totp",
         "api/v1/auth/second-factor/recovery-code",
         "api/v1/auth/second-factor/passkey/options",
@@ -238,7 +250,6 @@ def test_list_of_public_endpoints_is_exactly_this() -> None:
 def test_list_of_endpoints_of_the_own_account_is_exactly_this() -> None:
     assert {
         "api/v1/auth/me",
-        "api/v1/auth/logout",
         "api/v1/auth/password",
         "api/v1/auth/recovery-codes",
         "api/v1/auth/second-factor/reset",

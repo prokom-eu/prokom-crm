@@ -5,7 +5,7 @@ from core.auth.application.security_log import record_security_event
 from core.auth.models import Passkey, RecoveryCode, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
-from core.permissions.application.access import AccessDeniedError, require_permission
+from core.permissions.application.access import require_permission
 from core.permissions.registry import ACCESS_MANAGE
 from core.permissions.roles import Role
 
@@ -38,8 +38,6 @@ def reset_second_factor(user: StaffUser, *, actor: StaffUser, clock: Clock) -> N
     actor, user = lock_actor_and_subject(actor, user)
     if actor != user:
         require_permission(actor, ACCESS_MANAGE)
-    elif not user.is_active:
-        raise AccessDeniedError
     TotpDevice.objects.filter(user=user).delete()
     RecoveryCode.objects.filter(user=user).delete()
     Passkey.objects.filter(user=user).delete()

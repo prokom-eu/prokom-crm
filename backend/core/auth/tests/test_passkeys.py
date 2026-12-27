@@ -112,6 +112,16 @@ def test_challenge_expires(time: Any) -> None:
     assert browser.send("second-factor/passkey", {"credential": answer}).status_code == 400
 
 
+def test_challenge_for_adding_a_key_does_not_confirm_the_person() -> None:
+    user, key = staff(), SoftwareKey()
+    browser, _ = logged_in(user)
+    add(browser, key)
+    adding = browser.send("passkeys/options").json()["publicKey"]
+    answer = key.sign({"publicKey": {"rpId": adding["rp"]["id"], **adding}})
+
+    assert browser.send("second-factor/passkey", {"credential": answer}).status_code == 400
+
+
 def test_copied_key_is_noticed_by_its_counter() -> None:
     user, key = person_with_key()
     use(waiting_browser(user), key)
@@ -189,10 +199,10 @@ def test_key_already_added_by_someone_cannot_be_added_again() -> None:
 )
 def test_nonsense_instead_of_a_key_is_an_ordinary_refusal(credential: dict[str, Any]) -> None:
     browser, _ = logged_in(staff())
-    browser.send("passkeys/options")
-    browser.send("second-factor/passkey/options")
 
+    browser.send("passkeys/options")
     assert browser.send("passkeys", {"name": "x", "credential": credential}).status_code == 400
+    browser.send("second-factor/passkey/options")
     assert browser.send("second-factor/passkey", {"credential": credential}).status_code == 400
 
 

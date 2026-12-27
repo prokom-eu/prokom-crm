@@ -6,6 +6,7 @@ from core.auth.api import login_views as login
 urlpatterns = [
     path("session", login.SessionView.as_view()),
     path("login", login.LoginView.as_view()),
+    path("logout", login.LogoutView.as_view()),
     path("second-factor/totp", login.TotpView.as_view()),
     path("second-factor/recovery-code", login.RecoveryCodeView.as_view()),
     path("second-factor/passkey/options", login.PasskeyOptionsView.as_view()),
@@ -13,7 +14,6 @@ urlpatterns = [
     path("enrollment/totp", login.EnrollmentView.as_view()),
     path("enrollment/totp/confirm", login.ConfirmEnrollmentView.as_view()),
     path("me", account.MeView.as_view()),
-    path("logout", account.LogoutView.as_view()),
     path("password", account.PasswordView.as_view()),
     path("recovery-codes", account.RecoveryCodesView.as_view()),
     path("second-factor/reset", account.ResetSecondFactorView.as_view()),

@@ -71,7 +71,7 @@ def test_role_without_the_right_gets_nothing(foreign: RecoveryCode) -> None:
 
     for address in ("/records", f"/records/{foreign.pk}"):
         response = browser.get(address)
-        assert (response.status_code, response.json()["code"]) == (403, "permission_denied")
+        assert (response.status_code, response.json()["code"]) == (403, "access_denied")
 
 
 def test_foreign_and_missing_record_are_refused_in_the_same_words(foreign: RecoveryCode) -> None:

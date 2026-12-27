@@ -82,7 +82,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   5. Identyfikator jest stały, sortowalny po czasie utworzenia i serializuje się do napisu.
 
 ### 0.3 Rdzeń: konta pracowników, drugi składnik, uprawnienia
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #10, #11, #12)
 - **Cel:** nikt nie zobaczy danych bez konta, drugiego składnika i prawa.
 - **Zakres:** `StaffUser`, logowanie, TOTP z kodami zapasowymi, ograniczenie prób, sesje, role startowe, rejestr praw, `AccessSwitch`, reguły prawa do rekordu, API logowania i „kim jestem”, komenda `seed_demo` z kontami ćwiczebnymi.
 - **Poza zakresem:** konta klientów, ekran zarządzania osobami (1B).

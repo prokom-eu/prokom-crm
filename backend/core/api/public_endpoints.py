@@ -10,6 +10,7 @@ PUBLIC_ENDPOINTS = frozenset(
         # Logging in. The second step checks by itself that the password was given.
         "api/v1/auth/session",
         "api/v1/auth/login",
+        "api/v1/auth/logout",
         "api/v1/auth/second-factor/totp",
         "api/v1/auth/second-factor/recovery-code",
         "api/v1/auth/second-factor/passkey/options",
@@ -24,7 +25,6 @@ PUBLIC_ENDPOINTS = frozenset(
 OWN_ACCOUNT_ENDPOINTS = frozenset(
     {
         "api/v1/auth/me",
-        "api/v1/auth/logout",
         "api/v1/auth/password",
         "api/v1/auth/recovery-codes",
         "api/v1/auth/second-factor/reset",
