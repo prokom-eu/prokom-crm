@@ -17,8 +17,6 @@ COMPOSE := docker compose -f infra/compose.dev.yml
 HAS_BACKEND := $(wildcard backend/pyproject.toml)
 HAS_FRONTEND := $(wildcard frontend/package.json)
 HAS_COMPOSE := $(wildcard infra/compose.dev.yml)
-# Pliki z progiem 100% gałęzi: powstają w krokach 0.2 i 1.13.
-MONEY_FILES := $(wildcard backend/core/domain/money.py backend/apps/offers/domain/pricing.py)
 # why: atrapy pozwalają sprawdzić, że ustawienia produkcyjne w ogóle się ładują (bez sekretów).
 # Klucz jest długi, bo `check --deploy` odrzuca krótkie.
 PROD_CHECK_ENV := DJANGO_SECRET_KEY=$(subst x,check-only-,xxxxxx) DJANGO_ALLOWED_HOSTS=example.test \
@@ -83,8 +81,8 @@ check-fast:
 check: check-backend check-frontend check-api-contract check-secrets check-workflows
 	@echo "make check: OK"
 
-## Progi pokrycia (docs/11 §6): całość >= 85% (pyproject.toml), domena >= 95%,
-## pieniądze i ceny 100% gałęzi.
+## Progi pokrycia (docs/11 §6): całość >= 85% (pyproject.toml); domena >= 95% i pieniądze 100%,
+## osobno dla linii i gałęzi (scripts/progi-pokrycia.mjs).
 check-backend: services
 ifeq ($(HAS_BACKEND),)
 	@echo "check-backend: backend powstaje w kroku 0.1, nic do sprawdzenia."
@@ -94,10 +92,7 @@ else
 	cd backend && uv run lint-imports --no-cache
 	cd backend && uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
 	cd backend && uv run pytest -q -n auto -m "$(FAST)" --cov --cov-branch --durations=20
-	cd backend && uv run coverage report --include='apps/*/domain/*,core/domain/*' --fail-under=95
-ifneq ($(MONEY_FILES),)
-	cd backend && uv run coverage report --include='core/domain/money.py,apps/offers/domain/pricing.py' --fail-under=100
-endif
+	cd backend && uv run coverage json -q -o - | node ../scripts/progi-pokrycia.mjs
 	cd backend && $(PROD_CHECK_ENV) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.prod
 endif
 
