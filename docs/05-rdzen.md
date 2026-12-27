@@ -110,9 +110,10 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ## 8. Pieniądze (`core/domain/money.py`)
 
-- `Money(amount: Decimal, currency: str = "PLN")`, zawsze dwa miejsca, `ROUND_HALF_UP`. Tworzenie z `float` zgłasza błąd.
-- `VatRate`: kod i stawka (`23`, `8`, `5`, `0`, `zw`, `np`). Stawki są danymi z datą obowiązywania.
-- Dodawanie i odejmowanie tylko w tej samej walucie. Mnożenie przez ilość zwraca `Money` po zaokrągleniu.
+- `Money(amount: Decimal, currency: str = "PLN")`, zawsze dwa miejsca, `ROUND_HALF_UP`. Tworzenie z czegokolwiek poza `Decimal` (także `float` i `int`) zgłasza błąd. Kwota mieści się w `NUMERIC(12,2)`, waluta to trzy wielkie litery.
+- `VatRate`: kod i stawka (`23`, `8`, `5`, `0`, `zw`, `np`). Stawki są danymi z datą obowiązywania; `vat_rate_on(kod, dzień)` zwraca obowiązującą. Zmiana stawki to nowy wpis, a stary dostaje `valid_to`. `zw` i `np` liczą się jak 0%, ale nie są stawką `0`.
+- Dodawanie i odejmowanie tylko w tej samej walucie. Mnożenie przez ilość i dzielenie przez liczbę zwracają `Money` po jednym zaokrągleniu. Cenę z marży i netto z brutto liczymy dzieleniem, nie mnożeniem przez odwrotność: 1100,11 zł z marżą 12% to 1250,13 zł, a odwrotność daje 1250,12 zł.
+- Błędy reguł dziedziczą po `DomainError` (`core/domain/errors.py`): mają stały kod dla API i dane, a nie tekst dla użytkownika. Tekst wyjątku trafia do logów, więc wymienia tylko nazwy danych. Handler API wypuszcza jawnie wybrane pola, nigdy całe `details`. Pomyłka programisty, na przykład `float`, to `TypeError`.
 - Reguły ofert (sumy, zysk, marża, narzut) są w `apps/offers/domain/pricing.py` i korzystają z tych typów.
 - Oba pliki są na liście „stop”: zmiana istniejącego zachowania wymaga decyzji Krystiana.
 
