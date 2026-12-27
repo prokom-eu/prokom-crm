@@ -72,3 +72,27 @@ class Event(models.Model):
                 name="event_subject_is_whole",
             ),
         ]
+
+
+class EventDelivery(models.Model):
+    """An event that a subscriber has not dealt with yet. A finished delivery is removed.
+
+    One row for each pair instead of a pointer "read up to here": a longer transaction may save an
+    older event after the pointer has moved past it, and nobody would ever see that event.
+    """
+
+    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="+")
+    subscriber = models.CharField(max_length=100)
+    attempts = models.PositiveIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["event", "subscriber"], name="eventdelivery_one_per_subscriber"
+            )
+        ]
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["next_attempt_at", "id"], name="eventdelivery_next")
+        ]

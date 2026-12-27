@@ -93,6 +93,18 @@ CLIENT_ADDRESS_HEADER: str | None = None
 configure_structlog()
 LOGGING = logging_config(structlog.processors.JSONRenderer())
 
+CELERY_BEAT_SCHEDULE = {
+    # Deliveries start right after a change; this catches the failed and the forgotten ones.
+    "deliver-events": {
+        "task": "core.events.deliver",
+        "schedule": timedelta(minutes=1),
+        # why: when no worker runs, the queue would fill up with the same request.
+        "options": {"expires": 60},
+    },
+}
+# why: the default one keeps a file with the times of the last runs, and nothing here needs it.
+CELERY_BEAT_SCHEDULER = "celery.beat:Scheduler"
+
 REST_FRAMEWORK = {
     # Default deny (docs/21 §3): open endpoints are listed in core/api/public_endpoints.py.
     "DEFAULT_PERMISSION_CLASSES": ["core.api.permissions.DenyUnlessPublic"],
