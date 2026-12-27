@@ -96,11 +96,23 @@ Odczyt to funkcje w `application/queries.py`. Zwracają DTO, nie modele, i same 
 ## 5. Zdarzenia
 
 - Zdarzenie zapisuje się w tabeli rdzenia w tej samej transakcji co zmiana. Wpisów nie poprawiamy i nie usuwamy.
-- Razem ze zdarzeniem, w tej samej transakcji, powstaje po jednym wierszu doręczenia (`EventDelivery`) na odbiorcę. Po zatwierdzeniu zlecamy zadanie doręczenia, a harmonogram co minutę doręcza to, co zostało. Martwa kolejka nie psuje więc czynności ani nie gubi zdarzenia. Udane doręczenie usuwa wiersz.
+- Razem ze zdarzeniem, w tej samej transakcji, powstaje po jednym wierszu doręczenia (`EventDelivery`) na odbiorcę. Po zatwierdzeniu zlecamy zadanie doręczenia, a harmonogram co minutę doręcza to, co zostało. Martwa kolejka nie psuje więc czynności ani nie gubi zdarzenia, a żądanie czeka na nią najwyżej około dwóch sekund. Udane doręczenie usuwa wiersz.
 - Nie ma wskaźnika „dokąd przeczytałem”: dłuższa transakcja mogłaby zapisać starsze zdarzenie, gdy wskaźnik jest już dalej, i nikt by go nie zobaczył.
-- Każda reakcja działa we własnej transakcji. Błąd jednego odbiorcy nie zatrzymuje innych i nie cofa zmiany. Kolejne próby są coraz rzadsze (od minuty do 6 godzin) i nigdy się nie kończą; każda nieudana jest w logu (`event_delivery_failed`).
-- Doręczenie jest co najmniej raz i bez gwarancji kolejności, więc każda reakcja musi znieść powtórzenie. Reakcja, która coś zmienia, wywołuje czynność z kontekstem `Context.for_reaction(...)`: klucz pochodzi ze zdarzenia, a numer łączący zostaje ten sam.
-- Odbiorcę deklaruje klocek w `application/reactions.py` dekoratorem `@subscriber(nazwa, events={...})`. Nowy odbiorca dostaje zdarzenia od chwili wdrożenia, starszych nie. Zmiana nazwy odbiorcy to nowy odbiorca.
+- Każda reakcja działa we własnej transakcji. Błąd jednego odbiorcy nie zatrzymuje innych i nie cofa zmiany. Kolejne próby są coraz rzadsze (od minuty do 6 godzin) i nigdy się nie kończą; każda nieudana jest w logu (`event_delivery_failed`: odbiorca, rodzaj i miejsce błędu, bez treści).
+- Doręczenie jest co najmniej raz i bez gwarancji kolejności, więc każda reakcja musi znieść powtórzenie. Reakcja, która coś zmienia, wywołuje czynność z kontekstem `Context.for_reaction(...)`: klucz pochodzi ze zdarzenia, a numer łączący zostaje ten sam. Jeden klucz to jedno wywołanie danej czynności na zdarzenie i nazwę automatu.
+- Powtarzany jest tylko zapis w bazie. Praca zlecona z reakcji przez `on_commit` (mail, PDF) biegnie już po doręczeniu, więc potrzebuje własnego trwałego stanu, np. wiersza „do wysłania”.
+- Reakcja nie może wywołać czynności, która zapisuje zdarzenie, na które ta reakcja czeka: nigdy by się nie skończyła.
+- Odbiorcę deklaruje klocek w `application/reactions.py` dekoratorem `@subscriber(nazwa, events={...})`. Nowy odbiorca dostaje zdarzenia od chwili wdrożenia, starszych nie. Zmiana nazwy odbiorcy to nowy odbiorca, a czekające wiersze starego trzeba przenieść albo usunąć migracją.
+
+```python
+# apps/cases/application/reactions.py, szkic
+@subscriber("cases.follow_offer", events={"offer.version.sent"})
+def follow_offer(event: RecordedEvent, clock: Clock) -> None:
+    ctx = Context.for_reaction(
+        event, automation="cases.follow_offer", granted={"cases.plan"}, clock=clock
+    )
+    plan_follow_up(ctx, offer_id=event.subject.id)
+```
 - Z tego samego zapisu powstaje oś czasu klienta, przypomnienia, raporty i wiedza Asystenta.
 
 Do fali 2 reakcje na zdarzenia to zwykłe funkcje w kodzie klocka. Silnik reguł ustawianych na ekranie powstaje w fali 2.

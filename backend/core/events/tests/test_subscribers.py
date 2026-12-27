@@ -35,7 +35,14 @@ def test_unknown_subscriber_is_an_error() -> None:
         SubscriberRegistry().get("cases.follow")
 
 
-@pytest.mark.parametrize(("name", "events"), [("follow", {"offer.sent"}), ("cases.follow", set())])
+@pytest.mark.parametrize(
+    ("name", "events"),
+    [
+        ("follow", {"offer.sent"}),
+        ("cases.follow", set()),
+        ("cases." + "a" * 55, {"offer.sent"}),
+    ],
+)
 def test_incomplete_subscriber_is_refused(name: str, events: set[str]) -> None:
     with pytest.raises(InvalidSubscriberError):
         Subscriber(name, events, nothing)

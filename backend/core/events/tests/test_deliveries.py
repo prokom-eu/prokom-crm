@@ -1,20 +1,24 @@
 """KA4: a reaction may fail without harm to the change, and it is tried again (docs/03 §5)."""
 
-from collections.abc import Callable
+import socket
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 
 import pytest
 from django.db import connection, transaction
+from kombu import Connection
 from kombu.exceptions import OperationalError
 from pytest_django import DjangoCaptureOnCommitCallbacks
+from structlog.testing import capture_logs
 
 from core.auth.tests.builders import NOW
 from core.calendar.clock import FixedClock
 from core.domain.clock import Clock
+from core.events.application import deliveries
 from core.events.application.deliveries import DELIVER_TASK, deliver_due
 from core.events.domain.recorded import RecordedEvent
 from core.events.models import Event, EventDelivery
-from core.events.subscribers import Reaction, Subscriber, subscribers
+from core.events.subscribers import Reaction, Subscriber, subscriber, subscribers
 from core.events.tests.builders import EXAMPLE, an_event
 
 pytestmark = pytest.mark.django_db
@@ -170,6 +174,103 @@ def test_delivery_waits_for_code_that_is_not_there_yet(
     deliver_due(after(minutes=1))
 
     assert len(inbox.received) == 1
+
+
+def test_reaction_declared_by_an_app_gets_the_event(subscribe: Subscribe) -> None:  # noqa: ARG001 why: it empties the registry
+    received: list[RecordedEvent] = []
+
+    @subscriber("example.declared", events={EXAMPLE.name})
+    def react(event: RecordedEvent, _clock: Clock) -> None:
+        received.append(event)
+
+    event = an_event()
+    deliver_due(after(seconds=0))
+
+    assert [one.id for one in received] == [event.pk]
+    assert callable(react)
+
+
+def test_delivery_finished_by_another_worker_is_left_alone(
+    subscribe: Subscribe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inbox = Inbox()
+    subscribe("example.inbox", inbox)
+    an_event()
+    claim = deliveries._claim
+
+    def claim_too_late(clock: Clock) -> EventDelivery | None:
+        claimed = claim(clock)
+        EventDelivery.objects.all().delete()
+        return claimed
+
+    monkeypatch.setattr(deliveries, "_claim", claim_too_late)
+    deliver_due(after(seconds=0))
+
+    assert inbox.received == []
+
+
+def test_failure_is_logged_with_its_place_and_without_its_text(subscribe: Subscribe) -> None:
+    customer = "Jan Testowy, 600 000 000"
+
+    def leak(_event: RecordedEvent, _clock: Clock) -> None:
+        raise LookupError(customer)
+
+    subscribe("example.leak", leak)
+    event = an_event()
+
+    with capture_logs() as logs:
+        deliver_due(after(seconds=0))
+
+    [entry] = logs
+    assert (entry["event"], entry["error"]) == ("event_delivery_failed", "LookupError")
+    assert (entry["event_id"], entry["attempts"]) == (str(event.pk), 1)
+    assert entry["place"].startswith("test_deliveries.py:")
+    assert entry["will_be_repeated"] is True
+    assert "Testowy" not in str(entry)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_failure_after_the_reaction_is_saved_says_it_will_not_be_repeated(
+    subscribe: Subscribe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def later() -> None:
+        raise LookupError
+
+    monkeypatch.setattr("celery.current_app.send_task", lambda *_, **__: None)
+    subscribe("example.later", lambda *_: transaction.on_commit(later))
+    with transaction.atomic():
+        an_event()
+
+    with capture_logs() as logs:
+        deliver_due(after(seconds=0))
+
+    assert [entry["will_be_repeated"] for entry in logs] == [False]
+    assert not EventDelivery.objects.exists()
+
+
+@pytest.fixture
+def silent_queue() -> Iterator[str]:
+    """Accepts a connection and never answers."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        yield f"redis://127.0.0.1:{server.getsockname()[1]}/0"
+
+
+def test_silent_queue_does_not_keep_the_person_waiting(
+    subscribe: Subscribe,
+    silent_queue: str,
+    monkeypatch: pytest.MonkeyPatch,
+    django_capture_on_commit_callbacks: DjangoCaptureOnCommitCallbacks,
+) -> None:
+    monkeypatch.setattr("celery.current_app.connection_for_write", lambda: Connection(silent_queue))
+    subscribe("example.inbox", Inbox())
+
+    # why: shorter than for people, because the test is about having a limit at all.
+    monkeypatch.setitem(deliveries._IMPATIENT, "socket_timeout", 0.1)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        an_event()
+
+    assert (Event.objects.count(), EventDelivery.objects.count()) == (1, 1)
 
 
 def test_dead_queue_does_not_spoil_the_change(

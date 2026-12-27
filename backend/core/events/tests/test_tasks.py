@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from django.conf import settings
 
@@ -26,5 +28,5 @@ def test_every_task_of_the_schedule_exists() -> None:
     app.loader.import_default_modules()
     planned = {entry["task"] for entry in settings.CELERY_BEAT_SCHEDULE.values()}
 
-    assert planned
+    assert settings.CELERY_BEAT_SCHEDULE["deliver-events"]["schedule"] == timedelta(minutes=1)
     assert planned <= app.tasks.keys()

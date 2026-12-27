@@ -8,6 +8,7 @@ from core.domain.clock import Clock
 from core.events.domain.recorded import RecordedEvent
 
 _NAME = re.compile(r"[a-z][a-z_]*\.[a-z][a-z_]*")
+_LONGEST_NAME = 60
 
 type Reaction = Callable[[RecordedEvent, Clock], None]
 
@@ -32,7 +33,9 @@ class Subscriber:
     react: Reaction
 
     def __post_init__(self) -> None:
-        if not _NAME.fullmatch(self.name) or not self.events:
+        # why: the length too, or saving an event of another app would fail.
+        is_named = _NAME.fullmatch(self.name) and len(self.name) <= _LONGEST_NAME
+        if not is_named or not self.events:
             raise InvalidSubscriberError(self.name)
 
 
@@ -62,7 +65,11 @@ subscribers = SubscriberRegistry()
 
 
 def subscriber(name: str, *, events: Set[str]) -> Callable[[Reaction], Reaction]:
-    """A reaction runs at least once and in no fixed order, so it has to bear a repetition."""
+    """A reaction runs at least once and in no fixed order, so it has to bear a repetition.
+
+    Only what it saves in the database is safe. Work left for `on_commit` runs after the delivery
+    is over and is not repeated, so it needs a state of its own (docs/03 §5).
+    """
 
     def declare(react: Reaction) -> Reaction:
         subscribers.register(Subscriber(name, events, react))

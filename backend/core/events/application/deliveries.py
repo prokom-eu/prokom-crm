@@ -1,6 +1,8 @@
 """Every event reaches every subscriber at least once (docs/03 §5)."""
 
 from datetime import datetime
+from pathlib import Path
+from traceback import extract_tb
 
 import structlog
 from celery import current_app
@@ -15,6 +17,9 @@ from core.events.models import Event, EventDelivery
 from core.events.subscribers import subscribers
 
 DELIVER_TASK = "core.events.deliver"
+# why: a person waits for the answer of the server, and a queue that is alive answers at once.
+_IMPATIENT = {"socket_connect_timeout": 1, "socket_timeout": 1, "max_retries": 0}
+_WAKE_UP_IS_OLD_AFTER_SECONDS = 60
 
 logger = structlog.get_logger(__name__)
 
@@ -37,7 +42,15 @@ def deliver_due(clock: Clock) -> None:
 
 
 def _wake_worker() -> None:
-    current_app.send_task(DELIVER_TASK, retry=False)
+    # why: an own connection, because the workers need the ordinary, patient one.
+    with current_app.connection_for_write() as connection:
+        connection.transport_options = {**(connection.transport_options or {}), **_IMPATIENT}
+        current_app.send_task(
+            DELIVER_TASK,
+            connection=connection,
+            retry=False,
+            expires=_WAKE_UP_IS_OLD_AFTER_SECONDS,
+        )
 
 
 def _claim(clock: Clock) -> EventDelivery | None:
@@ -67,13 +80,22 @@ def _deliver(claimed: EventDelivery, clock: Clock) -> None:
             subscribers.get(delivery.subscriber).react(_as_recorded(delivery.event), clock)
             delivery.delete()
     except Exception as error:  # noqa: BLE001 why: a mistake of one subscriber must not stop the others
-        logger.error(  # noqa: TRY400 why: a traceback could hold data of a customer
-            "event_delivery_failed",
-            subscriber=claimed.subscriber,
-            event_id=str(claimed.event_id),
-            attempts=claimed.attempts,
-            error=type(error).__name__,
-        )
+        _log_failure(claimed, error)
+
+
+def _log_failure(claimed: EventDelivery, error: Exception) -> None:
+    place = extract_tb(error.__traceback__)[-1]
+    logger.error(
+        "event_delivery_failed",
+        subscriber=claimed.subscriber,
+        event_id=str(claimed.event_id),
+        attempts=claimed.attempts,
+        # False: the reaction is saved, and only something it left for `on_commit` has failed.
+        will_be_repeated=EventDelivery.objects.filter(pk=claimed.pk).exists(),
+        # why: without the text and the traceback, because they may hold data of a customer.
+        error=type(error).__name__,
+        place=f"{Path(place.filename).name}:{place.lineno}",
+    )
 
 
 def _as_recorded(event: Event) -> RecordedEvent:
