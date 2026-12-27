@@ -13,6 +13,7 @@ from core.auth.domain.totp import matching_step
 from core.auth.models import Passkey, StaffUser, TotpDevice
 from core.domain.clock import Clock
 from core.domain.errors import DomainError
+from core.domain.ids import new_id
 
 ISSUER = "PRO-KOM System"
 
@@ -57,10 +58,15 @@ def confirm_enrollment(user: StaffUser, code: str, *, clock: Clock) -> list[str]
     device.confirmed_at = clock.now()
     device.last_used_step = step
     device.save()
+    correlation_id = new_id()
     record_security_event(
-        SecurityEventType.SECOND_FACTOR_ENROLLED, actor=user, subject=user, clock=clock
+        SecurityEventType.SECOND_FACTOR_ENROLLED,
+        actor=user,
+        subject=user,
+        clock=clock,
+        correlation_id=correlation_id,
     )
-    return replace_recovery_codes(user, clock=clock)
+    return replace_recovery_codes(user, clock=clock, correlation_id=correlation_id)
 
 
 def totp_matches(user: StaffUser, code: str, *, clock: Clock) -> bool:

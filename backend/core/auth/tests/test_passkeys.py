@@ -46,7 +46,7 @@ def test_person_logs_in_with_a_passkey() -> None:
     assert browser.is_logged_in()
     accepted = Event.objects.filter(type="second_factor.accepted").order_by("id").last()
     assert accepted
-    assert accepted.payload == {"data": {"method": "passkey"}}
+    assert accepted.payload == {"data": {"method": "passkey", "session_of": None}}
 
 
 def test_added_passkey_leaves_a_trace_and_is_listed() -> None:
@@ -59,6 +59,7 @@ def test_added_passkey_leaves_a_trace_and_is_listed() -> None:
     assert created["name"] == "Klucz"
     event = Event.objects.get(type="passkey.added")
     assert (event.actor_id, event.subject_id) == (user.pk, user.pk)
+    assert event.payload == {"data": {"passkey": created["id"]}}
 
 
 def test_removed_passkey_no_longer_works_and_leaves_a_trace() -> None:

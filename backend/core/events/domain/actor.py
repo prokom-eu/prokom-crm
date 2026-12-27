@@ -16,7 +16,7 @@ class ActorKind(StrEnum):
     AUTOMATION = "automation"
     AGENT = "agent"
     CUSTOMER = "customer"
-    # Somebody who has not logged in, e.g. a wrong password.
+    # Somebody who has not proved who they are, e.g. a wrong password, also in an open session.
     ANONYMOUS = "anonymous"
 
 

@@ -2,6 +2,7 @@
 
 import secrets
 from string import ascii_uppercase, digits
+from uuid import UUID
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
@@ -19,7 +20,9 @@ ALPHABET = "".join(sorted({*digits, *ascii_uppercase} - {"0", "1", "I", "O"}))
 
 
 @transaction.atomic
-def replace_recovery_codes(user: StaffUser, *, clock: Clock) -> list[str]:
+def replace_recovery_codes(
+    user: StaffUser, *, clock: Clock, correlation_id: UUID | None = None
+) -> list[str]:
     """New codes cancel the old ones. They are returned once; the database keeps only hashes."""
     lock_as_seen(user)
     codes = [_new_code() for _ in range(CODES)]
@@ -28,7 +31,11 @@ def replace_recovery_codes(user: StaffUser, *, clock: Clock) -> list[str]:
         RecoveryCode(user=user, code_hash=make_password(_plain(code))) for code in codes
     )
     record_security_event(
-        SecurityEventType.RECOVERY_CODES_REPLACED, actor=user, subject=user, clock=clock
+        SecurityEventType.RECOVERY_CODES_REPLACED,
+        actor=user,
+        subject=user,
+        clock=clock,
+        correlation_id=correlation_id,
     )
     return codes
 
