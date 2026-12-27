@@ -1,1 +1,1 @@
-pytest_plugins = ["pytester", "tests.plugins.time_budget"]
+pytest_plugins = ["pytester", "tests.plugins.app_account", "tests.plugins.time_budget"]
