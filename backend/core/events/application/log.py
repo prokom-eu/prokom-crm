@@ -1,6 +1,6 @@
 """The only way into the event log (docs/05 §3)."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import datetime
 from uuid import UUID
 
@@ -60,6 +60,11 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
         case_id=case_id,
         payload=payload,
     )
+
+
+def any_recorded(events: Collection[UUID]) -> bool:
+    """Whether the log still holds one of them; a savepoint may have taken them back."""
+    return Event.objects.filter(pk__in=events).exists()
 
 
 def _require_declared(event_type: EventType, payload: Mapping[str, Fields]) -> None:

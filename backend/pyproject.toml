@@ -103,7 +103,7 @@ include_external_packages = true
 id = "domain-is-pure"
 name = "domain-is-pure"
 type = "forbidden"
-source_modules = ["core.domain", "core.auth.domain", "core.events.domain", "apps.*.domain"]
+source_modules = ["core.domain", "core.auth.domain", "core.events.domain", "core.actions.domain", "apps.*.domain"]
 forbidden_modules = [
     "django",
     "rest_framework",
@@ -127,7 +127,7 @@ forbidden_modules = [
 id = "layers"
 name = "layers"
 type = "layers"
-containers = ["core", "core.auth", "core.events", "core.permissions", "apps.*"]
+containers = ["core", "core.actions", "core.auth", "core.events", "core.permissions", "apps.*"]
 # Nawiasy: warstwa opcjonalna. `|`: warstwy niezależne od siebie.
 layers = [
     "(api)",
@@ -172,6 +172,15 @@ source_modules = [
 ]
 forbidden_modules = ["apps.*.infrastructure"]
 # why: api woła application, a application bierze adapter z config.container; ta droga jest właściwa.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "changes-go-through-actions"
+name = "changes-go-through-actions"
+type = "forbidden"
+source_modules = ["apps"]
+forbidden_modules = ["core.events.application.log", "core.events.models"]
+# why: klocek zapisuje zdarzenie przez `ctx.record` w czynności, a ta woła dziennik za niego.
 allow_indirect_imports = true
 
 [tool.mypy]

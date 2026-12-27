@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "core",
     "core.auth",
     "core.events",
+    "core.actions",
     "core.permissions",
 ]
 
