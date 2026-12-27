@@ -34,7 +34,8 @@ Zasady:
 - Testy `slow` i testy w przeglądarce tu nie biegną.
 - `zgoda` bierze skrypt i listę „stop” z `main`, a nie z PR, więc PR nie może sam sobie dać zgody. Czerwona `zgoda` z komunikatem „Ten PR czeka na etykietę” to oczekiwanie na decyzję, nie błąd do naprawienia. Działa także przy automatycznym scalaniu włączonym na stronie GitHuba.
 - Fałszywy alert CodeQL zamyka Krystian na GitHubie z podaniem powodu. Przed przejściem na prywatne repozytorium `CodeQL` trzeba zdjąć z wymaganych razem z wprowadzeniem zamiennika (`21-bezpieczenstwo-od-startu.md` §5), bo inaczej każdy PR będzie czekał bez końca.
-- Zmianę `infra/github/ruleset-main.json` włącza na GitHubie Krystian po scaleniu: `node scripts/ustaw-repo.mjs --regula --tak`. Nowe sprawdzenie musi najpierw istnieć na `main`. PR otwarty wcześniej dostanie je dopiero po nowym commicie albo zmianie etykiety.
+- `zgoda` działa na zdarzeniu `pull_request_target`, które GitHub od 2.12.2026 domyślnie blokuje w publicznych repozytoriach (bieg kończy się `startup_failure`). Dopuszcza ją polityka Actions ograniczona do jednego pliku: Settings → Actions → Policies, workflow `.github/workflows/zgoda.yml`, dozwolone zdarzenie `pull_request_target`. Zakłada ją Krystian. Wyjątek jest bezpieczny, dopóki ten workflow nie pobiera ani nie uruchamia kodu z PR. Opis: [Securely using pull_request_target](https://gh.io/securely-using-pull_request_target).
+- Zmianę `infra/github/ruleset-main.json` włącza na GitHubie Krystian po scaleniu: `node scripts/ustaw-repo.mjs --regula --tak`. Nowe sprawdzenie musi najpierw istnieć na `main` i zakończyć się wynikiem w jakimś PR, inaczej każdy PR utknie. PR otwarty wcześniej dostanie je dopiero po nowym commicie albo zmianie etykiety.
 
 ## 3. Scalanie
 
