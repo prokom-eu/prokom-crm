@@ -70,6 +70,7 @@ Decyzje Krystiana z 26–27.12.2026. Zmienia je tylko nowy ADR albo decyzja Krys
 |---|---|
 | `docs/spikes/` | raporty z prób technicznych (skill `/spike`) |
 | `docs/odbiory/` | dzienniki i raporty odbioru fal (skille `/fala`, `/odbior`) |
+| `prywatne/opracowania/` | tylko lokalnie: opracowania kroków, etapów i fal w PDF (skill `/opracowanie`) |
 | `prompty/` | gotowe polecenia startowe dla sesji Claude Code |
 | `shared/test-vectors/` | wspólne przypadki testowe pieniędzy i dni roboczych |
 | `infra/github/` | reguła gałęzi main i lista „stop” |
