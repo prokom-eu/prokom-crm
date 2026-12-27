@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test("strona startowa panelu rozmawia z API", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
+    if (message.type() === "error") problems.push(`${message.text()} ${message.location().url}`);
   });
   page.on("pageerror", (error) => problems.push(error.message));
 
