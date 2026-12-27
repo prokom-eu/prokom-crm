@@ -6,7 +6,7 @@ from uuid import UUID, uuid7
 
 from core.domain.errors import DomainError
 
-_KIND = re.compile(r"[a-z][a-z0-9_]*")
+_KIND = re.compile(r"[a-z][a-z0-9_]{0,49}")
 
 
 class InvalidObjectKindError(DomainError, code="invalid_object_kind"):
@@ -14,7 +14,10 @@ class InvalidObjectKindError(DomainError, code="invalid_object_kind"):
 
 
 def new_id() -> UUID:
-    """Primary key of a new record: sorts by creation time and is never reused."""
+    """Primary key of a new record: sorts by creation time and is never reused.
+
+    It reveals when the record was created, so it is never a secret or a token.
+    """
     return uuid7()
 
 

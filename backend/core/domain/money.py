@@ -43,6 +43,10 @@ def _require_decimal(value: object) -> None:
         raise TypeError(type(value))
 
 
+def _is_exact(number: object) -> bool:
+    return isinstance(number, Decimal | int) and not isinstance(number, bool)
+
+
 @dataclass(frozen=True, slots=True)
 class Money:
     """An amount in whole groszy; halves are rounded away from zero."""
@@ -52,7 +56,7 @@ class Money:
 
     def __post_init__(self) -> None:
         _require_decimal(self.amount)
-        if not self.amount.is_finite() or abs(self.amount) > _MAX_AMOUNT:
+        if not self.amount.is_finite() or not -_MAX_AMOUNT <= self.amount <= _MAX_AMOUNT:
             raise InvalidAmountError(amount=str(self.amount))
         if not _CURRENCY.fullmatch(self.currency):
             raise InvalidCurrencyError(currency=self.currency)
@@ -73,9 +77,15 @@ class Money:
         return Money(_CONTEXT.subtract(self.amount, other.amount), self.currency)
 
     def __mul__(self, quantity: Decimal | int) -> Money:
-        if isinstance(quantity, bool) or not isinstance(quantity, Decimal | int):
+        if not _is_exact(quantity):
             return NotImplemented
         return Money(_CONTEXT.multiply(self.amount, quantity), self.currency)
+
+    def __truediv__(self, divisor: Decimal | int) -> Money:
+        """Use this for margins and VAT: multiplying by `1 / x` rounds twice and loses a grosz."""
+        if not _is_exact(divisor):
+            return NotImplemented
+        return Money(_CONTEXT.divide(self.amount, divisor), self.currency)
 
     def _require_same_currency(self, other: Money) -> None:
         if self.currency != other.currency:
@@ -94,10 +104,10 @@ class VatRate:
     def __post_init__(self) -> None:
         _require_decimal(self.percent)
         if not self.percent.is_finite() or not 0 <= self.percent <= _FULL_PERCENT:
-            raise InvalidVatRateError(code=self.code, percent=str(self.percent))
+            raise InvalidVatRateError(rate_code=self.code, percent=str(self.percent))
         if self.valid_to is not None and self.valid_to < self.valid_from:
             raise InvalidVatRateError(
-                code=self.code, valid_from=self.valid_from, valid_to=self.valid_to
+                rate_code=self.code, valid_from=self.valid_from, valid_to=self.valid_to
             )
 
     def is_in_force(self, day: date) -> bool:
@@ -121,4 +131,4 @@ def vat_rate_on(code: str, day: date) -> VatRate:
     for rate in VAT_RATES:
         if rate.code == code and rate.is_in_force(day):
             return rate
-    raise UnknownVatRateError(code=code, day=day)
+    raise UnknownVatRateError(rate_code=code, day=day)

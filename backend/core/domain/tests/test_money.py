@@ -4,6 +4,7 @@ from decimal import ROUND_DOWN, Decimal, localcontext
 import pytest
 
 from core.domain.money import (
+    VAT_RATES,
     CurrencyMismatchError,
     InvalidAmountError,
     InvalidCurrencyError,
@@ -40,6 +41,7 @@ def test_amount_is_kept_in_whole_groszy_with_halves_rounded_up(given: str, kept:
 def test_rounding_ignores_the_settings_of_the_surrounding_code() -> None:
     with localcontext(prec=3, rounding=ROUND_DOWN):
         assert pln("12345.675").amount == Decimal("12345.68")
+        assert pln("9999999999.99").amount == Decimal("9999999999.99")
         assert (pln("12345.67") + pln("0.01")).amount == Decimal("12345.68")
         assert (pln("12345.67") - pln("0.01")).amount == Decimal("12345.66")
         assert (pln("33.33") * Decimal("12.345")).amount == Decimal("411.46")
@@ -51,7 +53,9 @@ def test_only_a_decimal_becomes_money(amount: object) -> None:
         Money(amount)  # type: ignore[arg-type]  # why: the test breaks the rule on purpose
 
 
-@pytest.mark.parametrize("amount", ["NaN", "sNaN", "Infinity", "-Infinity", "10000000000", "1E+40"])
+@pytest.mark.parametrize(
+    "amount", ["NaN", "sNaN", "Infinity", "-Infinity", "10000000000", "1E+40", "1E+1000000"]
+)
 def test_amount_that_the_database_cannot_hold_is_rejected(amount: str) -> None:
     with pytest.raises(InvalidAmountError) as caught:
         pln(amount)
@@ -81,7 +85,15 @@ def test_same_amounts_in_one_currency_are_equal() -> None:
 def test_adding_and_subtracting_in_one_currency() -> None:
     assert pln("0.10") + pln("0.20") == pln("0.30")
     assert pln("95.00") - pln("100.00") == pln("-5.00")
-    assert Money(Decimal(1), "EUR") + Money(Decimal(2), "EUR") == Money(Decimal(3), "EUR")
+
+
+def test_result_stays_in_the_currency_of_the_price() -> None:
+    euro = Money(Decimal(10), "EUR")
+
+    assert euro + euro == Money(Decimal(20), "EUR")
+    assert euro - euro == Money(Decimal(0), "EUR")
+    assert euro * 2 == Money(Decimal(20), "EUR")
+    assert euro / 2 == Money(Decimal(5), "EUR")
 
 
 def test_two_currencies_cannot_be_added_or_subtracted() -> None:
@@ -122,6 +134,32 @@ def test_multiplying_by_not_a_number_is_rejected() -> None:
         pln("10") * Decimal("NaN")
 
 
+@pytest.mark.parametrize(
+    ("price", "divisor", "value"),
+    [
+        # A 12% margin: multiplying by 1 / 0.88 gives a grosz less.
+        ("1100.11", Decimal("0.88"), "1250.13"),
+        ("1849.00", Decimal("1.23"), "1503.25"),
+        ("10.00", 3, "3.33"),
+        ("-0.01", 2, "-0.01"),
+    ],
+)
+def test_divided_price_is_rounded_to_groszy(price: str, divisor: Decimal | int, value: str) -> None:
+    assert pln(price) / divisor == pln(value)
+
+
+@pytest.mark.parametrize("price", ["10", "0"])
+def test_dividing_by_zero_is_rejected(price: str) -> None:
+    with pytest.raises(InvalidAmountError):
+        pln(price) / 0
+
+
+@pytest.mark.parametrize("divisor", [1.5, True, "2", pln("2")])
+def test_price_is_divided_only_by_an_exact_number(divisor: object) -> None:
+    with pytest.raises(TypeError):
+        pln("10") / divisor  # type: ignore[operator]  # why: the test breaks the rule on purpose
+
+
 @pytest.mark.parametrize("other", [1, Decimal(1), 1.0])
 def test_plain_number_cannot_be_added_to_money(other: object) -> None:
     with pytest.raises(TypeError):
@@ -153,7 +191,21 @@ def test_rate_that_is_not_in_force_is_rejected(code: str, day: date) -> None:
     with pytest.raises(UnknownVatRateError) as caught:
         vat_rate_on(code, day)
 
-    assert caught.value.details == {"code": code, "day": day}
+    assert caught.value.details == {"rate_code": code, "day": day}
+
+
+@pytest.mark.parametrize("rate", VAT_RATES)
+def test_only_one_rate_with_a_code_is_in_force(rate: VatRate) -> None:
+    """A forgotten `valid_to` in the old entry would silently keep the old percentage."""
+    in_force = [other for other in VAT_RATES if other.code == rate.code]
+
+    assert [other for other in in_force if other.is_in_force(rate.valid_from)] == [rate]
+
+
+def test_rate_may_reach_one_hundred_percent_and_last_one_day() -> None:
+    day = date(2027, 1, 1)
+
+    assert VatRate("x", Decimal(100), valid_from=day, valid_to=day).is_in_force(day)
 
 
 def test_rate_is_in_force_from_its_first_to_its_last_day() -> None:

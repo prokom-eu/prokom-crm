@@ -38,7 +38,9 @@ def test_reference_cannot_be_redirected() -> None:
         ref.id = new_id()  # type: ignore[misc]  # why: the test breaks the rule on purpose
 
 
-@pytest.mark.parametrize("kind", ["", "Customer", "customer card", "customer\n", "1st", "klient-ą"])
+@pytest.mark.parametrize(
+    "kind", ["", "Customer", "customer card", "customer\n", "1st", "klient-ą", "a" * 51]
+)
 def test_reference_rejects_a_kind_that_is_not_a_plain_name(kind: str) -> None:
     with pytest.raises(InvalidObjectKindError) as caught:
         ObjectRef(kind, CUSTOMER_ID)
