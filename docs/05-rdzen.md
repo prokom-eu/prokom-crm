@@ -103,9 +103,11 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ## 7. Czas i dni robocze (`core/calendar`)
 
-- `Clock` to port. `SystemClock` jest jedynym miejscem z `timezone.now()`. Testy używają `FixedClock`.
-- `BusinessCalendar`: dni robocze bez sobót, niedziel i świąt ustawowych w Polsce (także 24 grudnia) oraz godziny pracy firmy z `Setting`.
+- `Clock` to port (`core/domain/clock.py`, żeby mogła go przyjąć każda domena). `SystemClock` jest jedynym miejscem z `timezone.now()`; pilnuje tego ruff (`TID251`). Testy używają `FixedClock`.
+- `BusinessCalendar`: dni robocze bez sobót, niedziel i świąt ustawowych w Polsce (także 24 grudnia) oraz godziny pracy firmy z `Setting`. Święta zna biblioteka `holidays`, porównywana z `shared/test-vectors/holidays-2027.json`.
+- Godziny pracy (`WorkingHours`) to jedna para otwarcie–zamknięcie i lista dni tygodnia. Kalendarz dostaje je z zewnątrz i nie ma wartości domyślnej. Dzień roboczy to zawsze poniedziałek–piątek bez świąt, także gdy firma pracuje w sobotę: sobota liczy się wtedy tylko do minut pracy.
 - Dwie operacje: `add_business_days(date, n)` i `add_working_minutes(datetime, n)`. Przypadki w `shared/test-vectors/workdays-*.jsonl`.
+- Minuty liczymy na zegarze firmy (Europe/Warsaw), także w noc zmiany czasu. Moment bez strefy i liczba ujemna to błąd. Zero dni albo minut zwraca ten sam moment.
 - Terminy reguł („zadzwoń po 2 dniach roboczych”, „odpowiedz w 60 minut pracy”) liczymy tylko tymi funkcjami.
 
 ## 8. Pieniądze (`core/domain/money.py`)

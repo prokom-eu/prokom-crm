@@ -9,6 +9,7 @@ dependencies = [
     "django-linear-migrations>=2.19.0",
     "djangorestframework>=3.18.3",
     "drf-spectacular>=0.30.0",
+    "holidays>=0.111",
     "psycopg[binary]>=3.3.10",
     "structlog>=26.1.0",
 ]
@@ -63,6 +64,8 @@ select = [
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "django.views.decorators.cache.cache_page".msg = "Odda odpowiedź pracownika komuś bez logowania."
 "django.middleware.cache".msg = "Odda odpowiedź pracownika komuś bez logowania."
+"django.utils.timezone.now".msg = "Czas tylko przez port Clock (docs/05 §7)."
+"datetime.datetime.now".msg = "Czas tylko przez port Clock (docs/05 §7)."
 
 [tool.ruff.lint.pylint]
 # Liczy instrukcje, nie linie: przybliżenie limitu 40 linii z docs/12 §3.
@@ -73,6 +76,8 @@ max-statements = 40
 "config/settings/*.py" = ["F403", "F405"]
 # why: klucz ustawień testowych jest celowo jawny i fikcyjny; prod.py bierze go ze środowiska.
 "config/settings/test.py" = ["S105"]
+# why: SystemClock to jedyne miejsce, które czyta czas systemu.
+"core/calendar/clock.py" = ["TID251"]
 # why: migracje generuje Django; nie poprawiamy ręcznie ich stylu.
 "**/migrations/*.py" = ["RUF012", "E501"]
 # why: w testach `assert` to mechanizm pytest, liczby w asercjach są czytelniejsze niż stałe,
