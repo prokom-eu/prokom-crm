@@ -35,7 +35,16 @@ def person(role: Role) -> StaffUser:
 @pytest.mark.parametrize(
     ("role", "allowed"),
     [
-        (Role.OWNER, {"access.manage", "offers.send", "offers.view_cost", "customers.export"}),
+        (
+            Role.OWNER,
+            {
+                "access.manage",
+                "modules.manage",
+                "offers.send",
+                "offers.view_cost",
+                "customers.export",
+            },
+        ),
         (Role.SALES, {"offers.send", "offers.view_cost"}),
         (Role.SHOP, set()),
         (Role.TIME_ONLY, set()),

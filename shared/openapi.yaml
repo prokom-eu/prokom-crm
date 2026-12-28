@@ -593,6 +593,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/menu:
+    get:
+      operationId: menu
+      description: Everything the person can open. The panel shows nothing that is
+        missing here.
+      tags:
+      - menu
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
 components:
   schemas:
     ChangePassword:
@@ -621,6 +643,24 @@ components:
           maxLength: 30
       required:
       - code
+    CodeEnum:
+      enum:
+      - today
+      - sales
+      - shop
+      - delivery
+      - money
+      - team
+      - company
+      type: string
+      description: |-
+        * `today` - today
+        * `sales` - sales
+        * `shop` - shop
+        * `delivery` - delivery
+        * `money` - money
+        * `team` - team
+        * `company` - company
     Enrollment:
       type: object
       properties:
@@ -681,6 +721,43 @@ components:
       - lines
       - permissions
       - role
+    Menu:
+      type: object
+      properties:
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuArea'
+      required:
+      - areas
+    MenuArea:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/CodeEnum'
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+      required:
+      - code
+      - items
+      - name
+    MenuItem:
+      type: object
+      properties:
+        module:
+          type: string
+        label:
+          type: string
+        path:
+          type: string
+      required:
+      - label
+      - module
+      - path
     MethodsEnum:
       enum:
       - totp

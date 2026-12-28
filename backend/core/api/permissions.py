@@ -13,6 +13,11 @@ if TYPE_CHECKING:
 class DenyUnlessPublic(BasePermission):
     """Default permission: a view that declares nothing answers only when it is listed as public."""
 
-    def has_permission(self, request: Request, view: APIView) -> bool:  # noqa: ARG002 why: DRF signature
+    def has_permission(self, request: Request, view: APIView) -> bool:
         route = request.resolver_match
-        return route is not None and route.route in public_endpoints.PUBLIC_ENDPOINTS
+        if route is None or route.route not in public_endpoints.PUBLIC_ENDPOINTS:
+            return False
+        from core.modules.api.gate import require_module  # noqa: PLC0415 why: a cycle, as above
+
+        require_module(type(view), None)
+        return True

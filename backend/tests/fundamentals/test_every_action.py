@@ -1,7 +1,6 @@
 """Fundaments 1, 3 and 7 (docs/05 §10) and the ban on machines, on every action of the system.
 
-A new action without an example here stops CI. The core has none of its own yet, so for now a
-made-up action shows that the checks work.
+A new action without an example here stops CI. Made-up actions show that the checks work.
 """
 
 from collections.abc import Callable, Iterable
@@ -17,6 +16,8 @@ from core.domain.ids import new_id
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import event_types
+from core.modules.models import ModuleSwitch
+from core.modules.tests.builders import register_examples
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -36,6 +37,9 @@ class Example:
 EXAMPLES = {
     "example.add": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
+    "modules.switch": Example(
+        lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
+    ),
 }
 ACTIONS = [*registry, *CATALOGUE]
 
@@ -47,6 +51,7 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 @pytest.fixture(autouse=True)
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
+    register_examples(monkeypatch)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

@@ -94,6 +94,12 @@ class Context:
         elif registry.get(permission).code not in self.granted:
             raise AccessDeniedError(permission=permission)
 
+    def require_person(self) -> StaffUser:
+        """For an action that keeps the name of the person who did it."""
+        if self.user is None:
+            raise InvalidActorError(kind=self.actor.kind)
+        return self.user
+
     def require_object(self, record: Model) -> None:
         """Call it before changing the record.
 
