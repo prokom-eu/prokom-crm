@@ -78,8 +78,8 @@ AUTH_PASSWORD_VALIDATORS = [
 BREACH_CHECK_ADAPTER = "core.auth.infrastructure.pwned_passwords.PwnedPasswords"
 
 # Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
-# why: a session unused for two hours ends; `core/auth/api/sessions.py` prolongs it and holds the
-# other limits.
+# Only for somebody who has not logged in yet. How long a logged-in person may do nothing says
+# `core/auth/application/session_time.py`; the other limits are in `core/auth/api/sessions.py`.
 SESSION_COOKIE_AGE = int(timedelta(hours=2).total_seconds())
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

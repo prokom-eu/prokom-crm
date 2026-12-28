@@ -52,6 +52,8 @@ def test_order_of_names_inside_a_value_does_not_matter() -> None:
         (Channel.MAIL, "mail"),
         ({"opens": "09:00"}, {"opens": "08:00"}),
         ({"value": "1"}, Percent(Decimal(1))),
+        (["Percent", {"value": ["Decimal", "1"]}], Percent(Decimal(1))),
+        (["UUID", str(ID)], ID),
     ],
 )
 def test_other_input_gives_another_text(one: object, other: object) -> None:
