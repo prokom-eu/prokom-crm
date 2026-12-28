@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import { htmlAttributes } from "@/features/appearance/lib/htmlAttributes";
+import { readPreferences } from "@/features/appearance/server";
+
 import { Providers } from "./providers";
 
 // Krój z naszego serwera, nie z cudzego (docs/17-wyglad.md §1).
@@ -19,11 +22,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // why: serwer wpisuje wygląd w pierwszą odpowiedź, więc strona nie mruga przy wejściu.
+  const preferences = await readPreferences();
   return (
-    <html lang="pl" className={geist.variable}>
+    <html lang="pl" className={geist.variable} {...htmlAttributes(preferences)}>
       <body className="surface-page min-h-dvh">
-        <Providers>{children}</Providers>
+        <Providers preferences={preferences}>{children}</Providers>
       </body>
     </html>
   );
