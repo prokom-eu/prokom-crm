@@ -1,12 +1,11 @@
-"""Świeże konto na jeden test, wypisane jako JSON. Uruchamia je `person.ts`, tylko lokalnie i w CI.
+"""Zakłada świeże konto na jeden test. Uruchamia je `person.ts`, tylko lokalnie i w CI.
 
-Osobne konto, bo kod z telefonu działa raz, a testy biegną równolegle.
+Hasło wymyśla test i podaje na wejściu; skrypt niczego nie wypisuje, bo wyjście trafia do logów.
+Wywołanie: account.py ROLA ADRES IMIĘ
 """
 
-import json
 import os
 import sys
-from datetime import timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
@@ -16,32 +15,15 @@ import django
 
 django.setup()
 
-import pyotp
+from django.contrib.auth.hashers import make_password
 
-from core.auth.application.totp import begin_enrollment, confirm_enrollment
 from core.auth.management.commands.seed_demo import is_local_work
-from core.auth.tests.builders import PASSWORD, staff
-from core.calendar.clock import FixedClock, SystemClock
-from core.domain.ids import new_id
+from core.auth.models import StaffUser
 from core.permissions.roles import Role
 
 if not is_local_work():
-    sys.exit("Konta do prób mają jawne hasło: tylko do pracy lokalnej.")
+    sys.exit("Konta do prób powstają tylko lokalnie.")
 
-role = Role(sys.argv[1])
-person = staff(f"proba-{new_id()}@example.test", role=role, full_name="Paulina Próbna")
-# Włączona przed chwilą, więc bieżący kod z telefonu jest jeszcze niewykorzystany.
-earlier = FixedClock(SystemClock().now() - timedelta(minutes=5))
-secret = begin_enrollment(person).secret
-code = pyotp.TOTP(secret).at(earlier.now())
-recovery_codes = confirm_enrollment(person, code, clock=earlier)
-print(
-    json.dumps(
-        {
-            "email": person.email,
-            "password": PASSWORD,
-            "secret": secret,
-            "recoveryCodes": recovery_codes,
-        }
-    )
-)
+role, email, full_name = sys.argv[1:]
+password = make_password(sys.stdin.read())
+StaffUser.objects.create(email=email, full_name=full_name, role=Role(role), password=password)

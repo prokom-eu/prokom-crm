@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn, newPerson } from "./support/person";
+import { logIn, personWithPhone } from "./support/person";
 
 const NORTH_NIGHT = "rgb(8, 15, 24)";
 
@@ -9,8 +9,7 @@ test("wygląd zmienia się od razu, zostaje po odświeżeniu i na drugim urządz
   context,
   browser,
 }) => {
-  const person = await newPerson();
-  await logIn(context, person);
+  await logIn(context.request, await personWithPhone());
   await page.goto("/wyglad");
 
   const saved = () =>
