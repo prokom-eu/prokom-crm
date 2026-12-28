@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+// why: zwykły alfabet Base32, a nie sekret.
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; // pragma: allowlist secret
 const STEP = 30;
 
 function decodeBase32(text: string): Buffer {
