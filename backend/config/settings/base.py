@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "core.events",
     "core.actions",
     "core.permissions",
+    "core.modules",
 ]
 
 MIDDLEWARE = [

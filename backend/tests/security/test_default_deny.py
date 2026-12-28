@@ -256,6 +256,7 @@ def test_list_of_endpoints_of_the_own_account_is_exactly_this() -> None:
         "api/v1/auth/passkeys",
         "api/v1/auth/passkeys/options",
         "api/v1/auth/passkeys/<uuid:pk>",
+        "api/v1/menu",
     } == public_endpoints.OWN_ACCOUNT_ENDPOINTS
 
 

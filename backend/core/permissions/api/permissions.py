@@ -5,6 +5,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from core.auth.models import StaffUser
+from core.modules.api.gate import require_module
 from core.permissions.application.access import require_permission
 
 
@@ -25,5 +26,6 @@ class RequirePermission(LoggedIn):
         if not isinstance(user, StaffUser):
             return False
         # why: the same refusal as in an action, so the screen gets one code for a missing right.
+        require_module(type(view), user)
         require_permission(user, code)
         return True

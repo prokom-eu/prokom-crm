@@ -39,6 +39,7 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/auth/passkeys"): LOGGED_IN,
     ("POST", "api/v1/auth/passkeys/options"): LOGGED_IN,
     ("DELETE", "api/v1/auth/passkeys/<uuid:pk>"): LOGGED_IN,
+    ("GET", "api/v1/menu"): LOGGED_IN,
 }
 
 
