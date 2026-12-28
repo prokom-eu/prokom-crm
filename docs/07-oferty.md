@@ -58,38 +58,88 @@ Do potwierdzenia w próbie Sfery (krok 0.9): sposób liczenia dokumentów w Subi
 - Zysk oferty = suma zysków pozycji.
 - **Marża** = zysk / sprzedaż netto. **Narzut** = zysk / zakup netto. Na ekranie zawsze z nazwą.
 - Cena z zakupu: narzut `m` daje `zakup × (1 + m/100)`, marża `m` daje `zakup / (1 − m/100)`. Zakup 100 zł: narzut 10% to 110,00 zł, marża 10% to 111,11 zł.
-- Pozycja towarowa bez ceny zakupu ma zysk nieznany. Oferta pokazuje wtedy „zysk niepełny” i liczbę takich pozycji. Marża do progu zgody liczy się z pozycji, które mają koszt.
+- Pozycja towarowa bez ceny zakupu ma zysk nieznany. Oferta pokazuje wtedy „zysk niepełny” i liczbę takich pozycji. Marża liczy się wtedy z pozycji, które mają koszt.
 - Zysk pokazujemy netto. To odejście od panelu telefonów, gdzie był brutto (`16-otwarte-kwestie.md`).
 
-### Zgoda na ofertę
+### Oferta z biura przechodzi przez właściciela
 
-Oferta wymaga zgody przed wysłaniem, gdy zachodzi którykolwiek warunek:
+Pełna oferta czeka na zatwierdzenie właściciela systemu, niezależnie od kwoty, zysku i rabatu (ADR 0016). Progów nie ma. Szybka oferta przy ladzie wychodzi od razu (§6). Wycen napraw właściciel nie zatwierdza, ma ich podgląd (`08-integracje.md` §6).
 
-| Warunek | Ustawienie |
+| Zasada | Jak działa |
 |---|---|
-| marża oferty poniżej progu | `offers.min_margin_percent` |
-| wartość netto powyżej progu | `offers.max_value_without_approval` |
-| rabat pozycji powyżej progu | `offers.max_discount_percent` |
-| pozycja towarowa bez ceny zakupu | zawsze (potwierdzenie „wiem, że brak ceny zakupu”) |
+| Zatwierdzana jest wersja | decyzja dotyczy konkretnej wersji z jej sumami; każda późniejsza zmiana pozycji, ceny, rabatu, ważności albo warunków unieważnia ją i oferta wraca do właściciela z zaznaczoną różnicą |
+| Bez decyzji nic nie wychodzi | API odrzuca wysyłkę, publiczny link i czysty PDF; wydruk roboczy ma napis „Projekt”. Jedyny wyjątek opisuje „Wysłanie bez szefa” niżej |
+| Właściciel widzi wszystko | oferty na każdym etapie, z zakupem, zyskiem, rozmową i historią zmian, także szkice i szybkie oferty |
+| Decyzje | „Zatwierdź i wyślij”, „Tylko zatwierdź”, „Do poprawy” z uwagą, „Popraw sam”, „Dołącz do pracy” |
+| Oferta samego właściciela | wysyła ją od razu; zdarzenie zapisuje, że zatwierdził ją autor |
+| Zastępstwo | właściciel klika „Nie ma mnie” i podaje datę powrotu; zatwierdza wtedy Krystian. Po powrocie właściciel widzi listę zatwierdzonych ofert |
 
-Wartości progów ustawia właściciel systemu w Ustawieniach (`16-otwarte-kwestie.md`). Do tego czasu dane startowe mają progi oznaczone „do ustalenia”, a system wymaga ich ustawienia przed pierwszą prawdziwą ofertą. Oferta wystawiona przez właściciela systemu nie czeka na zgodę, ale zdarzenie zapisuje, że próg był przekroczony. Zgodę daje się z telefonu jednym kliknięciem, z uwagą albo bez.
+### Wysłanie bez szefa
+
+Gdy właściciel nie odpowiada, a klient czeka, osoba z prawem `offers.send_unapproved` (na start tylko Krystian) może wysłać ofertę bez zatwierdzenia.
+
+- Powód jest obowiązkowy: „Szef w trasie”, „Nie odbiera”, „Klient czeka”, „Ustalone telefonicznie” albo własny tekst.
+- Właściciel dostaje w tej samej chwili powiadomienie z ofertą, powodem i godziną. Oferta zostaje na liście „Wysłane bez Ciebie”, dopóki nie oznaczy jej jako widzianej.
+- Wpis w dzienniku jest trwały. To osobny rodzaj decyzji, a nie zatwierdzenie.
+- Prawo działa w każdej chwili. Pięć minut przed terminem system sam proponuje ten krok.
+- **System nigdy nie wysyła sam.** Właściciel może właśnie poprawiać cenę, a błędnej oferty nie da się cofnąć ze skrzynki klienta.
+
+### Czas do decyzji
+
+Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany ręcznie, gdy klient podał godzinę. Termin i pozostały czas widać u właściciela, u prowadzącego i na liście ofert.
+
+| Kiedy | Właściciel | Krystian |
+|---|---|---|
+| od razu | powiadomienie z terminem | widzi, kiedy właściciel otworzył ofertę |
+| w połowie czasu | przypomnienie | bez wiadomości |
+| 15 minut przed terminem | pilne przypomnienie | „Czas się kończy, szef jeszcze nie zdecydował” |
+| 5 minut przed terminem | „Krystian może wysłać bez Ciebie” | „Szef nie zdążył” z przyciskiem wysłania |
+| po terminie | przypomnienie co 30 minut pracy | oferta na górze ekranu Dziś, na czerwono |
+
+- Liczymy w godzinach pracy firmy, chyba że klient podał konkretną godzinę.
+- Gdy przy wysłaniu do właściciela zostało mniej niż 15 minut, kroki, które minęły, łączą się w jedno powiadomienie.
+- Wartości 15 i 5 minut są w Ustawieniach.
+- W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
+
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu, brak ceny zakupu, stara cena zakupu. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
+
+### Dwie osoby nad jedną ofertą
+
+- Oferta ma jedną osobę prowadzącą i dowolną liczbę pomagających. Na liście zawsze widać, kto prowadzi. Nowe zapytanie bierze się przyciskiem „Biorę”, a właściciel dostaje wiadomość, kto się nim zajął.
+- Zapis jest osobny dla każdej pozycji i wymaga zgodnego `version`. Gdy ktoś był szybszy, ekran pokazuje obie wartości i pyta, którą zostawić. Nic nie znika po cichu.
+- Ekran odświeża się co kilka sekund i pokazuje, kto jest w ofercie i którą pozycję zmienia. Bez WebSocketów: osobny kanał dochodzi dopiero, gdy to nie wystarczy.
+- Rozmowa o ofercie jest wewnętrzna i nigdy nie trafia do klienta.
+- Gdy oferta jest u właściciela, zespół jej nie edytuje. Prowadzący może ją cofnąć do poprawy.
+
+### Etapy i komunikaty
+
+| Etap | Czyj ruch | Zespół widzi | Właściciel dostaje | Klient widzi |
+|---|---|---|---|---|
+| do wzięcia | osoby z linii | „Nowe zapytanie” i czas do obiecanej odpowiedzi | to samo | „Mamy Twoje zapytanie” |
+| w przygotowaniu | prowadzący | kto prowadzi, kto pomaga | kto wziął ofertę | „Przygotowujemy ofertę” i imię opiekuna |
+| u szefa | właściciel | „Czeka na szefa”, a po otwarciu „Szef ją czyta” | powiadomienie z licznikiem i przypomnienia według „Czas do decyzji” | bez zmian |
+| do poprawy | prowadzący | uwagę właściciela | potwierdzenie odesłania | bez zmian |
+| do wysłania | prowadzący | „Zatwierdzona, wyślij”, przypomnienie po godzinie | „Zatwierdzona, jeszcze niewysłana” | bez zmian |
+| u klienta | klient | otwarcia oferty i kiedy zadzwonić | to samo w skrócie dnia | oferta z datą ważności |
+| przyjęta | realizacja | „Klient bierze, zaplanuj termin” | wynik i zysk | podziękowanie i następny krok |
+| przegrana albo wygasła | nikt | prośba o powód | powód w skrócie tygodnia | „Oferta straciła ważność” |
 
 ## 4. Oferta, wersje, stany (`apps/offers`)
 
 ```
-szkic ──(wymaga zgody)──▶ czeka na zgodę ──zgoda──▶ gotowa ──▶ wysłana ──▶ zaakceptowana
-  ▲                            │ odmowa                  │           ├──▶ odrzucona
-  └────────────────────────────┘                         │           └──▶ wygasła
-  ▲                                                      │
-  └──────────── nowa wersja (zmiana po wysłaniu) ◀───────┘
+szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaakceptowana
+  ▲          │              │              │  ├──▶ odrzucona
+  ├──────────┘ do poprawy   │              │  └──▶ wygasła
+  ├─────────────────────────┘ zmiana po zatwierdzeniu
+  └── nowa wersja ◀────────────────────────┘
 ```
 
+- Z „u szefa” do „wysłana” prowadzi także droga „bez szefa”: tylko z prawem `offers.send_unapproved` i z powodem.
 - Wersja wysłana jest zamrożona razem z sumami i plikiem PDF. Zmiana tworzy nową wersję w stanie „szkic”, a stara zostaje w historii.
 - Numer należy do oferty, nie do wersji. Wzór numeru jest ustawieniem; propozycja: `BIZ/2027/01/014`, licznik osobny dla linii i miesiąca (`16-otwarte-kwestie.md`).
 - Ważność: propozycja startowa to 14 dni, a dla telefonów i szybkiej oferty 7 dni. Wartości są w ustawieniach. Po terminie oferta przechodzi w „wygasła” zadaniem okresowym.
 - Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Akceptacja z linku wchodzi w fali 2.
 - Zaakceptowana oferta oznacza sprawę jako wygraną i zapisuje zdarzenie `offer.accepted`. Zlecenie powstanie z niego w fali 3.
-- Dwie osoby nie edytują tej samej wersji naraz: zapis wymaga zgodnego `version`, a ekran mówi, kto zmienił ofertę przed chwilą.
 - Pole „tańsze wyjście”: jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca je włączy.
 
 ### Układy
@@ -112,13 +162,15 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 
 ## 6. Szybka oferta przy ladzie
 
-Klient stoi w sklepie, a po około dwóch minutach ma ofertę na papierze albo w mailu. Jeden ekran, bez przechodzenia między zakładkami, na komputerze, tablecie i telefonie. To ten sam moduł co pełna oferta: numer, zysk, zgody i statystyki są wspólne.
+Klient stoi w sklepie, a po około dwóch minutach ma ofertę na papierze albo w mailu. Jeden ekran, bez przechodzenia między zakładkami, na komputerze, tablecie i telefonie. To ten sam moduł co pełna oferta: numer, zysk, ostrzeżenia i statystyki są wspólne.
 
 1. **Produkt**: nazwa, model albo skan kodu kreskowego. Szukanie w katalogu. Brakujący produkt wpisuje się ręcznie.
-2. **Cena**: podpowiedź z ceny zakupu i minimalnej marży, zaokrąglona w górę do pełnych złotych brutto. Zysk widoczny tylko dla zespołu.
+2. **Cena**: podpowiedź z ceny zakupu i startowej marży z Ustawień (podpowiedź, nie próg), zaokrąglona w górę do pełnych złotych brutto. Zysk widoczny tylko dla zespołu.
 3. **Dodatki**: pasujące usługi i zestawy jednym kliknięciem.
 4. **Klient**: nic przy samym wydruku, e-mail przy wysyłce, NIP przy firmie (resztę uzupełnia GUS).
-5. **Gotowe**: Drukuj, Wyślij PDF albo Pokaż kod QR.
+5. **Gotowe**: Drukuj, Wyślij PDF albo Pokaż kod QR. Oferta wychodzi od razu, bez zatwierdzenia.
+
+Właściciel widzi szybką ofertę na swojej liście w chwili wydania, z zyskiem i nazwiskiem sprzedawcy. Cena poniżej zakupu wymaga potwierdzenia sprzedawcy i jest u właściciela zaznaczona. „Rozwiń” zamienia szybką ofertę w pełną: od tej chwili obowiązuje zatwierdzenie.
 
 | Dopracowanie | Jak działa |
 |---|---|

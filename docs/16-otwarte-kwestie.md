@@ -19,8 +19,11 @@ Pytania i braki, które czekają. Sesja Claude Code dopisuje tu każdą rzecz, n
 | K12 | Adresy systemu i Stref | `system.pro-kom.eu` dla zespołu, `klient.pro-kom.eu` dla Stref, `staging-system.pro-kom.eu` do testów. Rekomendacja: tak zostawić | uruchomienie stagingu (0.15) |
 | K14 | Prywatne notatki pracowników | czy notatki są szyfrowane kluczem osoby (nikt ich nie odzyska po utracie dostępu), czy zwykłe z zakazem podglądu i śladem w dzienniku. Rekomendacja: to drugie, z zasadą na piśmie dla zespołu | epik „Moje miejsce” (2) |
 | K15 | Księgowość: osoba w firmie czy biuro zewnętrzne | od tego zależy, czy dostaje konto w panelu, czy samą paczkę dokumentów | epik „Koniec miesiąca” (4) |
-| K16 | Odczyt napraw z prokomserwis.pl | lista pól i sposób wejścia serwisanta z jednego systemu do drugiego; naprawy zostają w prokomserwis.pl | epik „Warsztat” (3) |
 | K13 | Pomiar zapasu na VPS | cztery polecenia z `20-wdrozenie-vps.md` §2, wynik porównać z progami | uruchomienie stagingu (0.15) |
+| K17 | Limit kupiecki | skoro pełna oferta idzie przez właściciela, limit może być ostrzeżeniem widocznym przy decyzji zamiast osobnej zgody. Rekomendacja: ostrzeżenie | epik „Należności” (2) |
+| K18 | Potwierdzenie wyjątków przez właściciela firmy | właściciel powiedział, że każda oferta idzie przez niego; Krystian podał wyjątki: lada bez zatwierdzania, wyceny napraw tylko do podglądu, wysłanie bez szefa z powodem. Rekomendacja: jedno „tak” właściciela przed krokiem 1.15 | 1.15 i 1.18 |
+| K19 | Kto może wysłać bez szefa, gdy nie ma też Krystiana | nikt albo prowadzący linię. Rekomendacja: na start nikt; prowadzący dzwoni do klienta i umawia nowy termin | 1.15 |
+| K21 | Zmiany w panelu napraw | pole punktu, jednorazowe logowanie, konto techniczne, zdarzenia. Backend panelu jest zamrożony i wymaga osobnej zgody | epik „przycisk do panelu napraw” (2) |
 
 ## Do Krystiana: materiały do prób i danych
 
@@ -42,15 +45,13 @@ System działa na wartościach z `Setting`. Dane startowe mają je oznaczone „
 
 | Nr | Ustawienie | Kto ustala |
 |---|---|---|
-| U1 | próg marży, próg kwoty i próg rabatu, od których oferta wymaga zgody | właściciel firmy |
 | U2 | stawki Cennika usług: cena, koszt, czas | właściciel firmy |
-| U3 | godziny pracy firmy i czasy obiecanej odpowiedzi dla linii | właściciel firmy |
-| U4 | opiekun każdej linii i jego zastępca | właściciel firmy |
+| U3 | czasy obiecanej odpowiedzi dla linii. Godziny pracy ustalone 28.12.2026: poniedziałek–piątek 9:00–17:00 i te godziny liczą się do obietnic | właściciel firmy |
 | U5 | etapy procesów czterech linii i proces dla instytucji | Krystian po przejściu ostatniej wygranej sprawy w każdej linii |
 | U6 | ważność ofert według rodzaju towaru | Krystian |
 | U7 | okres przechowywania danych, treść zgód | właściciel firmy z prawnikiem |
 | U8 | treść obietnic w Strefie Biznes (na planszy `SB-Obietnica` są przykładowe) i czasy, które za nimi stoją | właściciel firmy |
-| U9 | godziny sklepów, godziny zamówień w hurtowniach, dni dyżurów | Krystian z zespołem |
+| U9 | godziny zamówień w hurtowniach, dni dyżurów. Godziny sklepów ustalone 28.12.2026 (`06-klienci-sprawy.md` §2) | Krystian z zespołem |
 | U10 | miesięczny limit kosztu AI (w planie 100 USD) | Krystian |
 
 ## Bezpieczeństwo: do rozstrzygnięcia
@@ -106,7 +107,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | Data | Kwestia | Odpowiedź |
 |---|---|---|
 | 26.12.2026 | nazwa repozytorium | `prokom-crm` |
-| 26.12.2026 | zespół startowy | Krystian, szef, Paweł, Kuba |
+| 26.12.2026 | zespół startowy | Krystian, szef, Paweł, Kuba; od 28.12.2026 także Piotr (sklep i serwis w Zakopanem) |
 | 26.12.2026 | jedna aplikacja czy mikroserwisy | jedna aplikacja z klocków (ADR 0001) |
 | 26.12.2026 | faktury | system zleca, Subiekt wystawia; próba w kroku 0.9 |
 | 27.12.2026 | serwer | obecny VPS firmy także dla produkcji z prawdziwymi danymi; osobne stosy i wzmocnienie serwera (ADR 0010, `20-wdrozenie-vps.md` §8) |
@@ -114,5 +115,10 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | 28.12.2026 | wygląd | nowy wygląd z osobistymi ustawieniami (`17-wyglad.md`, ADR 0013) |
 | 28.12.2026 | konta klientów | zaproszenie jako główna droga, bez haseł nadawanych przez pracownika (ADR 0014) |
 | 28.12.2026 | pasek u góry | reguły bez AI (`22-pasek.md`, ADR 0015) |
+| 28.12.2026 | zgoda na ofertę (U1) | pełna oferta przechodzi przez właściciela, bez progów; lada od razu; zastępuje Krystian (ADR 0016) |
+| 28.12.2026 | wyceny napraw | właściciel ma podgląd, nie zatwierdza |
+| 28.12.2026 | naprawa nieopłacalna | jednym kliknięciem powstaje oferta na nowy sprzęt z danymi klienta |
+| 28.12.2026 | kto dostaje sprawy linii (U4) i godziny sklepów | tabela w `06-klienci-sprawy.md` §2 |
+| 28.12.2026 | naprawy a CRM (K16) | panel napraw zostaje źródłem (ADR 0017, propozycja) |
 | 27.12.2026 | norma bezpieczeństwa | OWASP ASVS 5.0 poziom 2, od kroku 0.1 (ADR 0012, `21-bezpieczenstwo-od-startu.md`) |
 | 27.12.2026 | autonomia Claude Code | zgoda na PR, naprawy i scalanie w granicach `15-praca-autonomiczna.md` |

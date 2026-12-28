@@ -14,7 +14,7 @@ Zasady:
 - Każde KA ma co najmniej jeden test. Zaznacz KA bez pokrycia.
 - Najwięcej testów na poziomie domeny (bez bazy). Test API tylko dla kontraktu, uprawnień i liczby zapytań. E2E tylko wtedy, gdy ścieżka jest na liście w `docs/11-strategia-testow.md`.
 - Dla każdej komendy przewidź trzy testy fundamentu: odmowa bez uprawnienia, wpis w dzienniku zdarzeń, powtórzenie z tym samym kluczem idempotencji.
-- Granice domeny PRO-KOM: netto i brutto, stawki VAT, narzut a marża, próg zgody na ofertę, ważność oferty 7 i 14 dni, dni robocze i święta, godziny pracy firmy, duplikat NIP, firma bez NIP, osoba prywatna, instytucja, dwie firmy o tej samej nazwie.
+- Granice domeny PRO-KOM: netto i brutto, stawki VAT, narzut a marża, zatwierdzenie wersji oferty i jego unieważnienie po zmianie, ważność oferty 7 i 14 dni, dni robocze i święta, godziny pracy firmy, duplikat NIP, firma bez NIP, osoba prywatna, instytucja, dwie firmy o tej samej nazwie.
 - Dla wyjść dla klienta: lista zakazanych pól i izolacja między klientami.
 - Wskaż, które przypadki trafiają do `shared/test-vectors/*.json`.
 - Wskaż potrzebne fakes (porty) i fixture’y.

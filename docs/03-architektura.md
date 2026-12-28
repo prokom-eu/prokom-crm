@@ -36,7 +36,7 @@ prokom-crm/
 
 | Warstwa | Katalog | Co zawiera | Od czego zależy |
 |---|---|---|---|
-| Domena | `domain/` | reguły firmy: zysk, próg zgody, zamrożenie oferty, pilność sprawy | od niczego: czysty Python i `core.domain` |
+| Domena | `domain/` | reguły firmy: zysk, zatwierdzenie i zamrożenie oferty, pilność sprawy | od niczego: czysty Python i `core.domain` |
 | Przypadki użycia | `application/` | `commands.py` (zapis), `queries.py` (odczyt), `reactions.py` (reakcje na zdarzenia), `dto.py`, `events.py`, `ports.py` | od domeny i portów |
 | Modele | `models.py` | tabele klocka (ORM) | od domeny |
 | Adaptery | `infrastructure/` | baza, PDF, GUS, poczta, pliki, AI | implementują porty |
@@ -44,7 +44,7 @@ prokom-crm/
 
 Zależności idą tylko do środka. Wymiana dostawcy poczty albo programu sprzedażowego to nowy adapter, a nie zmiana reguł.
 
-Pełne warstwy dostają klocki z prawdziwymi regułami: oferty, sprawy, zgody, czas pracy. Proste słowniki i ustawienia zostają zwykłym Django (model, serializer, widok). Abstrakcję dodajemy, gdy jest drugi powód zmiany albo granica z zewnętrznym systemem.
+Pełne warstwy dostają klocki z prawdziwymi regułami: oferty, sprawy, zatwierdzanie, czas pracy. Proste słowniki i ustawienia zostają zwykłym Django (model, serializer, widok). Abstrakcję dodajemy, gdy jest drugi powód zmiany albo granica z zewnętrznym systemem.
 
 ## 3. Zasady łączenia klocków
 

@@ -2,7 +2,7 @@
 
 Spokojny ekran, na którym kolor ma tylko najważniejsza rzecz. Najpilniejsza sprawa jest na górze i ma gotowy następny ruch. Każdy ustawia wygląd pod siebie, a system pilnuje czytelności. Ten dokument zastępuje wcześniejszy język wizualny (kreska ze szczytami). Powód: ADR 0013.
 
-Wzór: 116 plansz w `prywatne/ekrany/premium/` (`zrzuty/`, `zrodla/`, `motyw.js`, `tokens.css`). Plansze to szkic układu i zachowania. **Nie kopiuj z nich kodu**: style są w znacznikach, a logika jest pokazowa. Przenosisz wartości, układ i zachowanie do własnych komponentów.
+Wzór: 129 plansz w `prywatne/ekrany/premium/` (`zrzuty/`, `zrodla/`, `motyw.js`, `tokens.css`). Plansze to szkic układu i zachowania. **Nie kopiuj z nich kodu**: style są w znacznikach, a logika jest pokazowa. Przenosisz wartości, układ i zachowanie do własnych komponentów. Plansze dodane 28.12.2026 (oferty przez właściciela, zasoby, naprawy i wiadomości) Krystian dogrywa do tego katalogu osobną paczką. Gdy jakiejś brakuje, zatrzymaj ekran i zapytaj.
 
 ## 1. Cztery zasady
 
@@ -155,7 +155,11 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `Pasek-Pytaj` | Pasek: pytanie i odpowiedź | 1.10; odpowiedzi z liczbami w fali 2 |
 | `Pasek-Szukaj` | Pasek: jeden wyraz, wszystkie wyniki | 0.6 |
 | `Montaze` | Montaże: stanowisko instalatora | fala 3 |
-| `Warsztat` | Warsztat: stanowisko serwisanta | fala 3 |
+| `Warsztat` | Warsztat: tablica Rabki i Zakopanego | fala 3 |
+| `Naprawa` | Karta naprawy: test, klient, odbiór | fala 3 |
+| `SerwisPoczta` | Wiadomości z napraw z podpowiedzią odpowiedzi | fala 3 |
+| `SzablonyNapraw` | Szablony odpowiedzi serwisu | fala 3 |
+| `SerwisPolaczenie` | Opis: co robimy w CRM, a co w panelu napraw | nie jest ekranem |
 | `Sklep` | Dzień sklepu: stanowisko sprzedawcy | fala 5 |
 | `Wlasciciel` | Pulpit właściciela | fala 2 |
 | `Ksiegowosc` | Zamknięcie miesiąca: stanowisko księgowości | fala 4 |
@@ -166,6 +170,8 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `NowyKlient` | Nowy klient | 1.3 (karta); zaproszenie w fali 3 |
 | `Duplikaty` | Podwójne karty klientów | 1.3 |
 | `OfertaEdytor` | Edytor oferty | 1.17 |
+| `OfertaSzef` | Decyzja właściciela o ofercie | 1.17 |
+| `OfertaObieg` | Etapy oferty i komunikaty; opis dla budującego | nie jest ekranem |
 | `Promocje` | Promocje i kody rabatowe | fala 5 |
 | `L-Zaproszenie` | Zaproszenie do Strefy | fala 3 |
 | `L-Rejestracja` | Zakładanie konta w Strefie | fala 4 |
@@ -206,7 +212,9 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `CzasPracy` | Czas pracy: obecność, urlopy, ewidencja | obok fal |
 | `Tablica` | Tablica firmy i Przydatne | fala 2 |
 | `BazaWiedzy` | Baza wiedzy: instrukcje i rozwiązania awarii | od fali 2 |
-| `Zasoby` | Zasoby firmy: auto, sprzęt zastępczy, domeny, certyfikaty | od fali 2 |
+| `Zasoby` | Zasoby firmy: kto odpowiada, najbliższy termin, koszty | od fali 2 |
+| `Auto` | Karta auta: terminy, naprawy, koszty | od fali 2 |
+| `Powierzone` | Sprzęt powierzony pracownikowi | od fali 2 |
 | `FirmaTeraz` | Firma teraz: kto nad czym pracuje i czyj jest ruch | fala 2 |
 | `Wyniki` | Sprzedaż i wyniki: zysk, skuteczność ofert, trzy miejsca strat | fala 2 |
 | `Asystent` | Asystent AI: odpowiedź ze źródłami i jasne granice | od fali 2 |
@@ -237,7 +245,12 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `T-Warsztat` | Telefon serwisanta | fala 3 |
 | `T-Sklep` | Telefon sprzedawcy | fala 5 |
 | `T-Szef` | Telefon właściciela | fala 2 |
-| `T-Zgoda` | Telefon: zgoda na rabat | 1.15 i 1.17 |
+| `T-Zgoda` | Telefon właściciela: oferta do decyzji | 1.15 i 1.17 |
+| `T-Oferty` | Telefon: oferty z etapem i prowadzącym | 1.17 |
+| `T-BezSzefa` | Telefon Krystiana: szef nie zdążył, powód i wysłanie | 1.17 |
+| `T-Sprzet` | Telefon: mój sprzęt i potwierdzenie odbioru | od fali 2 |
+| `T-Naprawa` | Telefon: karta naprawy | fala 3 |
+| `T-Odpowiedz` | Telefon: odpowiedź klientowi z szablonu | fala 3 |
 | `T-Klienci` | Klienci w telefonie | 1.3 |
 | `T-Klient` | Telefon: karta klienta | 1.3 |
 | `T-Zapis` | Telefon: Szybki zapis | 1.8 |

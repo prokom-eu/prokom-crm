@@ -33,7 +33,12 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | zysk | `profit` | sprzedaż netto minus zakup netto |
 | narzut | `markup` | zysk podzielony przez **zakup** |
 | marża | `margin` | zysk podzielony przez **sprzedaż** |
-| zgoda na ofertę | `Approval` | decyzja osoby z prawem zgody (właściciela systemu), gdy zysk jest poniżej progu albo kwota powyżej progu |
+| zatwierdzenie oferty | `Approval` | decyzja właściciela systemu albo zastępcy o konkretnej wersji pełnej oferty |
+| wysłanie bez szefa | `UnapprovedSend` | wysłanie oferty bez zatwierdzenia, z powodem i natychmiastową wiadomością do właściciela |
+| klient czeka do | `answer_due_at` | termin, do którego klient ma dostać ofertę |
+| prowadzący i pomagający | `OfferMember` | jedna osoba odpowiada za ofertę, inne mogą w niej pracować |
+| zastępstwo | `ApprovalDelegate` | osoba, która zatwierdza za właściciela do wskazanego dnia |
+| panel napraw | (zewnętrzny) | program serwisu w prokomserwis.pl; źródło napraw |
 | zgoda na kontakt | `Consent` | zgoda osoby na wiadomości, osobno dla każdego kanału, z datą |
 | hurtownia | `Supplier` | dostawca towaru; karta z kontaktem i warunkami (fala 1B) |
 | zlecenie | `WorkOrder` | praca do wykonania po wygranej ofercie albo zgłoszeniu (fala 3) |
@@ -62,7 +67,7 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | Nie myl | Dlaczego |
 |---|---|
 | narzut i marża | zakup 100 zł: narzut 10% daje 110 zł, marża 10% daje 111,11 zł |
-| zgoda na ofertę i zgoda na kontakt | pierwsza to zgoda właściciela systemu na cenę, druga to zgoda klienta na wiadomości |
+| zatwierdzenie oferty i zgoda na kontakt | pierwsze to decyzja właściciela systemu o wersji oferty, druga to zgoda klienta na wiadomości |
 | sprawa i zadanie | sprawa ma klienta, etap i wynik; zadanie to jedna rzecz do zrobienia |
 | „działa” i „bez zgłoszeń” | „działa” mówimy tylko o sprzęcie, który nadzorujemy |
 | „przekazane” i „załatwione” | przekazanie komuś sprawy jej nie kończy |
