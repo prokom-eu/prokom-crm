@@ -162,9 +162,10 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 ## 6. Moduły (`core/modules`)
 
 - Każdy klocek rejestruje moduł w `apps.py`: `modules.register(Module("offers", "Oferty", on_from_start=True, menu=(MenuItem("Oferty", "/oferty", Area.SALES, "offers.view"),)))`. Kod modułu to nazwa pakietu. Klocek bez modułu i pozycja menu z nieznanym prawem zatrzymują testy (`tests/fundamentals/test_every_module.py`).
-- Wyłączony moduł znika z menu, pulpitu i powiadomień, a jego API odpowiada 404, także właścicielowi. Dane zostają. Widok niczego nie sprawdza sam: robi to każde uprawnienie API na podstawie pakietu widoku. Niezalogowana osoba dostaje 401 jak zawsze, więc nie pozna, które moduły są wyłączone.
-- Przełącznik można ustawić dla firmy albo dla jednej osoby (próba nowego modułu). Przełącznik osoby wygrywa z firmowym, a bez żadnego obowiązuje `on_from_start`. Punkt publiczny pyta tylko o przełącznik firmy.
-- Zmienia go czynność `modules.switch` (prawo `modules.manage`, tylko właściciel i tylko człowiek), ze zdarzeniem `module.switched`. Ekranu i punktu API do zmiany jeszcze nie ma.
+- Wyłączony moduł znika z menu, pulpitu i powiadomień, a jego API odpowiada 404, także właścicielowi. Dane zostają. Widok niczego nie sprawdza sam: robi to każde uprawnienie API na podstawie pakietu widoku. Kontrola startowa odrzuca widok, który by to ominął: z własnym uprawnieniem (także pod adresem publicznym) albo trzymany w rdzeniu, a korzystający z prawa klocka. Pod adresem niepublicznym niezalogowana osoba dostaje 401 jak zawsze.
+- Wyłączenie działa na menu i API. Reakcje na zdarzenia i zadania w tle klocka biegną dalej, żeby dane były kompletne (S35).
+- Przełącznik można ustawić dla firmy albo dla jednej osoby (próba nowego modułu). Przełącznik osoby wygrywa z firmowym, a bez żadnego obowiązuje `on_from_start`. Wyłączenie dla firmy zdejmuje osobom ich własne włączenia, więc po nim nikt modułu nie ma; potem można go znowu dać wybranej osobie. Punkt publiczny pyta tylko o przełącznik firmy.
+- Zmienia go czynność `modules.switch` (prawo `modules.manage`, tylko właściciel i tylko człowiek), ze zdarzeniem `module.switched`. Jest to decyzja o dostępie, więc tabela i zdarzenie są „nigdy dla AI”. Moduł z `can_be_off=False` odmawia wyłączenia. Ekranu i punktu API do zmiany jeszcze nie ma.
 - `GET /api/v1/menu` oddaje obszary i pozycje, które osoba może otworzyć: moduł włączony i prawo z pozycji.
 - Nie da się wyłączyć: uprawnień, dziennika zdarzeń, numeracji ofert, zasad liczenia pieniędzy, ochrony danych i paska „Wymaga reakcji”.
 - Przełączniki są przy modułach, a nie przy drobiazgach: każdy przełącznik podwaja liczbę wariantów do sprawdzenia.
