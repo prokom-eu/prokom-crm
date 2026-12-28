@@ -200,6 +200,16 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 | Uwagi | przycisk „Uwaga” na każdym ekranie zapisuje `Feedback` z adresem ekranu | przegląd uwag przy odbiorze fali |
 | Ustawienia | `Setting` z historią: godziny pracy, czas bezczynności sesji; klocki dopisują swoje (czasy odpowiedzi, ważność ofert) | ekran Ustawień w 1B |
 
+### Powiadomienia (`core/notifications`)
+
+- Powiadomienie tworzy reakcja na zdarzenie: `notify(event, recipients=..., text=..., module="cases", clock=clock)`. To samo zdarzenie doręczone dwa razy mówi raz (`notification_tells_once`). Wyłączone konto nic nie dostaje, poza ostrzeżeniami o dostępie (`even_disabled=True`): czekają na powrót osoby. Nieznany kod modułu to błąd.
+- Reakcja wybiera osoby, które mogą zobaczyć to, o czym mówi tekst. Tekst zostaje czytelny także po odebraniu prawa, więc nie ma w nim cen, tajemnic ani danych klienta: ekran bierze je z rekordu, na który wskazuje `subject`. Cała tabela jest „nigdy dla AI”.
+- `GET /api/v1/notifications` oddaje licznik nieprzeczytanych i 50 wiadomości: najpierw nieprzeczytane, potem przeczytane, w obu grupach od najnowszych. Po oznaczeniu widocznych przychodzą następne, więc zalew drobnych wiadomości nie ukryje ostrzeżenia. Wiadomość podaje, kiedy coś się stało (`occurred_at`) i kiedy ją przeczytano (`read_at`). `POST /api/v1/notifications/read` oznacza wskazane jako przeczytane. Oba dotyczą tylko zalogowanej osoby. Cudzy i nieistniejący identyfikator dają tę samą odpowiedź.
+- Powiadomienia wyłączonego modułu znikają z listy i licznika, a po włączeniu wracają.
+- Oznaczenie przeczytanego nie jest czynnością i nie zostawia zdarzenia: dotyczy tylko własnej skrzynki.
+- Każdy właściciel, także sprawca i właściciel wyłączony, dostaje powiadomienie o zmianie dostępu, wyłączeniu konta, wyzerowaniu drugiego składnika i przełączeniu modułu (`core/auth/application/reactions.py`). Tekst mówi, co się zmieniło, w którą stronę, komu i kto to zrobił.
+- O nowym haśle, kluczu dostępu, kodzie z aplikacji i kodach zapasowych dowiaduje się osoba, której konta to dotyczy, a przy koncie właściciela wszyscy właściciele. Nowy rodzaj zdarzenia bezpieczeństwa musi trafić na listę ostrzeżeń albo na listę cichych (test).
+
 ### Ustawienia (`core/settings`)
 
 - Kod deklaruje ustawienie jako `SettingKey`: klucz, opis, wartość startowa i funkcja `read`, która zamienia zapisany JSON na wartość albo odmawia. Klucz spoza rejestru to błąd.

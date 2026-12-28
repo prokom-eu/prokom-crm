@@ -21,11 +21,15 @@ def _password_hash() -> str:
 
 
 def staff(
-    email: str = "anna@example.test", *, role: Role = Role.SALES, is_active: bool = True
+    email: str = "anna@example.test",
+    *,
+    role: Role = Role.SALES,
+    is_active: bool = True,
+    full_name: str = "Anna Testowa",
 ) -> StaffUser:
     return StaffUser.objects.create(
         email=email,
-        full_name="Anna Testowa",
+        full_name=full_name,
         role=role,
         is_active=is_active,
         password=_password_hash(),
