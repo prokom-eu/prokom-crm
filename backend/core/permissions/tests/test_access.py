@@ -39,6 +39,7 @@ def person(role: Role) -> StaffUser:
             Role.OWNER,
             {
                 "access.manage",
+                "files.use",
                 "modules.manage",
                 "settings.manage",
                 "offers.send",
@@ -46,8 +47,8 @@ def person(role: Role) -> StaffUser:
                 "customers.export",
             },
         ),
-        (Role.SALES, {"offers.send", "offers.view_cost"}),
-        (Role.SHOP, set()),
+        (Role.SALES, {"files.use", "offers.send", "offers.view_cost"}),
+        (Role.SHOP, {"files.use"}),
         (Role.TIME_ONLY, set()),
     ],
 )
@@ -63,7 +64,7 @@ def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
 
     change_access(seller, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
 
-    assert permissions_of(seller) == {"offers.view_cost"}
+    assert permissions_of(seller) == {"files.use", "offers.view_cost"}
     assert has_permission(seller, "offers.view_cost")
 
 
@@ -72,7 +73,7 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
 
     change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
-    assert permissions_of(salesperson) == {"offers.send"}
+    assert permissions_of(salesperson) == {"files.use", "offers.send"}
     assert not has_permission(salesperson, "offers.view_cost")
 
 
@@ -132,8 +133,8 @@ def test_switches_are_independent(owner: StaffUser) -> None:
     change_access(anna, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
     change_access(piotr, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
-    assert permissions_of(anna) == {"customers.export", "offers.view_cost"}
-    assert permissions_of(piotr) == {"customers.export"}
+    assert permissions_of(anna) == {"customers.export", "files.use", "offers.view_cost"}
+    assert permissions_of(piotr) == {"customers.export", "files.use"}
     assert Event.objects.count() == 3
 
 

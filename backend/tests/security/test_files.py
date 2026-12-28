@@ -10,12 +10,13 @@ from django.test import override_settings
 
 from core.auth.models import StaffUser
 from core.auth.tests.browser import Browser, logged_in
-from core.auth.tests.builders import staff
+from core.auth.tests.builders import NOW, staff
 from core.dataclass.ai import fields_for_ai
 from core.dataclass.classes import DataClass
 from core.domain.ids import new_id
 from core.files.api import upload_limit
 from core.files.models import StoredFile
+from core.files.permissions import FILES_USE
 from core.files.registry import file_owners
 from core.files.tests import samples
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
@@ -170,15 +171,26 @@ def test_nobody_adds_a_file_to_a_foreign_or_unknown_record(anna: StaffUser) -> N
     assert MemoryStorage.shared == {}
 
 
-def test_right_to_look_does_not_let_anybody_add(anna: StaffUser) -> None:
-    StaffUser.objects.filter(pk=anna.pk).update(role=Role.OWNER)
-    browser = logged_in(StaffUser.objects.get(pk=anna.pk))[0]
-    record = customer_of(anna)
-    assert upload(browser, record.pk).status_code == 201
+def test_right_to_look_does_not_let_anybody_add(monkeypatch: pytest.MonkeyPatch) -> None:
+    register_file_owner(monkeypatch, view=FILES_USE)
+    seller = staff("sklep@example.test", role=Role.SHOP)
+    browser, record = logged_in(seller)[0], customer_of(seller)
+    file = StoredFile.objects.create(
+        owner_kind=OWNER_KIND,
+        owner_id=record.pk,
+        name="umowa.pdf",
+        media_type="application/pdf",
+        size=1,
+        sha256="ab" * 32,
+        data_class=DataClass.CONFIDENTIAL,
+        added_by=seller,
+        added_at=NOW,
+    )
+    MemoryStorage.shared["ab" * 32] = b"x"
 
-    StaffUser.objects.filter(pk=anna.pk).update(role=Role.SHOP)
-
-    assert upload(browser, record.pk).status_code == 403
+    assert browser.get(f"{FILES}/{file.pk}").status_code == 200
+    assert upload(browser, record.pk).json()["code"] == "record_denied"
+    assert StoredFile.objects.count() == 1
 
 
 def test_too_large_body_is_refused_before_anybody_reads_it(

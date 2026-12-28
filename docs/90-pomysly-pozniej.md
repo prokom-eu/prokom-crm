@@ -63,4 +63,7 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 
 ## Dopisane przez sesje
 
-_(pusto)_
+| Pomysł | Kiedy wrócić |
+|---|---|
+| usuwanie położenia (EXIF) ze zdjęć przed pokazaniem ich klientowi | gdy pierwszy plik trafi do Strefy albo do oferty z linku |
+| miniatury zdjęć | gdy lista zdjęć na telefonie ładuje się zauważalnie długo |

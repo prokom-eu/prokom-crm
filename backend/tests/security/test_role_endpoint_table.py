@@ -10,7 +10,12 @@ from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
 from core.auth.tests.builders import NOW, staff
 from core.auth.tests.software_key import SoftwareKey
+from core.dataclass.classes import DataClass
+from core.files.models import StoredFile
+from core.files.permissions import FILES_USE
+from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.permissions.roles import Role
+from tests.fakes import MemoryStorage
 
 KEY = SoftwareKey()
 ANONYMOUS = "anonymous"
@@ -18,6 +23,7 @@ HALF_WAY = "half way"
 LOGGED_IN = {role.value for role in Role}
 EVERYBODY = LOGGED_IN | {ANONYMOUS, HALF_WAY}
 KNOWN_PERSON = LOGGED_IN | {HALF_WAY}
+FILE_USERS = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
 
 # Everybody outside the set gets 401 (nobody logged in) or 403 (no right).
 TABLE: dict[tuple[str, str], set[str]] = {
@@ -39,10 +45,17 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/auth/passkeys"): LOGGED_IN,
     ("POST", "api/v1/auth/passkeys/options"): LOGGED_IN,
     ("DELETE", "api/v1/auth/passkeys/<uuid:pk>"): LOGGED_IN,
+    ("POST", "api/v1/files"): FILE_USERS,
+    ("GET", "api/v1/files/<uuid:pk>"): FILE_USERS,
     ("GET", "api/v1/menu"): LOGGED_IN,
     ("GET", "api/v1/notifications"): LOGGED_IN,
     ("POST", "api/v1/notifications/read"): LOGGED_IN,
 }
+
+
+# Body and its type; the wrong type is refused before anybody asks who sends it.
+JSON = ("{}", "application/json")
+BODIES = {"api/v1/files": ("--x--", "multipart/form-data; boundary=x")}
 
 
 def endpoints(resolver: URLResolver, prefix: str = "") -> Iterator[tuple[str, str]]:
@@ -79,8 +92,9 @@ def browser_of(persona: str) -> tuple[Browser, StaffUser]:
 @pytest.mark.parametrize("persona", sorted(EVERYBODY))
 @pytest.mark.parametrize(("method", "route"), TABLE)
 def test_only_the_people_from_the_table_get_an_answer(
-    method: str, route: str, persona: str
+    method: str, route: str, persona: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    register_file_owner(monkeypatch, view=FILES_USE)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -90,10 +104,24 @@ def test_only_the_people_from_the_table_get_an_answer(
             credential_data=KEY.credential_data(),
             created_at=NOW,
         )
+        # The same identifier, so one address leads to each of them.
+        StoredFile.objects.create(
+            pk=passkey.pk,
+            owner_kind=OWNER_KIND,
+            owner_id=customer_of(user).pk,
+            name="umowa.pdf",
+            media_type="application/pdf",
+            size=1,
+            sha256="ab" * 32,
+            data_class=DataClass.CONFIDENTIAL,
+            added_by=user,
+            added_at=NOW,
+        )
+        monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value
         response = browser.generic(
-            method, address, "{}", "application/json", headers={"X-CSRFToken": token}
+            method, address, *BODIES.get(route, JSON), headers={"X-CSRFToken": token}
         )
 
     refusal = 401 if persona in {ANONYMOUS, HALF_WAY} else 403

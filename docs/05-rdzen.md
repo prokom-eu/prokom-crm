@@ -210,6 +210,17 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Każdy właściciel, także sprawca i właściciel wyłączony, dostaje powiadomienie o zmianie dostępu, wyłączeniu konta, wyzerowaniu drugiego składnika i przełączeniu modułu (`core/auth/application/reactions.py`). Tekst mówi, co się zmieniło, w którą stronę, komu i kto to zrobił.
 - O nowym haśle, kluczu dostępu, kodzie z aplikacji i kodach zapasowych dowiaduje się osoba, której konta to dotyczy, a przy koncie właściciela wszyscy właściciele. Nowy rodzaj zdarzenia bezpieczeństwa musi trafić na listę ostrzeżeń albo na listę cichych (test).
 
+### Pliki (`core/files`)
+
+- Plik należy do rekordu (`owner_kind`, `owner_id`) i jest tak samo zamknięty jak on. Klocek rejestruje swoje rekordy przez `file_owners.register(FileOwner(...))`: model, moduł, prawo do oglądania, prawo do dodawania i klasa danych. Plik rekordu spoza rejestru jest zamknięty także dla właściciela firmy.
+- Prawa sprawdzamy przy każdym pobraniu, według stanu na teraz. Cudzy plik, nieistniejący i plik wyłączonego modułu dają tę samą odmowę (403 `record_denied`).
+- Typ rozpoznajemy po pierwszych bajtach: JPG, PNG, WebP, HEIC i PDF. Rozszerzenie musi pasować. Typ podany przez przeglądarkę nic nie znaczy.
+- Limity (`core/files/application/adding.py`): 20 MB na plik i 300 plików na osobę w godzinie. Za duże żądanie odpada po nagłówku, zanim ktokolwiek przeczyta treść, bo sprawdzenie CSRF czyta formularz przed logowaniem.
+- Pobranie to zawsze załącznik z `nosniff` i CSP z `sandbox`, więc plik nie uruchomi się jako nasza strona.
+- Treść leży w magazynie pod skrótem SHA-256, a nazwa i prawa w `StoredFile`. Dwa pliki z tą samą treścią dzielą jeden zapis, więc usunięcie jednego nie może skasować treści.
+- Klocek dodaje plik przez `add_file`. Czynność `files.add` tylko zapisuje rekord i jest dla ludzi: kto podałby cudzy skrót, dostałby cudzą treść.
+- Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`. `check --deploy` odmawia katalogu wewnątrz kodu.
+
 ### Ustawienia (`core/settings`)
 
 - Kod deklaruje ustawienie jako `SettingKey`: klucz, opis, wartość startowa i funkcja `read`, która zamienia zapisany JSON na wartość albo odmawia. Klucz spoza rejestru to błąd.

@@ -13,12 +13,14 @@ from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
 from core.auth.tests.builders import CLOCK, staff
-from core.domain.ids import new_id
+from core.domain.ids import ObjectRef, new_id
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import event_types
+from core.files.application.commands import Content
+from core.files.models import StoredFile
+from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
-from core.modules.tests.builders import register_examples
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -39,6 +41,14 @@ class Example:
 EXAMPLES = {
     "example.add": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
+    "files.add": Example(
+        lambda: {
+            "owner": ObjectRef(OWNER_KIND, customer_of(staff("klient@example.test")).pk),
+            "name": "umowa.pdf",
+            "content": Content(sha256="ab" * 32, size=1, media_type="application/pdf"),
+        },
+        StoredFile.objects.count,
+    ),
     "modules.switch": Example(
         lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
     ),
@@ -56,7 +66,7 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 @pytest.fixture(autouse=True)
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
-    register_examples(monkeypatch)
+    register_file_owner(monkeypatch)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

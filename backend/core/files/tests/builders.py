@@ -13,7 +13,7 @@ from core.permissions.roles import Role
 OWNER_KIND = "customer"
 
 
-def register_file_owner(monkeypatch: pytest.MonkeyPatch) -> None:
+def register_file_owner(monkeypatch: pytest.MonkeyPatch, *, view: str = "customers.view") -> None:
     """People see their own "customers"; only sales may add to them."""
     register_examples(monkeypatch)
     registry.register(Permission("customers.change", "Zmiana klientów", {Role.SALES}))
@@ -26,7 +26,7 @@ def register_file_owner(monkeypatch: pytest.MonkeyPatch) -> None:
             kind=OWNER_KIND,
             model=RecoveryCode,
             module="customers",
-            view="customers.view",
+            view=view,
             change="customers.change",
             data_class=DataClass.CONFIDENTIAL,
         )
