@@ -28,6 +28,29 @@ SLEEPING_FIXTURE = """
         pass
 """
 
+# The database is prepared like this: by the first test that asks for it, from inside a fixture.
+SHARED_INSIDE_OWN = """
+    import time
+    import pytest
+
+    @pytest.fixture(scope="session")
+    def server():
+        time.sleep(0.4)
+
+    @pytest.fixture(scope="session")
+    def database(request):
+        request.getfixturevalue("server")
+        time.sleep(0.4)
+
+    @pytest.fixture
+    def own(request):
+        request.getfixturevalue("database")
+        time.sleep({own_seconds})
+
+    def test_uses_it(own):
+        pass
+"""
+
 type RunSleepingTest = Callable[..., pytest.RunResult]
 
 
@@ -39,8 +62,8 @@ def run_sleeping_test(
     monkeypatch.delenv("DJANGO_SETTINGS_MODULE", raising=False)
     pytester.makeini("[pytest]\ntimeout = 0.2\ntimeout_func_only = true\nmarkers = slow\n")
 
-    def run(marker: str, source: str = SLEEPING_TEST, scope: str = "") -> pytest.RunResult:
-        pytester.makepyfile(source.format(marker=marker, scope=scope))
+    def run(marker: str, source: str = SLEEPING_TEST, **parts: str) -> pytest.RunResult:
+        pytester.makepyfile(source.format(marker=marker, **parts))
         return pytester.runpytest_subprocess(
             "-p", "tests.plugins.time_budget", "-p", "no:django", "-p", "no:cacheprovider"
         )
@@ -67,15 +90,31 @@ def test_slow_test_may_exceed_the_limit(run_sleeping_test: RunSleepingTest) -> N
 
 
 def test_slow_preparation_fails_the_test_too(run_sleeping_test: RunSleepingTest) -> None:
-    result = run_sleeping_test("", SLEEPING_FIXTURE)
+    result = run_sleeping_test("", SLEEPING_FIXTURE, scope="")
 
     result.assert_outcomes(errors=1)
 
 
 def test_shared_preparation_is_not_the_time_of_a_test(run_sleeping_test: RunSleepingTest) -> None:
-    result = run_sleeping_test("", SLEEPING_FIXTURE, '(scope="session")')
+    result = run_sleeping_test("", SLEEPING_FIXTURE, scope='(scope="session")')
 
     result.assert_outcomes(passed=1)
+
+
+def test_shared_preparation_started_by_a_fixture_is_not_its_time(
+    run_sleeping_test: RunSleepingTest,
+) -> None:
+    result = run_sleeping_test("", SHARED_INSIDE_OWN, own_seconds="0")
+
+    result.assert_outcomes(passed=1)
+
+
+def test_shared_preparation_does_not_hide_a_slow_fixture(
+    run_sleeping_test: RunSleepingTest,
+) -> None:
+    result = run_sleeping_test("", SHARED_INSIDE_OWN, own_seconds="0.4")
+
+    result.assert_outcomes(errors=1)
 
 
 def test_own_longer_limit_without_the_slow_marker_is_refused(
