@@ -29,8 +29,7 @@ export function usePreferences(): Preferences {
 }
 
 function adviceFor(error: Error): string {
-  if (!(error instanceof ApiProblem)) return texts.notSaved.offline;
-  return error.status === 401 ? texts.notSaved.loggedOut : texts.notSaved.refused;
+  return error instanceof ApiProblem ? texts.notSaved.refused : texts.notSaved.offline;
 }
 
 export function useChangePreferences() {
@@ -39,8 +38,6 @@ export function useChangePreferences() {
   const { mutate } = useMutation({
     mutationKey: KEY,
     mutationFn: savePreferences,
-    // why: bez sieci od razu mówimy o kłopocie, zamiast po cichu czekać z zapisem.
-    networkMode: "always",
     // Po kolei, żeby na serwerze została ostatnia decyzja.
     scope: { id: "preferences" },
     onSuccess: (saved) => {
