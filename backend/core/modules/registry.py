@@ -55,9 +55,12 @@ class Module:
     # Until somebody uses the switch.
     on_from_start: bool
     menu: tuple[MenuItem, ...] = ()
+    # False for what the company cannot lose, e.g. the strip "Wymaga reakcji" (docs/05 §6).
+    can_be_off: bool = True
 
     def __post_init__(self) -> None:
-        if not _CODE.fullmatch(self.code) or not self.name:
+        is_off_for_good = not self.on_from_start and not self.can_be_off
+        if not _CODE.fullmatch(self.code) or not self.name or is_off_for_good:
             raise InvalidModuleError(self.code)
 
 

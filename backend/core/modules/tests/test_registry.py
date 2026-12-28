@@ -27,6 +27,11 @@ def test_menu_leads_only_to_a_screen_of_the_panel(path: str) -> None:
         MenuItem("Klienci", path, Area.SALES, "customers.view")
 
 
+def test_module_that_cannot_be_off_has_to_be_on_from_the_start() -> None:
+    with pytest.raises(InvalidModuleError):
+        replace(CUSTOMERS, on_from_start=False, can_be_off=False)
+
+
 def test_two_modules_under_one_code_are_refused() -> None:
     registry = ModuleRegistry()
     registry.register(CUSTOMERS)

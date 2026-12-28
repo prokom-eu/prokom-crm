@@ -11,6 +11,7 @@ from core.dataclass.ai import NeverForAiError, fields_for_ai
 from core.dataclass.classes import DataClass
 from core.dataclass.fields import AlreadyClassifiedError, never_for_ai, public
 from core.events.models import Event, EventDelivery
+from core.modules.models import ModuleSwitch
 from core.permissions.models import AccessSwitch
 
 EVERYTHING_ALLOWED = {DataClass.PUBLIC, DataClass.INTERNAL, DataClass.CONFIDENTIAL}
@@ -26,7 +27,15 @@ def test_account_shows_only_who_the_person_is() -> None:
 
 @pytest.mark.parametrize(
     "record",
-    [AccessSwitch(), TotpDevice(), RecoveryCode(), Passkey(), EventDelivery(), IdempotencyRecord()],
+    [
+        AccessSwitch(),
+        ModuleSwitch(),
+        TotpDevice(),
+        RecoveryCode(),
+        Passkey(),
+        EventDelivery(),
+        IdempotencyRecord(),
+    ],
     ids=lambda record: type(record).__name__,
 )
 def test_access_and_activity_of_people_stay_inside(record: models.Model) -> None:

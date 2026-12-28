@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from core.api.permissions import DenyUnlessPublic
 from core.api.public_endpoints import OWN_ACCOUNT_ENDPOINTS, PUBLIC_ENDPOINTS
+from core.modules.registry import modules
 from core.permissions.api.permissions import LoggedIn, RequirePermission
 from core.permissions.registry import registry
 
@@ -46,11 +47,15 @@ def public_views_are_listed(**_kwargs: Any) -> list[CheckMessage]:
 
 
 def undeclared_public_views(resolver: URLResolver) -> list[str]:
-    """Addresses without approved access control that are missing from the public list."""
+    """Addresses without approved access control.
+
+    A public one needs it too: the default permission lets a stranger in only while the module is
+    turned on.
+    """
     return sorted(
         route
         for route, pattern, is_exact in _routes(resolver)
-        if not (is_exact if route in PUBLIC_ENDPOINTS else _is_guarded(route, pattern))
+        if not _is_guarded(route, pattern) or (route in PUBLIC_ENDPOINTS and not is_exact)
     )
 
 
@@ -93,7 +98,15 @@ def _is_guarded(route: str, pattern: URLPattern) -> bool:
 
 def _names_a_permission(view_class: type[APIView], options: dict[str, Any]) -> bool:
     code = options.get("required_permission", getattr(view_class, "required_permission", None))
-    return isinstance(code, str) and code in registry
+    return isinstance(code, str) and code in registry and not _hides_module(view_class, code)
+
+
+def _hides_module(view_class: type[APIView], code: str) -> bool:
+    """A view kept outside the app whose right it needs; turning the module off would miss it."""
+    is_in_an_app = view_class.__module__.startswith("apps.")
+    return not is_in_an_app and code.split(".", maxsplit=1)[0] in {
+        module.code for module in modules
+    }
 
 
 def _is_undecorated(callback: Any) -> bool:
