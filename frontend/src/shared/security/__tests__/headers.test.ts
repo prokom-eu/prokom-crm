@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { securityHeaders } from "../headers";
+import { contentSecurityPolicy, securityHeaders } from "../headers";
 
 function headerValue(name: string, development = false) {
   return securityHeaders({ development }).find((header) => header.key === name)?.value;
 }
+
+const policy = (development = false) =>
+  contentSecurityPolicy({ nonce: "jednorazowy", development });
 
 describe("nagłówki bezpieczeństwa stron", () => {
   it.each([
@@ -24,12 +27,16 @@ describe("nagłówki bezpieczeństwa stron", () => {
     "form-action 'self'",
     "frame-ancestors 'none'",
   ])("CSP zawiera %s", (directive) => {
-    expect(headerValue("Content-Security-Policy")?.split("; ")).toContain(directive);
+    expect(policy().split("; ")).toContain(directive);
   });
 
   it("nie pozwala wykonywać tekstu jako kodu poza trybem deweloperskim", () => {
-    expect(headerValue("Content-Security-Policy")).not.toContain("unsafe-eval");
-    expect(headerValue("Content-Security-Policy", true)).toContain("unsafe-eval");
+    expect(policy()).not.toContain("unsafe-eval");
+    expect(policy(true)).toContain("unsafe-eval");
+  });
+
+  it("nie powtarza CSP, bo dwie polityki naraz zablokowałyby skrypty z kodem", () => {
+    expect(headerValue("Content-Security-Policy")).toBeUndefined();
   });
 
   it("nie wymusza HTTPS w trybie deweloperskim", () => {

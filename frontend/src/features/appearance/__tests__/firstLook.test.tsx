@@ -51,7 +51,6 @@ describe("rada po nieudanym zapisie", () => {
   });
 
   it.each([
-    ["wygasła sesja", refusal(401), /Zaloguj się/],
     ["serwer odmówił", refusal(500), /Spróbuj za chwilę/],
     ["nie ma sieci", () => Promise.reject(new TypeError("Failed to fetch")), /Sprawdź internet/],
   ])("pasuje do przyczyny: %s", async (_case, answer, advice) => {

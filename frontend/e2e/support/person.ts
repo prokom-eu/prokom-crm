@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-import { type APIRequestContext, expect, request, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, request, test } from "@playwright/test";
 
 import { currentCode, previousCode } from "./totp";
 
@@ -56,6 +56,13 @@ export async function logIn(api: APIRequestContext, person: Person) {
   await send(api, "second-factor/totp", { code: currentCode(person.secret) });
 }
 
+/** Pierwszy krok na ekranie logowania. Przycisk działa dopiero, gdy stronę przejmą skrypty. */
+export async function givePasswordOn(page: Page, { email, password }: NewPerson) {
+  await page.getByLabel("E-mail firmowy").fill(email);
+  await page.getByLabel("Hasło", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Dalej" }).click();
+}
+
 async function givePassword(api: APIRequestContext, { email, password }: NewPerson) {
   await api.get("/api/v1/auth/session");
   await send(api, "login", { email, password });
@@ -71,4 +78,12 @@ async function send(api: APIRequestContext, step: string, data: object): Promise
   // why: sama liczba, bo odpowiedź może zawierać sekret, a wynik testu trafia do logów.
   expect(response.status(), step).toBe(200);
   return response.json();
+}
+
+/** Odpowiedź API dla osoby, która potwierdziła, że to ona, ponad 10 minut temu. */
+export async function refuseUntilConfirmed(page: Page, action: string) {
+  const code = "confirmation_required";
+  await page.route(`**/api/v1/auth/${action}`, (route) =>
+    route.fulfill({ status: 403, json: { status: 403, code, title: code } }),
+  );
 }

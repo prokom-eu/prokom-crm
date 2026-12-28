@@ -6,21 +6,25 @@ import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 
 const button = cva(
-  "press inline-flex items-center justify-center gap-2.5 rounded-pill text-center font-bold select-none disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress",
+  "press inline-flex items-center justify-center gap-2.5 text-center font-bold select-none disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress",
   {
     variants: {
       tone: {
         primary: "bg-primary text-on-primary",
         neutral: "bg-neutral text-ink",
+        /** Sam napis: droga na skróty albo powrót. */
+        quiet: "text-primary-text",
         /** Na karcie głównej: najważniejszy ruch. */
         onColor: "bg-on-primary text-primary-deep",
         /** Na karcie głównej: pozostałe. */
         onColorQuiet: "bg-on-color-sunken text-on-primary",
       },
       size: {
-        regular: "min-h-11.5 px-5 py-2 text-label",
-        large: "min-h-14 px-7 py-2.5 text-lead",
-        icon: "size-11.5 shrink-0",
+        regular: "rounded-pill min-h-11.5 px-5 py-2 text-label",
+        large: "rounded-pill min-h-14 px-7 py-2.5 text-lead",
+        icon: "rounded-pill size-11.5 shrink-0",
+        /** Obok pola formularza, tej samej wysokości. */
+        field: "size-13 shrink-0 rounded-field",
       },
       wide: { true: "w-full" },
     },

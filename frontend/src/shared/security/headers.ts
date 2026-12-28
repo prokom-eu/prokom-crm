@@ -1,9 +1,11 @@
 type Header = { key: string; value: string };
 
-/** Nagłówki każdej strony (docs/21 §2). API ma własne, ostrzejsze, ustawiane przez Django. */
+/**
+ * Nagłówki każdej strony (docs/21 §2). CSP dokłada `proxy.ts`, bo ma inny kod przy każdym wejściu.
+ * API ma własne, ostrzejsze, ustawiane przez Django.
+ */
 export function securityHeaders({ development }: { development: boolean }): Header[] {
   const headers = [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy(development) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "same-origin" },
@@ -17,14 +19,21 @@ export function securityHeaders({ development }: { development: boolean }): Head
   ];
 }
 
-function contentSecurityPolicy(development: boolean): string {
-  // why: Next wstawia skrypty startowe w treść strony. Jednorazowy kod (nonce) zamiast
-  // 'unsafe-inline' wprowadza krok 0.6 razem z logowaniem; do tego czasu nie ma tu żadnych danych.
+interface Policy {
+  /** Kod jednorazowy: skrypt bez niego się nie wykona, także ten wpisany w czyjąś nazwę. */
+  nonce: string;
+  development: boolean;
+}
+
+export function contentSecurityPolicy({ nonce, development }: Policy): string {
+  // why: bez 'strict-dynamic', bo pozwala ono działającemu skryptowi dołożyć następny bez kodu.
+  // Pliku z `/api` przeglądarka nie weźmie za skrypt, bo dostaje `nosniff` i inny typ.
   // 'unsafe-eval' jest potrzebne tylko odświeżaniu kodu w trybie deweloperskim.
-  const scripts = `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`;
+  const scripts = `script-src 'self' 'nonce-${nonce}'${development ? " 'unsafe-eval'" : ""}`;
   return [
     "default-src 'self'",
     scripts,
+    // why: okna Radix i paski postępu wpisują style w treść strony. Styl nie wykona kodu.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "object-src 'none'",

@@ -17,6 +17,7 @@ django.setup()
 
 from django.contrib.auth.hashers import make_password
 
+from core.auth.application.throttling import Scope, forget_attempts
 from core.auth.management.commands.seed_demo import is_local_work
 from core.auth.models import StaffUser
 from core.permissions.roles import Role
@@ -27,3 +28,6 @@ if not is_local_work():
 role, email, full_name = sys.argv[1:]
 password = make_password(sys.stdin.read())
 StaffUser.objects.create(email=email, full_name=full_name, role=Role(role), password=password)
+# Wszystkie testy logują się z jednego komputera, więc razem przekroczyłyby limit 60 prób z adresu.
+# Sam limit zostaje włączony; pilnują go testy backendu.
+forget_attempts(Scope.ADDRESS, "127.0.0.1")

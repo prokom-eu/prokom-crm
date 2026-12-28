@@ -1,0 +1,27 @@
+import { vi } from "vitest";
+
+type Answer = object | (() => Response);
+
+/** API z gotowymi odpowiedziami. Nieznane pytanie wywraca test, zamiast przejść po cichu. */
+export function fakeApi(answers: Record<string, Answer | Answer[]>) {
+  const sent: { call: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const call = `${request.method} ${new URL(request.url).pathname.replace("/api/v1/", "")}`;
+    const text = await request.text();
+    sent.push({ call, body: text ? (JSON.parse(text) as unknown) : undefined });
+    const planned = answers[call];
+    const answer = Array.isArray(planned) ? (planned.shift() as Answer | undefined) : planned;
+    if (answer === undefined) throw new Error(`Unexpected call: ${call}`);
+    return typeof answer === "function" ? (answer as () => Response)() : Response.json(answer);
+  });
+  return {
+    sent,
+    bodies: (call: string) => sent.filter((one) => one.call === call).map((one) => one.body),
+  };
+}
+
+export const refuse =
+  (status: number, code: string, more: object = {}) =>
+  () =>
+    Response.json({ code, title: code, ...more }, { status });
+export const done = () => new Response(null, { status: 204 });

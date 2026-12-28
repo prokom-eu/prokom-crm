@@ -81,9 +81,11 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 
 | Nr | Ścieżka | Od kroku |
 |---|---|---|
-| 0 | strona startowa panelu woła API przez przekazywanie `/api`, bez błędów w konsoli; zastępuje ją ścieżka 1 | 0.1 |
+| 0 | strona startowa panelu woła API przez przekazywanie `/api`, bez błędów w konsoli | 0.1 |
 | 0a | strona komponentów `/podglad`: długie nazwy i kwoty mieszczą się w kartach przy 390, 1024 i 1600 px, ustawienia „mniej ruchu” i „mniej przezroczystości” działają; układ liczy dopiero przeglądarka | 0.6 |
-| 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie | 0.6 |
+| 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie; pierwsze logowanie z kodami zapasowymi; klucz dostępu zamiast kodu; dwie osoby po kolei w jednej karcie | 0.6 |
+| 1b | skrypt wpisany w nazwę jest tylko tekstem, obcy skrypt zatrzymuje CSP, w pamięci przeglądarki nie ma śladu sesji | 0.6 |
+| 1c | test dostępności (axe) i cele dotyku od 44 px na każdym kroku logowania i na koncie, w obu trybach; kontrast i wymiary liczy dopiero przeglądarka | 0.6 |
 | 1a | wygląd: zmiana trybu i zestawu działa od razu, zostaje po odświeżeniu, a na drugim urządzeniu jest już w pierwszym kadrze (strona bez skryptów); kadr widać tylko w przeglądarce | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |
