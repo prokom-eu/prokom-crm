@@ -33,6 +33,7 @@ class Migration(migrations.Migration):
                 ("module", models.CharField(blank=True, max_length=50)),
                 ("event_id", models.UUIDField()),
                 ("source", models.CharField(max_length=100)),
+                ("occurred_at", models.DateTimeField()),
                 ("created_at", models.DateTimeField()),
                 ("read_at", models.DateTimeField(null=True)),
                 (

@@ -13,6 +13,7 @@ from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef, new_id
 from core.events.domain.actor import Actor
 from core.events.domain.recorded import RecordedEvent
+from core.modules.registry import UnknownModuleError
 from core.modules.tests.builders import register_examples, turn
 from core.notifications.application.inbox import notify
 from core.notifications.models import Notification
@@ -69,8 +70,9 @@ def test_person_sees_the_newest_first_and_how_many_are_unread() -> None:
         "id": str(newest.pk),
         "text": "nowsze",
         "subject": {"kind": "case", "id": str(CASE.id)},
-        "created_at": "2027-01-14T10:01:00+01:00",
-        "is_read": False,
+        # When it happened, and not when the queue got to it.
+        "occurred_at": "2027-01-14T10:00:00+01:00",
+        "read_at": None,
     }
 
 
@@ -148,6 +150,29 @@ def test_list_is_short_and_costs_the_same_for_many(
         answer = browser.get(LIST).json()
 
     assert (answer["unread"], len(answer["items"])) == (60, 50)
+
+
+def test_unread_ones_come_first_so_none_is_out_of_reach() -> None:
+    """A thief cannot push a warning out of the list with many small changes."""
+    anna = staff()
+    browser = logged_in(anna)[0]
+    tell(anna, text="ostrzeżenie")
+    for minute in range(1, 60):
+        tell(anna, at=NOW + timedelta(minutes=minute))
+
+    first_page = browser.get(LIST).json()["items"]
+    mark_read(browser, [one["id"] for one in first_page])
+    second_page = browser.get(LIST).json()
+
+    assert "ostrzeżenie" not in [one["text"] for one in first_page]
+    assert second_page["unread"] == 10
+    assert second_page["items"][9]["text"] == "ostrzeżenie"
+    assert [one["read_at"] is None for one in second_page["items"]] == [True] * 10 + [False] * 40
+
+
+def test_mistyped_module_is_an_error_not_a_message_nobody_sees() -> None:
+    with pytest.raises(UnknownModuleError):
+        tell(staff(), module="custmers")
 
 
 @pytest.mark.parametrize("ids", [None, [], "all", ["not-an-id"], [str(new_id())] * 101])

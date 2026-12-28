@@ -24,6 +24,8 @@ class Notification(models.Model):
     # The event and the reaction to it. Delivered again, the event does not tell twice.
     event_id = never_for_ai(models.UUIDField())
     source = never_for_ai(models.CharField(max_length=100))
+    # When it happened; the queue may have told about it much later.
+    occurred_at = never_for_ai(models.DateTimeField())
     created_at = never_for_ai(models.DateTimeField())
     read_at = never_for_ai(models.DateTimeField(null=True))
 
