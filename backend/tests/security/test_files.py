@@ -224,7 +224,11 @@ def test_too_large_body_is_refused_before_anybody_reads_it(anna: StaffUser) -> N
 
 
 def test_stranger_cannot_put_a_byte_on_the_disk() -> None:
+    half_way = Browser()
+    half_way.give_password(staff())
+
     assert send_unread(Browser(), 100).status_code == 401
+    assert send_unread(half_way, 100).status_code == 401
 
 
 def test_refused_upload_leaves_nothing_in_the_storage(anna: StaffUser) -> None:

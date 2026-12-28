@@ -124,6 +124,18 @@ def test_production_refuses_a_wildcard_host(
         importlib.import_module("config.settings.prod")
 
 
+@pytest.mark.parametrize("folder", ["", "files", "./files"])
+def test_production_needs_a_full_path_to_the_files(
+    prod: ModuleType, monkeypatch: pytest.MonkeyPatch, folder: str
+) -> None:
+    """Any other one depends on the folder in which the server was started."""
+    monkeypatch.setenv("FILES_ROOT", folder)
+    monkeypatch.delitem(sys.modules, prod.__name__)
+
+    with pytest.raises(ImproperlyConfigured, match="FILES_ROOT"):
+        importlib.import_module("config.settings.prod")
+
+
 @pytest.mark.parametrize(
     "name",
     [
