@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/shared/ui/Button";
+
 import { useSystemStatus } from "../hooks/useSystemStatus";
 import { texts } from "../texts";
 
@@ -11,15 +13,14 @@ export function SystemStatus() {
   return (
     <div className="flex flex-col items-start gap-4">
       <p role="alert">{texts.unavailable}</p>
-      <button
-        type="button"
-        className="min-h-11 cursor-pointer rounded border px-4"
+      <Button
+        tone="neutral"
         onClick={() => {
           void refetch();
         }}
       >
         {texts.retry}
-      </button>
+      </Button>
     </div>
   );
 }
