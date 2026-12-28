@@ -13,6 +13,7 @@ from core.permissions.application.records import MissingRecordRuleError, record_
 from core.permissions.roles import Role
 from core.search.application import queries
 from core.search.application.queries import Hit, search
+from core.search.checks import sources_are_complete
 from core.search.registry import DuplicateSourceError, SearchSource, search_sources
 
 pytestmark = pytest.mark.django_db
@@ -127,6 +128,16 @@ def test_source_that_cuts_its_answer_before_the_rights_fails_at_once(
 
     with pytest.raises(TypeError):
         search(anna, "rolety")
+
+
+def test_mistyped_module_stops_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert sources_are_complete() == []
+
+    monkeypatch.setattr(
+        search_sources, "_sources", {"customer": replace(CUSTOMERS, module="custmers")}
+    )
+
+    assert [error.id for error in sources_are_complete()] == ["core_search.E001"]
 
 
 def test_two_sources_cannot_share_a_kind() -> None:

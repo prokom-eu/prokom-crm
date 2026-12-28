@@ -225,7 +225,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 ### Wyszukiwanie (`core/search`)
 
 - Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
-- O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem.
+- O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem, a źródło z nieznanym modułem, prawem albo bez reguły rekordu zatrzymuje start.
 - Najkrótszy tekst to 2 znaki, z jednego źródła bierzemy 5 trafień. Punkt API i literówki (`pg_trgm`, `unaccent`) powstają z pierwszymi źródłami w kroku 1.10.
 
 ### Uwagi (`core/feedback`)
