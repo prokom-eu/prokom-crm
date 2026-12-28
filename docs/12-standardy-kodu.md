@@ -40,7 +40,7 @@ Kod ma być czytelny dla jednej osoby, która wróci do niego za rok. Reguły sz
 - Dane z API tylko przez wygenerowanego klienta i TanStack Query.
 - Frontend nie liczy pieniędzy i nie decyduje o uprawnieniach. Ukrycie przycisku to wygoda, nie zabezpieczenie.
 - Teksty interfejsu w jednym pliku na funkcję (`texts.ts`), prostym językiem.
-- Dostępność jest częścią definicji „gotowe” (`17-gran-ui.md` §6).
+- Dostępność jest częścią definicji „gotowe” (`17-wyglad.md` §9).
 
 ## 5. Baza i migracje
 

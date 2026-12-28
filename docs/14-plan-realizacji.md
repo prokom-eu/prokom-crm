@@ -139,24 +139,35 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   5. Test fundamentu 4 przechodzi: pole bez klasy nie trafia na wyjście „dla AI”.
   6. Typ pliku jest rozpoznawany po treści; HTML i SVG udające zdjęcie są odrzucane; pobranie ma `Content-Disposition` i `nosniff`.
 
-### 0.6 Panel: system wyglądu, Grań, logowanie, układ
+### 0.6 Panel: system wyglądu, logowanie, menu i pasek
 - **Status:** do zrobienia
-- **Cel:** jedna rama ekranów, w której powstaną wszystkie funkcje.
-- **Zakres, część A (bez zależności od 0.3):** tokeny kolorów i krojów, komponenty bazowe w `src/shared/ui`, komponent Grań z testami, `format.ts`, zrzuty (`make shots`). **Część B (po 0.3):** logowanie z drugim składnikiem, układ panelu z menu z rejestru modułów, obsługa 401 i 403, stany pusty, ładowanie, błąd, brak sieci, przycisk „Uwaga”, wejście `(strefa)` z pustą stroną startową.
-- **Poza zakresem:** ekrany klocków, układanie pulpitu.
-- **Obszar:** `frontend/`.
-- **Zależy od:** 0.1 (część A), 0.3 i 0.5 (część B).
+- **Cel:** jedna rama ekranów w nowym wyglądzie, w której powstaną wszystkie funkcje.
+- **Zakres:** cztery części, każda jako osobne PR:
+  - **A. Tokeny i komponenty.** `tokens.css` dla trzech marek w dwóch trybach, krój Geist z repozytorium, komponenty z listy w `17-wyglad.md` §5, `format.ts`, strona podglądu komponentów dostępna tylko w trybie deweloperskim, `make shots`.
+  - **B. Osobiste ustawienia.** Mały backend `core/preferences/`: `GET` i `PUT /api/v1/me/preferences`, tylko własne konto, lista dozwolonych pól i wartości. Atrybuty na `<html>` wpisuje serwer. Zakres 0.6: tryb, gotowy zestaw, wielkość tekstu, szerokość menu.
+  - **C. Logowanie.** Ekran `L-Zespol`: hasło, potem kod albo klucz dostępu, kody zapasowe, ponowne potwierdzenie przy czynności wrażliwej, blokada po zbyt wielu próbach.
+  - **D. Powłoka.** Menu z rejestru modułów, układ telefonu, pasek u góry w zakresie „przejdź do ekranu”, stany z planszy `Stany`, przycisk „Uwaga”, wejście `(strefa)` z pustą stroną startową.
+- **Poza zakresem:** ekrany klocków, dowolne kolory i tła, przestawianie menu, kafle, polecenia w pasku, logowanie klientów.
+- **Obszar:** `frontend/`, `backend/core/preferences/`.
+- **Zależy od:** 0.1 (część A), 0.3 i 0.5 (pozostałe).
 - **Człowiek:** nie.
-- **Dokument:** `17-gran-ui.md`, `.claude/rules/frontend.md`.
+- **Dokument:** `17-wyglad.md`, `22-pasek.md` §1–3, `05-rdzen.md` §1 i §6, `.claude/rules/frontend.md`, ADR 0013 i 0015.
 - **KA:**
-  1. Grań rysuje szczyty z danych; test: te same dane dają ten sam kształt, więcej niż 7 pozycji przełącza na listę, czytnik ekranu dostaje listę.
-  2. Żaden komponent nie ma koloru wpisanego ręcznie (reguła lint).
-  3. Ścieżka e2e 1 przechodzi: logowanie z drugim składnikiem, ekran startowy, wylogowanie.
-  4. Kontrast AA, fokus widoczny, cel dotyku co najmniej 44 px (test dostępności na ekranach logowania i układu).
-  5. `make shots` działa w dwóch worktree jednocześnie (porty wyliczane).
-  6. Kod `(strefa)` nie może importować funkcji panelu (reguła lint z testem).
-  7. Ruch respektuje `prefers-reduced-motion`.
-  8. CSP bez `unsafe-inline` dla skryptów; żaden token nie leży w `localStorage`; skrypt wpisany w nazwę nie wykonuje się (test e2e).
+  1. Żaden komponent nie ma koloru, promienia ani kroju wpisanego ręcznie (reguła lint z testem na złym przykładzie).
+  2. Test kontrastu czyta `tokens.css` i sprawdza pary z `17-wyglad.md` §2 dla sześciu zestawów i sześciu gotowych motywów: co najmniej 4,5:1.
+  3. Zmiana trybu, zestawu, wielkości tekstu i szerokości menu działa od razu, zostaje po odświeżeniu i na drugim urządzeniu, a strona nie mruga przy wejściu (test e2e: pierwszy odmalowany kadr ma właściwy tryb).
+  4. `PUT` z nieznanym polem albo wartością jest odrzucany; nie da się odczytać ani zmienić cudzych ustawień.
+  5. Ścieżka e2e 1: logowanie z drugim składnikiem, ekran startowy, wylogowanie. Klucz dostępu działa zamiast kodu.
+  6. Menu pokazuje tylko pozycje z API: wyłączony moduł i brak prawa dają ten sam wynik, brak pozycji.
+  7. Menu ma pełną wysokość okna przy 700, 900 i 1400 px, a nic w nim nie jest ucięte. Szerokość zmienia mysz i klawiatura.
+  8. Ctrl K otwiera pasek, strzałki i Enter przechodzą do ekranu, Escape oddaje fokus.
+  9. Cel dotyku co najmniej 44 px, widoczny fokus, zero błędów testu dostępności na logowaniu i powłoce w obu trybach.
+  10. Długie nazwy i kwoty z `17-wyglad.md` §5 nie wychodzą poza kartę przy 390, 1024 i 1600 px.
+  11. Przy `prefers-reduced-motion` nic się nie przesuwa; przy `prefers-reduced-transparency` szkło jest pełnym tłem.
+  12. Kod `(strefa)` nie może importować funkcji panelu (reguła lint z testem).
+  13. CSP bez `unsafe-inline` dla skryptów; żaden token sesji nie leży w `localStorage`; skrypt wpisany w nazwę nie wykonuje się (test e2e).
+  14. `make shots` działa w dwóch worktree jednocześnie (porty wyliczane).
+  15. Zrzuty 1440 i 390 px porównane z `L-Zespol`, `Pasek-Szukaj`, `Stany`, `T-Wiecej`; różnice opisane w PR.
 
 ### 0.7 Program w firmie: szkielet i kanał do CRM
 - **Status:** do zrobienia
@@ -259,17 +270,17 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.3 Klienci: lista i karta (ekran)
 - **Status:** do zrobienia
 - **Cel:** karta, z której każdy pracownik rozmawia z klientem, jakby znał go od lat.
-- **Zakres:** lista z wyszukiwaniem i filtrami według `komplet/Klienci.png`, karta według `05-klient.png` (telefon: `komplet/T-Klient.png`), formularz klienta z NIP i GUS, osoby, zgody, lista podwójnych z decyzją i scaleniem.
-- **Poza zakresem:** sprzęt, zakupy, zaległości (pól nie ma na ekranie).
+- **Zakres:** lista z wyszukiwaniem i filtrami według planszy `Klienci`, karta według `Klient` (telefon: `T-Klienci`, `T-Klient`), nowy klient według `NowyKlient` (NIP, dane z GUS, osoba, opiekun, linie, źródło), osoby, zgody, podwójne karty według `Duplikaty`.
+- **Poza zakresem:** sprzęt, zakupy, zaległości, zaproszenie do Strefy (pól nie ma na ekranie).
 - **Obszar:** `frontend/src/features/customers/`, `frontend/src/app/(panel)/klienci/`.
 - **Zależy od:** 1.1, 0.6.
-- **Dokument:** `06-klienci-sprawy.md` §1, `17-gran-ui.md`.
+- **Dokument:** `06-klienci-sprawy.md` §1, `17-wyglad.md`.
 - **KA:**
   1. Dodanie firmy po NIP zajmuje jedno pole i jedno potwierdzenie.
   2. Ostrzeżenie o podwójnej karcie pokazuje obie karty obok siebie i trzy decyzje: ta sama, osobna, później.
   3. Telefon i e-mail są klikalne; telefon wyświetla się po polsku.
   4. Stany: pusty, ładowanie, błąd, brak sieci, brak prawa mają własny tekst.
-  5. Zrzuty 1440 i 390 px porównane z `05-klient.png`; różnice opisane w PR.
+  5. Zrzuty 1440 i 390 px porównane z `Klient`, `NowyKlient`, `Duplikaty`; różnice opisane w PR.
 
 ### 1.4 Sprawy: model, procesy, czynności
 - **Status:** do zrobienia
@@ -304,7 +315,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.6 Sprawy: tablica i lista (ekran)
 - **Status:** do zrobienia
-- **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `komplet/Sprawy.png`, `komplet/Sprawa.png`, `komplet/Zadania.png` (lista zadań; projekty z akceptacją dopiero w fali 1B).
+- **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `Sprawy`, `Sprawa`, `Zadania` (lista zadań; projekty z akceptacją dopiero w fali 1B).
 - **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(panel)/sprawy/`.
 - **Zależy od:** 1.4, 1.5, 0.6.
 - **KA:**
@@ -331,7 +342,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
 - **Status:** do zrobienia
-- **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `komplet/T-Zapis.png`, pole w nagłówku każdej planszy systemu), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
+- **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `T-Zapis`), wejście z paska u góry („Nowa sprawa: …”), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
 - **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(panel)/szybko/`.
 - **Zależy od:** 1.7, 0.6.
 - **KA:**
@@ -341,26 +352,26 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   4. Zdjęcie robione aparatem telefonu dołącza się do szkicu.
   5. Zrzuty 390 px w PR.
 
-### 1.9 Ekran Dziś z Granią
+### 1.9 Ekran Dziś
 - **Status:** do zrobienia
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
-- **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, ekran z Granią i listą, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
+- **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
 - **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(panel)/dzis/`.
 - **Zależy od:** 1.5, 1.7, 0.6.
-- **Dokument:** `06-klienci-sprawy.md` §5, `17-gran-ui.md` §3.
+- **Dokument:** `06-klienci-sprawy.md` §5, `17-wyglad.md` §6.
 - **KA:**
-  1. Pilność liczy domena; tabela przypadków w teście odpowiada `17-gran-ui.md` §3.
+  1. Pilność liczy domena; tabela przypadków w teście odpowiada `17-wyglad.md` §6.
   2. Ekran nie pokazuje kwot, zysku ani liczby ofert.
-  3. Więcej niż 7 pozycji: Grań pokazuje 7 najpilniejszych, lista wszystkie.
+  3. Jedna karta główna, najwyżej cztery kafle, reszta w liście; czytnik ekranu dostaje jedną listę w tej samej kolejności.
   4. Paska „Wymaga reakcji” nie da się ukryć ani wyłączyć.
-  5. Zrzuty porównane z `01-dzis.png`, `07-dzis-koniec-dnia.png`, `02-telefon-serwisanta.png`.
+  5. Zrzuty porównane z `Main`, `T-Dzis`, `Teren`. Kafle z kwotami z planszy `Main` nie wchodzą w tej fali.
 
 ### 1.10 Pierwsza część: wyszukiwarka, dane ćwiczebne, odbiór
 - **Status:** do zrobienia
 - **Cel:** pierwsza część działa od zapisu szkicu do zamkniętej sprawy.
-- **Zakres:** jedno pole szukania (klienci, sprawy, szkice), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
-- **Obszar:** `backend/core/search/` (prowadzący), `frontend/src/features/search/`, `frontend/e2e/`.
+- **Zakres:** pasek u góry według `22-pasek.md` (klienci, sprawy, szkice i polecenia oznaczone krokiem 1.10), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
+- **Obszar:** `backend/core/search/` i `backend/core/command/` (prowadzący), `frontend/src/features/command-bar/`, `frontend/e2e/`.
 - **Zależy od:** 1.2, 1.3, 1.6, 1.8, 1.9.
 - **Człowiek:** tak: Krystian przechodzi ścieżkę z raportu i zapisuje uwagi. Do tego czasu kroki 1.17 i 1.18 nie ruszają.
 - **KA:**
@@ -368,6 +379,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   2. Ścieżki e2e 2 i 3 przechodzą.
   3. `make seed` daje co najmniej 30 zmyślonych klientów, 40 spraw w różnych etapach i 10 szkiców.
   4. Raport ma listę kliknięć na 10 minut i wynik `make check` oraz `make e2e`.
+  5. Wszystkie przypadki z `shared/test-vectors/commands.jsonl` przechodzą, w tym odmiana nazw i daty liczone od zegara `Clock`.
+  6. Polecenie bez prawa i nieistniejący klient dają tę samą odpowiedź; treść z paska nie trafia do logów.
+  7. Polecenie zapisuje się dopiero po Enterze na pokazanej propozycji; czynność odwracalna ma „Cofnij”.
 
 ### 1.11 Cienki przekrój AI
 - **Status:** do zrobienia
@@ -387,7 +401,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.12 Katalog i Cennik usług
 - **Status:** do zrobienia
-- **Zakres:** `Product`, `PurchasePrice` z historią, `ServiceItem`, `Bundle`; normalizacja EAN; import katalogu startowego z pliku; szukanie produktu; ekran katalogu i cennika (wzór cennika: `komplet/Cennik.png`).
+- **Zakres:** `Product`, `PurchasePrice` z historią, `ServiceItem`, `Bundle`; normalizacja EAN; import katalogu startowego z pliku; szukanie produktu; ekran katalogu i cennika (wzór cennika: `Cennik`).
 - **Poza zakresem:** cenniki hurtowni, towary z Subiekta.
 - **Obszar:** `backend/apps/catalog/`, `frontend/src/features/catalog/`.
 - **Zależy od:** 0.5 (backend), 0.6 (ekran).
@@ -455,7 +469,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
-- **Zakres:** lista ofert według `komplet/Oferty.png`, edytor według `06-oferta.png` z podglądem dla klienta (publiczny podgląd: `komplet/P-Oferta.png`, zgoda w telefonie: `komplet/T-Zgoda.png`), pozycje z katalogu i cennika, oba układy, bloki szablonu, prośba o zgodę i zgoda z telefonu.
+- **Zakres:** lista ofert według `Oferty`, edytor według `OfertaEdytor` z podglądem dla klienta (publiczny podgląd: `P-Oferta`, zgoda w telefonie: `T-Zgoda`), pozycje z katalogu i cennika, oba układy, bloki szablonu, prośba o zgodę i zgoda z telefonu.
 - **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
 - **KA:**
@@ -463,11 +477,11 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   2. Wpisanie ceny netto albo brutto odświeża drugą po odpowiedzi serwera.
   3. Panel „To widzimy my” znika z drzewa strony dla osoby bez prawa do kosztów.
   4. Zgoda z telefonu: jedno dotknięcie, z uwagą albo bez.
-  5. Zrzuty porównane z `06-oferta.png`.
+  5. Zrzuty porównane z `Oferty` i `OfertaEdytor`. Plansza liczy kwoty w przeglądarce tylko pokazowo: u nas liczy serwer.
 
 ### 1.18 Szybka oferta przy ladzie
 - **Status:** do zrobienia
-- **Zakres:** jeden ekran według `07-oferty.md` §6 i `komplet/SzybkaOferta.png`, tryb klienta, porównanie do trzech modeli, wydruk A4, pomiar kroków.
+- **Zakres:** jeden ekran według `07-oferty.md` §6 i `SzybkaOferta`, tryb klienta, porównanie do trzech modeli, wydruk A4, pomiar kroków.
 - **Obszar:** `frontend/src/features/quick-offer/`, `frontend/src/app/(panel)/szybka-oferta/`, `backend/apps/offers/` (czynności szybkiej oferty).
 - **Zależy od:** 1.17.
 - **KA:**
@@ -479,7 +493,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.19 Pulpit ról i porządki przed odbiorem
 - **Status:** do zrobienia
-- **Zakres:** gotowe układy ekranu startowego dla ról (wzór: `komplet/Pulpit.png`, bez przeciągania kafli: to fala 1B), tryb ćwiczebny (wyraźne oznaczenie danych ćwiczebnych), przegląd uwag z przycisku „Uwaga”, dostępność i teksty wszystkich ekranów, usunięcie martwego kodu.
+- **Zakres:** stanowiska według `17-wyglad.md` §4: układ menu i ekran startowy złożony z istniejących ekranów (bez przeciągania kafli: to fala 1B), tryb ćwiczebny (wyraźne oznaczenie danych ćwiczebnych), przegląd uwag z przycisku „Uwaga”, dostępność i teksty wszystkich ekranów, usunięcie martwego kodu.
 - **Obszar:** `frontend/`, drobne poprawki w klockach (pojedynczo, po kolei).
 - **Zależy od:** 1.9, 1.17.
 - **KA:** każda rola startowa ma układ; test dostępności przechodzi na wszystkich ekranach 1A; brak `TODO` bez numeru zgłoszenia.
@@ -500,12 +514,12 @@ Kroki rozpisujemy po odbiorze poprzedniej fali. Kolumna „Przed rozpisaniem” 
 
 | Fala | Epiki | Przed rozpisaniem |
 |---|---|---|
-| 1B | Oferta z arkusza; Hurtownie i opiekunowie z szukaniem w plikach; proforma z kodem QR i potwierdzenie zamówienia; Projekty z akceptacją; układanie pulpitu; ekran Ustawień; pełny eksport danych | raport 0.13, uwagi z 1A |
+| 1B | Oferta z arkusza; Hurtownie i opiekunowie z szukaniem w plikach; proforma z kodem QR i potwierdzenie zamówienia; Projekty z akceptacją; układanie pulpitu i menu, pełna personalizacja wyglądu; pierwszy dzień pracownika; ekran Ustawień i dziennik zdarzeń; pełny eksport danych | raport 0.13, uwagi z 1A |
 | Obok | Czas pracy: rejestracja, urlopy, zestawienie; potem premie | zasady potwierdzone przez księgową; sprawdzian: klocek nie wymaga zmian w ofertach |
-| 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Sprzedaż i wyniki; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
-| 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
-| 4 | Telefony i TV; Allegro; Przetargi; Gwarancje; Faktury kosztowe; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
-| 5 | Sklep i serwis; Strefa Klienta | codzienna obsługa w obu sklepach |
+| 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Pulpit właściciela z prognozą pieniędzy; Sprzedaż i wyniki; Moje miejsce (prywatne notatki); odpowiedzi z liczbami w pasku; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
+| 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; stanowisko Montaże (plan obiektu, zdjęcia, materiały w aucie); stanowisko Warsztat (odczyt z prokomserwis.pl); konta klientów z zaproszeniem; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
+| 4 | Telefony i TV; Allegro; Przetargi; Gwarancje; Faktury kosztowe; Koniec miesiąca dla księgowości; samodzielna rejestracja firm; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
+| 5 | Sklep i serwis: dzień sklepu, odbiory, promocje i kody; Strefa Klienta | codzienna obsługa w obu sklepach |
 | Od 2 | Asystent AI; Baza wiedzy; Zasoby; Opinie | zestawy testowe, limit kosztów |
 | Osobno | Marketing i promocja (moduł); materiały i kampanie | `90-pomysly-pozniej.md` |
 

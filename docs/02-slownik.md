@@ -50,7 +50,10 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | program w firmie | `agent/` (katalog), `bridge` (klocek) | usługa na komputerze w firmie, która czyta Subiekta i SeKaFi i wysyła dane do CRM |
 | Asystent | `asystent/` (katalog) | osobna usługa AI; wchodzi po fali 1 |
 | bramka AI | `ai_gateway` (klocek) | jedyne miejsce, które rozmawia z modelem |
-| Grań | `gran` (komponent) | kreska ze szczytami; nazwa własna, nie tłumaczymy |
+| stanowisko | `Workspace` | układ menu i ekran startowy dla rodzaju pracy; nie jest uprawnieniem |
+| pasek | `command_bar` (ekran), `command` (rdzeń) | pole u góry: szukanie i polecenia; wynik polecenia to propozycja |
+| osobiste ustawienia | `Preference` | wygląd i układ zapisane przy koncie |
+| zaproszenie | `PortalInvitation` | jednorazowy link, z którego klient ustawia sposób wejścia |
 | klocek | aplikacja Django w `backend/apps/` | moduł z własnymi tabelami i granicą |
 | rdzeń | `backend/core/` | wspólne mechanizmy; nie zna żadnego klocka |
 

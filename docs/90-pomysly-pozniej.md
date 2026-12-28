@@ -29,6 +29,18 @@ Każda strona firmy ma być wejściem do systemu i Stref: formularze, źródło 
 
 W module Przydatne (fala 2): notatki z książek o sprzedaży i obsłudze, krótkie cytaty ze źródłem, linki do nagrań. Dla całego zespołu. Do systemu trafiają własne notatki i krótkie cytaty, nie kopie cudzych książek ani artykułów.
 
+## Po przeglądzie ekranów (28.12.2026, Krystian)
+
+| Pomysł | Po co | Przy której fali |
+|---|---|---|
+| porządek w danych przed importem z Subiekta: raport podwójnych i pustych kart | system od początku mówi prawdę | przed 1.2 |
+| paszport obiektu: plan, zdjęcia, przewody, sprzęt | szybszy serwis po latach | 3, przy Zleceniach |
+| SMS „jadę, będę 10:20” | klient nie dzwoni z pytaniem | 3 |
+| trasa dnia: przeglądy kas po drodze | więcej wizyt na jednym wyjeździe | 3, przy Kasach |
+| stan materiałów w aucie | bez powrotów po drobiazgi | 3 |
+| przesunięcia towaru między sklepami | mniej zamówień tego, co jest | 5 |
+| instalacja jako aplikacja z powiadomieniami w telefonie | szybsza reakcja | po odbiorze 1A |
+
 ## Odłożone po audycie (26.12.2026)
 
 Nie rozpisujemy ich dalej, dopóki fale 1A i 2 nie działają: Allegro, Przetargi, Faktury kosztowe, nowe firmy z CEIDG, trasa z zyskiem, wykrywacz wycieków, agent logujący się do paneli hurtowni, komunikator z grupami, program lojalnościowy i wysyłka w Strefie Klienta, czat AI dla klientów, prosta księgowość.

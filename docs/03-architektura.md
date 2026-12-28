@@ -20,7 +20,7 @@ prokom-crm/
 │  ├─ src/app/(panel)/     ekrany zespołu
 │  ├─ src/app/(strefa)/    ekrany klienta i strony z linku
 │  ├─ src/features/        funkcje: components, hooks, lib, api.ts, __tests__
-│  ├─ src/shared/          ui/, gran/, api/ (generowane), format.ts
+│  ├─ src/shared/          ui/, api/ (generowane), format.ts
 │  └─ e2e/                 Playwright
 ├─ agent/              program w firmie: czyta Subiekta i SeKaFi, wysyła do CRM
 ├─ asystent/           usługa AI (FastAPI); powstaje po fali 1
@@ -143,7 +143,7 @@ Zasady:
 - Panel to aplikacja za logowaniem: strony w `(panel)` są cienkie, dane pobiera TanStack Query. Strony klienta z linku renderuje serwer, bo mają działać szybko na telefonie.
 - Frontend nie liczy pieniędzy (ADR 0003). Podgląd sum w edytorze oferty to odpowiedź serwera na próbne przeliczenie.
 - Na telefonie panel działa jako strona instalowana jak aplikacja (PWA). Szybki zapis ma kolejkę na czas braku zasięgu. Osobna aplikacja mobilna (Expo) to decyzja po próbie po fali 1A.
-- Wygląd i komponenty: `17-gran-ui.md`.
+- Wygląd i komponenty: `17-wyglad.md`.
 
 ## 8. Procesy
 

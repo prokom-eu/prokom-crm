@@ -26,10 +26,10 @@ Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych
 | Usunięcie | karty nie usuwamy; archiwizujemy albo scalamy |
 | Dane z Subiekta | pola prowadzone przez Subiekta (nazwa z faktury, NIP, adres siedziby) aktualizują się z importu; pola CRM (opiekun, osoby, notatki) nigdy nie są nadpisywane |
 
-### Karta klienta (ekran `05-klient.png`)
+### Karta klienta (plansza `Klient`)
 
 1. Na górze jedna linia: jak z nim rozmawiać i co mu obiecaliśmy. W fali 1A pokazujemy otwarte obietnice i najbliższy krok. Sprzęt, terminy i zaległości dojdą z modułami fal 2 i 3; do tego czasu tych pól nie ma na ekranie.
-2. Grań z ostatnich 12 miesięcy: szczyty to chwile, gdy byliśmy potrzebni.
+2. Historia: co się działo, od najnowszych, z powodem kontaktu.
 3. Otwarte sprawy z następnym krokiem.
 4. Osoby kontaktowe z telefonem do kliknięcia.
 5. Oś czasu.
@@ -86,7 +86,7 @@ Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Silnik reguł ustawianych 
 
 Szef jest u klienta albo w drodze. Zapisuje sprawę w kilka sekund, a system pilnuje, żeby ją dokończyć.
 
-1. Jeden przycisk „Szybko”: tekst, zdjęcie, nagranie własnej notatki albo sam numer telefonu.
+1. Jeden przycisk „Szybko” w telefonie i „Nowa sprawa: …” w pasku u góry (`22-pasek.md`): tekst, zdjęcie, nagranie własnej notatki albo sam numer telefonu.
 2. Zapis od razu. Żadne pole nie jest wymagane. Działa bez zasięgu: szkic czeka w kolejce na telefonie i wysyła się sam.
 3. System rozpoznaje, co się da, bez AI: NIP uzupełnia dane z GUS, znany numer telefonu podpina klienta.
 4. Szkic trafia na listę „Do uzupełnienia”. Widać, czego brakuje.
@@ -108,13 +108,13 @@ Gotowe, gdy szef zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic n
 Klocek tylko do odczytu: składa widok z zapytań klocków `cases`, `tasks` i `capture`.
 
 - Pokazuje, komu i w czym trzeba dziś pomóc. Nie pokazuje sprzedaży ani zysku.
-- Grań: każdy szczyt to sprawa albo obietnica, wysokość to pilność (`17-gran-ui.md` §3). Najwyżej 7 szczytów; reszta jest w liście pod spodem. Lista jest równorzędnym widokiem, zawsze dostępnym.
+- Układ: jedna karta najpilniejszej sprawy z licznikiem i gotową wiadomością, najwyżej cztery kafle, reszta w liście. Kolejność to pilność (`17-wyglad.md` §6).
 - Pasek „Wymaga reakcji” jest stały i nie da się go ukryć: sprawy po terminie odpowiedzi, przeterminowane Słowa, szkice „klient czeka dziś”.
-- Gdy wszystko jest załatwione, ekran to mówi i pokazuje jutro (`07-dzis-koniec-dnia.png`).
+- Gdy wszystko jest załatwione, ekran to mówi i pokazuje jutro i niczego nie wymyśla na siłę.
 - Każdy widzi swoje sprawy. Właściciel systemu może przełączyć widok na osobę albo całą firmę.
-- Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (`02-telefon-serwisanta.png`, `09-telefon-na-miejscu.png`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
+- Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (plansza `Teren`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
 
-Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko ją rysuje.
+Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko układa.
 
 ## 6. Czego w tej części nie ma
 

@@ -14,7 +14,7 @@ Kod, identyfikatory, nazwy tabel i komunikaty logów są po angielsku. Interfejs
 
 - Jedno pojęcie ma jedną nazwę w kodzie.
 - Słownik staje się obowiązkowym dokumentem.
-- Nazwy własne firmy (Grań, Strefa) zostają po polsku.
+- Nazwy własne firmy (Strefa) zostają po polsku.
 
 ## Alternatywy odrzucone
 
