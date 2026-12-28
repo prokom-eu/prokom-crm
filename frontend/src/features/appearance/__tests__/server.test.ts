@@ -21,6 +21,11 @@ function stubApi(answer: () => Promise<Response>) {
   return fetchStub;
 }
 
+function withoutAddress() {
+  vi.stubEnv("API_INTERNAL_ORIGIN", undefined);
+  vi.stubEnv("API_ORIGIN", undefined);
+}
+
 describe("wygląd czytany przez serwer strony", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -38,23 +43,32 @@ describe("wygląd czytany przez serwer strony", () => {
       host: "panel.example.test",
       "x-forwarded-proto": "https",
       "x-real-ip": "203.0.113.7",
+      "x-session-prolong": "no",
     });
   });
 
-  it.each([
-    ["nikt się nie zalogował", () => Promise.resolve(Response.json({}, { status: 401 }))],
-    ["API nie odpowiada", () => Promise.reject(new TypeError("fetch failed"))],
-    ["odpowiedź nie jest danymi", () => Promise.resolve(new Response("<html>"))],
-  ])("daje zwykły wygląd, gdy %s", async (_case, answer) => {
-    stubApi(answer);
+  it("daje zwykły wygląd, gdy nikt się nie zalogował", async () => {
+    stubApi(() => Promise.resolve(Response.json({}, { status: 401 })));
 
     expect(await readPreferences()).toEqual(USUAL_LOOK);
   });
 
-  it("nie pyta API o osobę bez ciasteczka", async () => {
+  it.each([
+    ["API ma awarię", () => Promise.resolve(Response.json({}, { status: 503 }))],
+    ["odpowiedź jest pusta", () => Promise.resolve(Response.json(null))],
+    ["brakuje ustawienia", () => Promise.resolve(Response.json({ theme: "dark" }))],
+    ["API nie odpowiada", () => Promise.reject(new TypeError("fetch failed"))],
+    ["odpowiedź nie jest danymi", () => Promise.resolve(new Response("<html>"))],
+  ])("mówi „nie wiem”, a nie zgaduje, gdy %s", async (_case, answer) => {
+    stubApi(answer);
+
+    expect(await readPreferences()).toBeNull();
+  });
+
+  it("nie pyta API o osobę bez ciasteczka sesji", async () => {
     const fetchStub = stubApi(() => Promise.resolve(Response.json(chosen)));
     const cookie = incoming.get("cookie") ?? "";
-    incoming.delete("cookie");
+    incoming.set("cookie", "csrftoken=def; inne=1");
 
     expect(await readPreferences()).toEqual(USUAL_LOOK);
     expect(fetchStub).not.toHaveBeenCalled();
@@ -63,8 +77,7 @@ describe("wygląd czytany przez serwer strony", () => {
 
   it("mówi wprost, że serwer nie zna adresu API", async () => {
     stubApi(() => Promise.resolve(Response.json(chosen)));
-    vi.stubEnv("API_INTERNAL_ORIGIN", undefined);
-    vi.stubEnv("API_ORIGIN", undefined);
+    withoutAddress();
 
     await expect(readPreferences()).rejects.toThrow("API_INTERNAL_ORIGIN");
   });

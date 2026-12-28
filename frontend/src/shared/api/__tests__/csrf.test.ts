@@ -27,6 +27,15 @@ describe("token przeciw podrobionym żądaniom", () => {
     expect(await sentBy(change)).toBe("po-logowaniu");
   });
 
+  it("na serwerze firmy ma nazwę z przedrostkiem i ona wygrywa", async () => {
+    const cookies = "csrftoken=obcy; __Host-csrftoken=wlasciwy";
+    // why: przeglądarka przyjmuje taką nazwę tylko po HTTPS, a testy go nie mają.
+    const reading = vi.spyOn(document, "cookie", "get").mockReturnValue(cookies);
+
+    expect(await sentBy(change)).toBe("wlasciwy");
+    reading.mockRestore();
+  });
+
   it("nie idzie z samym czytaniem", async () => {
     document.cookie = "csrftoken=token";
 

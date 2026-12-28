@@ -28,7 +28,7 @@ export function PalettePicker({ value, onChange }: Props) {
           <span
             // Próbka bierze barwy z tokenów swojego zestawu, więc zawsze zgadza się z wynikiem.
             data-palette={palette}
-            className={`surface-swatch block h-15 rounded-field outline-2 outline-offset-3 outline-transparent group-data-[state=checked]:outline-ink ${OWN_THEME[palette] === "dark" ? "scheme-dark" : "scheme-light"}`}
+            className={`surface-swatch block h-15 rounded-field outline-offset-3 outline-ink group-data-[state=checked]:outline-2 ${OWN_THEME[palette] === "dark" ? "scheme-dark" : "scheme-light"}`}
           />
           <span className="mt-2 block">{texts.palette[palette]}</span>
         </RadioGroup.Item>

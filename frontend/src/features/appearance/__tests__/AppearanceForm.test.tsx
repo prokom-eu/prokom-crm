@@ -100,6 +100,11 @@ describe("ekran „Wygląd”", () => {
 
     choose("Ciemny");
     choose("Jasny");
+    await waitFor(() => {
+      expect(page).toHaveAttribute("data-theme", "light");
+    });
+    // Druga czeka na pierwszą, inaczej na serwerze mogłaby zostać przedostatnia decyzja.
+    expect(server.sent).toEqual([{ theme: "dark" }]);
     await server.answer(true);
 
     expect(page).toHaveAttribute("data-theme", "light");

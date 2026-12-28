@@ -15,5 +15,10 @@ export const texts = {
   textSize: "Wielkość tekstu",
   textSizes: { normal: "Zwykła", larger: "Większa", largest: "Największa" },
   reset: "Przywróć domyślny",
-  notSaved: "Nie udało się zapisać wyglądu. Sprawdź internet i wybierz jeszcze raz.",
+  notSaved: {
+    offline: "Nie udało się zapisać wyglądu. Sprawdź internet i wybierz jeszcze raz.",
+    loggedOut:
+      "Nie udało się zapisać wyglądu, bo sesja wygasła. Zaloguj się i wybierz jeszcze raz.",
+    refused: "Nie udało się zapisać wyglądu. Spróbuj za chwilę.",
+  },
 } as const;

@@ -13,6 +13,14 @@ export const USUAL_LOOK: Preferences = {
   menu_collapsed: false,
 };
 
+export function isPreferences(answer: unknown): answer is Preferences {
+  if (typeof answer !== "object" || answer === null) return false;
+  const fields = new Map<string, unknown>(Object.entries(answer));
+  return Object.entries(USUAL_LOOK).every(
+    ([name, usual]) => typeof fields.get(name) === typeof usual,
+  );
+}
+
 /** Zestaw przychodzi ze swoim trybem; tryb można potem zmienić osobno (docs/17-wyglad.md §3). */
 export const OWN_THEME: Record<Palette, "light" | "dark"> = {
   forest: "light",

@@ -23,7 +23,9 @@ test("wygląd zmienia się od razu, zostaje po odświeżeniu i na drugim urządz
   await page.getByRole("radio", { name: "Największa" }).click();
   await sizeSaved;
 
-  await page.reload();
+  const reloaded = await page.reload();
+  // Strona jednej osoby nie może zostać w żadnej pamięci po drodze.
+  expect(reloaded?.headers()["cache-control"]).toMatch(/private.*no-store/);
   await expect(page.getByRole("radio", { name: "Północ" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Największa" })).toBeChecked();
 
@@ -39,4 +41,10 @@ test("wygląd zmienia się od razu, zostaje po odświeżeniu i na drugim urządz
   await expect(seen.locator("body")).toHaveCSS("background-color", NORTH_NIGHT);
   await expect(seen.locator("html")).toHaveCSS("font-size", "19.2px");
   await other.close();
+
+  const stranger = await browser.newContext({ javaScriptEnabled: false });
+  const strangerPage = await stranger.newPage();
+  await strangerPage.goto("/wyglad");
+  await expect(strangerPage.locator("html")).toHaveAttribute("data-palette", "forest");
+  await stranger.close();
 });

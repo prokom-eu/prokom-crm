@@ -9,8 +9,8 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import { ToastProvider } from "@/shared/ui/Toast";
 
 interface Props {
-  /** Ustawienia osoby odczytane przez serwer strony. */
-  preferences?: Preferences;
+  /** Ustawienia osoby odczytane przez serwer strony; `null`, gdy nie zdążył ich poznać. */
+  preferences?: Preferences | null;
   children: ReactNode;
 }
 
@@ -18,7 +18,7 @@ export function Providers({ preferences = USUAL_LOOK, children }: Props) {
   // why: klient w stanie komponentu, żeby serwer nie dzielił pamięci danych między osobami.
   const [queryClient] = useState(() => {
     const client = new QueryClient();
-    client.setQueryData(queryKeys.preferences, preferences);
+    if (preferences) client.setQueryData(queryKeys.preferences, preferences);
     return client;
   });
 
