@@ -26,6 +26,13 @@ class InvalidSettingError(DomainError, code="invalid_setting"):
     """The value does not fit the setting: a wrong type, or a number out of its limits."""
 
 
+class StoredSettingError(RuntimeError):
+    """The database holds a value that the present code refuses, e.g. after narrower limits.
+
+    A mistake of the programmer and not of the person who asks, so it never becomes a 400.
+    """
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SettingKey[T]:
     key: str

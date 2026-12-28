@@ -30,7 +30,8 @@ def _plain(value: object) -> _Json:
     if isinstance(value, date | Decimal | UUID):
         return [type(value).__name__, str(value)]
     if isinstance(value, list | tuple):
-        return [_plain(item) for item in value]
+        # why: with the name, or a list from an API could pretend to be one of the types below.
+        return ["list", [_plain(item) for item in value]]
     if isinstance(value, dict) and all(isinstance(name, str) for name in value):
         return {name: _plain(item) for name, item in value.items()}
     if is_dataclass(value) and not isinstance(value, type):

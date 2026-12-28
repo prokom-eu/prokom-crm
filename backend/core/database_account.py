@@ -85,7 +85,19 @@ def append_only_tables() -> set[str]:
 def _rights_to(table: str) -> str:
     if table == MIGRATIONS_TABLE:
         return READ
-    return APPEND if table in append_only_tables() else CHANGE
+    if table in append_only_tables():
+        return APPEND
+    column = _only_changes().get(table)
+    return f"{APPEND}, UPDATE ({column})" if column else CHANGE
+
+
+def _only_changes() -> dict[str, str]:
+    """Tables with a history: the one column that may still change in a saved row."""
+    return {
+        model._meta.db_table: model.only_change
+        for model in apps.get_models()
+        if hasattr(model, "only_change")
+    }
 
 
 def _require_migrated(cursor: CursorWrapper) -> None:

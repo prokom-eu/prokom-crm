@@ -7,6 +7,7 @@ from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.errors import DomainError
 from core.domain.ids import ObjectRef
+from core.locks import lock_name
 from core.modules.application.events import MODULE_SWITCHED
 from core.modules.models import ModuleSwitch
 from core.modules.permissions import MODULES_MANAGE
@@ -46,7 +47,9 @@ def switch_module(
         raise ModuleAlwaysOnError
     if person_id and not StaffUser.objects.filter(pk=person_id).exists():
         raise NoSuchPersonError
-    switches = ModuleSwitch.objects.select_for_update().filter(module=found.code)
+    # why: two first switches at once have no common row to wait for.
+    lock_name(f"module:{found.code}")
+    switches = ModuleSwitch.objects.filter(module=found.code)
     current = switches.filter(user_id=person_id).first()
     before = current.enabled if current else None
     also_off_for = _remove_own(switches) if enabled is False and not person_id else []

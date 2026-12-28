@@ -3,6 +3,7 @@ from uuid import UUID
 from core.actions.application.command import command
 from core.actions.application.context import Context
 from core.domain.ids import ObjectRef
+from core.locks import lock_name
 from core.settings.application.events import SETTING_CHANGED
 from core.settings.models import Setting
 from core.settings.permissions import SETTINGS_MANAGE
@@ -18,11 +19,15 @@ from core.settings.registry import settings_registry
     human_only=True,
 )
 def change_setting(ctx: Context, *, key: str, value: object) -> UUID:
-    """`value` is what goes to the database as JSON. Returns the new entry of the history."""
-    setting = settings_registry.get(key)
-    setting.read(value)
+    """`value` is what goes to the database as JSON, without `float`: a fraction goes as text.
+
+    Returns the new entry of the history.
+    """
+    settings_registry.get(key).read(value)
+    # why: two first changes at once have no common row to wait for.
+    lock_name(f"setting:{key}")
     now = ctx.clock.now()
-    previous = Setting.objects.select_for_update().filter(key=key, valid_to=None).first()
+    previous = Setting.objects.filter(key=key, valid_to=None).first()
     if previous:
         # why: the clock of the server may go back, and the history has to stay in order.
         now = max(now, previous.valid_from)

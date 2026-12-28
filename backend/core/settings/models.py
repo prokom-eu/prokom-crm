@@ -11,6 +11,9 @@ from core.domain.ids import new_id
 class Setting(models.Model):
     """One value and the time when it was valid: from `valid_from`, before `valid_to`."""
 
+    # The application may add an entry and close it, and nothing more (`core/database_account.py`).
+    only_change = "valid_to"
+
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     key = internal(models.CharField(max_length=100))
     # As secret as the worst of them, e.g. a threshold of profit.

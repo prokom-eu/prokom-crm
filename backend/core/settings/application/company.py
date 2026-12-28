@@ -4,7 +4,6 @@ from calendar import Day
 from datetime import time
 
 from core.calendar.business_calendar import BusinessCalendar, InvalidWorkingHoursError, WorkingHours
-from core.domain.clock import Clock
 from core.settings.application.queries import current
 from core.settings.registry import InvalidSettingError, SettingKey
 
@@ -47,5 +46,5 @@ WORKING_HOURS = SettingKey(
 )
 
 
-def company_calendar(clock: Clock) -> BusinessCalendar:
-    return BusinessCalendar(current(WORKING_HOURS, clock))
+def company_calendar() -> BusinessCalendar:
+    return BusinessCalendar(current(WORKING_HOURS))

@@ -27,7 +27,7 @@ WORKING_DAY = timedelta(hours=12)
 CONFIRMATION_TIME = timedelta(minutes=10)
 CHALLENGE_TIME = timedelta(minutes=5)
 # why: saving the session with every request would let parallel requests overwrite each other.
-PROLONG_EVERY = timedelta(minutes=5)
+PROLONG_EVERY = timedelta(minutes=1)
 
 clock = SystemClock()
 
@@ -66,10 +66,11 @@ def person_after_password(request: HttpRequest) -> StaffUser | None:
 
 def start_session(request: HttpRequest, user: StaffUser) -> None:
     """The second step is done. The identifier of the session changes."""
+    limit = idle_time()
     request.session.flush()
     login(request, user)
     request.session[LOGGED_IN_AT] = _now()
-    _prolong(request, idle_time(clock))
+    _prolong(request, limit)
     confirm_identity(request)
 
 
@@ -81,7 +82,7 @@ def logged_in_person(request: HttpRequest) -> StaffUser | None:
         request.session.flush()
         return None
     if not _is_fresh(request.session.get(PROLONGED_AT), PROLONG_EVERY):
-        limit = idle_time(clock)
+        limit = idle_time()
         # why: the cookie keeps the limit from its last save, and the owner may have shortened it.
         if not _is_fresh(request.session.get(PROLONGED_AT), limit):
             request.session.flush()

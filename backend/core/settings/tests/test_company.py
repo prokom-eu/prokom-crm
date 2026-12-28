@@ -24,7 +24,7 @@ def change(value: object) -> None:
 
 def test_company_works_nine_to_five_until_somebody_changes_it() -> None:
     assert WORKING_HOURS.read(NINE_TO_FIVE) == WORKING_HOURS.start
-    assert company_calendar(CLOCK).add_working_minutes(FRIDAY, 60) == datetime(
+    assert company_calendar().add_working_minutes(FRIDAY, 60) == datetime(
         2027, 1, 18, 9, 30, tzinfo=COMPANY_ZONE
     )
 
@@ -32,10 +32,8 @@ def test_company_works_nine_to_five_until_somebody_changes_it() -> None:
 def test_deadlines_follow_the_changed_hours() -> None:
     change({"opens": "08:00", "closes": "18:30", "days": [1, 2, 3, 4, 5, 6]})
 
-    assert company_calendar(CLOCK).hours.closes == time(18, 30)
-    assert company_calendar(CLOCK).add_working_minutes(FRIDAY, 60) == FRIDAY.replace(
-        hour=17, minute=30
-    )
+    assert company_calendar().hours.closes == time(18, 30)
+    assert company_calendar().add_working_minutes(FRIDAY, 60) == FRIDAY.replace(hour=17, minute=30)
 
 
 @pytest.mark.parametrize(

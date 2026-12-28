@@ -17,7 +17,7 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Adres IP nieudanej próby jest w osobnej tabeli `LoginAddress`, bo to dana osobowa, a z dziennika niczego nie da się usunąć. Usunięcie adresu zostawia sam ślad.
 - Klucz dostępu (WebAuthn: telefon, czytnik linii papilarnych, klucz USB) można dodać po pierwszym logowaniu i używać zamiast kodu. Działa tylko na adresie panelu (`PANEL_ORIGIN`), więc fałszywa strona logowania nic nie dostanie. Klucz musi sprawdzić osobę (PIN, odcisk). Zmiana adresu panelu unieważnia klucze. Najpierw zawsze zakłada się aplikację z kodami, bo z nią powstają kody zapasowe.
 - Logowanie ma dwa kroki. Po haśle sesja pamięta tylko, że hasło podano (10 minut), i nie otwiera niczego. Po drugim składniku powstaje nowa sesja z nowym identyfikatorem.
-- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po czasie bezczynności z ustawienia `session.idle_minutes` (start: 120 minut, granice 15–720) i najpóźniej po 12 godzinach. Skrócenie czasu działa także na otwarte sesje. Zmiana hasła, wyzerowanie drugiego składnika i wyłączenie konta kończą wszystkie sesje, także rozpoczęte logowania. Żądanie, które zaczęło się przed taką zmianą, dostaje odmowę (`lock_as_seen`), więc złodziej sesji nie zdąży zostawić sobie klucza ani kodów.
+- Sesja w ciasteczku `HttpOnly`, `Secure`, `SameSite=Lax`. Wygasa po czasie bezczynności z ustawienia `session.idle_minutes` (start: 120 minut, granice 15–240) i najpóźniej po 12 godzinach. Skrócenie czasu działa także na otwarte sesje. Zmiana hasła, wyzerowanie drugiego składnika i wyłączenie konta kończą wszystkie sesje, także rozpoczęte logowania. Żądanie, które zaczęło się przed taką zmianą, dostaje odmowę (`lock_as_seen`), więc złodziej sesji nie zdąży zostawić sobie klucza ani kodów.
 - Czynność wrażliwa wymaga drugiego składnika podanego w ostatnich 10 minutach (`require_confirmation`). Inaczej API odpowiada 403 z kodem `confirmation_required`, a ekran prosi o kod. Dotyczy własnego hasła, kodów zapasowych, kluczy i wyzerowania drugiego składnika, a w kolejnych krokach eksportu i zmiany dostępu.
 - Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
 - Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
@@ -213,10 +213,11 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 - Kod deklaruje ustawienie jako `SettingKey`: klucz, opis, wartość startowa i funkcja `read`, która zamienia zapisany JSON na wartość albo odmawia. Klucz spoza rejestru to błąd.
 - Zmiana to nowy wpis od tej chwili, a poprzedni dostaje `valid_to`. Przedział obejmuje początek i nie obejmuje końca. Baza pilnuje, że obowiązuje jedna wartość.
-- Czytamy przez `current(ustawienie, clock)` albo `value_at(ustawienie, moment)`. Przed pierwszą zmianą obowiązuje wartość startowa z kodu, więc po wdrożeniu nie zmieniamy jej w kodzie, tylko czynnością: inaczej zmieniłaby się przeszłość.
-- Zapisana wartość, która nie pasuje już do kodu, to błąd, a nie ciche użycie wartości startowej.
+- Czytamy przez `current(ustawienie)` albo `value_at(ustawienie, moment)`. Przed pierwszą zmianą obowiązuje wartość startowa z kodu, więc po wdrożeniu nie zmieniamy jej w kodzie, tylko czynnością: inaczej zmieniłaby się przeszłość.
+- Zapisana wartość, która nie pasuje już do kodu, to błąd serwera (`StoredSettingError`), a nie ciche użycie wartości startowej. Jedyny wyjątek to czas bezczynności: tam obowiązuje najkrótszy dozwolony, z wpisem w logu, bo błąd zamknąłby drogę także właścicielowi.
+- Ułamki zapisujemy jako tekst, nie `float`. Konto aplikacji może wpis dodać i zamknąć (`valid_to`), ale nie zmienić ani usunąć.
 - Zmienia czynność `settings.change` (prawo `settings.manage`, tylko właściciel i tylko człowiek). Zdarzenie `setting.changed` wymienia klucz, bez wartości.
-- `company_calendar(clock)` daje kalendarz z godzinami pracy z ustawienia `company.working_hours` (start: 9:00–17:00, poniedziałek–piątek).
+- `company_calendar()` daje kalendarz z godzinami pracy z ustawienia `company.working_hours` (start: 9:00–17:00, poniedziałek–piątek).
 
 ## 10. Dziesięć testów fundamentu
 

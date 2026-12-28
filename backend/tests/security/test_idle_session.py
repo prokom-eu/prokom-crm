@@ -1,6 +1,7 @@
 """How long a computer left alone stays logged in (docs/05 §1). The owner decides, within limits."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import timedelta
 from typing import Protocol
 
@@ -8,6 +9,7 @@ import pytest
 import time_machine
 
 from core.actions.application.context import Context
+from core.auth.application import session_time
 from core.auth.application.session_time import IDLE_MINUTES
 from core.auth.tests.browser import logged_in
 from core.auth.tests.builders import NOW, staff
@@ -15,7 +17,7 @@ from core.calendar.clock import SystemClock
 from core.domain.ids import new_id
 from core.permissions.roles import Role
 from core.settings.application.commands import change_setting
-from core.settings.registry import InvalidSettingError
+from core.settings.registry import InvalidSettingError, whole_number
 
 pytestmark = pytest.mark.django_db
 
@@ -58,18 +60,48 @@ def test_shorter_time_works_also_for_sessions_already_open(
     assert not browser.is_logged_in()
 
 
-def test_longer_time_does_not_reach_past_the_working_day(time: Clock) -> None:
-    allow(720)
+def test_shortest_time_counts_from_the_last_click(time: Clock) -> None:
+    allow(15)
     browser = logged_in(staff())[0]
-    time.shift(timedelta(hours=11))
+    time.shift(timedelta(minutes=4))
     assert browser.is_logged_in()
 
-    time.shift(timedelta(hours=1, seconds=1))
+    time.shift(timedelta(minutes=14))
+    assert browser.is_logged_in()
+    time.shift(timedelta(minutes=16))
 
     assert not browser.is_logged_in()
 
 
-@pytest.mark.parametrize("minutes", [0, 14, 721, "30", None])
+def test_longest_time_does_not_reach_past_the_working_day(time: Clock) -> None:
+    allow(240)
+    browser = logged_in(staff())[0]
+    for _ in range(3):
+        time.shift(timedelta(hours=3, minutes=55))
+        assert browser.is_logged_in()
+
+    time.shift(timedelta(minutes=16))
+
+    assert not browser.is_logged_in()
+
+
+@pytest.mark.parametrize("minutes", [0, 14, 241, "30", None])
 def test_nobody_can_turn_the_limit_off(minutes: object) -> None:
     with pytest.raises(InvalidSettingError):
         allow(minutes)
+
+
+def test_value_that_no_longer_fits_the_code_means_the_shortest_time(
+    time: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An error here would lock out everybody, also the owner who could repair the value."""
+    allow(240)
+    narrower = replace(IDLE_MINUTES, read=whole_number(15, 60))
+    monkeypatch.setattr(session_time, "IDLE_MINUTES", narrower)
+
+    browser = logged_in(staff())[0]
+    time.shift(timedelta(minutes=14))
+    assert browser.is_logged_in()
+    time.shift(timedelta(minutes=16))
+
+    assert not browser.is_logged_in()
