@@ -3,13 +3,19 @@
 from uuid import UUID
 
 from core.auth.tests.builders import NOW
+from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef, new_id
 from core.events.application.log import record_event
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import EventType, event_types
 
-EXAMPLE = EventType("example.thing.changed", version=1, fields=frozenset({"name", "price"}))
+EXAMPLE = EventType(
+    "example.thing.changed",
+    version=1,
+    fields={"name": DataClass.INTERNAL, "price": DataClass.INTERNAL},
+    data_class=DataClass.INTERNAL,
+)
 
 
 def an_event(

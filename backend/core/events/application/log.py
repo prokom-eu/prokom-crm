@@ -60,6 +60,7 @@ def record_event(  # noqa: PLR0913 why: one row of the log, every part of it nam
         customer_id=customer_id,
         case_id=case_id,
         payload=payload,
+        data_class=event_type.class_with(name for part in payload.values() for name in part),
     )
     plan_deliveries(event, due=occurred_at)
     return event

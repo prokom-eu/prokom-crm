@@ -10,12 +10,18 @@ from core.actions.application.context import Context
 from core.actions.registry import ActionRegistry
 from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import CLOCK, staff
+from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef
 from core.events.registry import EventType, event_types
 from core.permissions.registry import Permission, registry
 from core.permissions.roles import Role
 
-ADDED = EventType("example.code.added", version=1, fields=frozenset({"name"}))
+ADDED = EventType(
+    "example.code.added",
+    version=1,
+    fields={"name": DataClass.INTERNAL},
+    data_class=DataClass.INTERNAL,
+)
 RIGHT = "example.add"
 CATALOGUE = ActionRegistry()
 

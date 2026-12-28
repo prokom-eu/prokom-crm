@@ -1,8 +1,10 @@
 """Definitions of events. Every app registers its own when it starts (docs/05 §3)."""
 
 import re
-from collections.abc import Set
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+
+from core.dataclass.classes import DataClass, highest
 
 _NAME = re.compile(r"[a-z][a-z_]*(\.[a-z][a-z_]*){1,2}")
 
@@ -25,11 +27,17 @@ class EventType:
 
     name: str
     version: int
-    fields: Set[str]
+    fields: Mapping[str, DataClass]
+    # Of the fact alone: who did it and when. The content can only make an event more secret.
+    data_class: DataClass
 
     def __post_init__(self) -> None:
         if not _NAME.fullmatch(self.name) or self.version < 1:
             raise InvalidEventTypeError(self.name, self.version)
+
+    def class_with(self, carried: Iterable[str]) -> DataClass:
+        """How secret an event is when it carries these fields."""
+        return highest([self.data_class, *(self.fields[name] for name in carried)])
 
 
 class EventTypeRegistry:

@@ -1,11 +1,13 @@
 """Everything that concerns access goes to the event log (docs/05 §1)."""
 
+from collections.abc import Set
 from enum import StrEnum
 from uuid import UUID
 
 from django.db import transaction
 
 from core.auth.models import LoginAddress, StaffUser
+from core.dataclass.classes import DataClass
 from core.domain.clock import Clock
 from core.domain.ids import ObjectRef, new_id
 from core.events.application.log import Fields, record_event
@@ -41,9 +43,15 @@ _FIELDS = {
 }
 
 
+def security_event(name: str, fields: Set[str]) -> EventType:
+    """Who has access and who tried to get in: an AI model has no business with it."""
+    secret = DataClass.NEVER_FOR_AI
+    return EventType(name, version=1, fields=dict.fromkeys(fields, secret), data_class=secret)
+
+
 def register_security_events() -> None:
     for name in SecurityEventType:
-        event_types.register(EventType(name, version=1, fields=_FIELDS.get(name, set())))
+        event_types.register(security_event(name, _FIELDS.get(name, set())))
 
 
 def record_security_event(  # noqa: PLR0913 why: one row of the log, every part of it named

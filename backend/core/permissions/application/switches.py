@@ -1,16 +1,15 @@
 from django.db import transaction
 
 from core.auth.application.locking import lock_actor_and_subject
-from core.auth.application.security_log import record_security_event
+from core.auth.application.security_log import record_security_event, security_event
 from core.auth.models import StaffUser
 from core.domain.clock import Clock
-from core.events.registry import EventType
 from core.permissions.application.access import require_permission
 from core.permissions.models import AccessSwitch
 from core.permissions.registry import ACCESS_MANAGE
 from core.permissions.switches import Switch
 
-ACCESS_CHANGED = EventType("access.changed", version=1, fields={"kind", "target", "enabled"})
+ACCESS_CHANGED = security_event("access.changed", {"kind", "target", "enabled"})
 
 
 @transaction.atomic
