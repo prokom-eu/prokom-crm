@@ -83,7 +83,7 @@ Event
 - Zapis tylko przez `ctx.record(...)` wewnątrz czynności, w tej samej transakcji co zmiana.
 - Tabela tylko do dopisywania, na dwa sposoby: aplikacja nie ma prawa zmienić ani usunąć wiersza, a wyzwalacz odrzuca `UPDATE`, `DELETE` i `TRUNCATE` każdemu, także właścicielowi tabeli. Właściciel może wyzwalacz wyłączyć, dlatego jego konto służy tylko do migracji.
 - Definicja zdarzenia (typ, wersja, pola z klasą danych) jest w `apps/<klocek>/application/events.py`. Nazwa ma dwa albo trzy człony: `case.assigned`, `offer.version.sent`. Zmiana pól to nowa wersja formatu, a odbiorcy obsługują obie. Zasada obowiązuje od pierwszego wdrożenia; wcześniej poprawiamy wersję 1. Pole spoza definicji zatrzymuje zapis, a wartością pola nie może być obiekt, bo ukryłby w sobie inne pola.
-- Klasa zdarzenia to najwyższa klasa pól, które niesie, i nigdy niższa niż klasa samego faktu (domyślnie „wewnętrzne”). Historia logowań i dostępu jest cała „nigdy dla AI”. Tę samą klasę dostają zdarzenia zapisane przed kolumną `data_class`.
+- Klasa zdarzenia to najwyższa klasa pól, które niesie, i nigdy niższa niż klasa samego faktu, którą autor podaje jawnie. Historia logowań i dostępu jest cała „nigdy dla AI”. Tę samą klasę dostają zdarzenia zapisane przed kolumną `data_class`.
 - Treść ma części `before` i `after` (zmiana) albo `data` (reszta). Zdarzenia nie da się usunąć, więc nie wpisujemy do niego danych osobowych: wystarczy identyfikator osoby i nazwy zmienionych pól.
 - Sprawca: człowiek, klient i agent mają identyfikator, agent także osobę, w której imieniu działa (`on_behalf_of`). Automat nie ma konta, tylko kod w kolumnie `automation`, np. `reports.nightly`. `ANONYMOUS` to ktoś, kto nie potwierdził tożsamości, także w otwartej sesji. Pilnują tego także ograniczenia w bazie.
 - Doręczanie do odbiorców opisuje `03-architektura.md` §5.
@@ -156,7 +156,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 - Każde pole modelu ma klasę, także techniczne, bo test nie zgadnie, które pole niesie dane osobowe albo handlowe. Adnotacja otacza pole: `email = confidential(models.EmailField())` (`core/dataclass/fields.py`: `public`, `internal`, `confidential`, `never_for_ai`). Nie zmienia bazy.
 - Test przechodzi po wszystkich modelach i nazywa pole bez klasy (`tests/architecture/data_classes.py`). Tabel samego Django nie adnotujemy, więc żadne ich pole nie wyjdzie do AI.
-- Rekord zamienia się w dane dla modelu AI tylko przez `fields_for_ai(record, allowed=...)`. Funkcja oddaje pola z dozwolonych klas, pomija pole bez klasy i odmawia, gdy ktoś dopuści „nigdy dla AI”. Rekord z własną klasą (`data_class` w zdarzeniu) wychodzi tylko wtedy, gdy ta klasa jest dozwolona. Od kroku 1.11 woła ją bramka.
+- Rekord zamienia się w dane dla modelu AI tylko przez `fields_for_ai(record, allowed=...)`. Funkcja oddaje pola z dozwolonych klas, pomija pole bez klasy i odmawia, gdy ktoś dopuści „nigdy dla AI”. Rekord z własną klasą (`data_class` w zdarzeniu) wychodzi tylko wtedy, gdy ta klasa jest dozwolona; pusta klasa to odmowa. Treść zdarzenia (`payload`) nie wychodzi tą drogą wcale: reakcja dostaje ją razem z klasą (`RecordedEvent.data_class`), a o podaniu jej agentowi zdecyduje krok 1.11. Od kroku 1.11 woła ją bramka.
 - Logi maskują telefon i e-mail niezależnie od klasy.
 
 ## 6. Moduły (`core/modules`)

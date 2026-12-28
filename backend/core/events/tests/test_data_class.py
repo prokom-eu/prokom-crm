@@ -7,10 +7,13 @@ from core.auth.application.accounts import disable_account
 from core.auth.tests.builders import CLOCK, NOW, staff
 from core.dataclass.classes import DataClass
 from core.domain.ids import new_id
+from core.events.application.deliveries import deliver_due
 from core.events.application.log import record_event
 from core.events.domain.actor import Actor
+from core.events.domain.recorded import RecordedEvent
 from core.events.models import Event
 from core.events.registry import EventType, event_types
+from core.events.subscribers import Subscriber, subscribers
 from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
@@ -23,6 +26,7 @@ PRICED = EventType(
         "stage": DataClass.INTERNAL,
         "purchase_price": DataClass.CONFIDENTIAL,
     },
+    data_class=DataClass.INTERNAL,
 )
 
 
@@ -56,6 +60,19 @@ def test_event_is_as_secret_as_what_it_carries(
     event = recorded(**parts)
 
     assert Event.objects.get(pk=event.pk).data_class == expected
+
+
+def test_subscriber_learns_how_secret_the_event_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[RecordedEvent] = []
+    monkeypatch.setattr(subscribers, "_subscribers", {})
+    subscribers.register(
+        Subscriber("example.follow", {PRICED.name}, lambda event, _clock: seen.append(event))
+    )
+    recorded(after={"purchase_price": "90.00"})
+
+    deliver_due(CLOCK)
+
+    assert [event.data_class for event in seen] == [DataClass.CONFIDENTIAL]
 
 
 def test_history_of_access_is_never_for_ai() -> None:

@@ -11,7 +11,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | Scalenie zostawia ślad | scalony rekord dostaje `merged_into`; stare linki prowadzą do nowego |
 | Historia zamiast nadpisania | ceny zakupu, stawki cennika, progi i warunki mają `valid_from` i `valid_to` |
 | Wersja do edycji równoległej | obiekty edytowane przez ludzi mają `version` (liczba) |
-| Klasa danych | każde pole z danymi osobowymi lub handlowymi ma klasę: publiczne, wewnętrzne, poufne, nigdy dla AI (`05-rdzen.md` §5) |
+| Klasa danych | każde pole, także techniczne, ma klasę: publiczne, wewnętrzne, poufne, nigdy dla AI (`05-rdzen.md` §5) |
 | Usuwanie | rekordów z historią nie usuwamy, tylko archiwizujemy; usunięcie danych osobowych na żądanie to osobna czynność ze śladem |
 | Czas | znaczniki czasu ze strefą, w bazie UTC |
 | Pieniądze | `NUMERIC(12,2)` i waluta; ilości `NUMERIC(12,3)` |

@@ -16,7 +16,12 @@ from core.events.registry import EventType, event_types
 from core.permissions.registry import Permission, registry
 from core.permissions.roles import Role
 
-ADDED = EventType("example.code.added", version=1, fields={"name": DataClass.INTERNAL})
+ADDED = EventType(
+    "example.code.added",
+    version=1,
+    fields={"name": DataClass.INTERNAL},
+    data_class=DataClass.INTERNAL,
+)
 RIGHT = "example.add"
 CATALOGUE = ActionRegistry()
 

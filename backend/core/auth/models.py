@@ -19,10 +19,11 @@ class StaffUser(AbstractBaseUser):
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     email = confidential(models.EmailField(unique=True))
     full_name = internal(models.CharField(max_length=150))
-    role = internal(
+    # The role and the state of an account say whom to attack, as its history does.
+    role = never_for_ai(
         models.CharField(max_length=20, choices=[(role.value, role.value) for role in Role])
     )
-    is_active = internal(models.BooleanField(default=True))
+    is_active = never_for_ai(models.BooleanField(default=True))
     # Both come from Django and are repeated only to say how secret they are.
     password = never_for_ai(models.CharField(_("password"), max_length=128))
     last_login = never_for_ai(models.DateTimeField(_("last login"), blank=True, null=True))

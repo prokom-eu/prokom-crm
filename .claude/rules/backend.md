@@ -19,5 +19,5 @@ paths:
 - Pieniądze: `core.domain.money.Money` (Decimal, 2 miejsca, ROUND_HALF_UP). Z plików i API wczytuj przez `Decimal(str(x))`. Nigdy `float`.
 - Nowy endpoint: uprawnienie jawnie, schemat drf-spectacular, test 401/403/kształt odpowiedzi, `django_assert_max_num_queries` dla list.
 - Serializery dla klienta (Strefa, oferta z linku, PDF) tylko w `api/public_serializers.py`. Patrz reguła `public-api.md`.
-- Każde nowe pole modelu z danymi osobowymi lub handlowymi dostaje oznaczenie klasy danych (`core.dataclass`): publiczne, wewnętrzne, poufne, nigdy dla AI. Bez oznaczenia test rdzenia nie przejdzie.
+- Każde pole modelu, także `id` i techniczne, dostaje klasę danych (`core/dataclass/fields.py`): publiczne, wewnętrzne, poufne, nigdy dla AI. Wzór: `name = internal(models.CharField(...))`. Bez oznaczenia test rdzenia nie przejdzie.
 - Logi: structlog, bez danych osobowych (maskuj telefon i e-mail).

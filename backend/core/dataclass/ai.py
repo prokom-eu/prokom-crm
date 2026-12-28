@@ -7,9 +7,11 @@ from django.db.models import Model
 from core.dataclass.classes import DataClass
 from core.dataclass.fields import class_of
 
+_MAY_BE_ALLOWED = frozenset(DataClass) - {DataClass.NEVER_FOR_AI}
+
 
 class NeverForAiError(ValueError):
-    """Somebody tried to allow a class that no agent may ever get."""
+    """Somebody tried to allow a class that no agent may ever get, or that does not exist."""
 
 
 def fields_for_ai(record: Model, *, allowed: Set[DataClass]) -> dict[str, object]:
@@ -17,9 +19,10 @@ def fields_for_ai(record: Model, *, allowed: Set[DataClass]) -> dict[str, object
 
     A record that has a class of its own (`data_class`) goes out only when that class is allowed.
     """
-    if DataClass.NEVER_FOR_AI in allowed:
+    if not allowed <= _MAY_BE_ALLOWED:
         raise NeverForAiError
-    if getattr(record, "data_class", None) not in {None, *allowed}:
+    # why: an empty class of a record is a missing decision, so it means a refusal.
+    if hasattr(record, "data_class") and record.data_class not in allowed:
         return {}
     return {
         field.name: field.value_from_object(record)

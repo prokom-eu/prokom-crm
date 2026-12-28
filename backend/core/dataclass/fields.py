@@ -9,6 +9,10 @@ from core.dataclass.classes import DataClass
 _MARK = "_prokom_data_class"
 
 
+class AlreadyClassifiedError(ValueError):
+    """Two classes at one field: the outer one would silently win."""
+
+
 def public[F: Field[Any, Any]](field: F) -> F:
     """May be shown to a customer, e.g. the name of a product."""
     return _mark(field, DataClass.PUBLIC)
@@ -35,5 +39,7 @@ def class_of(field: Field[Any, Any]) -> DataClass | None:
 
 
 def _mark[F: Field[Any, Any]](field: F, data_class: DataClass) -> F:
+    if class_of(field) is not None:
+        raise AlreadyClassifiedError(class_of(field), data_class)
     setattr(field, _MARK, data_class)
     return field

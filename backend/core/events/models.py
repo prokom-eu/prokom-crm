@@ -96,11 +96,11 @@ class EventDelivery(models.Model):
     older event after the pointer has moved past it, and nobody would ever see that event.
     """
 
-    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
-    event = internal(models.ForeignKey(Event, on_delete=models.PROTECT, related_name="+"))
-    subscriber = internal(models.CharField(max_length=100))
-    attempts = internal(models.PositiveIntegerField(default=0))
-    next_attempt_at = internal(models.DateTimeField())
+    id = never_for_ai(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    event = never_for_ai(models.ForeignKey(Event, on_delete=models.PROTECT, related_name="+"))
+    subscriber = never_for_ai(models.CharField(max_length=100))
+    attempts = never_for_ai(models.PositiveIntegerField(default=0))
+    next_attempt_at = never_for_ai(models.DateTimeField())
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
