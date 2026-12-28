@@ -9,7 +9,12 @@ from core.events.registry import (
     UnknownEventTypeError,
 )
 
-SENT = EventType("offer.version.sent", version=1, fields={"channel": DataClass.INTERNAL})
+SENT = EventType(
+    "offer.version.sent",
+    version=1,
+    fields={"channel": DataClass.INTERNAL},
+    data_class=DataClass.INTERNAL,
+)
 
 
 @pytest.mark.parametrize(
@@ -18,7 +23,7 @@ SENT = EventType("offer.version.sent", version=1, fields={"channel": DataClass.I
 )
 def test_malformed_definition_is_refused(name: str, version: int) -> None:
     with pytest.raises(InvalidEventTypeError):
-        EventType(name, version=version, fields={})
+        EventType(name, version=version, fields={}, data_class=DataClass.INTERNAL)
 
 
 def test_two_meanings_of_one_name_are_refused() -> None:
@@ -27,7 +32,7 @@ def test_two_meanings_of_one_name_are_refused() -> None:
     registry.register(SENT)
 
     with pytest.raises(DuplicateEventTypeError):
-        registry.register(EventType(SENT.name, version=2, fields={}))
+        registry.register(EventType(SENT.name, version=2, fields={}, data_class=DataClass.INTERNAL))
 
 
 def test_unknown_name_is_an_error() -> None:

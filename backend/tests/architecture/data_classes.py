@@ -8,6 +8,10 @@ from django.db.models import Model
 from core.dataclass.fields import class_of
 
 HOW_TO_FIX = "brak klasy danych; otocz pole funkcją z core/dataclass/fields.py"
+# Django makes this table itself, so its fields are nowhere in the code.
+MADE_BY_DJANGO = (
+    "brak klasy danych; zadeklaruj własny model pośredni (`through`) i oznacz jego pola"
+)
 
 
 def our_models() -> list[type[Model]]:
@@ -21,7 +25,8 @@ def our_models() -> list[type[Model]]:
 
 def fields_without_a_class(models: Iterable[type[Model]]) -> list[str]:
     return [
-        f"{model.__module__}.{model.__qualname__}.{field.name}: {HOW_TO_FIX}"
+        f"{model.__module__}.{model.__qualname__}.{field.name}: "
+        f"{MADE_BY_DJANGO if model._meta.auto_created else HOW_TO_FIX}"
         for model in models
         for field in model._meta.concrete_fields
         if class_of(field) is None

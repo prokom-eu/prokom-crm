@@ -8,6 +8,7 @@ import structlog
 from celery import current_app
 from django.db import connection, transaction
 
+from core.dataclass.classes import DataClass
 from core.domain.clock import Clock
 from core.domain.ids import ObjectRef
 from core.events.domain.actor import Actor, ActorKind
@@ -124,5 +125,6 @@ def _as_recorded(event: Event, subscriber: str) -> RecordedEvent:
         customer_id=event.customer_id,
         case_id=event.case_id,
         payload=event.payload,
+        data_class=DataClass(event.data_class),
         delivered_to=subscriber,
     )

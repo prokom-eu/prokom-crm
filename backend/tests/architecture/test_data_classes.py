@@ -17,6 +17,20 @@ def test_models_of_the_system_are_looked_at() -> None:
 
 
 @isolate_apps("core.events")
+def test_table_made_by_django_gets_an_advice_that_can_be_followed() -> None:
+    class Tag(models.Model):
+        things = models.ManyToManyField("self")
+
+        class Meta:
+            app_label = "core_events"
+
+    messages = fields_without_a_class([Tag.things.through])
+
+    assert messages
+    assert all("through" in message for message in messages)
+
+
+@isolate_apps("core.events")
 def test_forgotten_field_is_named() -> None:
     class Note(models.Model):
         id = internal(models.UUIDField(primary_key=True))

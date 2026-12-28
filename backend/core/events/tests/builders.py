@@ -14,6 +14,7 @@ EXAMPLE = EventType(
     "example.thing.changed",
     version=1,
     fields={"name": DataClass.INTERNAL, "price": DataClass.INTERNAL},
+    data_class=DataClass.INTERNAL,
 )
 
 

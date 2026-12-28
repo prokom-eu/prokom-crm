@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef
 from core.events.domain.actor import Actor
 
@@ -22,5 +23,7 @@ class RecordedEvent:
     customer_id: UUID | None
     case_id: UUID | None
     payload: Mapping[str, Mapping[str, object]]
+    # Of the payload. It has to be allowed before any part of the payload goes further.
+    data_class: DataClass
     # Name of the subscriber; whatever it does, it does under this name.
     delivered_to: str

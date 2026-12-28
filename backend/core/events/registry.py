@@ -29,7 +29,7 @@ class EventType:
     version: int
     fields: Mapping[str, DataClass]
     # Of the fact alone: who did it and when. The content can only make an event more secret.
-    data_class: DataClass = DataClass.INTERNAL
+    data_class: DataClass
 
     def __post_init__(self) -> None:
         if not _NAME.fullmatch(self.name) or self.version < 1:
