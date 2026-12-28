@@ -87,7 +87,7 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
         "email": "szef@example.test",
         "full_name": "Anna Testowa",
         "role": "OWNER",
-        "permissions": ["access.manage"],
+        "permissions": ["access.manage", "modules.manage"],
         "lines": [],
     }
 

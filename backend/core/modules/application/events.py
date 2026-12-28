@@ -6,4 +6,5 @@ MODULE_SWITCHED = EventType(
     version=1,
     # `person`: whose switch it is; empty for the whole company.
     fields=dict.fromkeys(("module", "person", "enabled"), DataClass.INTERNAL),
+    data_class=DataClass.INTERNAL,
 )

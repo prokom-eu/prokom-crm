@@ -10,7 +10,7 @@ from core.modules.registry import (
     ModuleRegistry,
     UnknownModuleError,
 )
-from core.modules.tests.conftest import CUSTOMERS
+from core.modules.tests.builders import CUSTOMERS
 
 
 @pytest.mark.parametrize("code", ["", "Customers", "customers.view", "customers "])
