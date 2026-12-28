@@ -11,7 +11,7 @@ export const texts = {
     title: "PRO-KOM System",
     lead: "Wejście dla zespołu, zawsze w dwóch krokach.",
     email: "E-mail firmowy",
-    password: "Hasło",
+    password: "Hasło", // pragma: allowlist secret
     show: "Pokaż hasło",
     hide: "Ukryj hasło",
     submit: "Dalej",
