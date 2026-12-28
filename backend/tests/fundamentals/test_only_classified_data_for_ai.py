@@ -25,7 +25,7 @@ def product() -> Iterator[Any]:
             name = public(models.CharField(max_length=20))
             stage = internal(models.CharField(max_length=20))
             purchase_price = confidential(models.CharField(max_length=20))
-            supplier_password = never_for_ai(models.CharField(max_length=20))
+            supplier_login = never_for_ai(models.CharField(max_length=20))
             forgotten = models.CharField(max_length=20)
 
             class Meta:
@@ -35,7 +35,7 @@ def product() -> Iterator[Any]:
             name="Laptop",
             stage="nowy",
             purchase_price="1000.00",
-            supplier_password="tajne",
+            supplier_login="tajne",
             forgotten="x",
         )
 
