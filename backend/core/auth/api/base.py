@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -18,20 +18,28 @@ from core.calendar.clock import SystemClock
 clock = SystemClock()
 
 
-def documented[View: Callable[..., Any]](
+def documented[View: Callable[..., Any]](  # noqa: PLR0913 why: a declaration, every part named
     operation_id: str,
     answer: Any,
     *,
     body: type[StrictSerializer] | None = None,
     problems: tuple[int, ...] = (),
     status: int = 200,
+    with_key: bool = False,
 ) -> Callable[[View], View]:
     """Description of an endpoint for `shared/openapi.yaml`."""
     # why: every request that writes may be refused for a missing CSRF token.
     codes = sorted({*problems, 403} if body else problems)
     refusals = {(code, "application/problem+json"): ProblemSerializer for code in codes}
+    answers = answer if isinstance(answer, dict) else {status: answer}
+    key = OpenApiParameter(
+        "Idempotency-Key", str, OpenApiParameter.HEADER, required=True, description="Jeden klik."
+    )
     return extend_schema(
-        operation_id=operation_id, request=body, responses={status: answer, **refusals}
+        operation_id=operation_id,
+        request=body,
+        responses={**answers, **refusals},
+        parameters=[key] if with_key else None,
     )
 
 

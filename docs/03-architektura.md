@@ -166,7 +166,7 @@ Każdy zewnętrzny system ma port (`typing.Protocol` w `application/ports.py`), 
 
 ## 10. Pliki, wyszukiwanie, ustawienia
 
-- Pliki: port `FileStorage`. Lokalnie katalog poza repozytorium, na serwerze magazyn plików w UE. Pobranie zawsze po sprawdzeniu uprawnień, przez krótko ważny adres.
+- Pliki: port `FileStorage`. Lokalnie katalog poza repozytorium, na serwerze magazyn plików w UE. Pobranie zawsze po sprawdzeniu uprawnień: lokalnie treść oddaje samo API, a z magazynu w UE prowadzi krótko ważny adres.
 - Wyszukiwanie: PostgreSQL z `pg_trgm` i `unaccent` (literówki i polskie znaki). Każdy klocek rejestruje własną funkcję wyszukiwania, a rdzeń składa wyniki i filtruje je uprawnieniami.
 - Ustawienia: `config/settings/test.py` nie wymaga żadnego pliku `.env`. Wartości lokalne i produkcyjne przychodzą ze środowiska.
 

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "core.modules",
     "core.settings",
     "core.notifications",
+    "core.files",
 ]
 
 MIDDLEWARE = [
@@ -54,7 +55,6 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
 
 LANGUAGE_CODE = "pl"
 TIME_ZONE = "Europe/Warsaw"
@@ -77,6 +77,17 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 # Adapter of the port `core.auth.application.ports.BreachedPasswords`.
 BREACH_CHECK_ADAPTER = "core.auth.infrastructure.pwned_passwords.PwnedPasswords"
+
+# Adapter of the port `core.files.application.ports.FileStorage` and its folder. The default is
+# outside the repository; on the server FILES_ROOT names a volume that is in the backup.
+FILE_STORAGE_ADAPTER = "core.files.infrastructure.local_storage.LocalStorage"
+FILES_ROOT = env("FILES_ROOT", default=str(Path.home() / ".prokom-crm" / "files"))
+# why: the first one refuses a body that is too large before the others keep any of it.
+FILE_UPLOAD_HANDLERS = [
+    "core.files.api.upload_limit.LimitedUploadHandler",
+    "django.core.files.uploadhandler.MemoryFileUploadHandler",
+    "django.core.files.uploadhandler.TemporaryFileUploadHandler",
+]
 
 # Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
 # Only for somebody who has not logged in yet. How long a logged-in person may do nothing says

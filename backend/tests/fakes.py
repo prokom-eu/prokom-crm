@@ -1,8 +1,13 @@
 """Stand-ins for the outside world, chosen in config/settings/test.py."""
 
+from collections.abc import Iterable
+from io import BytesIO
+from typing import BinaryIO, ClassVar
+
 from django.contrib.auth.hashers import Argon2PasswordHasher
 
 from core.auth.application.ports import BreachCheckUnavailableError
+from core.files.application.ports import MissingContentError
 
 BREACHED_PASSWORD = "correct horse battery staple"  # pragma: allowlist secret
 UNCHECKABLE_PASSWORD = "the service is down for this one"  # pragma: allowlist secret
@@ -19,3 +24,21 @@ class FakeBreachedPasswords:
         if password == UNCHECKABLE_PASSWORD:
             raise BreachCheckUnavailableError
         return password == BREACHED_PASSWORD
+
+
+class MemoryStorage:
+    """Contents live in the process. Every request makes its own object, so they are shared."""
+
+    shared: ClassVar[dict[str, bytes]] = {}
+
+    def __init__(self, contents: dict[str, bytes] | None = None) -> None:
+        self._contents = self.shared if contents is None else contents
+
+    def save(self, key: str, chunks: Iterable[bytes]) -> None:
+        self._contents[key] = b"".join(chunks)
+
+    def open(self, key: str) -> BinaryIO:
+        try:
+            return BytesIO(self._contents[key])
+        except KeyError as error:
+            raise MissingContentError(key) from error

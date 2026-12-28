@@ -1,0 +1,17 @@
+from typing import BinaryIO
+from uuid import UUID
+
+from config.container import file_storage
+from core.auth.models import StaffUser
+from core.files.application.owners import owner_seen_by
+from core.files.models import StoredFile
+from core.permissions.application.records import RecordDeniedError
+
+
+def open_file(user: StaffUser, file_id: UUID) -> tuple[StoredFile, BinaryIO]:
+    """The rights are the present ones: whoever lost the record has lost its files too."""
+    file = StoredFile.objects.filter(pk=file_id).first()
+    if file is None:
+        raise RecordDeniedError
+    owner_seen_by(user, file.owner)
+    return file, file_storage().open(file.sha256)

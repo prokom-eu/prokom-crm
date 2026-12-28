@@ -1,6 +1,7 @@
 """Production: every secret and host comes from the environment, no required one has a default."""
 
 from datetime import timedelta
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -20,6 +21,10 @@ PANEL_ORIGIN = CSRF_TRUSTED_ORIGINS[0]
 
 DATABASES = {"default": env.db("DATABASE_URL")}
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+# why: the default folder of a container disappears with the next deployment.
+FILES_ROOT = env("FILES_ROOT")
+if not Path(FILES_ROOT).anchor:
+    raise ImproperlyConfigured("FILES_ROOT: full path only")  # noqa: TRY003 why: one use
 
 SECURE_SSL_REDIRECT = True
 # why: the container health probe calls plain HTTP from inside the server.

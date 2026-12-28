@@ -14,6 +14,7 @@ PROD_ENVIRONMENT = {
     "DJANGO_CSRF_TRUSTED_ORIGINS": "https://system.example.test",
     "DATABASE_URL": "postgres://user@127.0.0.1:5432/none",
     "CELERY_BROKER_URL": "redis://127.0.0.1:6379/0",
+    "FILES_ROOT": "/var/lib/prokom-crm/files",
 }
 # why: the database and Celery stay as in tests; everything that shapes a response is production's.
 NOT_OVERRIDDEN = {"DATABASES", "CELERY_BROKER_URL"}
