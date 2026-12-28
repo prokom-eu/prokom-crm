@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "core.modules",
     "core.settings",
     "core.notifications",
+    "core.preferences",
     "core.files",
     "core.feedback",
     "core.search",

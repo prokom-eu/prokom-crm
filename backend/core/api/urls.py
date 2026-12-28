@@ -5,6 +5,7 @@ from core.feedback.api.views import FeedbackView
 from core.files.api.views import FilesView, FileView
 from core.modules.api.views import MenuView
 from core.notifications.api.views import NotificationsView, ReadNotificationsView
+from core.preferences.api.views import PreferencesView
 
 urlpatterns = [
     path("health", HealthView.as_view(), name="health"),
@@ -12,6 +13,7 @@ urlpatterns = [
     path("feedback", FeedbackView.as_view()),
     path("files", FilesView.as_view()),
     path("files/<uuid:pk>", FileView.as_view()),
+    path("me/preferences", PreferencesView.as_view()),
     path("menu", MenuView.as_view()),
     path("notifications", NotificationsView.as_view()),
     path("notifications/read", ReadNotificationsView.as_view()),

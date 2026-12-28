@@ -31,6 +31,7 @@ OWN_ACCOUNT_ENDPOINTS = frozenset(
         "api/v1/auth/passkeys",
         "api/v1/auth/passkeys/options",
         "api/v1/auth/passkeys/<uuid:pk>",
+        "api/v1/me/preferences",
         "api/v1/menu",
         "api/v1/notifications",
         "api/v1/notifications/read",
