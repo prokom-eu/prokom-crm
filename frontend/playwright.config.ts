@@ -24,7 +24,8 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm start -H 127.0.0.1 -p ${String(ports.web)}`,
       url: webUrl,
-      env: { API_ORIGIN: apiUrl },
+      // Strona komponentów istnieje tylko tam, gdzie ją włączymy (docs/17-wyglad.md §5).
+      env: { API_ORIGIN: apiUrl, UI_PREVIEW: "1" },
       timeout: 180_000,
     },
   ],
