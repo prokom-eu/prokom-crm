@@ -22,6 +22,7 @@ from rest_framework.views import APIView
 from core.api import public_endpoints
 from core.api.checks import APPROVED_PERMISSIONS, undeclared_public_views
 from core.api.permissions import DenyUnlessPublic
+from core.modules.tests.builders import register_examples
 from core.permissions.api.permissions import LoggedIn, RequirePermission
 
 
@@ -154,6 +155,30 @@ def test_system_check_stops_a_permission_that_nobody_registered(code: object) ->
     view = ForgottenView.as_view(permission_classes=[RequirePermission], required_permission=code)
 
     assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+
+
+@pytest.mark.parametrize(
+    "options", [{"permission_classes": [AllowAny]}, {"permission_classes": []}]
+)
+def test_public_address_does_not_excuse_an_open_permission(options: dict[str, Any]) -> None:
+    """Such a view would also answer when its module is turned off."""
+    view = include([path("v1/health", ForgottenView.as_view(**options))])
+
+    assert undeclared_public_views(resolver_of(path("api/", view))) == ["api/v1/health"]
+
+
+def test_system_check_stops_a_view_of_the_core_that_serves_an_app(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The module is known from the package of the view, so this one could not be turned off."""
+    register_examples(monkeypatch)
+    view = ForgottenView.as_view(
+        permission_classes=[RequirePermission], required_permission="customers.view"
+    )
+
+    assert undeclared_public_views(resolver_of(path("x", view))) == ["x"]
+    monkeypatch.setattr(ForgottenView, "__module__", "apps.customers.api.views")
+    assert undeclared_public_views(resolver_of(path("x", view))) == []
 
 
 def test_system_check_stops_a_view_with_its_own_way_of_logging_in() -> None:
