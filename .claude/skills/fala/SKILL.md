@@ -41,4 +41,4 @@ Zatrzymaj się, gdy:
 - zostały tylko kroki zablokowane przez człowieka albo PR z etykietą `czeka-na-krystiana`: zapisz w dzienniku, czego dokładnie potrzebujesz, i zakończ,
 - main jest czerwony i dwie próby naprawy zawiodły: cofnij ostatni PR, zapisz przyczynę, zakończ.
 
-Na koniec jeden akapit: ile kroków, ile PR, co czeka na Krystiana.
+Na koniec jeden akapit: ile kroków, ile PR, co czeka na Krystiana. Pod nim instrukcja startu tego, co następne, według skilla `krok` §6.

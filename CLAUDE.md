@@ -24,7 +24,7 @@ Dokumentacja jest źródłem prawdy: `docs/00-indeks.md`. Przed pracą nad modu�
 4. **Małe PR.** Jeden PR = jedna rzecz, najchętniej do 400 linii własnego kodu. Krok może mieć kilka PR pod rząd.
 5. **Autonomia z granicami.** Wolno Ci samodzielnie tworzyć gałęzie, commity i PR, naprawiać CI, scalać PR, które przeszły wymagane sprawdzenia, i usuwać własne gałęzie. Granice są w `docs/15-praca-autonomiczna.md`. Gdy zmiana dotyka listy „stop”, nadaj PR etykietę `czeka-na-krystiana`, nie scalaj i pracuj dalej nad czymś niezależnym.
 6. **Main zawsze zielony.** Czerwony main ma pierwszeństwo przed każdą inną pracą: napraw albo cofnij (`/napraw-ci main`).
-7. **Opracowanie po każdym kroku, etapie i fali.** Skill `/opracowanie` pisze je bez pytania do `prywatne/opracowania/` (tylko lokalnie, PDF).
+7. **Opracowanie po każdym kroku, etapie i fali.** Skill `/opracowanie` pisze je bez pytania do `prywatne/opracowania/` (tylko lokalnie, PDF). Ostatnia wiadomość kroku kończy się instrukcją i gotowym promptem na następny krok (skill `/krok` §6).
 8. Commity: Conventional Commits, opis po polsku, np. `feat(offers): dodaj wersje oferty`. Refaktoryzacja w osobnym commicie.
 
 ## Architektura (skrót, pełna: docs/03)

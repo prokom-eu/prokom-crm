@@ -47,7 +47,28 @@ Co kilka cykli `make check-fast`. Commituj często, małymi krokami. Trzymaj si�
 2. W ostatnim PR kroku ustaw status kroku na „zakończony” w `docs/14-plan-realizacji.md` i dopisz numer PR.
 3. `/pr`. Po scaleniu sprawdź, czy main jest zielony.
 4. `/opracowanie krok <id>` po scaleniu ostatniego PR kroku. Gdy PR czeka na `zgoda-krystiana`, napisz opracowanie od razu, zaznacz w nim stan i popraw po scaleniu. Jeśli to ostatni krok etapu (tabela „Etapy” w `docs/14`), także `/opracowanie etap <id>`. Budowniczy tego nie robi: opracowanie pisze sesja prowadząca.
-5. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte.
+5. Zakończ jednym akapitem: co powstało, numery PR, co zostało otwarte. Pod nim instrukcja startu następnego kroku (§6).
+
+## 6. Podaj start następnego kroku
+
+Ostatnia wiadomość kroku zawsze kończy się instrukcją, z którą Krystian zacznie następny krok w nowej sesji, bez zaglądania do dokumentacji. Bez pytania, także gdy PR czeka jeszcze na `zgoda-krystiana`. Budowniczy tego nie robi: instrukcję podaje sesja prowadząca.
+
+Najpierw sprawdź, nie zgaduj:
+
+1. **Który krok.** Pierwszy w `docs/14-plan-realizacji.md` ze statusem „do zrobienia” i zakończonymi krokami z pola „Zależy od”. Krok, który czeka na coś od Krystiana, wymień razem z tym, czego brakuje, i weź następny. Po ostatnim kroku etapu albo fali następne może być `/fala` albo `/odbior`.
+2. **Gotowy prompt.** Jeśli krok ma plik w `prompty/`, weź polecenie stamtąd. Jeśli nie, ułóż je z sekcji kroku.
+3. **Otwarte sprawy.** Wpisy w `docs/16-otwarte-kwestie.md`, które dotyczą tego kroku albo muszą być zamknięte przed nim.
+4. **Stan.** PR tego kroku, main i to, czy każdy plik z promptu istnieje.
+
+Potem napisz, w tej kolejności:
+
+1. **Następny krok:** numer, nazwa i jedno zdanie, co da.
+2. **Zanim zaczniesz:** tylko to, co musi zrobić Krystian (zgoda na PR, decyzja z opcjami i rekomendacją, plik, dostęp). Gdy nic, napisz „nic”.
+3. **Gdzie otworzyć sesję:** folder, a gdy krok ogląda plansze, uwaga, że w worktree nie ma katalogu `prywatne/`.
+4. **Prompt:** jeden blok do wklejenia w całości. Zawiera `/krok <id>`, podział na PR, dokumenty i plansze do przeczytania, otwarte sprawy z numerami, czego nie robić, zasadę scalania i dowód na koniec.
+5. **Kiedy będziesz potrzebny:** które PR trafią na listę „stop” i kiedy dać etykietę. Zgoda dopiero wtedy, gdy PR nie jest szkicem i ma `czeka-na-krystiana`; po zmianie kodu po zgodzie sesja prosi o nią jeszcze raz.
+
+Zasada scalania w prompcie: „Zwykłe PR scalaj sam po zielonym CI. PR z listy „stop” wyprowadź ze szkicu dopiero po przeglądach i poprawkach, wtedy dam etykietę zgoda-krystiana.”
 
 ## Kiedy stajesz
 
