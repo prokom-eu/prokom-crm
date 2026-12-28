@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "core.permissions",
     "core.modules",
     "core.settings",
+    "core.notifications",
 ]
 
 MIDDLEWARE = [
