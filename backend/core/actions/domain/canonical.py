@@ -31,6 +31,8 @@ def _plain(value: object) -> _Json:
         return [type(value).__name__, str(value)]
     if isinstance(value, list | tuple):
         return [_plain(item) for item in value]
+    if isinstance(value, dict) and all(isinstance(name, str) for name in value):
+        return {name: _plain(item) for name, item in value.items()}
     if is_dataclass(value) and not isinstance(value, type):
         # why: with the name, because 10 percent is not 10 zlotys.
         content = {field.name: _plain(getattr(value, field.name)) for field in fields(value)}

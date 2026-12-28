@@ -11,6 +11,7 @@ from django.contrib.auth.backends import BaseBackend
 from django.http import HttpRequest
 from django.utils.crypto import constant_time_compare
 
+from core.auth.application.session_time import idle_time
 from core.auth.models import StaffUser
 from core.calendar.clock import SystemClock
 from core.domain.errors import DomainError
@@ -67,7 +68,8 @@ def start_session(request: HttpRequest, user: StaffUser) -> None:
     """The second step is done. The identifier of the session changes."""
     request.session.flush()
     login(request, user)
-    request.session[LOGGED_IN_AT] = request.session[PROLONGED_AT] = _now()
+    request.session[LOGGED_IN_AT] = _now()
+    _prolong(request, idle_time(clock))
     confirm_identity(request)
 
 
@@ -79,8 +81,18 @@ def logged_in_person(request: HttpRequest) -> StaffUser | None:
         request.session.flush()
         return None
     if not _is_fresh(request.session.get(PROLONGED_AT), PROLONG_EVERY):
-        request.session[PROLONGED_AT] = _now()
+        limit = idle_time(clock)
+        # why: the cookie keeps the limit from its last save, and the owner may have shortened it.
+        if not _is_fresh(request.session.get(PROLONGED_AT), limit):
+            request.session.flush()
+            return None
+        _prolong(request, limit)
     return user
+
+
+def _prolong(request: HttpRequest, limit: timedelta) -> None:
+    request.session[PROLONGED_AT] = _now()
+    request.session.set_expiry(limit)
 
 
 def confirm_identity(request: HttpRequest) -> None:

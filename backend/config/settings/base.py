@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "core.actions",
     "core.permissions",
     "core.modules",
+    "core.settings",
 ]
 
 MIDDLEWARE = [

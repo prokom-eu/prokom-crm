@@ -35,6 +35,12 @@ def test_the_same_input_gives_the_same_text_in_any_order() -> None:
     assert first == second
 
 
+def test_order_of_names_inside_a_value_does_not_matter() -> None:
+    first, second = {"opens": "09:00", "closes": None}, {"closes": None, "opens": "09:00"}
+
+    assert canonical({"value": first}) == canonical({"value": second})
+
+
 @pytest.mark.parametrize(
     ("one", "other"),
     [
@@ -44,13 +50,15 @@ def test_the_same_input_gives_the_same_text_in_any_order() -> None:
         (None, ""),
         (["a", "b"], ["b", "a"]),
         (Channel.MAIL, "mail"),
+        ({"opens": "09:00"}, {"opens": "08:00"}),
+        ({"value": "1"}, Percent(Decimal(1))),
     ],
 )
 def test_other_input_gives_another_text(one: object, other: object) -> None:
     assert canonical({"value": one}) != canonical({"value": other})
 
 
-@pytest.mark.parametrize("value", [1.5, object(), {"a": 1}, {1}])
+@pytest.mark.parametrize("value", [1.5, object(), {1: "a"}, {1}])
 def test_input_without_one_text_is_refused(value: object) -> None:
     with pytest.raises(UnsupportedInputError):
         canonical({"value": value})
