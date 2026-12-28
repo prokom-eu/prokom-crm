@@ -105,7 +105,7 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 
 ## 5. PDF i treść maila
 
-- PDF powstaje z HTML (WeasyPrint) w zadaniu w tle. Szablon korzysta z tokenów marki (`17-gran-ui.md`). Port `PdfRenderer`, w testach atrapa.
+- PDF powstaje z HTML (WeasyPrint) w zadaniu w tle. Szablon korzysta z tokenów marki (`17-wyglad.md`). Port `PdfRenderer`, w testach atrapa.
 - Dane do PDF pochodzą z publicznego serializera. Test sprawdza tekst gotowego PDF: nie ma w nim ceny zakupu, zysku, marży, narzutu, hurtowni ani notatek.
 - Kod QR na wydruku prowadzi do podglądu oferty pod losowym tokenem z terminem ważności. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
 - Treść maila do klienta powstaje z szablonu linii. W fali 1A wystawca kopiuje ją albo wysyła ofertę z jednej skrzynki systemowej (port `Mailer`), jeśli Krystian ją skonfiguruje. Wysłanie zawsze wymaga kliknięcia człowieka. Pełna poczta wchodzi w fali 2.

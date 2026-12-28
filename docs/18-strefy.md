@@ -1,6 +1,6 @@
 # 18. Strefa Biznes i Strefa Klienta
 
-Strefa to okno na te same dane, a nie osobny system. Klient zgłasza, zespół działa, klient widzi postęp. Strefa Biznes jest dla firm, Strefa Klienta dla osób prywatnych. Pełna koncepcja: `prywatne/zrodla/strefa-biznes-koncepcja.md`. Ekrany: plansze `Strefa`, `Telefon`, `SB-*`, `SK-*`, `P-Oferta`, `P-QR` i `CentrumStrefy` w `prywatne/ekrany/komplet/` (mapa w `17-gran-ui.md`).
+Strefa to okno na te same dane, a nie osobny system. Klient zgłasza, zespół działa, klient widzi postęp. Strefa Biznes jest dla firm, Strefa Klienta dla osób prywatnych. Pełna koncepcja: `prywatne/zrodla/strefa-biznes-koncepcja.md`. Ekrany: plansze `Strefa`, `Telefon`, `SB-*`, `SK-*`, `P-Oferta`, `P-QR` i `CentrumStrefy` w `prywatne/ekrany/premium/` (mapa w `17-wyglad.md` §7).
 
 Strefa startuje po tym, jak zespół pracuje w systemie: klient widzi tylko to, co zespół ma w danych. Dlatego w falach 0 i 1A powstają fundamenty, a nie ekrany Stref.
 
@@ -76,7 +76,28 @@ Strony firmy stają się wejściem do systemu i Stref. Zmiany powstają w repozy
 
 ## 6. Przed budową Strefy (fala 3)
 
-- Plansze Stref są przerysowane w Grani (27.12.2026). Przed falą 3 sprawdzić je z dwiema firmami z pilotażu.
+- Plansze Stref mają nowy wygląd (28.12.2026). Przed falą 3 sprawdzić je z dwiema firmami z pilotażu.
 - Lista 5–10 firm do pilotażu. Przed zaproszeniem opiekun uzupełnia sprzęt, terminy i dokumenty: puste konto zniechęca od razu.
 - Regulamin, informacja o przetwarzaniu danych i pełny test bezpieczeństwa przed otwarciem dla wszystkich.
 - Decyzja, czy firmy widzą w Strefie swoje niezapłacone faktury.
+
+## 7. Konta klientów: jak powstają i jak się wchodzi
+
+Plansze: `NowyKlient`, `L-Zaproszenie`, `L-Rejestracja`, `L-Logowanie`, `L-Haslo`, `L-Wygasl`, `SB-Nowe`, `T-Zaproszenie`, `T-Logowanie`. Decyzja: ADR 0014.
+
+| Droga | Przebieg | Fala |
+|---|---|---|
+| zaproszenie (główna) | pracownik zakłada kartę i wskazuje osobę → link SMS-em, mailem albo kod QR przy ladzie → klient ustawia klucz dostępu albo hasło → od razu widzi swoje dane | 3 |
+| rejestracja firmy | NIP → dane z GUS → osoba, e-mail, hasło → potwierdzenie adresu → można pisać → opiekun potwierdza firmę → historia, sprzęt i dokumenty | 4 |
+| rejestracja osoby prywatnej | imię, e-mail, telefon → kod SMS → dopiero wtedy dołączamy wcześniejsze zakupy | 5 |
+
+Stany konta firmy: `invited` → `active`; `email_unconfirmed` → `awaiting_approval` → `active`; z każdego do `disabled`. Konto w stanie `awaiting_approval` ma prawo tylko do wysłania i czytania własnych zgłoszeń.
+
+Zasady:
+
+- Pracownik nigdy nie ustawia ani nie widzi hasła klienta.
+- Link zaproszenia: 7 dni, jednorazowy, w bazie skrót; nowy unieważnia stary. Link do logowania i zmiany hasła: 15 minut. Zużywa je przycisk na stronie, a nie samo otwarcie.
+- Logowanie, link i reset odpowiadają tak samo dla adresu, którego nie ma. Limity prób jak u pracowników.
+- Hasło od 12 znaków, bez wymogu znaków specjalnych, sprawdzane z listą wycieków. Klucz dostępu jako pierwszy wybór w telefonie. Administrator firmy ma drugi składnik.
+- Regulamin i informacja o danych: osobna zgoda od zgody na promocje. Promocje są dobrowolne i domyślnie wyłączone.
+- Zmiana hasła kończy inne sesje. Zaproszenie osoby z firmy klienta wysyła jej administrator.

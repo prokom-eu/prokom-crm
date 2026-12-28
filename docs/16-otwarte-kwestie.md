@@ -17,6 +17,9 @@ Pytania i braki, które czekają. Sesja Claude Code dopisuje tu każdą rzecz, n
 | K10 | Przedpłata 100% a dokumenty: sama faktura zaliczkowa czy także końcowa | potwierdzić z księgową. Na planszach `Proforma` i `Dokumenty` przyjąłem zaliczkę 50% i fakturę końcową po montażu | epik „proforma” (1B), „dokumenty zlecane Subiektowi” (3) |
 | K11 | Test plansz z Pawłem i Kubą | pięć zadań na klikalnym projekcie (`prywatne/ekrany/README.md`), bez tłumaczenia; gdzie się zatrzymają, plansza wraca do poprawy | 0.6 (system wyglądu) może ruszyć wcześniej; wynik testu przed 1.3 |
 | K12 | Adresy systemu i Stref | `system.pro-kom.eu` dla zespołu, `klient.pro-kom.eu` dla Stref, `staging-system.pro-kom.eu` do testów. Rekomendacja: tak zostawić | uruchomienie stagingu (0.15) |
+| K14 | Prywatne notatki pracowników | czy notatki są szyfrowane kluczem osoby (nikt ich nie odzyska po utracie dostępu), czy zwykłe z zakazem podglądu i śladem w dzienniku. Rekomendacja: to drugie, z zasadą na piśmie dla zespołu | epik „Moje miejsce” (2) |
+| K15 | Księgowość: osoba w firmie czy biuro zewnętrzne | od tego zależy, czy dostaje konto w panelu, czy samą paczkę dokumentów | epik „Koniec miesiąca” (4) |
+| K16 | Odczyt napraw z prokomserwis.pl | lista pól i sposób wejścia serwisanta z jednego systemu do drugiego; naprawy zostają w prokomserwis.pl | epik „Warsztat” (3) |
 | K13 | Pomiar zapasu na VPS | cztery polecenia z `20-wdrozenie-vps.md` §2, wynik porównać z progami | uruchomienie stagingu (0.15) |
 
 ## Do Krystiana: materiały do prób i danych
@@ -107,6 +110,9 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | 26.12.2026 | jedna aplikacja czy mikroserwisy | jedna aplikacja z klocków (ADR 0001) |
 | 26.12.2026 | faktury | system zleca, Subiekt wystawia; próba w kroku 0.9 |
 | 27.12.2026 | serwer | obecny VPS firmy także dla produkcji z prawdziwymi danymi; osobne stosy i wzmocnienie serwera (ADR 0010, `20-wdrozenie-vps.md` §8) |
-| 27.12.2026 | wygląd | Grań dla całego systemu (`17-gran-ui.md`) |
+| 27.12.2026 | wygląd | pierwsza wersja z kreską ze szczytami; zastąpiona 28.12.2026 |
+| 28.12.2026 | wygląd | nowy wygląd z osobistymi ustawieniami (`17-wyglad.md`, ADR 0013) |
+| 28.12.2026 | konta klientów | zaproszenie jako główna droga, bez haseł nadawanych przez pracownika (ADR 0014) |
+| 28.12.2026 | pasek u góry | reguły bez AI (`22-pasek.md`, ADR 0015) |
 | 27.12.2026 | norma bezpieczeństwa | OWASP ASVS 5.0 poziom 2, od kroku 0.1 (ADR 0012, `21-bezpieczenstwo-od-startu.md`) |
 | 27.12.2026 | autonomia Claude Code | zgoda na PR, naprawy i scalanie w granicach `15-praca-autonomiczna.md` |

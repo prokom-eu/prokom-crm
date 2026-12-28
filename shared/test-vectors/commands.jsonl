@@ -1,0 +1,17 @@
+{"now": "2026-12-28T09:31", "text": "przypomnij Maria jutro o 9", "kind": "reminder", "expected": {"customer": "Karczma Watra", "at": "2026-12-29T09:00"}, "why": "osoba kontaktowa wskazuje klienta"}
+{"now": "2026-12-28T09:31", "text": "przypomnij o Zajeździe Luboń w piątek o 14", "kind": "reminder", "expected": {"customer": "Zajazd Luboń", "at": "2027-01-01T14:00", "warning": "holiday"}, "why": "Nowy Rok: termin zostaje, ale z ostrzeżeniem"}
+{"now": "2026-12-28T09:31", "text": "przypomnij pojutrze", "kind": "reminder", "expected": {"at": "2026-12-30T09:00", "needs": ["text"]}, "why": "bez godziny: początek pracy; brakuje treści"}
+{"now": "2026-12-28T09:31", "text": "zadanie dla Pawła wymienić rolki w środę", "kind": "task", "expected": {"assignee": "Paweł", "title": "wymienić rolki", "due": "2026-12-30"}, "why": "termin znika z tytułu"}
+{"now": "2026-12-28T09:31", "text": "zadanie sprawdzić kopie", "kind": "task", "expected": {"assignee": "self", "title": "sprawdzić kopie"}, "why": "bez osoby: dla siebie, bez terminu"}
+{"now": "2026-12-28T09:31", "text": "zadzwoń do Hotelu Halny", "kind": "call", "expected": {"customer": "Hotel Halny"}, "why": "odmiana: dopełniacz"}
+{"now": "2026-12-28T09:31", "text": "oferta dla Karczmy Watra", "kind": "offer", "expected": {"customer": "Karczma Watra"}, "why": "odmiana: dopełniacz"}
+{"now": "2026-12-28T09:31", "text": "umów wizytę w Jodle 4 stycznia o 11:30", "kind": "visit", "expected": {"customer": "Pensjonat Jodła", "at": "2027-01-04T11:30"}, "why": "odmiana: miejscownik; data w następnym roku"}
+{"now": "2026-12-28T09:31", "text": "1200 netto", "kind": "amount", "expected": {"net": "1200.00", "vat": "276.00", "gross": "1476.00"}, "why": "stawka 23%"}
+{"now": "2026-12-28T09:31", "text": "1476 brutto", "kind": "amount", "expected": {"net": "1200.00", "vat": "276.00", "gross": "1476.00"}, "why": "od brutto"}
+{"now": "2026-12-28T09:31", "text": "0,99 brutto", "kind": "amount", "expected": {"net": "0.80", "vat": "0.19", "gross": "0.99"}, "why": "przecinek i zaokrąglenie"}
+{"now": "2026-12-28T09:31", "text": "123-456-32-18", "kind": "tax_id", "expected": {"tax_id": "1234563218"}, "why": "NIP z kreskami, poprawna suma kontrolna"}
+{"now": "2026-12-28T09:31", "text": "123-456-32-19", "kind": "unknown", "expected": {}, "why": "zła suma kontrolna to nie NIP"}
+{"now": "2026-12-28T09:31", "text": "600 000 000", "kind": "phone", "expected": {"phone": "+48600000000"}, "why": "numer telefonu z odstępami"}
+{"now": "2026-12-28T09:31", "text": "kamery na parking Watra", "kind": "draft", "expected": {"customer": "Karczma Watra", "line": "INSTALACJE", "text": "kamery na parking Watra"}, "why": "brak czasownika: szkic sprawy"}
+{"now": "2026-12-28T09:31", "text": "halny", "kind": "search", "expected": {"customer": "Hotel Halny"}, "why": "jeden wyraz: szukanie"}
+{"now": "2026-12-28T09:31", "text": "qwerty zzz", "kind": "draft", "expected": {"text": "qwerty zzz"}, "why": "nic nie pasuje: tekst nie przepada"}

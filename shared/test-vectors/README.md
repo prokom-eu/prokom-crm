@@ -9,6 +9,7 @@ Pliki w tym katalogu to jedno źródło prawdy dla reguł, które łatwo zepsuć
 | `money-price-from-cost.jsonl` | cena sprzedaży z ceny zakupu i narzutu albo marży | testy `apps/offers/domain/pricing.py` |
 | `workdays-business-days.jsonl` | dodawanie dni roboczych z pominięciem świąt | testy `core/calendar` |
 | `workdays-working-minutes.jsonl` | dodawanie minut pracy firmy | testy `core/calendar` |
+| `commands.jsonl` | rozpoznawanie zdań z paska u góry (`docs/22-pasek.md`); nazwy firm są zmyślone, poniedziałek 28.12.2026 | testy `core/command` (krok 1.10) |
 | `holidays-2027.json` | święta ustawowe w 2027 roku | porównanie z biblioteką świąt |
 
 Zasady pieniędzy w tych plikach (`docs/07-oferty.md` §3):

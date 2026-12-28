@@ -1,11 +1,11 @@
 # 19. Katalog funkcji
 
-Jedna lista wszystkiego, co ma robić system: 39 funkcji zespołu w sześciu obszarach, obie Strefy i ekrany publiczne. Nazwy i fale są te same co w dokumentacji dla szefa (`prywatne/zrodla/dokumentacja-dla-szefa.pdf`, wersja 1.3) i w menu na ekranach (`prywatne/ekrany/`).
+Jedna lista wszystkiego, co ma robić system: 40 funkcji zespołu w siedmiu obszarach, obie Strefy i ekrany publiczne. Nazwy i fale są te same co w dokumentacji dla szefa (`prywatne/zrodla/dokumentacja-dla-szefa.pdf`, wersja 1.4) i w menu na ekranach (`prywatne/ekrany/`).
 
 Jak czytać:
 
 - **Fala** mówi, kiedy funkcja wchodzi do pracy. Kroki fal 0 i 1A są w `14-plan-realizacji.md`. Dalsze fale rozpisujemy po odbiorze poprzedniej (`prompty/06-rozpisanie-fali.md`).
-- **Ekran** to nazwa planszy w `prywatne/ekrany/komplet/` (plik `.png`) i w `prywatne/ekrany/zrodla-ekranow/gran/` (plik `.dc.html`). Ekrany fal 2–5 pokazują kierunek, nie gotowy projekt.
+- **Ekran** to nazwa planszy w `prywatne/ekrany/premium/zrzuty/` (plik `.jpg`) i w `prywatne/ekrany/premium/zrodla/` (plik `.dc.html`). Ekrany fal 2–5 pokazują kierunek, nie gotowy projekt.
 - **Klocek** to aplikacja Django w `backend/apps/`. Gwiazdka oznacza propozycję nazwy dla dalszej fali: ostateczną nazwę i granice ustala rozpisanie fali i ADR.
 - **Gotowe, gdy** to sprawdzian z używania, nie z kodu. Dla fali 1A obowiązują kryteria akceptacji kroków. Puste pole oznacza: do ustalenia przy rozpisaniu fali.
 - Zasada zakresu: funkcja spoza tej listy trafia do `90-pomysly-pozniej.md`, nie do kodu.
@@ -17,39 +17,45 @@ Jak czytać:
 | 1A | 6 | 6 |
 | 1B | 5 | 11 |
 | obok fal (Czas pracy) | 1 | 12 |
-| 2 | 10 | 22 |
-| 3 | 7 | 29 |
-| 4 | 5 | 34 |
-| 5 | 1 | 35 |
-| od fali 2 | 4 | 39 |
+| 2 | 11 | 23 |
+| 3 | 7 | 30 |
+| 4 | 5 | 35 |
+| 5 | 1 | 36 |
+| od fali 2 | 4 | 40 |
 
 ## Dziś: start dnia na jednym ekranie
 
 | Funkcja | Fala | Co robi | Po co firmie | Ekran | Klocek | Gotowe, gdy |
 |---|---|---|---|---|---|---|
-| **Szybki zapis** | 1A | sprawa zapisana głosem, zdjęciem albo tekstem w kilka sekund; system przypomina o uzupełnieniu tego samego dnia (szczegóły: `06-klienci-sprawy.md`) | sprawy z terenu trafiają do zespołu, a nie do pamięci | pole w nagłówku każdego ekranu, `T-Zapis` | `capture` | właściciel zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic nie znika bez decyzji |
+| **Szybki zapis** | 1A | sprawa zapisana głosem, zdjęciem albo tekstem w kilka sekund; system przypomina o uzupełnieniu tego samego dnia (szczegóły: `06-klienci-sprawy.md`) | sprawy z terenu trafiają do zespołu, a nie do pamięci | pasek u góry (`22-pasek.md`), `T-Zapis` | `capture` | właściciel zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic nie znika bez decyzji |
 | **Sprawy i zadania** | 1A | każda sprawa ma opiekuna, etap i następny krok; zadania z terminem i przypomnieniem (szczegóły: `06-klienci-sprawy.md`) | żadne zapytanie nie zostaje bez reakcji | `Sprawy`, `Sprawa`, `Zadania`, `Main`, `T-Dzis` | `cases`, `tasks`, `today` | KA kroków 1.4–1.6 i 1.9 w `14-plan-realizacji.md` |
 | **Układanie pulpitu** | 1B | każdy ustawia swój ekran „Dziś”; pasek „Wymaga reakcji” jest stały | każda rola widzi to, co dla niej ważne | `Pulpit` | `today` | nowa osoba pracuje na domyślnym widoku bez szkolenia z ustawień, a każdy sam ukrywa to, czego nie używa |
 | **Poczta** | 2 | wszystkie skrzynki w systemie, z zakładkami; mail klienta staje się sprawą | każdy mail ma opiekuna | `Poczta` | `mail` * |  |
 | **Połączenia** | 2 | numer 883 200 151 dzwoni na kilku telefonach; nieodebrane połączenie zakłada zadanie „oddzwoń” | nieodebrany telefon to nie stracony klient | `Polaczenia` | `calls` * |  |
 | **Kalendarz** | 2 | wizyty, montaże, urlopy i rezerwacja auta w jednym planie | wyjazdy bez kolizji i pustych przebiegów | `Kalendarz` | `calendar` * |  |
 | **Rozmowy** | 3 | komentarze przy sprawie, potem jeden kanał firmowy | ustalenia o kliencie zostają przy kliencie | `Rozmowy` | `chat` * |  |
+| **Moje miejsce** | 2 | prywatne notatki, dziennik, pliki i linki każdego pracownika; notatkę można zamienić na zadanie albo dodać do klienta | pomysły i ustalenia nie giną na kartkach | `Moje`, `T-Moje` | `notes` * | nikt poza autorem nie odczyta notatki przez panel ani API, a test próbuje tego kontem właściciela systemu |
 
 ## Sprzedaż: od zapytania do oferty
 
 | Funkcja | Fala | Co robi | Po co firmie | Ekran | Klocek | Gotowe, gdy |
 |---|---|---|---|---|---|---|
-| **Klienci** | 1A | karta firmy i osoby: sprzęt, zakupy z Subiekta, oferty, dokumenty, dane z GUS po NIP (szczegóły: `06-klienci-sprawy.md`) | wiedza o kliencie należy do firmy | `Klienci`, `Main` (widok Klient), `T-Klient` | `customers` | KA kroków 1.1–1.3 |
-| **Oferty** | 1A | oferta z wersjami; numer nadaje baza; zysk policzony przed wysłaniem; PDF i mail z jednego miejsca (szczegóły: `07-oferty.md`) | oferta w minuty, w jednym stylu | `Oferty`, `Main` (widok Oferta), `P-Oferta`, `T-Zgoda` | `offers` | KA kroków 1.13–1.17 |
+| **Klienci** | 1A | karta firmy i osoby: sprzęt, zakupy z Subiekta, oferty, dokumenty, dane z GUS po NIP (szczegóły: `06-klienci-sprawy.md`) | wiedza o kliencie należy do firmy | `Klienci`, `Klient`, `NowyKlient`, `Duplikaty`, `T-Klienci`, `T-Klient` | `customers` | KA kroków 1.1–1.3 |
+| **Oferty** | 1A | oferta z wersjami; numer nadaje baza; zysk policzony przed wysłaniem; PDF i mail z jednego miejsca (szczegóły: `07-oferty.md`) | oferta w minuty, w jednym stylu | `Oferty`, `OfertaEdytor`, `P-Oferta`, `T-Zgoda` | `offers` | KA kroków 1.13–1.17 |
 | **Szybka oferta** | 1A | oferta przy ladzie w około dwie minuty, na papierze lub mailem (szczegóły: `07-oferty.md`) | klient wychodzi ze sklepu z ofertą | `SzybkaOferta` | `offers` | nowa osoba po krótkim pokazie robi ofertę w dwie minuty, a wydruk i mail nie zawierają ceny zakupu |
 | **Cennik usług** | 1A | robocizna, montaż, dojazd i zestawy z ceną i kosztem (szczegóły: `07-oferty.md`) | praca ludzi jest w cenie, a nie gratis | `Cennik` | `catalog` | KA kroku 1.12 |
 | **Oferta z arkusza** | 1B | cennik hurtowni albo lista klienta zamieniona w ofertę z naszymi cenami | duże zapytania i przetargi bez przepisywania | `Arkusz` | `offers` (import arkuszy) * | prawdziwe pliki z AB, Action, SMTR i GT oraz jeden formularz klienta przechodzą bez ręcznej poprawy układu, a suma zgadza się co do grosza |
 | **Hurtownie i opiekunowie** | 1B | karta hurtowni z opiekunem, warunkami i historią; jedno szukanie we wszystkich cennikach; 12 hurtowni na liście startowej | najlepsza cena zakupu w minutę | `Hurtownie` | `suppliers` * | na pytanie „gdzie to kupić?” odpowiada system, a nie pamięć jednej osoby; szukanie: na 30 prawdziwych zapytaniach właściwy produkt jest w pierwszej trójce co najmniej 27 razy (próg jest propozycją) |
 | **Proforma i potwierdzenie zamówienia** | 1B | dokument z kodem QR do przelewu prosto z oferty | szybsza wpłata, mniej pomyłek | `Proforma` | `offers`, `bridge` |  |
+| **Przetargi** | 4 | termin, lista dokumentów i wynik „startujemy albo nie” | żaden termin składania nie przepada | `Przetargi` | `tenders` * | wybór „startujemy albo nie” zapada jednego dnia, a żadna oferta nie odpada przez brak formalny |
+
+## Sklep: lada w Rabce i Zakopanem
+
+| Funkcja | Fala | Co robi | Po co firmie | Ekran | Klocek | Gotowe, gdy |
+|---|---|---|---|---|---|---|
+| **Sklep i serwis** | 5 | obsługa osób prywatnych w obu sklepach: propozycje, rezerwacje, odbiory, braki na półce, promocje i kody, przekazanie zmiany | sklep sprzedaje także po godzinach | `Sklep`, `SklepSerwis`, `Promocje`, `T-Sklep` | `retail` * |  |
 | **Telefony i TV** | 4 | obecny panel ofert telefonów jako część systemu | jeden cennik w obu sklepach | `Telefony` | `phones` * (z repozytorium prokom-oferty) |  |
 | **Allegro** | 4 | zamówienie, zysk, gotowa wiadomość do hurtowni, numer przesyłki | zysk z każdego zamówienia bez arkusza | `Allegro` | `allegro` * | arkusz zamówień można skasować |
-| **Przetargi** | 4 | termin, lista dokumentów i wynik „startujemy albo nie” | żaden termin składania nie przepada | `Przetargi` | `tenders` * | wybór „startujemy albo nie” zapada jednego dnia, a żadna oferta nie odpada przez brak formalny |
-| **Sklep i serwis** | 5 | obsługa osób prywatnych w obu sklepach: propozycje, rezerwacje, odbiory | sklep sprzedaje także po godzinach | `SklepSerwis` | `retail` * |  |
 
 ## Realizacja: od zlecenia do faktury
 
@@ -100,7 +106,7 @@ Strefy to ten sam system oczami klienta: te same dane, inne uprawnienia. Zasady 
 |---|---|---|---|
 | Oferta z linku | 2 | klient otwiera ofertę bez logowania, akceptuje albo pyta | `P-Oferta` |
 | Zgłoszenie z kodu QR | 3 | naklejka na sprzęcie, zgłoszenie bez logowania, od razu z urządzeniem i klientem | `P-QR` |
-| Strefa Biznes: start i zgłoszenie | 3 (pilotaż), 4 (wszyscy) | sprzęt klienta na kresce, zgłoszenie jednym dotknięciem, postęp bez telefonu | `Strefa`, `Telefon` |
+| Strefa Biznes: start i zgłoszenie | 3 (pilotaż), 4 (wszyscy) | stan sprzętu, zgłoszenie jednym dotknięciem, postęp bez telefonu | `Strefa`, `Telefon` |
 | Strefa Biznes: opisz swoimi słowami | 3 i 4 | jedno pole zamiast formularza, zdjęcie, jasne „co dalej” | `SB-Opisz` |
 | Strefa Biznes: sprzęt i terminy | 3 i 4 | stan, przeglądy, gwarancje, oferta przy urządzeniu | `SB-Sprzet` |
 | Strefa Biznes: oferty | 3 i 4 | jedna propozycja, cena z VAT, akceptacja jednym przyciskiem | `SB-Oferta` |
@@ -112,6 +118,19 @@ Strefy to ten sam system oczami klienta: te same dane, inne uprawnienia. Zasady 
 | Strefa Klienta | 5 | rezerwacja i kod odbioru, zakupy i gwarancje, naprawa krok po kroku | `SK-Start`, `SK-Zakupy`, `SK-Naprawa`, `SK-Telefon` |
 | Ustawienia | 1B | osoby i role, progi zgody, obietnice czasu, połączenia z programami | `Ustawienia` |
 
+## Stanowiska
+
+Stanowisko składa ekran z funkcji powyżej. Nie jest nową funkcją i nie ma własnych danych.
+
+| Stanowisko | Ekran | Z czego się składa | Fala |
+|---|---|---|---|
+| Montaż | `Montaze`, `T-Montaz` | Zlecenia, Kalendarz, sprzęt klienta, zdjęcia | 3 |
+| Serwis | `Warsztat`, `T-Warsztat` | odczyt z prokomserwis.pl, Zakupy; **bez własnych rekordów napraw** | 3 |
+| Sklep | `Sklep`, `T-Sklep` | Sklep i serwis, Zakupy, Szybka oferta | 5 |
+| Właściciel | `Wlasciciel`, `T-Szef` | Firma teraz, Sprzedaż i wyniki, Należności, zgody | 2 |
+| Księgowość | `Ksiegowosc` | Ceny z KSeF, Faktury kosztowe, Czas pracy, Umowy | 4 |
+| Nowa osoba | `PierwszyDzien` | lista pięciu kroków | 1B |
+
 ## Zasady, których funkcje nie mogą złamać
 
 | Funkcja | Zasada | Skąd |
@@ -121,6 +140,7 @@ Strefy to ten sam system oczami klienta: te same dane, inne uprawnienia. Zasady 
 | Zakupy, Hurtownie | system nigdy nie zamawia sam: zamówienie klika człowiek | `08-integracje.md` |
 | Kasy | do bazy SeKaFi niczego nie zapisujemy | `08-integracje.md` |
 | Asystent AI | przygotowuje, nie wysyła; nie ocenia ludzi; ma miesięczny limit kosztu | `10-ai-fundament.md` |
+| Moje miejsce | notatki widzi tylko autor; pasek i wyszukiwarka innych osób ich nie zwracają; hasła klientów są w menedżerze haseł, nie tutaj | `16-otwarte-kwestie.md` K14 |
 | Czas pracy | bez rozpoznawania twarzy i bez śledzenia lokalizacji | `prywatne/zrodla/moduly-i-innowacje.md`, `prywatne/zrodla/analiza-rynku-crm.md` |
 | Wiadomości z ofertą i promocją | tylko do osób i firm, które wcześniej wyraziły zgodę; bez newslettera do wszystkich | `01-wizja-i-zakres.md`, `prywatne/zrodla/strefa-biznes-koncepcja.md`; [Prawo komunikacji elektronicznej, art. 398](https://www.prawo.pl/biznes/zgody-marketingowe-i-kontakty-handlowe-co-mowi-prawo-komunikacji-elektronicznej,530981.html) |
 

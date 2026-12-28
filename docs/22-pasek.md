@@ -1,0 +1,54 @@
+# 22. Pasek u góry
+
+Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pytania i zleca czynności. Wzór: `Pasek-Start`, `Pasek-Zlec`, `Pasek-Pytaj`, `Pasek-Szukaj`. Decyzja: ADR 0015.
+
+## 1. Zachowanie
+
+- Ctrl K albo dotknięcie ustawia kursor. Strzałki wybierają, Enter wykonuje, Escape zamyka i wraca do miejsca, w którym była osoba.
+- Pusty pasek pokazuje jedną rzecz do zrobienia teraz, ostatnio otwarte i cztery przykłady zdań.
+- Filtry: Wszystko, Akcje, Klienci, Dokumenty, Ekrany.
+- Kolejność grup: odpowiedź, czynność, klienci, dokumenty, ekrany, „Nowa sprawa”.
+- „Nowa sprawa: …” jest zawsze, gdy nic innego nie pasuje. To wejście do Szybkiego zapisu (`06-klienci-sprawy.md` §4): tekst nigdy nie przepada.
+- Dyktowanie: klawiatura telefonu. Własny mikrofon dopiero po osobnej decyzji.
+
+## 2. Podział pracy
+
+| Warstwa | Co robi |
+|---|---|
+| ekran (`src/features/command-bar/`) | wpisywanie, wybór, natychmiastowe wyniki z listy ekranów i akcji, które osoba ma w menu |
+| serwer, `GET /api/v1/search?q=` | klienci, sprawy, dokumenty; tylko z prawem do rekordu; literówki i brak polskich znaków |
+| serwer, `POST /api/v1/command/parse` | tekst na propozycję czynności: rodzaj, klient, osoba, termin, treść |
+| zwykłe czynności klocków | wykonanie; pasek nie ma własnej ścieżki zapisu |
+
+Rozpoznawanie jest na serwerze w czystym Pythonie (`core/command/domain/`), bo zna klientów, dni robocze i uprawnienia. Rozpoznanie to **propozycja**: ekran pokazuje, co powstanie, zanim ktoś naciśnie Enter. Klocek rejestruje swoje polecenia tak samo jak prawa i pozycje menu; rdzeń nie zna klocków z nazwy.
+
+## 3. Co rozumie
+
+| Zdanie | Wynik | Krok |
+|---|---|---|
+| nazwa ekranu albo akcji | przejście | 0.6 |
+| klient, numer sprawy albo oferty | wyniki z grupami | 1.10 |
+| „przypomnij Maria jutro o 9” | przypomnienie przy kliencie, termin w strefie Europe/Warsaw | 1.10 |
+| „zadanie dla Pawła wymienić rolki w środę” | zadanie z osobą i terminem | 1.10 |
+| „zadzwoń do …” | numer do kliknięcia i ślad na osi czasu | 1.10 |
+| 10 cyfr z poprawną sumą kontrolną NIP | nowa firma z GUS albo istniejąca karta | 1.10 |
+| 9 cyfr | karta z tym numerem albo nowy szkic | 1.10 |
+| „1200 netto”, „1200 brutto” | druga kwota i VAT; liczy serwer, `Decimal` | 1.10 |
+| „oferta dla …” | nowa oferta z klientem | 1.17 |
+| „kto zalega”, „zysk” | liczba i przejście do listy; tylko z prawem | fala 2 |
+| „notatka …”, „wolne 8 stycznia”, „przerwa” | klocki Moje miejsce i Czas pracy | z klockiem |
+
+Zwykłe działania („3200 + 23%”) dodajemy tylko wtedy, gdy zespół o nie poprosi.
+
+## 4. Zasady
+
+- Bez AI. Te same słowa dają zawsze ten sam wynik. AI może później zaproponować rozpoznanie, gdy reguły nie znalazły nic, i też tylko jako propozycję.
+- Czynność z pieniędzmi, wysyłką albo usunięciem otwiera swój ekran. Pasek nigdy nie wykonuje jej od razu.
+- Czynność odwracalna daje komunikat z „Cofnij”.
+- Brak prawa wygląda jak brak wyniku: pasek nie zdradza, że coś istnieje.
+- Treść wpisana w pasek nie trafia do logów. Dziennik zdarzeń dostaje samą czynność.
+- Odmiana nazw: dopasowanie po rdzeniu słowa i `pg_trgm`. Przypadki w `shared/test-vectors/commands.jsonl`: „Hotelu Halny”, „Karczmy Watra”, „w Jodle”, „Zajeździe Luboń”, „w środę” powiedziane w środę (następna środa).
+
+## 5. Szybkość
+
+Pierwsze wyniki z listy ekranów w tej samej klatce, z serwera do 200 ms na danych ćwiczebnych. Zapytanie 120 ms po ostatnim znaku; odpowiedź na starszy tekst jest pomijana.
