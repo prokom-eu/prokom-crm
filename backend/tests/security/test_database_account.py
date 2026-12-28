@@ -8,7 +8,10 @@ import pytest
 from django.conf import settings
 from django.db import DatabaseError, connection, transaction
 
+from core.auth.tests.builders import NOW, staff
 from core.events.tests.builders import an_event
+from core.permissions.roles import Role
+from core.settings.models import Setting
 
 pytestmark = pytest.mark.django_db
 
@@ -76,3 +79,27 @@ def test_the_event_log_survives_any_statement_of_the_application(attack: str) ->
         cursor.execute(attack)
 
     assert ask("SELECT id, type FROM core_events_event") == [(event.pk, event.type)]
+
+
+@pytest.mark.parametrize(
+    "attack",
+    [
+        "UPDATE core_settings_setting SET value = '1'",
+        "UPDATE core_settings_setting SET valid_from = now()",
+        "DELETE FROM core_settings_setting",
+        "TRUNCATE core_settings_setting",
+    ],
+)
+def test_the_history_of_settings_can_only_be_closed(attack: str) -> None:
+    """Otherwise nobody could tell which limit was really valid during an incident."""
+    owner = staff(role=Role.OWNER)
+    Setting.objects.create(key="example.limit", value=30, valid_from=NOW, changed_by=owner)
+
+    with (
+        pytest.raises(DatabaseError, match="permission denied"),
+        transaction.atomic(),
+        connection.cursor() as cursor,
+    ):
+        cursor.execute(attack)
+
+    assert Setting.objects.update(valid_to=NOW) == 1

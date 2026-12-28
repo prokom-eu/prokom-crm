@@ -11,6 +11,7 @@ from core.database_account import append_only_tables, excessive_rights, grant_ap
 pytestmark = pytest.mark.django_db
 
 EVENTS = "core_events_event"
+SETTINGS = "core_settings_setting"
 
 
 @pytest.fixture
@@ -50,7 +51,7 @@ def test_migration_takes_back_rights_given_by_hand(owner: BaseDatabaseWrapper) -
 
 
 def test_every_other_table_can_be_changed_but_not_emptied_at_once() -> None:
-    tables = set(connection.introspection.table_names()) - {EVENTS, "django_migrations"}
+    tables = set(connection.introspection.table_names()) - {EVENTS, SETTINGS, "django_migrations"}
 
     odd = {
         table: rights
@@ -60,6 +61,19 @@ def test_every_other_table_can_be_changed_but_not_emptied_at_once() -> None:
 
     assert tables
     assert odd == {}
+
+
+def test_history_of_settings_may_be_added_to_and_closed() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_name FROM information_schema.column_privileges"
+            " WHERE grantee = 'prokom_app' AND table_name = %s AND privilege_type = 'UPDATE'",
+            [SETTINGS],
+        )
+        changeable = cursor.fetchall()
+
+    assert rights_to(SETTINGS, connection) == {"SELECT", "INSERT"}
+    assert changeable == [("valid_to",)]
 
 
 def test_check_accepts_the_account_of_the_application() -> None:

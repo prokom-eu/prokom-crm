@@ -11,6 +11,7 @@ import pytest
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
+from core.auth.application.session_time import IDLE_MINUTES
 from core.auth.tests.builders import CLOCK, staff
 from core.domain.ids import new_id
 from core.events.domain.actor import Actor
@@ -21,6 +22,7 @@ from core.modules.tests.builders import register_examples
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
+from core.settings.models import Setting
 
 pytestmark = pytest.mark.django_db
 
@@ -39,6 +41,9 @@ EXAMPLES = {
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "modules.switch": Example(
         lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
+    ),
+    "settings.change": Example(
+        lambda: {"key": IDLE_MINUTES.key, "value": 30}, Setting.objects.count
     ),
 }
 ACTIONS = [*registry, *CATALOGUE]

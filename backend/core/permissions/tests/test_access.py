@@ -40,6 +40,7 @@ def person(role: Role) -> StaffUser:
             {
                 "access.manage",
                 "modules.manage",
+                "settings.manage",
                 "offers.send",
                 "offers.view_cost",
                 "customers.export",
