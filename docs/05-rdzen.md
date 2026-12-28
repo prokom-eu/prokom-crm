@@ -235,6 +235,10 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Ekran to sama ścieżka. Adres z parametrami jest odrzucany, bo w parametrach bywa to, czego ktoś szukał.
 - Treść jest poufna, a zdarzenie `feedback.sent` jej nie zawiera. Uwagi czyta się przy odbiorze fali; ekranu do nich nie ma.
 
+### Osobiste ustawienia (`core/preferences`)
+
+- `GET` i `PUT /api/v1/me/preferences`: wygląd panelu jednej osoby. Adres nie przyjmuje niczyjego identyfikatora, więc cudzych ustawień nie da się podać. Zasady: `17-wyglad.md` §3.
+
 ### Ustawienia (`core/settings`)
 
 - Kod deklaruje ustawienie jako `SettingKey`: klucz, opis, wartość startowa i funkcja `read`, która zamienia zapisany JSON na wartość albo odmawia. Klucz spoza rejestru to błąd.

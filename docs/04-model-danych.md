@@ -32,6 +32,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | `Notification` | odbiorca, treść, przedmiot, przeczytane | w fali 1A tylko w aplikacji |
 | `StoredFile` | właściciel (`ObjectRef`), nazwa, typ, rozmiar, SHA-256, klasa danych, kto i kiedy dodał | treść w magazynie plików |
 | `Proposal` | rodzaj, na czym się opiera, treść, autor (automat lub agent), decyzja człowieka, co zmienił, skutek | wspólny obiekt każdej podpowiedzi |
+| `Preferences` | osoba, tryb, zestaw, wielkość tekstu, szerokość i zwinięcie menu | brak wiersza to zwykły wygląd |
 | `Feedback` | ekran, treść, autor | przycisk „Uwaga” na każdym ekranie |
 
 ## 3. Klienci (`apps/customers`)

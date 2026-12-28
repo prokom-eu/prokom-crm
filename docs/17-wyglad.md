@@ -65,6 +65,12 @@ Pełny zestaw dla trzech marek (`team`, `business`, `client`) w obu trybach: `pr
 
 Ustawienia są po stronie serwera, przy koncie, i idą za osobą na każde urządzenie. Serwer wpisuje je do `<html>` jako atrybuty (`data-brand`, `data-theme`, `data-palette`, `data-text`, `data-radius`, `data-menu`), więc strona nie mruga przy wejściu. Ustawienia wyglądu nie są w `localStorage`.
 
+- API: `GET` i `PUT /api/v1/me/preferences` (`core/preferences`), tylko własne konto. `PUT` zmienia tylko podane pola, więc telefon nie cofa tego, co wybrano na komputerze. Nieznane pole albo wartość: błąd 400 i nic się nie zmienia.
+- Zmiana działa od razu, a zapis idzie w tle. Gdy serwer go nie przyjmie, wygląd wraca do poprzedniego i ekran o tym mówi.
+- Zestaw przychodzi ze swoim trybem: Zmierzch i Północ ciemny, pozostałe jasny. Tryb można potem zmienić osobno.
+- Zmiana wyglądu nie jest czynnością i nie zostawia wpisu w dzienniku: dotyczy tylko ekranu tej osoby.
+- Gdy API nie odpowiada, strona pokazuje zwykły wygląd, a nie błąd.
+
 | Ustawienie | Wartości | Krok |
 |---|---|---|
 | tryb | jasny, ciemny, jak w systemie | 0.6 |
