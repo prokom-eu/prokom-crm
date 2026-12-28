@@ -35,4 +35,4 @@ W nowym worktree pierwsza komenda to `make setup`. Testy mają własną bazę wy
 | po 1.1 | import 1.2 · karta 1.3 · sprawy 1.4 |
 | po 1.4 | zadania 1.5 · przekrój AI 1.11 |
 | po 1.5 | ekran spraw 1.6 · szybki zapis 1.7 |
-| po 1.14 | zgody 1.15 · PDF 1.16 |
+| po 1.14 | zatwierdzanie i praca we dwóch 1.15 · PDF 1.16 |

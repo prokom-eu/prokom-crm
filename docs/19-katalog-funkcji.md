@@ -41,7 +41,7 @@ Jak czytać:
 | Funkcja | Fala | Co robi | Po co firmie | Ekran | Klocek | Gotowe, gdy |
 |---|---|---|---|---|---|---|
 | **Klienci** | 1A | karta firmy i osoby: sprzęt, zakupy z Subiekta, oferty, dokumenty, dane z GUS po NIP (szczegóły: `06-klienci-sprawy.md`) | wiedza o kliencie należy do firmy | `Klienci`, `Klient`, `NowyKlient`, `Duplikaty`, `T-Klienci`, `T-Klient` | `customers` | KA kroków 1.1–1.3 |
-| **Oferty** | 1A | oferta z wersjami; numer nadaje baza; zysk policzony przed wysłaniem; PDF i mail z jednego miejsca (szczegóły: `07-oferty.md`) | oferta w minuty, w jednym stylu | `Oferty`, `OfertaEdytor`, `P-Oferta`, `T-Zgoda` | `offers` | KA kroków 1.13–1.17 |
+| **Oferty** | 1A | oferta z wersjami; pełna przechodzi przez właściciela z licznikiem czasu; dwie osoby mogą pracować naraz; numer nadaje baza; zysk policzony przed wysłaniem; PDF i mail z jednego miejsca (szczegóły: `07-oferty.md`) | oferta w minuty, w jednym stylu | `Oferty`, `OfertaEdytor`, `OfertaSzef`, `P-Oferta`, `T-Oferty`, `T-Zgoda`, `T-BezSzefa` | `offers` | KA kroków 1.13–1.17 |
 | **Szybka oferta** | 1A | oferta przy ladzie w około dwie minuty, na papierze lub mailem (szczegóły: `07-oferty.md`) | klient wychodzi ze sklepu z ofertą | `SzybkaOferta` | `offers` | nowa osoba po krótkim pokazie robi ofertę w dwie minuty, a wydruk i mail nie zawierają ceny zakupu |
 | **Cennik usług** | 1A | robocizna, montaż, dojazd i zestawy z ceną i kosztem (szczegóły: `07-oferty.md`) | praca ludzi jest w cenie, a nie gratis | `Cennik` | `catalog` | KA kroku 1.12 |
 | **Oferta z arkusza** | 1B | cennik hurtowni albo lista klienta zamieniona w ofertę z naszymi cenami | duże zapytania i przetargi bez przepisywania | `Arkusz` | `offers` (import arkuszy) * | prawdziwe pliki z AB, Action, SMTR i GT oraz jeden formularz klienta przechodzą bez ręcznej poprawy układu, a suma zgadza się co do grosza |
@@ -87,7 +87,7 @@ Jak czytać:
 | **Tablica firmy** | 2 | ogłoszenia i ważne informacje dla zespołu | jedno miejsce na ogłoszenia | `Tablica` | `board` * |  |
 | **Przydatne** | 2 | linki, filmy, artykuły i półka „Rozwój” z notatkami o sprzedaży | wiedza zespołu pod ręką | `Tablica` | `board` * |  |
 | **Baza wiedzy** | od fali 2 | instrukcje i rozwiązania awarii | rozwiązanie znajduje się w minutę | `BazaWiedzy` | `kb` * | nowa osoba wykonuje fiskalizację kasy z instrukcji, bez dzwonienia do kolegi |
-| **Zasoby firmy** | od fali 2 | samochody, narzędzia, sprzęt zastępczy, domeny i certyfikaty z terminami | nic nie wygasa po cichu | `Zasoby` | `assets` * | nic nie wygasło bez wcześniejszego przypomnienia |
+| **Zasoby firmy** | od fali 2 | auta (przegląd, ubezpieczenie, olej, opony, historia i koszty), narzędzia i sprzęt powierzony z potwierdzeniem odbioru, sprzęt zastępczy, domeny i certyfikaty | nic nie wygasa po cichu, wiadomo, kto co ma | `Zasoby`, `Auto`, `Powierzone`, `T-Sprzet` | `assets` * | nic nie wygasło bez wcześniejszego przypomnienia |
 
 ## Firma: obraz całości
 
@@ -116,7 +116,7 @@ Strefy to ten sam system oczami klienta: te same dane, inne uprawnienia. Zasady 
 | Strefa Biznes: obietnica | 3 i 4 | obietnice i dowód ich dotrzymania u tego klienta | `SB-Obietnica` |
 | Centrum Strefy | 3 i 4 | zaproszenia, aktywność firm, podgląd Strefy oczami klienta | `CentrumStrefy` |
 | Strefa Klienta | 5 | rezerwacja i kod odbioru, zakupy i gwarancje, naprawa krok po kroku | `SK-Start`, `SK-Zakupy`, `SK-Naprawa`, `SK-Telefon` |
-| Ustawienia | 1B | osoby i role, progi zgody, obietnice czasu, połączenia z programami | `Ustawienia` |
+| Ustawienia | 1B | osoby i role, zatwierdzanie ofert i zastępstwo, obietnice czasu, połączenia z programami | `Ustawienia` |
 
 ## Stanowiska
 
@@ -125,7 +125,7 @@ Stanowisko składa ekran z funkcji powyżej. Nie jest nową funkcją i nie ma w�
 | Stanowisko | Ekran | Z czego się składa | Fala |
 |---|---|---|---|
 | Montaż | `Montaze`, `T-Montaz` | Zlecenia, Kalendarz, sprzęt klienta, zdjęcia | 3 |
-| Serwis | `Warsztat`, `T-Warsztat` | odczyt z prokomserwis.pl, Zakupy; **bez własnych rekordów napraw** | 3 |
+| Serwis | `Warsztat`, `Naprawa`, `SerwisPoczta`, `SzablonyNapraw`, `T-Warsztat`, `T-Naprawa`, `T-Odpowiedz` | praca na naprawach przez panel napraw (ADR 0017), odpowiedzi z szablonów, Zakupy; **bez własnych rekordów napraw** | 3 |
 | Sklep | `Sklep`, `T-Sklep` | Sklep i serwis, Zakupy, Szybka oferta | 5 |
 | Właściciel | `Wlasciciel`, `T-Szef` | Firma teraz, Sprzedaż i wyniki, Należności, zgody | 2 |
 | Księgowość | `Ksiegowosc` | Ceny z KSeF, Faktury kosztowe, Czas pracy, Umowy | 4 |

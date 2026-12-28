@@ -50,9 +50,28 @@ Jedno słowo: sprawa. Zapytanie to pierwszy etap sprawy, a „szansa” to spraw
 
 Etapy sprawdzamy przed startem na ostatniej wygranej sprawie każdej linii (`16-otwarte-kwestie.md`). Dlatego są danymi: zmiana etapu to zmiana rekordu, nie kodu. Warunki przejścia to nazwane reguły w domenie (`has_nip`, `has_need`, `has_site_photos`…), które proces włącza przy etapie.
 
+### Kto dostaje nową sprawę (dane, nie kod)
+
+Ustalone 28.12.2026:
+
+| Linia | Kto widzi nowe sprawy | Gdy nieobecny |
+|---|---|---|
+| Biznes | szef i Krystian | drugi z nich |
+| Instalacje | szef i Paweł | drugi z nich |
+| Software | Krystian | szef |
+| Serwis | Kuba | Krystian |
+| Sklep w Rabce | Krystian i szef | drugi z nich |
+| Sklep w Zakopanem | szef i Piotr | drugi z nich |
+
+- Nowa sprawa trafia do obu osób linii. Opiekunem zostaje ta, która pierwsza kliknie „Biorę”. Otwarta sprawa ma potem dokładnie jednego opiekuna.
+- Dopóki nikt jej nie weźmie, sprawa jest „do wzięcia” i widać ją u obu na ekranie Dziś z czasem do obiecanej odpowiedzi. To jedyny wyjątek od reguły „sprawa otwarta ma opiekuna”.
+- Karty z importu dostają osobę wpisaną w tabeli jako pierwsza.
+
+Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17:00. Godziny sklepów do pokazania klientowi: Rabka poniedziałek–piątek 9:00–17:00 i sobota 9:00–14:00; Zakopane poniedziałek–piątek 10:00–16:30, sobota nieczynne.
+
 ### Reguły
 
-- Sprawa otwarta ma zawsze opiekuna oraz następny krok z terminem. Zapis bez nich jest odrzucany z komunikatem, co uzupełnić.
+- Sprawa otwarta ma zawsze opiekuna oraz następny krok z terminem (wyjątek: nowa sprawa „do wzięcia”). Zapis bez nich jest odrzucany z komunikatem, co uzupełnić.
 - Zmiana etapu sprawdza warunki. Komunikat mówi, czego brakuje: „Dodaj NIP, żeby przejść do oferty”.
 - Zamknięcie wymaga wyniku i powodu z krótkiej listy oraz, opcjonalnie, jednego zdania.
 - Czas obiecanej odpowiedzi liczy się od chwili zgłoszenia, w godzinach pracy firmy: Biznes 60 minut pracy, Instalacje 24 godziny, Software 1 dzień roboczy. Wartości są w `Setting`. Pierwsza odpowiedź zapisuje się, gdy opiekun zaznaczy kontakt albo wyśle ofertę.

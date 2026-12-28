@@ -291,7 +291,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Zależy od:** 1.1.
 - **Dokument:** `06-klienci-sprawy.md` §2.
 - **KA:**
-  1. Sprawa otwarta bez opiekuna albo bez następnego kroku z terminem nie zapisuje się.
+  1. Sprawa otwarta bez opiekuna albo bez następnego kroku z terminem nie zapisuje się. Wyjątek: nowa sprawa „do wzięcia” (`06-klienci-sprawy.md` §2). Gdy dwie osoby naraz klikną „Biorę”, opiekunem zostaje jedna, a druga widzi, kto wziął.
   2. Zmiana etapu bez spełnionego warunku jest odrzucana z komunikatem, czego brakuje.
   3. Zamknięcie bez wyniku i powodu jest odrzucane.
   4. Termin odpowiedzi liczy się w godzinach pracy z ustawień linii (przypadki z `workdays-working-minutes.jsonl`).
@@ -415,8 +415,8 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.13 Oferty: pieniądze
 - **Status:** do zrobienia
-- **Cel:** jedno miejsce, które liczy sumy, zysk i progi.
-- **Zakres:** `apps/offers/domain/pricing.py`: pozycja, sumy dla obu sposobów liczenia, zysk, marża, narzut, cena z zakupu, warunki zgody.
+- **Cel:** jedno miejsce, które liczy sumy, zysk i ostrzeżenia.
+- **Zakres:** `apps/offers/domain/pricing.py`: pozycja, sumy dla obu sposobów liczenia, zysk, marża, narzut, cena z zakupu, ostrzeżenia dla wystawcy.
 - **Poza zakresem:** modele, API, ekrany.
 - **Obszar:** `backend/apps/offers/domain/`, `shared/test-vectors/` (tylko dopisywanie).
 - **Zależy od:** 0.2.
@@ -425,7 +425,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   1. Wszystkie przypadki z `money-totals.jsonl`, `money-profit.jsonl` i `money-price-from-cost.jsonl` przechodzą.
   2. Pokrycie pliku: 100% gałęzi. Brak importów spoza biblioteki standardowej i `core.domain`.
   3. Testy własności: suma brutto równa się netto plus VAT dla każdej stawki; kolejność pozycji nie zmienia sum.
-  4. Każdy warunek zgody ma przypadek tuż poniżej, na progu i tuż powyżej.
+  4. Ostrzeżenie „cena poniżej zakupu” ma przypadek grosz poniżej, równo i grosz powyżej.
 
 ### 1.14 Oferty: model, wersje, numeracja, stany
 - **Status:** do zrobienia
@@ -442,16 +442,26 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   6. „Klient bierze” oznacza sprawę jako wygraną i zapisuje `offer.accepted`.
   7. Trzy testy fundamentu dla każdej czynności.
 
-### 1.15 Oferty: zgody i przypomnienia
+### 1.15 Oferty: zatwierdzanie, czas do decyzji, praca we dwóch
 - **Status:** do zrobienia
-- **Zakres:** `Approval`, czynności: poproś o zgodę, zgoda, odmowa; blokada wysyłki bez zgody; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
+- **Zakres:** `Approval`, `ApprovalDelegate`, `UnapprovedSend`, `OfferMember`, `OfferComment`; czynności: weź ofertę, dołącz, oddaj prowadzenie, wyślij do szefa, cofnij, zatwierdź, zatwierdź i wyślij, odeślij do poprawy, „nie ma mnie”, wyślij bez szefa; unieważnienie po zmianie; licznik i powiadomienia według „Czas do decyzji” w `07-oferty.md` §3; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
+- **Poza zakresem:** progi marży, kwoty i rabatu (ADR 0016); automatyczne wysyłanie; WebSockety.
 - **Obszar:** `backend/apps/offers/`, `backend/apps/tasks/` (odbiorcy zdarzeń ofert).
 - **Zależy od:** 1.14, 1.5.
+- **Dokument:** `07-oferty.md` §3 i §4, ADR 0016.
+- **Podział na PR:** (a) zatwierdzanie i zastępstwo, (b) wysłanie bez szefa i licznik, (c) prowadzący, pomagający i zapis per pozycja, (d) powiadomienia i przypomnienia.
 - **KA:**
-  1. Oferta spełniająca warunek zgody nie daje się oznaczyć jako wysłana bez zgody.
-  2. Zgodę daje tylko osoba z prawem `offers.approve`; czynność jest `human_only`.
-  3. Zmiana pozycji po zgodzie unieważnia zgodę, jeśli pogarsza marżę albo podnosi wartość ponad próg.
-  4. Przed ustawieniem progów przez właściciela systemu nie da się wysłać pierwszej oferty.
+  1. Bez zatwierdzenia bieżącej wersji API odrzuca wysłanie, publiczny link i czysty PDF pełnej oferty. Test w `backend/tests/security/` sprawdza każdą z tych trzech dróg.
+  2. Zatwierdza tylko osoba z prawem `offers.approve` albo zastępca w dniach zastępstwa; czynność jest `human_only`. Dzień po końcu zastępstwa jest odmowa.
+  3. Wysłanie bez szefa wymaga prawa `offers.send_unapproved` i niepustego powodu; czynność jest `human_only`. W tej samej transakcji powstaje wpis i zlecenie powiadomienia właściciela.
+  4. Żadne zadanie okresowe nie wysyła oferty. Test przesuwa zegar za termin i sprawdza, że oferta nadal jest „u szefa”.
+  5. Licznik ma przypadki: połowa czasu, 15 i 5 minut przed terminem, po terminie, termin krótszy niż 15 minut, termin przechodzący przez noc i weekend.
+  6. Zmiana pozycji, ceny, rabatu, ważności albo warunków po zatwierdzeniu unieważnia je i zapisuje, co się zmieniło. Zmiana notatki wewnętrznej go nie rusza.
+  7. „Do poprawy” wymaga uwagi. Oferta u szefa nie daje się edytować przez zespół; prowadzący może ją cofnąć. Decyzja właściciela i wysłanie bez szefa kliknięte naraz dają jeden wynik i jedno wysłanie.
+  8. Gdy dwie osoby naraz klikną „Biorę”, prowadzącym zostaje jedna, a druga widzi, kto wziął.
+  9. Dwie osoby zmieniają różne pozycje naraz i obie zmiany zostają. Ta sama pozycja: druga osoba dostaje konflikt z obiema wartościami.
+  10. Osoba bez prawa `offers.view_cost` widzi ostrzeżenia bez kwot.
+  11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
 - **Status:** do zrobienia
@@ -469,15 +479,16 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
-- **Zakres:** lista ofert według `Oferty`, edytor według `OfertaEdytor` z podglądem dla klienta (publiczny podgląd: `P-Oferta`, zgoda w telefonie: `T-Zgoda`), pozycje z katalogu i cennika, oba układy, bloki szablonu, prośba o zgodę i zgoda z telefonu.
+- **Zakres:** lista ofert z etapami i prowadzącym według `Oferty`, edytor według `OfertaEdytor` z obecnością drugiej osoby i rozmową, decyzja właściciela z licznikiem według `OfertaSzef` i `T-Zgoda`, wysłanie bez szefa według `OfertaEdytor` i `T-BezSzefa`, podgląd dla klienta `P-Oferta`, telefon `T-Oferty`; pozycje z katalogu i cennika, oba układy, bloki szablonu. Komunikaty według `OfertaObieg`.
 - **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
 - **KA:**
   1. Sumy na ekranie pochodzą z odpowiedzi serwera; w kodzie ekranu nie ma działań na kwotach (reguła lint).
   2. Wpisanie ceny netto albo brutto odświeża drugą po odpowiedzi serwera.
   3. Panel „To widzimy my” znika z drzewa strony dla osoby bez prawa do kosztów.
-  4. Zgoda z telefonu: jedno dotknięcie, z uwagą albo bez.
+  4. Decyzja z telefonu: jedno dotknięcie „Zatwierdź i wyślij”; „Do poprawy” prosi o uwagę.
   5. Zrzuty porównane z `Oferty` i `OfertaEdytor`. Plansza liczy kwoty w przeglądarce tylko pokazowo: u nas liczy serwer.
+  6. Zmiana drugiej osoby pojawia się najpóźniej po 5 sekundach, bez utraty tego, co właśnie wpisuję.
 
 ### 1.18 Szybka oferta przy ladzie
 - **Status:** do zrobienia
@@ -488,8 +499,10 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   1. Od wybrania produktu do wydruku: bez zmiany ekranu.
   2. W trybie klienta w drzewie strony nie ma zakupu, zysku ani hurtowni (ścieżka e2e 5).
   3. Skan kodu kreskowego czytnikiem działającym jak klawiatura znajduje produkt.
-  4. „Rozwiń” otwiera tę samą ofertę w pełnym edytorze.
+  4. „Rozwiń” otwiera tę samą ofertę w pełnym edytorze i zmienia jej rodzaj na pełną.
   5. Każdy krok zapisuje zdarzenie pomiarowe bez danych osobowych.
+  6. Szybka oferta wychodzi bez zatwierdzenia, a właściciel widzi ją na liście najpóźniej po 5 sekundach. Po „Rozwiń” wysłanie wymaga zatwierdzenia.
+  7. Cena poniżej zakupu wymaga potwierdzenia sprzedawcy i jest oznaczona u właściciela.
 
 ### 1.19 Pulpit ról i porządki przed odbiorem
 - **Status:** do zrobienia
@@ -516,11 +529,11 @@ Kroki rozpisujemy po odbiorze poprzedniej fali. Kolumna „Przed rozpisaniem” 
 |---|---|---|
 | 1B | Oferta z arkusza; Hurtownie i opiekunowie z szukaniem w plikach; proforma z kodem QR i potwierdzenie zamówienia; Projekty z akceptacją; układanie pulpitu i menu, pełna personalizacja wyglądu; pierwszy dzień pracownika; ekran Ustawień i dziennik zdarzeń; pełny eksport danych | raport 0.13, uwagi z 1A |
 | Obok | Czas pracy: rejestracja, urlopy, zestawienie; potem premie | zasady potwierdzone przez księgową; sprawdzian: klocek nie wymaga zmian w ofertach |
-| 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Pulpit właściciela z prognozą pieniędzy; Sprzedaż i wyniki; Moje miejsce (prywatne notatki); odpowiedzi z liczbami w pasku; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
-| 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; stanowisko Montaże (plan obiektu, zdjęcia, materiały w aucie); stanowisko Warsztat (odczyt z prokomserwis.pl); konta klientów z zaproszeniem; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
+| 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Pulpit właściciela z prognozą pieniędzy; Sprzedaż i wyniki; Moje miejsce (prywatne notatki); odpowiedzi z liczbami w pasku; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; przycisk do panelu napraw z jednym logowaniem; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
+| 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; stanowisko Montaże (plan obiektu, zdjęcia, materiały w aucie); stanowisko Warsztat: tablica Rabki i Zakopanego, karta naprawy, czynności przez panel napraw (ADR 0017); wiadomości z napraw z szablonami; konta klientów z zaproszeniem; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
 | 4 | Telefony i TV; Allegro; Przetargi; Gwarancje; Faktury kosztowe; Koniec miesiąca dla księgowości; samodzielna rejestracja firm; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
 | 5 | Sklep i serwis: dzień sklepu, odbiory, promocje i kody; Strefa Klienta | codzienna obsługa w obu sklepach |
-| Od 2 | Asystent AI; Baza wiedzy; Zasoby; Opinie | zestawy testowe, limit kosztów |
+| Od 2 | Asystent AI; Baza wiedzy; Zasoby: auta z przeglądem, ubezpieczeniem, olejem, oponami, historią i kosztami, narzędzia i sprzęt powierzony z potwierdzeniem odbioru; Opinie | zestawy testowe, limit kosztów |
 | Osobno | Marketing i promocja (moduł); materiały i kampanie | `90-pomysly-pozniej.md` |
 
 Zmiany na stronach firmy powstają w repozytorium stron, nie tutaj. W tym repozytorium powstaje strona przyjmująca: punkt API dla formularzy, strona zgłoszenia z kodu QR, publiczne dane do „wyniku obietnic”.

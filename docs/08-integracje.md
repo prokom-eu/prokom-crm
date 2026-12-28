@@ -15,7 +15,7 @@ Każdy zewnętrzny system ma port, adapter i atrapę. Żaden test nie łączy si
 | Skrzynki pocztowe | odbiór i wysyłka (IMAP, SMTP) | oba | 2 | krok 0.11 |
 | Formularze stron | zapytania z czterech stron | odbiór | 2 | nie trzeba (kontrakt jest w repozytorium stron) |
 | Subiekt GT przez Sferę | ZK, faktura zaliczkowa, WZ, faktura końcowa | zapis na zlecenie CRM | 3 | krok 0.9 |
-| prokomserwis.pl | status naprawy, liczby do pulpitu | odczyt | 2 i 3 | przed falą 2 |
+| prokomserwis.pl (panel napraw) | naprawy, etapy, wiadomości, liczby do pulpitu | odczyt w fali 2, czynności w fali 3 | 2 i 3 | przed falą 2 |
 | Allegro, CEIDG, e-Zamówienia | zamówienia, nowe firmy, ogłoszenia | odczyt | 4 | przed falą 4 |
 
 ## 2. Program w firmie (`agent/` i klocek `bridge`)
@@ -118,3 +118,44 @@ Nie zapisujemy wprost do bazy SeKaFi. Program pilnuje dokumentów dla urzędu.
 - Wobec stron trzecich: mało zapytań, odstępy, bez obchodzenia zabezpieczeń. Do paneli hurtowni nie logujemy się bez pisemnej zgody hurtowni.
 - Haseł klientów i haseł do hurtowni nie trzymamy w CRM. Są w menedżerze haseł, a w systemie jest tylko informacja, gdzie ich szukać.
 - W czasie przełączenia formularze stron zapisują zapytanie u siebie i wysyłają kopię do systemu. Gdy system nie działa, nic nie ginie.
+
+## 6. Panel napraw (prokomserwis.pl)
+
+Decyzja: ADR 0017. Podstawa: rozpoznanie z 28.12.2026. Przed rozpisaniem epiku sprawdź aktualny kod panelu.
+
+### Etapy
+
+| Etap | Co dostają serwisanci | Co trzeba w panelu |
+|---|---|---|
+| 1. Przycisk | „Otwórz panel napraw” z CRM bez drugiego hasła | wymiana jednorazowego kodu na sesję: kod ważny 60 sekund, jednorazowy, powiązany z osobą, przekazany bez zapisu w adresie po wejściu |
+| 2. Podgląd | tablica warsztatu dla Rabki i Zakopanego, naprawy na karcie klienta i w Strefie | konto techniczne tylko do odczytu; pole punktu przyjęcia; zdarzenia o zmianie naprawy |
+| 3. Praca z CRM | zmiana etapu, zdjęcie, notatka, wydanie, odpowiedź klientowi | czynności w imieniu osoby, klucz idempotencji |
+
+Zanim powstaną zdarzenia, CRM pyta o zmienione naprawy co minutę. Stan na ekranie ma zawsze godzinę ostatniego odczytu.
+
+### Co jest w panelu dziś
+
+- Lista i karta naprawy, zmiana etapu, notatki, zdjęcia, części, wyceny, protokoły i lista kontrolna są w API. Role: administrator, pracownik, klient. Przed etapem 1 sprawdzamy logowanie panelu według `21-bezpieczenstwo-od-startu.md`.
+- Punkt przyjęcia (Rabka albo Zakopane) jest tylko tekstem w uwagach, więc nie da się po nim filtrować.
+- Panel zna 21 etapów. Na tablicy CRM pokazujemy sześć: przyjęte, diagnoza, zgoda klienta, czeka na część, w naprawie, do odbioru. Mapowanie jest w jednym miejscu i ma test na każdy etap.
+
+### Wiadomości z klientami napraw
+
+| Zasada | Dlaczego |
+|---|---|
+| jeden wątek na naprawę, widoczny w obu programach | nikt nie odpisuje drugi raz |
+| przypisanie: numer naprawy, potem nagłówki odpowiedzi, potem adres i telefon klienta | klienci często odpisują z innego adresu |
+| niepewne trafia do „do przypisania” | żadna wiadomość nie ginie po cichu |
+| system podpowiada szablon według etapu i treści, wysyła człowiek | mail nigdy nie wychodzi sam poza listą automatycznych |
+| puste pole blokuje wysyłkę i jest nazwane | klient nie dostaje urwanego zdania |
+| zgoda na wycenę z maila: człowiek potwierdza, zapisujemy treść i godzinę | to dowód zgody na koszt |
+| po wysłaniu przypomnienie, gdy klient milczy 2 dni | sprawa nie ginie |
+| kody i hasła do urządzeń tylko telefonem | nie zostają w poczcie |
+
+Treści: 41 zaakceptowanych szablonów serwisu (28 własnych i 13 wspólnych) z repozytorium stron. Mają jedno źródło i numer wersji; panel i CRM je tylko czytają.
+
+Wyceny napraw właściciel ma do podglądu. Zatwierdzanie ofert ich nie obejmuje.
+
+Gdy naprawa się nie opłaca, przycisk na karcie naprawy tworzy ofertę na nowy sprzęt z danymi klienta i opisem starego urządzenia. Wydana przy ladzie jest szybką ofertą, przygotowana w biurze przechodzi przez właściciela.
+
+Automatycznie wychodzą: potwierdzenie przyjęcia, wycena, gotowe do odbioru. System przygotowuje, a człowiek wysyła: część zamówiona, przypomnienie o wycenie, przypomnienie o odbiorze, prośba o opinię.

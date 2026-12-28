@@ -28,7 +28,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | `EventDelivery` | zdarzenie, odbiorca, liczba prób, następna próba | doręczenie, które czeka (`03` §5) |
 | `IdempotencyRecord` | klucz, sprawca, czynność, skrót danych wejściowych, wynik, kiedy | chroni przed podwójnym wykonaniem (`05` §4) |
 | `ModuleSwitch` | moduł, włączony, dla kogo (firma albo osoba), kto i kiedy zmienił | wyłączenie nie usuwa danych |
-| `Setting` | klucz, wartość, `valid_from`, `valid_to`, kto zmienił | progi zysku, czasy odpowiedzi, ważność ofert |
+| `Setting` | klucz, wartość, `valid_from`, `valid_to`, kto zmienił | czasy odpowiedzi, ważność ofert |
 | `Notification` | odbiorca, treść, przedmiot, przeczytane | w fali 1A tylko w aplikacji |
 | `StoredFile` | właściciel (`ObjectRef`), nazwa, typ, rozmiar, klasa danych, kto dodał | treść w magazynie plików |
 | `Proposal` | rodzaj, na czym się opiera, treść, autor (automat lub agent), decyzja człowieka, co zmienił, skutek | wspólny obiekt każdej podpowiedzi |
@@ -88,11 +88,15 @@ Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła
 | `PurchasePrice` | produkt, hurtownia, kwota netto, waluta, data, źródło (faktura z Subiekta, KSeF, cennik, ręcznie), `valid_from`, `valid_to` | historia cen zakupu |
 | `ServiceItem` | nazwa, linia, cena netto, koszt firmy, przewidywany czas, stawka VAT, `valid_from`, `valid_to` | Cennik usług |
 | `Bundle`, `BundleItem` | nazwa; produkt albo usługa i ilość | gotowe zestawy |
-| `Offer` | numer, sprawa, klient (może być pusty), linia, wystawca, rodzaj (pełna, szybka), sposób liczenia (od netto, od brutto), stan, ważna do | należy do sprawy, ma wersje |
+| `Offer` | numer, sprawa, klient (może być pusty), linia, wystawca, rodzaj (pełna, szybka), sposób liczenia (od netto, od brutto), stan, ważna do, „klient czeka do”, rodzaj (pełna, szybka) | należy do sprawy, ma wersje |
 | `OfferVersion` | numer wersji, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, sumy (netto, VAT według stawek, brutto, zysk, marża), plik PDF, zamrożona (kiedy), wysłana (kiedy, kto) | po wysłaniu tylko do odczytu |
 | `OfferVariant` | nazwa, kolejność | należy do wersji |
 | `OfferLine` | kolejność, rodzaj (produkt, usługa, tekst), nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana jako (netto, brutto), cena jednostkowa netto i brutto, rabat, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
-| `Approval` | wersja oferty, powód (niska marża, wysoka kwota, wysoki rabat), kto prosi, kto decyduje, decyzja, uwaga | zgoda na ofertę |
+| `Approval` | wersja oferty, kto prosi, kto decyduje (właściciel albo zastępca), decyzja (zatwierdzona, do poprawy), uwaga, unieważniona (kiedy, przez jaką zmianę) | jedna aktywna decyzja na wersję; nic nie usuwamy |
+| `ApprovalDelegate` | osoba, od kiedy, do kiedy, kto ustawił | zastępstwo właściciela |
+| `UnapprovedSend` | wersja oferty, kto wysłał, powód (z listy albo własny), kiedy, ile zostało do terminu, kiedy właściciel zobaczył | tylko dopisywanie; nigdy nie udaje zatwierdzenia |
+| `OfferMember` | oferta, osoba, rola (prowadzi, pomaga) | dokładnie jeden prowadzący |
+| `OfferComment` | oferta, autor, treść, pozycja (opcjonalnie) | wewnętrzne; nigdy w publicznym serializerze |
 
 Trzy decyzje, które warto rozumieć:
 

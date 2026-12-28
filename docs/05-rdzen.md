@@ -37,7 +37,7 @@ Role startowe to zestawy praw, a nie sztywne typy:
 
 | Rola | Zakres |
 |---|---|
-| właściciel systemu | wszystko: moduły, dostępy, zgody na oferty, ustawienia |
+| właściciel systemu | wszystko: moduły, dostępy, zatwierdzanie ofert, zastępstwo, prawo wysłania bez szefa, ustawienia |
 | handlowiec i serwisant | swoje linie: klienci, sprawy, oferty z ceną zakupu i zyskiem; bez eksportu i ustawień |
 | sprzedawca | Szybka oferta; cena zakupu tylko po włączeniu przełącznika |
 | tylko czas pracy | własne wpisy czasu (od klocka Czas pracy) |
@@ -192,7 +192,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 | Pliki | port `FileStorage`, katalog lokalny, sprawdzanie uprawnień, limit rozmiaru i typu | magazyn w UE przed prawdziwymi danymi |
 | Wyszukiwanie | rejestr funkcji klocków, jedno pole szukania w panelu | szukanie po znaczeniu po fali 2 |
 | Uwagi | przycisk „Uwaga” na każdym ekranie zapisuje `Feedback` z adresem ekranu | przegląd uwag przy odbiorze fali |
-| Ustawienia | `Setting` z historią: progi, czasy odpowiedzi, ważność ofert, godziny pracy | ekran Ustawień w 1B |
+| Ustawienia | `Setting` z historią: czasy odpowiedzi, ważność ofert, godziny pracy | ekran Ustawień w 1B |
 
 ## 10. Dziesięć testów fundamentu
 

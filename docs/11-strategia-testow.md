@@ -84,7 +84,7 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 | 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |
-| 4 | oferta: pozycje → przekroczony próg → zgoda → PDF → oznaczenie „wysłana” → zadanie „zadzwoń” | 1.20 |
+| 4 | oferta: pozycje → wysłanie do szefa → próba wysyłki bez zatwierdzenia odrzucona → zatwierdzenie → zmiana ceny wraca do szefa → zatwierdzenie → PDF → oznaczenie „wysłana” → zadanie „zadzwoń” | 1.20 |
 | 5 | Szybka oferta: produkt → cena → tryb klienta → wydruk; w trybie klienta nie ma danych poufnych w drzewie strony | 1.20 |
 | 6 | osoba bez prawa `offers.view_cost` nie widzi zakupu ani zysku na żadnym ekranie oferty | 1.20 |
 

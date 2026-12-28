@@ -25,7 +25,7 @@ Zasada dla zespołu: jeśli czegoś nie ma w systemie, to się nie wydarzyło.
 | Klient firmowy | Strefa Biznes | pilotaż w fali 3 |
 | Klient prywatny | Strefa Klienta | fala 5 |
 
-Pierwszy ekran to Szybki zapis i zgody na ofertę. Jeśli sprawy z terenu nie trafią do systemu, reszta nie ma znaczenia.
+Pierwszy ekran to Szybki zapis i decyzja właściciela o ofercie. Jeśli sprawy z terenu nie trafią do systemu, reszta nie ma znaczenia.
 
 ## Granice
 
