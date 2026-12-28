@@ -1,12 +1,16 @@
 """One set of tests for every adapter of the port `FileStorage`."""
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from errno import ENOSPC
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Any, Self
 
 import pytest
 
 from core.files.application.ports import FileStorage, MissingContentError
+from core.files.infrastructure import local_storage
 from core.files.infrastructure.local_storage import InvalidStorageKeyError, LocalStorage
 from tests.fakes import MemoryStorage
 
@@ -49,6 +53,41 @@ def test_interrupted_saving_leaves_no_half_of_a_file(tmp_path: Path) -> None:
         storage.save(KEY, broken())
     with pytest.raises(MissingContentError):
         storage.open(KEY)
+
+    assert [path for path in tmp_path.rglob("*") if path.is_file()] == []
+
+
+class FullDisk:
+    """A file that fails when written down and fails again when closed, as on a full disk."""
+
+    def __init__(self, folder: Path) -> None:
+        self._real = NamedTemporaryFile(dir=folder, delete=False)  # noqa: SIM115 why: closed in __exit__
+        self.name = self._real.name
+
+    def __enter__(self) -> Self:
+        return self
+
+    def writelines(self, _chunks: Iterable[bytes]) -> None:
+        raise OSError(ENOSPC, "full")
+
+    def close(self) -> None:
+        self._real.close()
+        raise OSError(ENOSPC, "full")
+
+    def __exit__(self, *_error: object) -> None:
+        self.close()
+
+
+def test_full_disk_is_not_filled_with_drafts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(**options: Any) -> FullDisk:
+        return FullDisk(options["dir"])
+
+    monkeypatch.setattr(local_storage, "NamedTemporaryFile", full)
+
+    with pytest.raises(OSError, match="full"):
+        LocalStorage(tmp_path).save(KEY, [b"x"])
 
     assert [path for path in tmp_path.rglob("*") if path.is_file()] == []
 

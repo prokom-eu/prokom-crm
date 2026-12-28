@@ -28,24 +28,17 @@ class LocalStorage:
         self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
         place.parent.mkdir(mode=0o700, exist_ok=True)
         # why: written next to its place and moved at the end, so nobody ever sees a half of it.
-        with NamedTemporaryFile(dir=place.parent, delete=False) as written:
-            draft = Path(written.name)
-            try:
+        written = NamedTemporaryFile(dir=place.parent, delete=False)  # noqa: SIM115 why: see below
+        draft = Path(written.name)
+        # why: on a full disk closing fails as well, and the draft has to go away also then.
+        try:
+            with written:
                 written.writelines(chunks)
                 written.flush()
                 os.fsync(written.fileno())
-            except BaseException:
-                written.close()
-                draft.unlink()
-                raise
-        try:
-            draft.replace(place)
-        except OSError:
-            draft.unlink()
-            # why: Windows does not replace a file that somebody reads. The key is the content,
-            # so the one that is already there is just as good.
-            if not place.exists():
-                raise
+            _put(draft, place)
+        finally:
+            draft.unlink(missing_ok=True)
 
     def open(self, key: str) -> BinaryIO:
         try:
@@ -58,3 +51,13 @@ class LocalStorage:
             raise InvalidStorageKeyError
         # why: folders with thousands of files are slow to list and to copy.
         return self._root / key[:2] / key
+
+
+def _put(draft: Path, place: Path) -> None:
+    try:
+        draft.replace(place)
+    except OSError:
+        # why: Windows does not replace a file that somebody reads. The key is the content, so the
+        # one that is already there is just as good.
+        if not place.exists():
+            raise
