@@ -1,0 +1,27 @@
+export const texts = {
+  title: "Moje konto",
+  passkeys: {
+    title: "Klucze dostępu",
+    text: "Odcisk palca, twarz albo PIN urządzenia zamiast kodu z telefonu. Klucz działa tylko w tym systemie, więc fałszywa strona nic z nim nie zrobi.",
+    none: "Nie masz jeszcze żadnego klucza.",
+    loading: "Wczytuję klucze",
+    added: "dodany",
+    name: "Nazwa urządzenia",
+    nameHint: "Po niej poznasz klucz, gdy zgubisz urządzenie.",
+    add: "Dodaj klucz",
+    remove: "Usuń",
+    removeNamed: (name: string) => `Usuń klucz ${name}`,
+    removeTitle: "Usunąć ten klucz?",
+    removeText: (name: string) => `Urządzenie „${name}” nie wpuści Cię już do systemu.`,
+    refused: "Nie dodano klucza. Spróbuj jeszcze raz i potwierdź na urządzeniu.",
+    unsupported: "Ta przeglądarka nie obsługuje kluczy dostępu.",
+    notThisOne: "Tego klucza nie można dodać. Być może już go masz.",
+  },
+  recovery: {
+    title: "Kody zapasowe",
+    text: "Wpuszczą Cię, gdy zgubisz telefon. Nowe kody unieważniają poprzednie.",
+    renew: "Wydaj nowe kody",
+    saveNow: "Zapisz je teraz, bo drugi raz ich nie pokażemy.",
+  },
+  logOut: "Wyloguj się",
+} as const;
