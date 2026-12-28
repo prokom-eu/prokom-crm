@@ -28,6 +28,9 @@ CONFIRMATION_TIME = timedelta(minutes=10)
 CHALLENGE_TIME = timedelta(minutes=5)
 # why: saving the session with every request would let parallel requests overwrite each other.
 PROLONG_EVERY = timedelta(minutes=1)
+# why: the page server asks on behalf of a person, but the browser never sees that answer, so it
+# would not learn the new time. A forged header can only make somebody's own session shorter.
+DO_NOT_PROLONG = ("X-Session-Prolong", "no")
 
 clock = SystemClock()
 
@@ -87,7 +90,9 @@ def logged_in_person(request: HttpRequest) -> StaffUser | None:
         if not _is_fresh(request.session.get(PROLONGED_AT), limit):
             request.session.flush()
             return None
-        _prolong(request, limit)
+        header, no = DO_NOT_PROLONG
+        if request.headers.get(header) != no:
+            _prolong(request, limit)
     return user
 
 

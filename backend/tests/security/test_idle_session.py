@@ -21,6 +21,8 @@ from core.settings.registry import InvalidSettingError, whole_number
 
 pytestmark = pytest.mark.django_db
 
+LOOK = "/api/v1/me/preferences"
+
 
 class Clock(Protocol):
     def shift(self, delta: timedelta) -> None: ...
@@ -71,6 +73,33 @@ def test_shortest_time_counts_from_the_last_click(time: Clock) -> None:
     time.shift(timedelta(minutes=16))
 
     assert not browser.is_logged_in()
+
+
+def test_question_of_the_page_server_does_not_prolong_the_session(time: Clock) -> None:
+    """The browser never sees that answer, so it would keep the cookie with the old time."""
+    allow(30)
+    browser = logged_in(staff())[0]
+    time.shift(timedelta(minutes=20))
+    asked = browser.get(LOOK, headers={"X-Session-Prolong": "no"})
+    assert asked.status_code == 200
+    assert "sessionid" not in asked.cookies
+
+    own = browser.get(LOOK)
+
+    assert own.cookies["sessionid"]["max-age"] == timedelta(minutes=30).total_seconds()
+
+
+def test_questions_of_the_page_server_alone_do_not_keep_the_session(time: Clock) -> None:
+    allow(30)
+    browser = logged_in(staff())[0]
+    for _ in range(2):
+        time.shift(timedelta(minutes=14))
+        browser.get(LOOK, headers={"X-Session-Prolong": "no"})
+    time.shift(timedelta(minutes=3))
+
+    refused = browser.get(LOOK, headers={"X-Session-Prolong": "no"})
+
+    assert refused.status_code == 401
 
 
 def test_longest_time_does_not_reach_past_the_working_day(time: Clock) -> None:
