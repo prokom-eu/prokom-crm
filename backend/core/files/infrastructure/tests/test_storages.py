@@ -1,5 +1,7 @@
 """One set of tests for every adapter of the port `FileStorage`."""
 
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -23,7 +25,7 @@ def test_content_comes_back_as_it_was(storage: FileStorage) -> None:
         assert content.read() == b"one two"
 
 
-def test_saving_again_changes_nothing(storage: FileStorage) -> None:
+def test_saving_the_same_content_again_is_harmless(storage: FileStorage) -> None:
     storage.save(KEY, [b"one"])
     storage.save(KEY, [b"one"])
 
@@ -39,16 +41,42 @@ def test_missing_content_has_its_own_error(storage: FileStorage) -> None:
 def test_interrupted_saving_leaves_no_half_of_a_file(tmp_path: Path) -> None:
     storage = LocalStorage(tmp_path)
 
-    def broken() -> object:
+    def broken() -> Iterator[bytes]:
         yield b"half"
         raise ConnectionError
 
     with pytest.raises(ConnectionError):
-        storage.save(KEY, broken())  # type: ignore[arg-type]  # why: a generator that breaks
+        storage.save(KEY, broken())
     with pytest.raises(MissingContentError):
         storage.open(KEY)
 
     assert [path for path in tmp_path.rglob("*") if path.is_file()] == []
+
+
+def test_two_people_save_the_same_content_at_once(tmp_path: Path) -> None:
+    """The first one is done, and somebody already reads it, before the second one ends."""
+    storage = LocalStorage(tmp_path)
+    readers = []
+
+    def slow() -> Iterator[bytes]:
+        yield b"one "
+        storage.save(KEY, [b"one two"])
+        readers.append(storage.open(KEY))
+        yield b"two"
+
+    storage.save(KEY, slow())
+
+    with readers[0] as earlier, storage.open(KEY) as later:
+        assert (earlier.read(), later.read()) == (b"one two", b"one two")
+    assert len([path for path in tmp_path.rglob("*") if path.is_file()]) == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has other rights to folders")
+def test_other_accounts_of_the_server_see_nothing(tmp_path: Path) -> None:
+    LocalStorage(tmp_path / "files").save(KEY, [b"x"])
+
+    modes = {path.stat().st_mode & 0o077 for path in (tmp_path / "files").rglob("*")}
+    assert modes | {(tmp_path / "files").stat().st_mode & 0o077} == {0}
 
 
 @pytest.mark.parametrize("key", ["", "../../etc/passwd", "AB" * 32, "ab" * 31, f"{KEY}/x"])

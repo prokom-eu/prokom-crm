@@ -24,9 +24,9 @@ class LocalStorage:
 
     def save(self, key: str, chunks: Iterable[bytes]) -> None:
         place = self._place_of(key)
-        if place.exists():
-            return
-        place.parent.mkdir(parents=True, exist_ok=True)
+        # why: other programs of the server have no business here, not even with the names.
+        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        place.parent.mkdir(mode=0o700, exist_ok=True)
         # why: written next to its place and moved at the end, so nobody ever sees a half of it.
         with NamedTemporaryFile(dir=place.parent, delete=False) as written:
             draft = Path(written.name)
@@ -38,7 +38,14 @@ class LocalStorage:
                 written.close()
                 draft.unlink()
                 raise
-        draft.replace(place)
+        try:
+            draft.replace(place)
+        except OSError:
+            draft.unlink()
+            # why: Windows does not replace a file that somebody reads. The key is the content,
+            # so the one that is already there is just as good.
+            if not place.exists():
+                raise
 
     def open(self, key: str) -> BinaryIO:
         try:

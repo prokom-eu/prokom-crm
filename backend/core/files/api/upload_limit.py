@@ -1,14 +1,15 @@
-"""A limit on the whole body, before anybody reads it.
+"""Who may send a file and how large, decided before anybody reads the body.
 
-The check of CSRF reads the form, and it runs before logging in. Without this limit a stranger
-could fill the disk of the server with one request.
+The check of CSRF reads the form, and it runs before logging in. Without this a stranger could
+fill the disk of the server. It works only under WSGI: ASGI writes the whole body down first.
 """
 
 from typing import Any
 
 from django.core.files.uploadhandler import FileUploadHandler
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, NotAuthenticated
 
+from core.auth.api.sessions import logged_in_person
 from core.files.application.adding import LARGEST_FILE
 
 # One file and a little place for the other fields of the form.
@@ -18,7 +19,7 @@ LARGEST_BODY = LARGEST_FILE + 64 * 1024
 class BodyTooLarge(APIException):
     status_code = 413
     default_detail = "Plik jest za duży."
-    default_code = "too_large"
+    default_code = "file_too_large"
 
 
 class LimitedUploadHandler(FileUploadHandler):
@@ -32,6 +33,8 @@ class LimitedUploadHandler(FileUploadHandler):
         boundary: str,  # noqa: ARG002 why: as above
         encoding: str | None = None,  # noqa: ARG002 why: as above
     ) -> None:
+        if self.request is None or logged_in_person(self.request) is None:
+            raise NotAuthenticated
         if content_length > LARGEST_BODY:
             raise BodyTooLarge
 

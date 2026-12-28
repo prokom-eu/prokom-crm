@@ -1,5 +1,6 @@
 """What a file may belong to. An app registers its records; a file of any other is closed."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from django.db.models import Model
@@ -34,6 +35,9 @@ class FileOwnerRegistry:
         if self._owners.get(owner.kind, owner) != owner:
             raise DuplicateFileOwnerError(owner.kind)
         self._owners[owner.kind] = owner
+
+    def __iter__(self) -> Iterator[FileOwner]:
+        return iter(self._owners.values())
 
     def find(self, kind: str) -> FileOwner | None:
         return self._owners.get(kind)

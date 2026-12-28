@@ -2,8 +2,8 @@ from core.api.problems import ProblemType, register_problem
 from core.files.application.adding import (
     FileTooLargeError,
     InvalidFileNameError,
-    TooManyFilesError,
 )
+from core.files.application.commands import TooManyFilesError
 from core.files.domain.media import FileTypeNotAllowedError
 
 

@@ -132,6 +132,7 @@ def test_production_refuses_a_wildcard_host(
         "DJANGO_CSRF_TRUSTED_ORIGINS",
         "DATABASE_URL",
         "CELERY_BROKER_URL",
+        "FILES_ROOT",
     ],
 )
 def test_production_does_not_start_without_a_required_variable(
