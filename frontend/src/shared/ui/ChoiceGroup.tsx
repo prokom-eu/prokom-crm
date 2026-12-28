@@ -23,13 +23,13 @@ export function ChoiceGroup<Value extends string>(props: Props<Value>) {
         const option = options.find((known) => known.value === chosen);
         if (option) onChange(option.value);
       }}
-      className="flex gap-1 rounded-row bg-neutral p-1"
+      className="flex flex-wrap gap-1 rounded-row bg-neutral p-1"
     >
       {options.map((option) => (
         <RadioGroup.Item
           key={option.value}
           value={option.value}
-          className="press min-h-11 min-w-0 flex-1 rounded-field px-2 py-1.5 text-label font-name data-[state=checked]:bg-field data-[state=checked]:shadow-choice"
+          className="press min-h-11 flex-auto rounded-field px-2 wrap-normal py-1.5 text-label font-name data-[state=checked]:bg-field data-[state=checked]:shadow-choice"
         >
           {option.label}
         </RadioGroup.Item>

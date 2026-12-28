@@ -8,21 +8,6 @@
 :root {
   color-scheme: light dark;
 
-  /* Marka: zespół, zestaw Las */
-  --accent: light-dark(#2e8b3d, #3d934b);
-  --primary: #287835;
-  --primary-deep: #1c5425;
-  --primary-2: #097c79;
-  --primary-text: light-dark(#22682e, #afd2b5);
-  --primary-soft: light-dark(#e4f0e6, #203f2b);
-  --bg: light-dark(#f8fbf8, #09100e);
-  --slab: light-dark(#12251b, #132a1c);
-  --slab-2: light-dark(#0c4a4b, #0c4f50);
-  /* Poświata u góry ekranu i szyna menu */
-  --glow: light-dark(#97c59e, #1b4d25);
-  --rail: light-dark(#1e4f29, #1a4124);
-  --rail-2: light-dark(#0c3b3c, #0c3032);
-
   /* Wspólne dla marek */
   --ink: light-dark(#12161b, #f5f7f9);
   --ink-muted: light-dark(#3a434d, #c9d0d8);
@@ -62,6 +47,24 @@
 
   --radius-scale: 1;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Zespół: zestaw Las jest domyślny, a po nazwie sięga po niego próbka na ekranie „Wygląd”. */
+:root,
+[data-palette="forest"] {
+  --accent: light-dark(#2e8b3d, #3d934b);
+  --primary: #287835;
+  --primary-deep: #1c5425;
+  --primary-2: #097c79;
+  --primary-text: light-dark(#22682e, #afd2b5);
+  --primary-soft: light-dark(#e4f0e6, #203f2b);
+  --bg: light-dark(#f8fbf8, #09100e);
+  --slab: light-dark(#12251b, #132a1c);
+  --slab-2: light-dark(#0c4a4b, #0c4f50);
+  /* Poświata u góry ekranu i szyna menu */
+  --glow: light-dark(#97c59e, #1b4d25);
+  --rail: light-dark(#1e4f29, #1a4124);
+  --rail-2: light-dark(#0c3b3c, #0c3032);
 }
 
 :root[data-theme="light"] {
