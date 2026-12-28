@@ -11,8 +11,9 @@ class Feedback(models.Model):
     """What somebody thinks about a screen, written on that screen."""
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
-    # Path only: parameters of the address may hold what somebody was looking for.
-    screen = internal(models.CharField(max_length=200))
+    # Path only: parameters of the address may hold what somebody was looking for. A path still
+    # leads to a record, so it is no less private than the text.
+    screen = confidential(models.CharField(max_length=200))
     # People describe what they see, so it may name a customer.
     text = confidential(models.TextField())
     author = internal(

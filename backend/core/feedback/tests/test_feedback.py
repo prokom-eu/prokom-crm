@@ -6,12 +6,14 @@ from typing import Any
 import pytest
 import time_machine
 
+from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.browser import Browser, logged_in
-from core.auth.tests.builders import NOW, staff
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.domain.ids import new_id
 from core.events.models import Event
 from core.feedback.application import commands
+from core.feedback.application.commands import InvalidFeedbackError
 from core.feedback.models import Feedback
 from core.permissions.roles import Role
 
@@ -90,6 +92,16 @@ def test_log_knows_that_somebody_wrote_but_not_what(anna: StaffUser) -> None:
 def test_wrong_input_is_refused(anna: StaffUser, wrong: dict[str, str]) -> None:
     assert send(logged_in(anna)[0], **wrong).status_code == 400
     assert not Feedback.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("screen", "text"), [("/klienci?szukaj=Jan", "x"), ("/klienci", " "), ("/klienci", "a" * 2001)]
+)
+def test_other_callers_follow_the_same_rules(anna: StaffUser, screen: str, text: str) -> None:
+    ctx = Context.for_person(anna, clock=CLOCK, idempotency_key="k1")
+
+    with pytest.raises(InvalidFeedbackError):
+        commands.send_feedback(ctx, screen=screen, text=text)
 
 
 def test_number_in_an_hour_is_limited(anna: StaffUser, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,7 +3,10 @@
 from dataclasses import replace
 
 import pytest
+from django.core.management import call_command
+from django.core.management.base import SystemCheckError
 from django.db.models import QuerySet
+from pytest_django import DjangoAssertNumQueries
 
 from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import staff
@@ -12,8 +15,12 @@ from core.modules.tests.builders import register_examples, turn
 from core.permissions.application.records import MissingRecordRuleError, record_rules
 from core.permissions.roles import Role
 from core.search.application import queries
-from core.search.application.queries import Hit, search
-from core.search.checks import sources_are_complete
+from core.search.application.queries import (
+    ForeignRecordsError,
+    Hit,
+    SourceCutsTooEarlyError,
+    search,
+)
 from core.search.registry import DuplicateSourceError, SearchSource, search_sources
 
 pytestmark = pytest.mark.django_db
@@ -94,10 +101,14 @@ def test_module_that_is_off_is_not_searched(anna: StaffUser) -> None:
 
 
 @pytest.mark.parametrize("text", ["", " ", "r", " r "])
-def test_too_short_text_does_not_bother_the_database(anna: StaffUser, text: str) -> None:
-    customer(anna, "r")
+def test_too_short_text_does_not_bother_the_database(
+    anna: StaffUser, text: str, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    customer(anna, "ro")
 
-    assert titles(anna, text) == []
+    with django_assert_num_queries(0):
+        assert titles(anna, text) == []
+    assert titles(anna, "ro") == ["ro"]
 
 
 def test_each_source_gives_only_a_few_best_ones(
@@ -119,25 +130,52 @@ def test_source_without_a_rule_for_its_records_is_an_error(
         search(anna, "rolety")
 
 
+@pytest.mark.parametrize("role", [Role.SALES, Role.OWNER])
 def test_source_that_cuts_its_answer_before_the_rights_fails_at_once(
-    anna: StaffUser, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch, role: Role
 ) -> None:
     """It would hide good hits behind records that this person may not see."""
     cutting = replace(CUSTOMERS, find=lambda text: by_name(text)[:5])
     monkeypatch.setattr(search_sources, "_sources", {"customer": cutting})
 
-    with pytest.raises(TypeError):
+    with pytest.raises(SourceCutsTooEarlyError):
+        search(staff(role=role), "rolety")
+
+
+def test_source_with_records_of_another_kind_is_an_error(
+    anna: StaffUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    foreign = replace(CUSTOMERS, find=lambda _text: StaffUser.objects.all())
+    monkeypatch.setattr(search_sources, "_sources", {"customer": foreign})
+
+    with pytest.raises(ForeignRecordsError):
         search(anna, "rolety")
 
 
-def test_mistyped_module_stops_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert sources_are_complete() == []
+def test_every_source_answers_on_its_own(anna: StaffUser, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(queries, "FROM_ONE_SOURCE", 2)
+    search_sources.register(replace(CUSTOMERS, kind="note", module="today", view="today.view"))
+    for name in ("Rolety A", "Rolety B", "Rolety C"):
+        customer(anna, name)
 
-    monkeypatch.setattr(
-        search_sources, "_sources", {"customer": replace(CUSTOMERS, module="custmers")}
-    )
+    kinds = [hit.record.kind for hit in search(anna, "rolety")]
+    turn("customers", on=False)
+    without_customers = [hit.record.kind for hit in search(anna, "rolety")]
 
-    assert [error.id for error in sources_are_complete()] == ["core_search.E001"]
+    assert kinds == ["customer", "customer", "note", "note"]
+    assert without_customers == ["note", "note"]
+
+
+@pytest.mark.parametrize("wrong", [{"module": "custmers"}, {"view": "customers.veiw"}])
+def test_mistyped_name_stops_the_commands_of_the_project(
+    monkeypatch: pytest.MonkeyPatch, wrong: dict[str, str]
+) -> None:
+    call_command("check", tags=["security"])
+
+    monkeypatch.setattr(search_sources, "_sources", {"customer": replace(CUSTOMERS, **wrong)})  # type: ignore[arg-type]  # why: only names of text fields
+
+    with pytest.raises(SystemCheckError, match=r"core_search\.E001"):
+        call_command("check", tags=["security"])
 
 
 def test_two_sources_cannot_share_a_kind() -> None:

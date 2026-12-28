@@ -1010,8 +1010,7 @@ components:
       properties:
         screen:
           type: string
-          maxLength: 200
-          pattern: ^/(?!/)[A-Za-z0-9/_-]*$
+          pattern: ^/(?!/)[A-Za-z0-9/_-]{0,199}$
         text:
           type: string
           maxLength: 2000

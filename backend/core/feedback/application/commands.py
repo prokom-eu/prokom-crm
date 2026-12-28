@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from uuid import UUID
 
@@ -8,9 +9,17 @@ from core.domain.ids import ObjectRef
 from core.feedback.application.events import FEEDBACK_SENT
 from core.feedback.models import Feedback
 from core.feedback.permissions import FEEDBACK_SEND
+from core.locks import lock_name
 
+# A path of our panel, without parameters: they may hold what somebody was looking for.
+SCREEN = re.compile(r"/(?!/)[A-Za-z0-9/_-]{0,199}")
+LONGEST_TEXT = 2000
 MOST_IN_AN_HOUR = 60
 _HOUR = timedelta(hours=1)
+
+
+class InvalidFeedbackError(DomainError, code="invalid_feedback"):
+    pass
 
 
 class TooMuchFeedbackError(DomainError, code="too_much_feedback"):
@@ -27,7 +36,11 @@ class TooMuchFeedbackError(DomainError, code="too_much_feedback"):
     human_only=True,
 )
 def send_feedback(ctx: Context, *, screen: str, text: str) -> UUID:
-    author, now = ctx.require_person(), ctx.clock.now()
+    author, now, text = ctx.require_person(), ctx.clock.now(), text.strip()
+    if not SCREEN.fullmatch(screen) or not 0 < len(text) <= LONGEST_TEXT:
+        raise InvalidFeedbackError
+    # why: notes sent at once would all see the same count.
+    lock_name(f"feedback:{author.pk}")
     lately = Feedback.objects.filter(author=author, created_at__gt=now - _HOUR)
     if lately.count() >= MOST_IN_AN_HOUR:
         raise TooMuchFeedbackError(retry_after=int(_HOUR.total_seconds()))

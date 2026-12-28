@@ -16,7 +16,8 @@ class SearchSource:
     """The app says how to find its records and what to call them.
 
     Rights are not its business: the core narrows the answer down afterwards, so `find` returns a
-    query from the best to the worst, without a limit.
+    query from the best to the worst, without a limit. `find` and `title` use only fields that
+    everybody with the `view` permission may see: a hit on a hidden one gives it away.
     """
 
     # The one from `ObjectRef`; the screen knows from it where to go.
