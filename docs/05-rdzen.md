@@ -21,6 +21,8 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Czynność wrażliwa wymaga drugiego składnika podanego w ostatnich 10 minutach (`require_confirmation`). Inaczej API odpowiada 403 z kodem `confirmation_required`, a ekran prosi o kod. Dotyczy własnego hasła, kodów zapasowych, kluczy i wyzerowania drugiego składnika, a w kolejnych krokach eksportu i zmiany dostępu.
 - Ekrany: `/logowanie` (hasło, potem kod, klucz albo kod zapasowy; przy pierwszym wejściu włączenie telefonu i kody zapasowe) i `/konto` (klucze dostępu, nowe kody zapasowe, wylogowanie). Panel bez sesji prowadzi do logowania i pamięta miejsce; adres powrotu prowadzi tylko w głąb panelu. Gdy serwer strony nie wie, czy osoba jest zalogowana, pokazuje „System nie odpowiada”, a nie panel.
 - Po zalogowaniu, wylogowaniu i odpowiedzi 401 strona wczytuje się od nowa (`leaveTo`), więc następna osoba przy tym komputerze nie zobaczy danych poprzedniej.
+- Układ `(panel)` decyduje tylko, który ekran pokazać. Danych pilnuje API: strona nie czyta danych na serwerze, licząc na to, że układ kogoś zatrzymał.
+- Dane osobowe nie idą w adres strony (np. `?szukaj=<telefon>`): adres zostaje w historii przeglądarki, w logach i w powrocie po zalogowaniu.
 - Czynność wrażliwą na ekranie owija `useConfirmed`: gdy API odpowie `confirmation_required`, okno pyta o drugi składnik i czynność rusza jeszcze raz.
 - Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
 - Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
