@@ -17,17 +17,15 @@ import django
 django.setup()
 
 import pyotp
-from django.conf import settings
-from django.db import connection
 
 from core.auth.application.totp import begin_enrollment, confirm_enrollment
-from core.auth.management.commands.seed_demo import LOCAL_HOSTS
+from core.auth.management.commands.seed_demo import is_local_work
 from core.auth.tests.builders import PASSWORD, staff
 from core.calendar.clock import FixedClock, SystemClock
 from core.domain.ids import new_id
 from core.permissions.roles import Role
 
-if not settings.DEBUG or connection.settings_dict["HOST"] not in LOCAL_HOSTS:
+if not is_local_work():
     sys.exit("Konta do prób mają jawne hasło: tylko do pracy lokalnej.")
 
 role = Role(sys.argv[1])
