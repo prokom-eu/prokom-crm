@@ -1,0 +1,115 @@
+/* Powierzchnie, których nie da się złożyć z pojedynczych klas (docs/17-wyglad.md §1). */
+
+@utility surface-page {
+  background:
+    radial-gradient(68rem 35rem at 72% -12rem, var(--glow), transparent 76%) no-repeat,
+    var(--bg);
+}
+
+@utility surface-card {
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--card-rim),
+    0 0 0 0.5px var(--hairline),
+    0 2px 5px -2px var(--shadow),
+    0 24px 48px -30px var(--shadow);
+}
+
+/* Jedna na ekran: to, co trzeba zrobić teraz. */
+@utility surface-hero {
+  isolation: isolate;
+  color: var(--on-primary);
+  background:
+    radial-gradient(90% 130% at 100% 0, var(--primary-2), transparent 62%),
+    linear-gradient(150deg, var(--primary), var(--primary-deep));
+  box-shadow:
+    inset 0 1px 0 var(--on-color-rim),
+    0 30px 60px -28px var(--primary-deep);
+
+  & :focus-visible {
+    outline-color: var(--on-primary);
+  }
+}
+
+/* Tylko nawigacja: pasek u góry, menu telefonu, nagłówek Stref. */
+@utility surface-glass {
+  background: var(--glass);
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-rim),
+    0 0 0 0.5px var(--hairline),
+    0 22px 46px -24px var(--shadow),
+    0 2px 6px -3px var(--shadow);
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--field);
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--field-line);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--panel);
+  }
+}
+
+/* Okno nad treścią ma pełne tło: tekst na rozmytym tle traci czytelność. */
+@utility surface-window {
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 50px 110px -30px var(--shadow),
+    0 10px 30px -12px var(--shadow);
+}
+
+@utility press {
+  transition:
+    transform 100ms var(--ease),
+    background-color 150ms var(--ease),
+    filter 150ms var(--ease);
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+  }
+}
+
+@utility appear {
+  animation: appear 170ms var(--ease);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@utility shimmer {
+  animation: shimmer 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes shimmer {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Zostaje sama zmiana koloru i przezroczystości. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-property: color, background-color, border-color, opacity !important;
+    scroll-behavior: auto !important;
+  }
+
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+}
