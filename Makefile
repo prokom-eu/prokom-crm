@@ -21,7 +21,7 @@ HAS_COMPOSE := $(wildcard infra/compose.dev.yml)
 # Klucz jest długi, bo `check --deploy` odrzuca krótkie.
 PROD_CHECK_ENV := DJANGO_SECRET_KEY=$(subst x,check-only-,xxxxxx) DJANGO_ALLOWED_HOSTS=example.test \
 	DJANGO_CSRF_TRUSTED_ORIGINS=https://example.test DATABASE_URL=postgres://u:p@127.0.0.1:5432/db \
-	CELERY_BROKER_URL=redis://127.0.0.1:6379/0
+	CELERY_BROKER_URL=redis://127.0.0.1:6379/0 FILES_ROOT=/var/lib/prokom-crm/files
 # Testy w PR: bez wolnych i bez przeglądarki (docs/11-strategia-testow.md).
 FAST := not slow and not e2e
 # why: uvx nie czyta [tool.uv] z backend/, więc kwarantanna 7 dni jest podana wprost.

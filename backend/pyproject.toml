@@ -207,7 +207,6 @@ omit = [
     "*/migrations/*",
     "*/tests/*",
     # why: punkty wejścia serwera i ustawienia dev to konfiguracja, nie logika.
-    "config/asgi.py",
     "config/wsgi.py",
     "config/settings/dev.py",
 ]

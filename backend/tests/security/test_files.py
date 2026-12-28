@@ -1,6 +1,7 @@
 """KA4 and KA6 of step 0.5: a file is as closed as the record it belongs to (docs/21 §2)."""
 
 from collections.abc import Iterator
+from io import BytesIO
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +16,7 @@ from core.dataclass.ai import fields_for_ai
 from core.dataclass.classes import DataClass
 from core.domain.ids import new_id
 from core.files.api import upload_limit
+from core.files.application import adding, commands
 from core.files.models import StoredFile
 from core.files.permissions import FILES_USE
 from core.files.registry import file_owners
@@ -43,6 +45,7 @@ def upload(  # noqa: PLR0913 why: every part of one request
     content: bytes = samples.PDF,
     declared: str = "application/pdf",
     kind: str = OWNER_KIND,
+    key: str | None = None,
     **extra: str,
 ) -> Any:
     data = {
@@ -54,7 +57,7 @@ def upload(  # noqa: PLR0913 why: every part of one request
     headers = {
         "X-CSRFToken": browser.cookies["csrftoken"].value,
         "Origin": browser.origin,
-        "Idempotency-Key": str(new_id()),
+        "Idempotency-Key": str(new_id()) if key is None else key,
     }
     return browser.post(FILES, data, format="multipart", headers=headers)
 
@@ -193,35 +196,79 @@ def test_right_to_look_does_not_let_anybody_add(monkeypatch: pytest.MonkeyPatch)
     assert StoredFile.objects.count() == 1
 
 
-def test_too_large_body_is_refused_before_anybody_reads_it(
-    anna: StaffUser, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The check of CSRF reads the whole form, and it runs before logging in."""
-    monkeypatch.setattr(upload_limit, "LARGEST_BODY", 100)
-    record = customer_of(anna)
+class Unread(BytesIO):
+    """A body that nobody may touch."""
 
-    for browser in (Browser(), logged_in(anna)[0]):
-        answer = upload(browser, record.pk, content=samples.PDF * 10)
-        assert (answer.status_code, answer.json()["code"]) == (413, "too_large")
+    def read(self, *_args: Any) -> bytes:
+        pytest.fail("somebody has read the body")
 
 
-def test_upload_needs_the_token_a_key_and_nothing_more(anna: StaffUser) -> None:
-    browser, record = logged_in(anna)[0], customer_of(anna)
-    data = {"file": SimpleUploadedFile("a.pdf", samples.PDF), "owner_kind": OWNER_KIND}
-
-    without_token = browser.post(FILES, data, format="multipart")
-    without_key = browser.post(
+def send_unread(browser: Browser, size: int) -> Any:
+    token = browser.cookies["csrftoken"].value if "csrftoken" in browser.cookies else ""
+    environment: dict[str, Any] = {"wsgi.input": Unread(), "CONTENT_LENGTH": str(size)}
+    return browser.generic(
+        "POST",
         FILES,
-        data | {"file": SimpleUploadedFile("a.pdf", samples.PDF), "owner_id": str(record.pk)},
-        format="multipart",
-        headers={"X-CSRFToken": browser.cookies["csrftoken"].value, "Origin": browser.origin},
+        "x",
+        "multipart/form-data; boundary=x",
+        headers={"X-CSRFToken": token, "Origin": browser.origin},
+        **environment,
     )
 
-    assert (without_token.status_code, without_token.json()["code"]) == (403, "csrf_failed")
+
+def test_too_large_body_is_refused_before_anybody_reads_it(anna: StaffUser) -> None:
+    """The check of CSRF reads the whole form, and it runs before the rights are checked."""
+    answer = send_unread(logged_in(anna)[0], upload_limit.LARGEST_BODY + 1)
+
+    assert (answer.status_code, answer.json()["code"]) == (413, "file_too_large")
+
+
+def test_stranger_cannot_put_a_byte_on_the_disk() -> None:
+    assert send_unread(Browser(), 100).status_code == 401
+
+
+def test_refused_upload_leaves_nothing_in_the_storage(anna: StaffUser) -> None:
+    """Otherwise a missing header would fill the disk past every limit."""
+    browser, record = logged_in(anna)[0], customer_of(anna)
+    assert upload(browser, record.pk, key="click").status_code == 201
+
+    without_key = upload(browser, record.pk, content=samples.PDF + b"1", key="")
+    other_content = upload(browser, record.pk, content=samples.PDF + b"2", key="click")
+
     assert (without_key.status_code, without_key.json()["code"]) == (
         400,
         "idempotency_key_missing",
     )
+    assert (other_content.status_code, other_content.json()["code"]) == (
+        409,
+        "idempotency_key_reused",
+    )
+    assert list(MemoryStorage.shared.values()) == [samples.PDF]
+
+
+def test_refusals_have_their_own_answers(anna: StaffUser, monkeypatch: pytest.MonkeyPatch) -> None:
+    browser, record = logged_in(anna)[0], customer_of(anna)
+
+    bad_name = upload(browser, record.pk, name="a" * 210 + ".pdf")
+    monkeypatch.setattr(adding, "LARGEST_FILE", 10)
+    too_large = upload(browser, record.pk)
+    monkeypatch.setattr(adding, "LARGEST_FILE", 1000)
+    monkeypatch.setattr(commands, "MOST_IN_AN_HOUR", 0)
+    too_many = upload(browser, record.pk)
+
+    assert (bad_name.status_code, bad_name.json()["code"]) == (400, "invalid_file_name")
+    assert (too_large.status_code, too_large.json()["code"]) == (413, "file_too_large")
+    assert (too_many.status_code, too_many.json()["code"]) == (429, "too_many_files")
+    assert too_many.headers["Retry-After"] == "3600"
+
+
+def test_upload_needs_the_token_and_nothing_more(anna: StaffUser) -> None:
+    browser, record = logged_in(anna)[0], customer_of(anna)
+    data = {"file": SimpleUploadedFile("a.pdf", samples.PDF), "owner_kind": OWNER_KIND}
+
+    without_token = browser.post(FILES, data, format="multipart")
+
+    assert (without_token.status_code, without_token.json()["code"]) == (403, "csrf_failed")
     assert upload(browser, record.pk, data_class="public").status_code == 400
 
 

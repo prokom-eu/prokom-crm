@@ -215,11 +215,12 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Plik należy do rekordu (`owner_kind`, `owner_id`) i jest tak samo zamknięty jak on. Klocek rejestruje swoje rekordy przez `file_owners.register(FileOwner(...))`: model, moduł, prawo do oglądania, prawo do dodawania i klasa danych. Plik rekordu spoza rejestru jest zamknięty także dla właściciela firmy.
 - Prawa sprawdzamy przy każdym pobraniu, według stanu na teraz. Cudzy plik, nieistniejący i plik wyłączonego modułu dają tę samą odmowę (403 `record_denied`).
 - Typ rozpoznajemy po pierwszych bajtach: JPG, PNG, WebP, HEIC i PDF. Rozszerzenie musi pasować. Typ podany przez przeglądarkę nic nie znaczy.
-- Limity (`core/files/application/adding.py`): 20 MB na plik i 300 plików na osobę w godzinie. Za duże żądanie odpada po nagłówku, zanim ktokolwiek przeczyta treść, bo sprawdzenie CSRF czyta formularz przed logowaniem.
+- Limity: 20 MB na plik oraz 300 plików i 2 GB na osobę w godzinie, liczone pod blokadą osoby. Żądanie bez sesji i za duże żądanie odpadają po nagłówkach, zanim ktokolwiek przeczyta treść, bo sprawdzenie CSRF czyta formularz przed logowaniem. Działa to tylko pod WSGI, dlatego projekt nie ma wejścia ASGI.
+- Najpierw powstaje rekord (klucz powtórzenia, prawa, limity), potem treść, w jednej transakcji. Odrzucona wysyłka nie zostawia niczego na dysku, a pełny dysk nie zostawia rekordu.
 - Pobranie to zawsze załącznik z `nosniff` i CSP z `sandbox`, więc plik nie uruchomi się jako nasza strona.
 - Treść leży w magazynie pod skrótem SHA-256, a nazwa i prawa w `StoredFile`. Dwa pliki z tą samą treścią dzielą jeden zapis, więc usunięcie jednego nie może skasować treści.
 - Klocek dodaje plik przez `add_file`. Czynność `files.add` tylko zapisuje rekord i jest dla ludzi: kto podałby cudzy skrót, dostałby cudzą treść.
-- Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`. `check --deploy` odmawia katalogu wewnątrz kodu.
+- Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`; produkcja bez tej zmiennej nie wstaje. `check --deploy` odmawia katalogu wewnątrz kodu, a każdy start odmawia rejestracji z nieznanym modułem, prawem albo bez reguły rekordu.
 
 ### Wyszukiwanie (`core/search`)
 

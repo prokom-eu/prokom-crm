@@ -20,6 +20,8 @@ PANEL_ORIGIN = CSRF_TRUSTED_ORIGINS[0]
 
 DATABASES = {"default": env.db("DATABASE_URL")}
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+# why: the default folder of a container disappears with the next deployment.
+FILES_ROOT = env("FILES_ROOT")
 
 SECURE_SSL_REDIRECT = True
 # why: the container health probe calls plain HTTP from inside the server.
