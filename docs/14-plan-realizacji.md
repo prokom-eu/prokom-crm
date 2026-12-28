@@ -123,7 +123,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   8. Aplikacja łączy się z bazą kontem, które nie może zmienić ani usunąć zdarzenia i nie jest właścicielem tabel; migracje mają osobne konto.
 
 ### 0.5 Rdzeń: klasy danych, moduły, ustawienia, powiadomienia, pliki
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #27–#32)
 - **Cel:** reszta wspólnych mechanizmów, zanim powstanie pierwszy klocek.
 - **Zakres:** adnotacja klasy danych i test „pole bez klasy”, `ModuleSwitch` z rejestrem modułów i menu, `Setting` z historią, `Notification` w aplikacji, port `FileStorage` z adapterem lokalnym, rejestr wyszukiwania, `Feedback`.
 - **Poza zakresem:** ekran Ustawień, powiadomienia na telefon, magazyn plików w chmurze.

@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from core.api.views import HealthView
+from core.feedback.api.views import FeedbackView
 from core.files.api.views import FilesView, FileView
 from core.modules.api.views import MenuView
 from core.notifications.api.views import NotificationsView, ReadNotificationsView
@@ -8,6 +9,7 @@ from core.notifications.api.views import NotificationsView, ReadNotificationsVie
 urlpatterns = [
     path("health", HealthView.as_view(), name="health"),
     path("auth/", include("core.auth.api.urls")),
+    path("feedback", FeedbackView.as_view()),
     path("files", FilesView.as_view()),
     path("files/<uuid:pk>", FileView.as_view()),
     path("menu", MenuView.as_view()),

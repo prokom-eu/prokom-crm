@@ -220,7 +220,20 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Pobranie to zawsze załącznik z `nosniff` i CSP z `sandbox`, więc plik nie uruchomi się jako nasza strona.
 - Treść leży w magazynie pod skrótem SHA-256, a nazwa i prawa w `StoredFile`. Dwa pliki z tą samą treścią dzielą jeden zapis, więc usunięcie jednego nie może skasować treści.
 - Klocek dodaje plik przez `add_file`. Czynność `files.add` tylko zapisuje rekord i jest dla ludzi: kto podałby cudzy skrót, dostałby cudzą treść.
-- Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`; produkcja bez tej zmiennej nie wstaje. `check --deploy` odmawia katalogu wewnątrz kodu, a każdy start odmawia rejestracji z nieznanym modułem, prawem albo bez reguły rekordu.
+- Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`; produkcja bez tej zmiennej nie wstaje. `check --deploy` odmawia katalogu wewnątrz kodu, a każde polecenie `manage.py` odmawia rejestracji z nieznanym modułem, prawem albo bez reguły rekordu.
+
+### Wyszukiwanie (`core/search`)
+
+- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
+- O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem, a źródło z nieznanym modułem, prawem albo bez reguły rekordu zatrzymuje polecenia `manage.py` (także `migrate` i CI).
+- Najkrótszy tekst to 2 znaki, z jednego źródła bierzemy 5 trafień. Punkt API i literówki (`pg_trgm`, `unaccent`) powstają z pierwszymi źródłami w kroku 1.10.
+- `find` i nazwa trafienia korzystają tylko z pól, które widzi każdy z prawem do oglądania. Szukanie po nazwie hurtowni albo notatce zdradziłoby ukrytą treść samym trafieniem.
+
+### Uwagi (`core/feedback`)
+
+- Przycisk „Uwaga” wysyła `POST /api/v1/feedback`: ekran i tekst do 2000 znaków. Może to zrobić każdy zalogowany pracownik (`feedback.send`), do 60 razy w godzinie.
+- Ekran to sama ścieżka. Adres z parametrami jest odrzucany, bo w parametrach bywa to, czego ktoś szukał.
+- Treść jest poufna, a zdarzenie `feedback.sent` jej nie zawiera. Uwagi czyta się przy odbiorze fali; ekranu do nich nie ma.
 
 ### Ustawienia (`core/settings`)
 

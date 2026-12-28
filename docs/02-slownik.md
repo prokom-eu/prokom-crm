@@ -61,6 +61,9 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | zaproszenie | `PortalInvitation` | jednorazowy link, z którego klient ustawia sposób wejścia |
 | klocek | aplikacja Django w `backend/apps/` | moduł z własnymi tabelami i granicą |
 | rdzeń | `backend/core/` | wspólne mechanizmy; nie zna żadnego klocka |
+| powiadomienie | `Notification` | wiadomość w aplikacji dla jednej osoby o jednym zdarzeniu |
+| plik | `StoredFile` | dokument albo zdjęcie przypięte do rekordu; prawa bierze z rekordu |
+| uwaga | `Feedback` | co ktoś z zespołu myśli o ekranie; nie mylić z notatką o kliencie |
 
 ## Pary, których nie wolno mylić
 
