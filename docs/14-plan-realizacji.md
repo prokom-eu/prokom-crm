@@ -145,7 +145,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
 - **Zakres:** cztery części, każda jako osobne PR:
   - **A. Tokeny i komponenty.** `tokens.css` dla trzech marek w dwóch trybach, krój Geist z repozytorium, komponenty z listy w `17-wyglad.md` §5, `format.ts`, strona podglądu komponentów dostępna tylko w trybie deweloperskim i w testach, `make shots`.
   - **B. Osobiste ustawienia.** Mały backend `core/preferences/`: `GET` i `PUT /api/v1/me/preferences`, tylko własne konto, lista dozwolonych pól i wartości. Atrybuty na `<html>` wpisuje serwer. Zakres 0.6: tryb, gotowy zestaw, wielkość tekstu, szerokość menu.
-  - **C. Logowanie.** Ekran `L-Zespol`: hasło, potem kod albo klucz dostępu, kody zapasowe, ponowne potwierdzenie przy czynności wrażliwej, blokada po zbyt wielu próbach.
+  - **C. Logowanie.** Ekran `L-Zespol`: hasło, potem kod albo klucz dostępu, kody zapasowe, ponowne potwierdzenie przy czynności wrażliwej, blokada po zbyt wielu próbach. Po zalogowaniu, wylogowaniu i wygaśnięciu sesji pełne wczytanie strony, żeby następna osoba przy tym komputerze nie zobaczyła cudzych danych.
   - **D. Powłoka.** Menu z rejestru modułów, układ telefonu, pasek u góry w zakresie „przejdź do ekranu”, stany z planszy `Stany`, przycisk „Uwaga”, wejście `(strefa)` z pustą stroną startową.
 - **Poza zakresem:** ekrany klocków, dowolne kolory i tła, przestawianie menu, kafle, polecenia w pasku, logowanie klientów.
 - **Obszar:** `frontend/`, `backend/core/preferences/`.

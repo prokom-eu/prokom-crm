@@ -119,6 +119,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S43 | 28.12.2026 · 0.5 | Pobranie pliku nie ma limitu ani śladu. Skradziona sesja może po cichu pobrać wszystko, co ta osoba widzi | przed pierwszą listą plików (klocek Klienci) zapisywać pobrania i ostrzegać przy nietypowej liczbie. Rekomendacja: tak | żaden klocek nie ma jeszcze plików, a adres pliku trzeba znać |
 | S44 | 28.12.2026 · 0.5 | Szukanie po ukrytym polu zdradza je samym trafieniem: osoba bez prawa do cen wpisuje nazwę hurtowni i widzi, których ofert dotyczy | w kroku 1.10 test w `tests/security/`, który dla każdego źródła szuka wartości pola wewnętrznego i nie dostaje nic. Rekomendacja: tak | zasada zapisana w `05` §9, żadnego źródła jeszcze nie ma |
 | S45 | 28.12.2026 · 0.5 | Uwagi o ekranach (`Feedback`) nie mają terminu usunięcia, a ktoś może wpisać w nich nazwisko klienta | usuwać po odbiorze fali, najpóźniej po roku, tym samym zadaniem nocnym co S25. Rekomendacja: tak | treść jest poufna i nie ma punktu API do czytania |
+| S46 | 29.12.2026 · 0.6 | PR 36 (osobiste ustawienia) zmienia pliki z listy „stop”: dwa testy bezpieczeństwa, `core/auth/api/sessions.py` i `seed_demo.py` | zgoda albo uwagi. Rekomendacja: zgoda. Nowy adres jest tylko dla własnego konta, pytanie serwera strony nie przedłuża sesji (podrobiony nagłówek może ją tylko skrócić), konta ćwiczebne powstają tylko w lokalnej bazie projektu | PR czeka na `zgoda-krystiana`; części C i D powstają na jego gałęzi |
 
 ## Zamknięte
 
