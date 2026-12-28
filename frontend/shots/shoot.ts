@@ -16,6 +16,15 @@ export async function shoot(page: Page, name: string, { fullPage = true } = {}) 
     await page.setViewportSize(size);
     for (const colorScheme of MODES) {
       await page.emulateMedia({ colorScheme });
+      // why: przy zmianie trybu kolory przechodzą płynnie, a zrzut ma pokazać stan końcowy.
+      await page.evaluate(() =>
+        Promise.allSettled(
+          document
+            .getAnimations()
+            .filter((animation) => animation instanceof CSSTransition)
+            .map((animation) => animation.finished),
+        ),
+      );
       const file = `${name}-${String(size.width)}-${colorScheme}.png`;
       await page.screenshot({ path: join("test-results", "zrzuty", file), fullPage });
     }

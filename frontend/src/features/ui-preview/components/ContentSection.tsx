@@ -19,10 +19,10 @@ const STATES = {
 };
 
 const columns: Column<SampleOffer>[] = [
-  { key: "number", header: "Numer", cell: (offer) => offer.number },
+  { key: "number", header: "Numer", isNumber: true, cell: (offer) => offer.number },
   { key: "client", header: "Klient", cell: (offer) => offer.client },
-  { key: "sentAt", header: "Wysłana", cell: (offer) => formatDate(offer.sentAt) },
-  { key: "gross", header: "Brutto", cell: (offer) => formatMoney(offer.gross) },
+  { key: "sentAt", header: "Wysłana", isNumber: true, cell: (offer) => formatDate(offer.sentAt) },
+  { key: "gross", header: "Brutto", isNumber: true, cell: (offer) => formatMoney(offer.gross) },
   { key: "state", header: "Stan", cell: (offer) => STATES[offer.state] },
 ];
 
@@ -45,7 +45,7 @@ export function ContentSection() {
       />
       <div className="grid gap-5 tablet:grid-cols-2">
         <Card aria-label="Liczby">
-          <div className="grid grid-cols-2 gap-5">
+          <div className="flex flex-wrap gap-x-10 gap-y-5">
             <Stat value="11" label="U klienta" hint="najstarsza od 9 dni" />
             <Stat value={formatMoney(LONG_AMOUNT)} label="Czeka na decyzję" />
           </div>

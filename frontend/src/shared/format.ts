@@ -40,7 +40,7 @@ export function formatDate(moment: string): string {
   return `${weekday} ${part("day")}.${part("month")}.${part("year")}`;
 }
 
-/** „9:05”, według zegara firmy. */
+/** „09:05”, według zegara firmy. */
 export function formatTime(moment: string): string {
   return time.format(new Date(moment));
 }

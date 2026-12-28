@@ -1,12 +1,15 @@
 /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role --
    why: w wąskiej karcie tabela ma `display: block`, a wtedy część przeglądarek przestaje podawać
    czytnikom ekranu role wiersza i komórki. Wpisane wprost zostają. */
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 export interface Column<Row> {
   key: string;
   header: string;
   cell: (row: Row) => ReactNode;
+  /** Numer, data, kwota: zostaje w jednym wierszu, a miejsce oddaje nazwa. */
+  isNumber?: boolean;
 }
 
 interface Props<Row> {
@@ -43,18 +46,20 @@ export function DataTable<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
             <tr
               key={rowKey(row)}
               role="row"
-              className="block border-b border-hairline py-3 last:border-0 @2xl:table-row"
+              className="group block border-b border-hairline py-3 last:border-0 @2xl:table-row"
             >
               {columns.map((column) => (
                 <td
                   key={column.key}
                   role="cell"
-                  className="flex gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:pr-4"
+                  className="flex gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:group-last:border-0 @2xl:pr-4"
                 >
                   <span className="w-24 shrink-0 text-small text-ink-muted @2xl:hidden">
                     {column.header}
                   </span>
-                  <span className="min-w-0 flex-1">{column.cell(row)}</span>
+                  <span className={clsx("min-w-0 flex-1", column.isNumber && "whitespace-nowrap")}>
+                    {column.cell(row)}
+                  </span>
                 </td>
               ))}
             </tr>

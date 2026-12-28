@@ -13,7 +13,7 @@ Wzór: 129 plansz w `prywatne/ekrany/premium/` (`zrzuty/`, `zrodla/`, `motyw.js`
 
 ## 2. Tokeny
 
-Jeden plik: `frontend/src/shared/ui/tokens.css`. Nazwy po angielsku (ADR 0008). Komponent nie zawiera koloru, kroju ani promienia wpisanego ręcznie.
+Jeden plik: `frontend/src/shared/ui/tokens.css`. Nazwy po angielsku (ADR 0008). Komponent nie zawiera koloru, kroju ani promienia wpisanego ręcznie: pilnuje tego reguła lint `design/no-raw-values`. Klasy Tailwinda z kolorami, promieniami i wielkościami spoza tokenów nie istnieją.
 
 | Token | Jasny (zespół) | Ciemny (zespół) |
 |---|---|---|
@@ -44,6 +44,10 @@ Jeden plik: `frontend/src/shared/ui/tokens.css`. Nazwy po angielsku (ADR 0008). 
 | `--ok-text` | `#17602B` | `#96E6AB` |
 | `--warn-bg` | `#FFF0CC` | `#3D2D06` |
 | `--warn-text` | `#7A4700` | `#FFD583` |
+| `--danger-bg` | `#FDE5E2` | `#471A16` |
+| `--danger-text` | `#A1241A` | `#FFB4AB` |
+
+Plik ma też tokeny pomocnicze: poświata i szyna menu (`--glow`, `--rail`, `--rail-2`), krawędź karty (`--card-rim`), przyciemnienie pod oknem (`--scrim`), treść na kolorowej karcie (`--on-primary`, `--on-primary-muted`, `--on-color-*`) i barwy logo (`--logo-letters`, `--logo-line`). Jasną i ciemną wartość trzyma jeden wpis `light-dark()`, a wybiera ją `color-scheme`, więc „jak w systemie” działa bez skryptu.
 
 Pełny zestaw dla trzech marek (`team`, `business`, `client`) w obu trybach: `prywatne/ekrany/premium/tokens.css`.
 
@@ -59,7 +63,7 @@ Pełny zestaw dla trzech marek (`team`, `business`, `client`) w obu trybach: `pr
 
 ## 3. Osobisty wygląd
 
-Ustawienia są po stronie serwera, przy koncie, i idą za osobą na każde urządzenie. Serwer wpisuje je do `<html>` jako atrybuty (`data-brand`, `data-theme`, `data-text`, `data-radius`, `data-menu`), więc strona nie mruga przy wejściu. Ustawienia wyglądu nie są w `localStorage`.
+Ustawienia są po stronie serwera, przy koncie, i idą za osobą na każde urządzenie. Serwer wpisuje je do `<html>` jako atrybuty (`data-brand`, `data-theme`, `data-palette`, `data-text`, `data-radius`, `data-menu`), więc strona nie mruga przy wejściu. Ustawienia wyglądu nie są w `localStorage`.
 
 | Ustawienie | Wartości | Krok |
 |---|---|---|
@@ -110,6 +114,8 @@ Strefa Biznes jest niebieska, Strefa Klienta błękitna, wspólne logowanie bez 
 ## 5. Komponenty
 
 Baza: shadcn/ui kopiowane do `src/shared/ui` i podpięte pod tokeny. Lista startowa kroku 0.6: przycisk (główny, zwykły, na kolorze), pole, przełącznik, wybór z kilku, karta, karta główna, znacznik stanu, liczba z podpisem, pozycja listy, tabela, pasek postępu, okno, powiadomienie z „Cofnij”, stan pusty, szkielet ładowania.
+
+Wszystkie stoją na stronie `/podglad` (tylko tryb deweloperski albo `UI_PREVIEW=1`; na serwerze firmy: 404). Nowy komponent dopisz tam z długą nazwą i kwotą: ta strona jest też celem testów w przeglądarce i `make shots`. Kolumna z numerem, datą albo kwotą w tabeli ma `isNumber`, żeby liczba nie łamała się w środku.
 
 - Każdy ekran ma stany: pusty, ładowanie, błąd, brak sieci, brak prawa (wzór: `Stany`). Każdy mówi, co zrobić.
 - Reakcja do 100 ms: zapis optymistyczny dla czynności odwracalnych. Pieniądze i wysyłka czekają na serwer.
