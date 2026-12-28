@@ -221,6 +221,18 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Klocek dodaje plik przez `add_file`. Czynność `files.add` tylko zapisuje rekord i jest dla ludzi: kto podałby cudzy skrót, dostałby cudzą treść.
 - Katalog wskazuje zmienna `FILES_ROOT`, domyślnie `~/.prokom-crm/files`. `check --deploy` odmawia katalogu wewnątrz kodu.
 
+### Wyszukiwanie (`core/search`)
+
+- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
+- O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem.
+- Najkrótszy tekst to 2 znaki, z jednego źródła bierzemy 5 trafień. Punkt API i literówki (`pg_trgm`, `unaccent`) powstają z pierwszymi źródłami w kroku 1.10.
+
+### Uwagi (`core/feedback`)
+
+- Przycisk „Uwaga” wysyła `POST /api/v1/feedback`: ekran i tekst do 2000 znaków. Może to zrobić każdy zalogowany pracownik (`feedback.send`), do 60 razy w godzinie.
+- Ekran to sama ścieżka. Adres z parametrami jest odrzucany, bo w parametrach bywa to, czego ktoś szukał.
+- Treść jest poufna, a zdarzenie `feedback.sent` jej nie zawiera. Uwagi czyta się przy odbiorze fali; ekranu do nich nie ma.
+
 ### Ustawienia (`core/settings`)
 
 - Kod deklaruje ustawienie jako `SettingKey`: klucz, opis, wartość startowa i funkcja `read`, która zamienia zapisany JSON na wartość albo odmawia. Klucz spoza rejestru to błąd.

@@ -39,6 +39,7 @@ def person(role: Role) -> StaffUser:
             Role.OWNER,
             {
                 "access.manage",
+                "feedback.send",
                 "files.use",
                 "modules.manage",
                 "settings.manage",
@@ -47,9 +48,9 @@ def person(role: Role) -> StaffUser:
                 "customers.export",
             },
         ),
-        (Role.SALES, {"files.use", "offers.send", "offers.view_cost"}),
-        (Role.SHOP, {"files.use"}),
-        (Role.TIME_ONLY, set()),
+        (Role.SALES, {"feedback.send", "files.use", "offers.send", "offers.view_cost"}),
+        (Role.SHOP, {"feedback.send", "files.use"}),
+        (Role.TIME_ONLY, {"feedback.send"}),
     ],
 )
 def test_role_gives_exactly_these_permissions(role: Role, allowed: set[str]) -> None:
@@ -64,7 +65,7 @@ def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
 
     change_access(seller, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
 
-    assert permissions_of(seller) == {"files.use", "offers.view_cost"}
+    assert permissions_of(seller) == {"feedback.send", "files.use", "offers.view_cost"}
     assert has_permission(seller, "offers.view_cost")
 
 
@@ -73,7 +74,7 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
 
     change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
-    assert permissions_of(salesperson) == {"files.use", "offers.send"}
+    assert permissions_of(salesperson) == {"feedback.send", "files.use", "offers.send"}
     assert not has_permission(salesperson, "offers.view_cost")
 
 
@@ -128,13 +129,17 @@ def test_removed_switch_gives_the_decision_back_to_the_role(owner: StaffUser) ->
 def test_switches_are_independent(owner: StaffUser) -> None:
     """Neither another person nor another kind counts as "already set"."""
     anna, piotr = person(Role.SHOP), staff("piotr@example.test", role=Role.SHOP)
+    untouched = staff("ewa@example.test", role=Role.SHOP)
 
     change_access(anna, EXPORT, enabled=True, actor=owner, clock=CLOCK)
     change_access(anna, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
     change_access(piotr, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
-    assert permissions_of(anna) == {"customers.export", "files.use", "offers.view_cost"}
-    assert permissions_of(piotr) == {"customers.export", "files.use"}
+    assert permissions_of(anna) - permissions_of(untouched) == {
+        "customers.export",
+        "offers.view_cost",
+    }
+    assert permissions_of(piotr) - permissions_of(untouched) == {"customers.export"}
     assert Event.objects.count() == 3
 
 

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "core.settings",
     "core.notifications",
     "core.files",
+    "core.feedback",
 ]
 
 MIDDLEWARE = [

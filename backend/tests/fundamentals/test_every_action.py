@@ -17,6 +17,7 @@ from core.domain.ids import ObjectRef, new_id
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import event_types
+from core.feedback.models import Feedback
 from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
@@ -41,6 +42,9 @@ class Example:
 EXAMPLES = {
     "example.add": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
+    "feedback.send": Example(
+        lambda: {"screen": "/klienci", "text": "Za małe litery"}, Feedback.objects.count
+    ),
     "files.add": Example(
         lambda: {
             "owner": ObjectRef(OWNER_KIND, customer_of(staff("klient@example.test")).pk),
