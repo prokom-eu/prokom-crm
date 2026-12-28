@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-// why: jedyna ścieżka do czasu logowania (krok 0.6). Sprawdza to, czego nie widać niżej:
-// że zbudowana strona, przekazywanie /api i Django działają razem pod polityką CSP.
+import { logIn, personWithPhone } from "./support/person";
+
+// Sprawdza to, czego nie widać niżej: że zbudowana strona, przekazywanie /api i Django działają razem pod polityką CSP.
 test("strona startowa panelu rozmawia z API", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(`${message.text()} ${message.location().url}`);
   });
   page.on("pageerror", (error) => problems.push(error.message));
+
+  await logIn(page.request, await personWithPhone());
 
   const response = await page.goto("/");
 
