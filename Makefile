@@ -155,11 +155,11 @@ gen-api:
 test-slow: services
 	cd backend && uv run pytest -q -m slow
 
-e2e: services
+e2e: migrate
 	cd frontend && pnpm e2e
 
 ## Zrzuty ekranów 1440 i 390 px do porównania z prywatne/ekrany/.
-shots: services
+shots: migrate
 	cd frontend && pnpm shots
 
 ## Ile naprawdę trwa CI i scalanie (docs/13-ci-cd-i-pr.md §7).
