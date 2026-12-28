@@ -1,4 +1,4 @@
-const LOCAL_API = "http://127.0.0.1:8000";
+export const LOCAL_API = "http://127.0.0.1:8000";
 
 interface Options {
   development: boolean;

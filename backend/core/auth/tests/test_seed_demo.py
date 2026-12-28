@@ -32,6 +32,17 @@ def test_development_settings_alone_are_not_enough(monkeypatch: pytest.MonkeyPat
     assert not StaffUser.objects.exists()
 
 
+@override_settings(DEBUG=True)
+def test_tunnel_to_a_distant_database_is_not_local_work(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(connection.settings_dict, "HOST", "localhost")
+    monkeypatch.setitem(connection.settings_dict, "PORT", 15432)
+
+    with pytest.raises(CommandError):
+        call_command("seed_demo")
+
+    assert not StaffUser.objects.exists()
+
+
 def test_practice_accounts_are_never_made_on_a_server() -> None:
     """Their password is public."""
     with pytest.raises(CommandError):

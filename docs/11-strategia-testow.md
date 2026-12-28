@@ -84,13 +84,14 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 | 0 | strona startowa panelu woła API przez przekazywanie `/api`, bez błędów w konsoli; zastępuje ją ścieżka 1 | 0.1 |
 | 0a | strona komponentów `/podglad`: długie nazwy i kwoty mieszczą się w kartach przy 390, 1024 i 1600 px, ustawienia „mniej ruchu” i „mniej przezroczystości” działają; układ liczy dopiero przeglądarka | 0.6 |
 | 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie | 0.6 |
+| 1a | wygląd: zmiana trybu i zestawu działa od razu, zostaje po odświeżeniu, a na drugim urządzeniu jest już w pierwszym kadrze (strona bez skryptów); kadr widać tylko w przeglądarce | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |
 | 4 | oferta: pozycje → wysłanie do szefa → próba wysyłki bez zatwierdzenia odrzucona → zatwierdzenie → zmiana ceny wraca do szefa → zatwierdzenie → PDF → oznaczenie „wysłana” → zadanie „zadzwoń” | 1.20 |
 | 5 | Szybka oferta: produkt → cena → tryb klienta → wydruk; w trybie klienta nie ma danych poufnych w drzewie strony | 1.20 |
 | 6 | osoba bez prawa `offers.view_cost` nie widzi zakupu ani zysku na żadnym ekranie oferty | 1.20 |
 
-Zasady e2e: dane z `make seed`, każda ścieżka niezależna, bez czekania na czas (`waitForTimeout` zakazane), selektory po roli i nazwie. Test niestabilny naprawiamy od razu albo usuwamy z opisem; nigdy nie ponawiamy do skutku.
+Zasady e2e: dane z `make seed`, a gdy test się loguje, świeże zmyślone konto (`e2e/support/person.ts`), bo kod z telefonu działa raz; każda ścieżka niezależna, bez czekania na czas (`waitForTimeout` zakazane), selektory po roli i nazwie. Test niestabilny naprawiamy od razu albo usuwamy z opisem; nigdy nie ponawiamy do skutku.
 
 ## 6. Pokrycie
 

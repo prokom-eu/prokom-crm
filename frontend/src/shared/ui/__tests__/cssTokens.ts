@@ -23,7 +23,8 @@ function declarations(selector: string): Tokens {
 
 /** What the browser computes for `<html>` with this attribute, in the given mode. */
 export function tokensOf(selector: string, mode: Mode): Tokens {
-  const all = { ...declarations(":root"), ...declarations(selector) };
+  const usual = { ...declarations(":root"), ...declarations(`[data-palette="forest"]`) };
+  const all = { ...usual, ...declarations(selector) };
   const pick = (value: string) => LIGHT_DARK.exec(value)?.[mode === "light" ? 1 : 2] ?? value;
   return Object.fromEntries(Object.entries(all).map(([name, value]) => [name, pick(value)]));
 }

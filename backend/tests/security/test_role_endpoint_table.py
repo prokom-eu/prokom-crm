@@ -48,6 +48,8 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/feedback"): LOGGED_IN,
     ("POST", "api/v1/files"): FILE_USERS,
     ("GET", "api/v1/files/<uuid:pk>"): FILE_USERS,
+    ("GET", "api/v1/me/preferences"): LOGGED_IN,
+    ("PUT", "api/v1/me/preferences"): LOGGED_IN,
     ("GET", "api/v1/menu"): LOGGED_IN,
     ("GET", "api/v1/notifications"): LOGGED_IN,
     ("POST", "api/v1/notifications/read"): LOGGED_IN,

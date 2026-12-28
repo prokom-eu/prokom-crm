@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { contrast, type Mode, over, parseColor, TOKENS_CSS, tokensOf } from "./cssTokens";
 
-// `:root` to marka zespołu z zestawem Las: wartości domyślne.
 const SELECTORS = [
-  ":root",
   ...[...TOKENS_CSS.matchAll(/^(\[data-(?:brand|palette)="\w+"\]) \{$/gm)].map(
     ([, set = ""]) => set,
   ),
