@@ -1,5 +1,6 @@
 import pytest
 
+from core.dataclass.classes import DataClass
 from core.events.registry import (
     DuplicateEventTypeError,
     EventType,
@@ -8,7 +9,7 @@ from core.events.registry import (
     UnknownEventTypeError,
 )
 
-SENT = EventType("offer.version.sent", version=1, fields=frozenset({"channel"}))
+SENT = EventType("offer.version.sent", version=1, fields={"channel": DataClass.INTERNAL})
 
 
 @pytest.mark.parametrize(
@@ -17,7 +18,7 @@ SENT = EventType("offer.version.sent", version=1, fields=frozenset({"channel"}))
 )
 def test_malformed_definition_is_refused(name: str, version: int) -> None:
     with pytest.raises(InvalidEventTypeError):
-        EventType(name, version=version, fields=frozenset())
+        EventType(name, version=version, fields={})
 
 
 def test_two_meanings_of_one_name_are_refused() -> None:
@@ -26,7 +27,7 @@ def test_two_meanings_of_one_name_are_refused() -> None:
     registry.register(SENT)
 
     with pytest.raises(DuplicateEventTypeError):
-        registry.register(EventType(SENT.name, version=2, fields=frozenset()))
+        registry.register(EventType(SENT.name, version=2, fields={}))
 
 
 def test_unknown_name_is_an_error() -> None:

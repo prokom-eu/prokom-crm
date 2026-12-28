@@ -8,19 +8,26 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils.crypto import salted_hmac
+from django.utils.translation import gettext_lazy as _
 
+from core.dataclass.fields import confidential, internal, never_for_ai
 from core.domain.ids import new_id
 from core.permissions.roles import Role
 
 
 class StaffUser(AbstractBaseUser):
-    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
-    email = models.EmailField(unique=True)
-    full_name = models.CharField(max_length=150)
-    role = models.CharField(max_length=20, choices=[(role.value, role.value) for role in Role])
-    is_active = models.BooleanField(default=True)
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    email = confidential(models.EmailField(unique=True))
+    full_name = internal(models.CharField(max_length=150))
+    role = internal(
+        models.CharField(max_length=20, choices=[(role.value, role.value) for role in Role])
+    )
+    is_active = internal(models.BooleanField(default=True))
+    # Both come from Django and are repeated only to say how secret they are.
+    password = never_for_ai(models.CharField(_("password"), max_length=128))
+    last_login = never_for_ai(models.DateTimeField(_("last login"), blank=True, null=True))
     # Part of every session: raising it ends all sessions of this person at once.
-    session_version = models.PositiveIntegerField(default=0)
+    session_version = never_for_ai(models.PositiveIntegerField(default=0))
 
     objects = BaseUserManager["StaffUser"]()
 
@@ -54,41 +61,45 @@ class StaffUser(AbstractBaseUser):
 class TotpDevice(models.Model):
     """The authenticator application of one person. It works after `confirmed_at` is set."""
 
-    user = models.OneToOneField(StaffUser, on_delete=models.CASCADE, primary_key=True)
-    encrypted_secret = models.TextField()
-    confirmed_at = models.DateTimeField(null=True)
+    user = never_for_ai(models.OneToOneField(StaffUser, on_delete=models.CASCADE, primary_key=True))
+    encrypted_secret = never_for_ai(models.TextField())
+    confirmed_at = never_for_ai(models.DateTimeField(null=True))
     # Number of the 30-second period of the last accepted code; earlier codes are refused.
-    last_used_step = models.BigIntegerField(default=0)
+    last_used_step = never_for_ai(models.BigIntegerField(default=0))
 
 
 class RecoveryCode(models.Model):
-    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
-    user = models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="recovery_codes")
-    code_hash = models.CharField(max_length=128)
-    used_at = models.DateTimeField(null=True)
+    id = never_for_ai(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    user = never_for_ai(
+        models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="recovery_codes")
+    )
+    code_hash = never_for_ai(models.CharField(max_length=128))
+    used_at = never_for_ai(models.DateTimeField(null=True))
 
 
 class Passkey(models.Model):
     """A passkey (WebAuthn): a security key, a phone or a computer with a fingerprint reader."""
 
-    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
-    user = models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="passkeys")
-    name = models.CharField(max_length=60)
-    credential_id = models.BinaryField(unique=True)
+    id = never_for_ai(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    user = never_for_ai(
+        models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="passkeys")
+    )
+    name = never_for_ai(models.CharField(max_length=60))
+    credential_id = never_for_ai(models.BinaryField(unique=True))
     # The public key in the format of WebAuthn. There is nothing secret in it.
-    credential_data = models.BinaryField()
+    credential_data = never_for_ai(models.BinaryField())
     # Grows with every use of a physical key. A value that does not grow means a copied key.
-    sign_count = models.PositiveBigIntegerField(default=0)
-    created_at = models.DateTimeField()
+    sign_count = never_for_ai(models.PositiveBigIntegerField(default=0))
+    created_at = never_for_ai(models.DateTimeField())
 
 
 class Throttle(models.Model):
     """Attempts counted for one account or one address. The key is a digest, not the address."""
 
-    key = models.CharField(primary_key=True, max_length=64)
-    count = models.PositiveIntegerField()
-    window_started = models.DateTimeField()
-    blocked_until = models.DateTimeField(null=True)
+    key = never_for_ai(models.CharField(primary_key=True, max_length=64))
+    count = never_for_ai(models.PositiveIntegerField())
+    window_started = never_for_ai(models.DateTimeField())
+    blocked_until = never_for_ai(models.DateTimeField(null=True))
 
 
 class LoginAddress(models.Model):
@@ -98,6 +109,6 @@ class LoginAddress(models.Model):
     what happened, and the address waits here until its time is over (docs/16 S28).
     """
 
-    event_id = models.UUIDField(primary_key=True, editable=False)
-    address = models.TextField()
-    occurred_at = models.DateTimeField()
+    event_id = never_for_ai(models.UUIDField(primary_key=True, editable=False))
+    address = never_for_ai(models.TextField())
+    occurred_at = never_for_ai(models.DateTimeField())
