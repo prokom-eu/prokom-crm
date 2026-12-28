@@ -69,7 +69,7 @@ Ustawienia są po stronie serwera, przy koncie, i idą za osobą na każde urzą
 - Zmiana działa od razu, a zapis idzie w tle. Gdy serwer go nie przyjmie, wygląd wraca do poprzedniego i ekran o tym mówi.
 - Zestaw przychodzi ze swoim trybem: Zmierzch i Północ ciemny, pozostałe jasny. Tryb można potem zmienić osobno.
 - Zmiana wyglądu nie jest czynnością i nie zostawia wpisu w dzienniku: dotyczy tylko ekranu tej osoby.
-- Gdy API nie odpowiada, strona pokazuje zwykły wygląd, a nie błąd.
+- Gdy API nie odpowiada, strona pokazuje zwykły wygląd, a nie błąd, i przeglądarka dopytuje sama.
 
 | Ustawienie | Wartości | Krok |
 |---|---|---|
