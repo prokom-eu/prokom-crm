@@ -866,16 +866,17 @@ components:
           - $ref: '#/components/schemas/Subject'
           nullable: true
           readOnly: true
-        created_at:
+        occurred_at:
           type: string
           format: date-time
-        is_read:
-          type: boolean
-          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
       required:
-      - created_at
       - id
-      - is_read
+      - occurred_at
+      - read_at
       - subject
       - text
     Passkey:

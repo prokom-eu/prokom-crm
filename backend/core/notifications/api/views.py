@@ -16,7 +16,7 @@ class NotificationsView(APIView):
     @documented("notifications", InboxSerializer, problems=(401,))
     def get(self, request: Request) -> Response:
         inbox = inbox_of(own_account(request))
-        return Response(InboxSerializer({"unread": inbox.unread, "items": inbox.newest}).data)
+        return Response(InboxSerializer({"unread": inbox.unread, "items": inbox.first}).data)
 
 
 class ReadNotificationsView(APIView):

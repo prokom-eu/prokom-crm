@@ -8,36 +8,45 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from uuid import UUID
 
-from django.db.models import QuerySet
+from django.db.models import F, QuerySet
+from django.db.models.lookups import IsNull
 
 from core.auth.models import StaffUser
 from core.domain.clock import Clock
 from core.events.domain.recorded import RecordedEvent
 from core.modules.application.queries import modules_on
+from core.modules.registry import modules
 from core.notifications.models import Notification
 
-NEWEST = 50
+PAGE = 50
 
 
 @dataclass(frozen=True, slots=True)
 class Inbox:
     unread: int
-    newest: list[Notification]
+    # The unread ones first, so marking what is on the screen brings the next ones.
+    first: list[Notification]
 
 
-def notify(
+def notify(  # noqa: PLR0913 why: one message, every part of it named
     event: RecordedEvent,
     *,
     recipients: Iterable[StaffUser],
     text: str,
     clock: Clock,
     module: str = "",
+    even_disabled: bool = False,
 ) -> None:
     """Called by a reaction. It chooses people who may see what the text says.
 
-    The text stays readable also after the person has lost the right to the record, so prices and
-    secrets do not belong in it.
+    The text stays readable also after the person has lost the right to the record, so prices,
+    secrets and data of a customer do not belong in it: the screen takes them from the record.
+
+    `even_disabled` is for warnings: the person finds them after getting the account back.
     """
+    if module:
+        # why: a mistyped code would hide the message from everybody, and for good.
+        modules.get(module)
     now = clock.now()
     messages = [
         Notification(
@@ -48,10 +57,11 @@ def notify(
             module=module,
             event_id=event.id,
             source=event.delivered_to,
+            occurred_at=event.occurred_at,
             created_at=now,
         )
         for person in recipients
-        if person.is_active
+        if person.is_active or even_disabled
     ]
     # why: the event may come again; the constraint of the table knows what was already said.
     Notification.objects.bulk_create(messages, ignore_conflicts=True)
@@ -61,7 +71,7 @@ def inbox_of(user: StaffUser) -> Inbox:
     mine = _visible_to(user)
     return Inbox(
         unread=mine.filter(read_at=None).count(),
-        newest=list(mine.order_by("-created_at", "-id")[:NEWEST]),
+        first=list(mine.order_by(IsNull(F("read_at"), True).desc(), "-created_at", "-id")[:PAGE]),
     )
 
 

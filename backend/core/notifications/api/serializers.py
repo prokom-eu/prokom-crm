@@ -19,17 +19,15 @@ class NotificationSerializer(serializers.Serializer[Notification]):
     id = serializers.UUIDField()
     text = serializers.CharField()
     subject = serializers.SerializerMethodField()
-    created_at = serializers.DateTimeField()
-    is_read = serializers.SerializerMethodField()
+    occurred_at = serializers.DateTimeField()
+    # The hour, because a person may notice that somebody else has read it.
+    read_at = serializers.DateTimeField(allow_null=True)
 
     @extend_schema_field(SubjectSerializer(allow_null=True))
     def get_subject(self, message: Notification) -> dict[str, Any] | None:
         if message.subject_id is None:
             return None
         return {"kind": message.subject_kind, "id": str(message.subject_id)}
-
-    def get_is_read(self, message: Notification) -> bool:
-        return message.read_at is not None
 
 
 class InboxSerializer(serializers.Serializer[dict[str, Any]]):
