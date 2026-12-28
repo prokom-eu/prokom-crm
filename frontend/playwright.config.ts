@@ -8,6 +8,8 @@ const apiUrl = `http://127.0.0.1:${String(ports.api)}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // why: Playwright czyści ten katalog na starcie, a obok leżą zrzuty z `make shots`.
+  outputDir: "test-results/e2e",
   forbidOnly: Boolean(process.env.CI),
   // Test niestabilny naprawiamy, nie ponawiamy do skutku (docs/11 §5).
   retries: 0,
@@ -24,7 +26,8 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm start -H 127.0.0.1 -p ${String(ports.web)}`,
       url: webUrl,
-      env: { API_ORIGIN: apiUrl },
+      // Strona komponentów istnieje tylko tam, gdzie ją włączymy (docs/17-wyglad.md §5).
+      env: { API_ORIGIN: apiUrl, UI_PREVIEW: "1" },
       timeout: 180_000,
     },
   ],

@@ -1,0 +1,258 @@
+/*
+ * Wszystkie kolory, promienie, kroje i wielkości (docs/17-wyglad.md §2). Poza tym plikiem ich nie ma:
+ * pilnuje tego reguła lint `design/no-raw-values`, a kontrastu test `contrast.test.ts`.
+ *
+ * light-dark(jasny, ciemny): tryb wybiera `color-scheme`, więc „jak w systemie” działa bez skryptu
+ * i bez drugiej kopii wartości.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Marka: zespół, zestaw Las */
+  --accent: light-dark(#2e8b3d, #3d934b);
+  --primary: #287835;
+  --primary-deep: #1c5425;
+  --primary-2: #097c79;
+  --primary-text: light-dark(#22682e, #afd2b5);
+  --primary-soft: light-dark(#e4f0e6, #203f2b);
+  --bg: light-dark(#f8fbf8, #09100e);
+  --slab: light-dark(#12251b, #132a1c);
+  --slab-2: light-dark(#0c4a4b, #0c4f50);
+  /* Poświata u góry ekranu i szyna menu */
+  --glow: light-dark(#97c59e, #1b4d25);
+  --rail: light-dark(#1e4f29, #1a4124);
+  --rail-2: light-dark(#0c3b3c, #0c3032);
+
+  /* Wspólne dla marek */
+  --ink: light-dark(#12161b, #f5f7f9);
+  --ink-muted: light-dark(#3a434d, #c9d0d8);
+  --hairline: light-dark(rgba(18, 22, 27, 0.1), rgba(255, 255, 255, 0.14));
+  --card: light-dark(rgba(255, 255, 255, 0.9), rgba(26, 30, 35, 0.88));
+  --card-rim: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.1));
+  --field: light-dark(#ffffff, #101317);
+  --field-line: light-dark(#878f98, #737d88);
+  --track: light-dark(#eceef1, #2b3037);
+  --neutral: light-dark(rgba(18, 22, 27, 0.075), rgba(255, 255, 255, 0.13));
+  --glass: light-dark(rgba(255, 255, 255, 0.46), rgba(24, 28, 33, 0.42));
+  --glass-filter: blur(30px) saturate(185%);
+  --glass-rim: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.28));
+  --shadow: light-dark(rgba(18, 28, 40, 0.22), rgba(0, 0, 0, 0.6));
+  --selected: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.1));
+  --panel: light-dark(#ffffff, #15191e);
+  --scrim: rgba(9, 13, 17, 0.42);
+
+  /* Na kolorowej karcie i szynie */
+  --on-primary: #ffffff;
+  --on-primary-muted: #f1f5f3;
+  --on-color-raised: rgba(255, 255, 255, 0.15);
+  --on-color-sunken: rgba(0, 0, 0, 0.26);
+  --on-color-rim: rgba(255, 255, 255, 0.35);
+
+  /* Stany: takie same przy każdym zestawie */
+  --ok-bg: light-dark(#dcf3e1, #16351f);
+  --ok-text: light-dark(#17602b, #96e6ab);
+  --warn-bg: light-dark(#fff0cc, #3d2d06);
+  --warn-text: light-dark(#7a4700, #ffd583);
+  --danger-bg: light-dark(#fde5e2, #471a16);
+  --danger-text: light-dark(#a1241a, #ffb4ab);
+
+  /* Logo ma własne barwy, niezależne od zestawu */
+  --logo-letters: light-dark(#121613, #ffffff);
+  --logo-line: light-dark(#45a02c, #4fb034);
+
+  --radius-scale: 1;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-text="larger"] {
+  font-size: 110%;
+}
+
+:root[data-text="largest"] {
+  font-size: 120%;
+}
+
+[data-palette="ocean"] {
+  --accent: #1677ff;
+  --primary: #1367dc;
+  --primary-deep: #0d489a;
+  --primary-2: #077b87;
+  --primary-text: light-dark(#1053b2, #aacfff);
+  --primary-soft: light-dark(#e1edff, #193965);
+  --bg: light-dark(#f7faff, #080f18);
+  --slab: light-dark(#0e223d, #0e2647);
+  --slab-2: light-dark(#0c545e, #0c5a64);
+  --glow: light-dark(#8bbbff, #0f428a);
+  --rail: light-dark(#11458e, #103971);
+  --rail-2: light-dark(#0c424a, #0c363d);
+}
+
+[data-palette="dusk"] {
+  --accent: light-dark(#5b4be0, #7b6fe6);
+  --primary: #5b4be0;
+  --primary-deep: #40359d;
+  --primary-2: #bc326b;
+  --primary-text: light-dark(#4f41c1, #bfbaf2);
+  --primary-soft: light-dark(#eae8fb, #2e2c5c);
+  --bg: light-dark(#f9f9fe, #0b0c17);
+  --slab: light-dark(#1a1a38, #1d1c40);
+  --slab-2: light-dark(#6a2343, #732548);
+  --glow: light-dark(#ada5f0, #332b7a);
+  --rail: light-dark(#352e7e, #2c2765);
+  --rail-2: light-dark(#521e37, #411a2e);
+}
+
+[data-palette="amber"] {
+  --accent: #e8730c;
+  --primary: #ae5608;
+  --primary-deep: #7a3c06;
+  --primary-2: #bc326b;
+  --primary-text: light-dark(#8c4507, #f7cca8);
+  --primary-soft: light-dark(#fceddf, #58381c);
+  --bg: light-dark(#fefaf6, #120e0c);
+  --slab: light-dark(#342112, #3c2511);
+  --slab-2: light-dark(#6a2343, #732548);
+  --glow: light-dark(#f4b986, #7c400c);
+  --rail: light-dark(#7e430f, #643710);
+  --rail-2: light-dark(#521e37, #411a2e);
+}
+
+[data-palette="graphite"] {
+  --accent: light-dark(#4a525c, #787e85);
+  --primary: #4a525c;
+  --primary-deep: #343940;
+  --primary-2: #646d77;
+  --primary-text: light-dark(#4a525c, #b9bbc0);
+  --primary-soft: light-dark(#e7e9ea, #282e34);
+  --bg: light-dark(#f9f9f9, #0a0d10);
+  --slab: light-dark(#171b20, #1a1e23);
+  --slab-2: light-dark(#40464e, #444b54);
+  --glow: light-dark(#a5a9ae, #2a2f36);
+  --rail: light-dark(#2c3239, #252a30);
+  --rail-2: light-dark(#32383f, #292e35);
+}
+
+[data-palette="north"] {
+  --accent: #1677ff;
+  --primary: #1367dc;
+  --primary-deep: #0d489a;
+  --primary-2: #5b4be0;
+  --primary-text: light-dark(#1053b2, #aacfff);
+  --primary-soft: light-dark(#e1edff, #193965);
+  --bg: light-dark(#f7faff, #080f18);
+  --slab: light-dark(#0e223d, #0e2647);
+  --slab-2: light-dark(#302b71, #342d7a);
+  --glow: light-dark(#8bbbff, #0f428a);
+  --rail: light-dark(#11458e, #103971);
+  --rail-2: light-dark(#272359, #211f48);
+}
+
+[data-brand="business"] {
+  --accent: light-dark(#2f5bd0, #597bd9);
+  --primary: #2f5bd0;
+  --primary-deep: #214092;
+  --primary-2: #5b4be0;
+  --primary-text: light-dark(#294fb3, #afbfec);
+  --primary-soft: light-dark(#e4eaf9, #203057);
+  --bg: light-dark(#f8f9fd, #090d16);
+  --slab: light-dark(#121d35, #14203d);
+  --slab-2: light-dark(#302b71, #342d7a);
+  --glow: light-dark(#97ade8, #1c3472);
+  --rail: light-dark(#1e3775, #1a2d5f);
+  --rail-2: light-dark(#272359, #211f48);
+}
+
+[data-brand="client"] {
+  --accent: #1677ff;
+  --primary: #1367dc;
+  --primary-deep: #0d489a;
+  --primary-2: #077b87;
+  --primary-text: light-dark(#1053b2, #aacfff);
+  --primary-soft: light-dark(#e1edff, #193965);
+  --bg: light-dark(#f7faff, #080f18);
+  --slab: light-dark(#0e223d, #0e2647);
+  --slab-2: light-dark(#0c545e, #0c5a64);
+  --glow: light-dark(#8bbbff, #0f428a);
+  --rail: light-dark(#11458e, #103971);
+  --rail-2: light-dark(#0c424a, #0c363d);
+}
+
+/* Klasy Tailwinda. `initial` usuwa jego własne palety, promienie i kroje: działają tylko nasze. */
+@theme inline {
+  --color-*: initial;
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-2: var(--primary-2);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-track: var(--track);
+  --color-neutral: var(--neutral);
+  --color-selected: var(--selected);
+  --color-panel: var(--panel);
+  --color-scrim: var(--scrim);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-muted: var(--on-primary-muted);
+  --color-on-color-raised: var(--on-color-raised);
+  --color-on-color-sunken: var(--on-color-sunken);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-text: var(--ok-text);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-text: var(--warn-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --radius-*: initial;
+  --radius-hero: calc(40px * var(--radius-scale));
+  --radius-card: calc(28px * var(--radius-scale));
+  --radius-row: calc(20px * var(--radius-scale));
+  --radius-field: calc(16px * var(--radius-scale));
+  --radius-icon: calc(13px * var(--radius-scale));
+  --radius-pill: calc(999px * var(--radius-scale));
+
+  --font-*: initial;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-weight-*: initial;
+  --font-weight-medium: 500;
+  --font-weight-name: 650;
+  --font-weight-bold: 700;
+
+  --text-*: initial;
+  --text-caption: 0.8125rem;
+  --text-small: 0.90625rem;
+  --text-label: 0.9375rem;
+  --text-body: 1rem;
+  --text-lead: 1.0625rem;
+  --text-heading: 1.25rem;
+  --text-title: 1.625rem;
+  --text-figure: 2rem;
+  --text-display: clamp(1.75rem, 2.6vw, 2.5rem);
+  --text-screen: clamp(2.125rem, 3.4vw, 3.375rem);
+  --text-screen--letter-spacing: -0.035em;
+
+  --shadow-*: initial;
+  --shadow-choice: 0 1px 5px var(--shadow);
+
+  --ease-*: initial;
+  --ease-out: var(--ease);
+
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 760px;
+  --breakpoint-desktop: 1240px;
+}

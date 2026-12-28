@@ -4,6 +4,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
 
+import noRawDesignValues from "./eslint/no-raw-design-values.mjs";
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -21,6 +23,13 @@ export default defineConfig([
       "max-lines": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
       "no-console": "error",
     },
+  },
+  {
+    // Wygląd tylko z tokenów (docs/17-wyglad.md §2). Arkusze CSS sprawdza test tej reguły.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**"],
+    plugins: { design: { rules: { "no-raw-values": noRawDesignValues } } },
+    rules: { "design/no-raw-values": "error" },
   },
   {
     files: ["**/*.{js,mjs,cjs}"],
