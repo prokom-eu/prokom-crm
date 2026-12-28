@@ -63,20 +63,26 @@ for (const width of [390, 1024, 1600]) {
   }
 }
 
-function runningAnimations(page: Page) {
-  return page.evaluate(() => document.getAnimations().length);
-}
-
-test("przy ograniczonym ruchu nic się nie animuje", async ({ page }) => {
+test("przy ograniczonym ruchu nic się nie przesuwa", async ({ page }) => {
+  const save = page.getByRole("button", { name: "Wyślij ofertę" });
+  const hold = async () => {
+    await save.hover();
+    await page.mouse.down();
+  };
   await page.goto("/podglad");
-  // Szkielet miga bez końca, więc najpierw widać, że próba w ogóle coś mierzy.
-  expect(await runningAnimations(page)).toBeGreaterThan(0);
+  await hold();
+  // Najpierw widać, że próba w ogóle coś mierzy.
+  await expect(save).not.toHaveCSS("transform", "none");
+  await page.mouse.up();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await hold();
+  await expect(save).toHaveCSS("transform", "none");
+  await page.mouse.up();
   await page.getByRole("button", { name: "Usuń szkic" }).click();
 
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect.poll(() => runningAnimations(page)).toBe(0);
+  await expect(page.getByRole("dialog")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".shimmer").first()).toHaveCSS("animation-name", "none");
 });
 
 test("przy ograniczonej przezroczystości szkło ma pełne tło", async ({ page }) => {

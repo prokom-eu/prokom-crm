@@ -1,11 +1,12 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 
 const button = cva(
-  "press inline-flex items-center justify-center gap-2.5 rounded-pill text-center font-bold select-none disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress aria-busy:opacity-75",
+  "press inline-flex items-center justify-center gap-2.5 rounded-pill text-center font-bold select-none disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress",
   {
     variants: {
       tone: {
@@ -27,14 +28,20 @@ const button = cva(
   },
 );
 
-interface Props extends ComponentProps<"button">, VariantProps<typeof button> {
-  /** Czynność trwa: przycisk zostaje na miejscu i nie przyjmuje drugiego kliknięcia. */
-  busy?: boolean;
-  /** Wygląd przycisku na elemencie podanym w środku, np. na linku. */
-  asChild?: boolean;
-}
+type Props = ComponentProps<"button"> &
+  VariantProps<typeof button> &
+  (
+    | {
+        /** Czynność trwa: przycisk zostaje na miejscu i nie przyjmuje drugiego kliknięcia. */
+        busy?: boolean;
+        asChild?: false;
+      }
+    // Wygląd przycisku na elemencie podanym w środku, np. na linku.
+    | { busy?: never; asChild: true }
+  );
 
-export function Button({ tone, size, wide, busy, asChild, className, onClick, ...rest }: Props) {
+export function Button(props: Props) {
+  const { tone, size, wide, busy, asChild, className, onClick, children, ...rest } = props;
   const Element = asChild ? Slot.Root : "button";
   return (
     <Element
@@ -47,6 +54,15 @@ export function Button({ tone, size, wide, busy, asChild, className, onClick, ..
         else onClick?.(event);
       }}
       className={button({ tone, size, wide, className })}
-    />
+    >
+      {busy ? (
+        <>
+          <LoaderCircle aria-hidden className="size-4.5 shrink-0 animate-spin" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </Element>
   );
 }

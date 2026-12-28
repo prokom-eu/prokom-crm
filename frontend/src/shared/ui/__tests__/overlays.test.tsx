@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../Button";
@@ -31,7 +32,39 @@ describe("okno", () => {
   });
 });
 
-function Closing({ undo }: { undo: () => void }) {
+function OpenedFromList() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        Oferta 142
+      </button>
+      <Dialog title="Oferta 142" open={isOpen} onOpenChange={setIsOpen}>
+        <p>Szczegóły</p>
+      </Dialog>
+    </>
+  );
+}
+
+it("okno otwarte bez własnego przycisku też oddaje fokus temu, co je otworzyło", async () => {
+  render(<OpenedFromList />);
+  const row = screen.getByRole("button", { name: "Oferta 142" });
+  row.focus();
+  fireEvent.click(row);
+
+  fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(row).toHaveFocus();
+});
+
+function Closing({ name = "sprawę", undo }: { name?: string; undo: () => void }) {
   const { show } = useToast();
   return (
     <Button
@@ -39,7 +72,7 @@ function Closing({ undo }: { undo: () => void }) {
         show("Sprawa zamknięta", { undo });
       }}
     >
-      Zamknij sprawę
+      Zamknij {name}
     </Button>
   );
 }
@@ -63,21 +96,26 @@ describe("powiadomienie z „Cofnij”", () => {
   });
 
   it("nowe powiadomienie zastępuje stare, więc „Cofnij” dotyczy ostatniej czynności", () => {
-    const undo = vi.fn();
+    const [undoFirst, undoLast] = [vi.fn(), vi.fn()];
     render(
       <ToastProvider>
-        <Closing undo={undo} />
+        <Closing name="pierwszą" undo={undoFirst} />
+        <Closing name="ostatnią" undo={undoLast} />
       </ToastProvider>,
     );
-    const button = screen.getByRole("button", { name: "Zamknij sprawę" });
 
-    act(() => {
-      button.click();
-    });
-    act(() => {
-      button.click();
-    });
+    for (const name of ["Zamknij pierwszą", "Zamknij ostatnią", "Cofnij"])
+      act(() => {
+        screen.getByRole("button", { name }).click();
+      });
 
-    expect(screen.getAllByRole("button", { name: "Cofnij" })).toHaveLength(1);
+    expect(undoFirst).not.toHaveBeenCalled();
+    expect(undoLast).toHaveBeenCalledOnce();
+  });
+
+  it("obszar powiadomień przedstawia się po polsku", () => {
+    render(<ToastProvider>Treść</ToastProvider>);
+
+    expect(screen.getByRole("region", { name: "Powiadomienia (F8)" })).toBeInTheDocument();
   });
 });

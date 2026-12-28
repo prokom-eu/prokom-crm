@@ -9,7 +9,10 @@ export function ProgressBar({ label, value }: { label: string; value: number }) 
       aria-valuenow={percent}
       className="h-3 overflow-hidden rounded-pill bg-track"
     >
-      <div className="h-full rounded-pill bg-primary" style={{ width: `${String(percent)}%` }} />
+      <div
+        className="h-full rounded-pill bg-primary-text"
+        style={{ width: `${String(percent)}%` }}
+      />
     </div>
   );
 }

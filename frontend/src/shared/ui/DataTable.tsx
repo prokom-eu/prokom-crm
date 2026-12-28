@@ -54,7 +54,11 @@ export function DataTable<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
                   role="cell"
                   className="flex gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:group-last:border-0 @2xl:pr-4"
                 >
-                  <span className="w-24 shrink-0 text-small text-ink-muted @2xl:hidden">
+                  <span
+                    // why: czytnik ekranu bierze nazwę kolumny z nagłówka, więc tu byłaby drugi raz.
+                    aria-hidden
+                    className="w-24 shrink-0 text-small text-ink-muted @2xl:hidden"
+                  >
                     {column.header}
                   </span>
                   <span className={clsx("min-w-0 flex-1", column.isNumber && "whitespace-nowrap")}>

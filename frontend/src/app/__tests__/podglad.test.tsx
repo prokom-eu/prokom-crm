@@ -10,9 +10,9 @@ describe("strona z komponentami", () => {
     vi.unstubAllEnvs();
   });
 
-  it("nie istnieje, dopóki ktoś jej wprost nie włączy", async () => {
+  it.each([undefined, "", "0", "true"])("nie istnieje przy UI_PREVIEW=%s", async (value) => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("UI_PREVIEW", undefined);
+    vi.stubEnv("UI_PREVIEW", value);
 
     await expect(PreviewPage()).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });

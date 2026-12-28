@@ -29,7 +29,7 @@ export function ControlsSection() {
         <div className="flex flex-col gap-5">
           <Field label="Klient" defaultValue={LONG_NAME} hint="Zacznij pisać nazwę albo NIP" />
           <Field label="Telefon" defaultValue="12 34" error="Numer ma dziewięć cyfr" />
-          <Field label="Kod z aplikacji" code inputMode="numeric" placeholder="000000" />
+          <Field label="Kod z aplikacji" code inputMode="numeric" hint="Sześć cyfr" />
         </div>
       </Card>
       <Card aria-label="Przyciski i wybór">

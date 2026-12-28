@@ -143,7 +143,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
 - **Status:** do zrobienia
 - **Cel:** jedna rama ekranów w nowym wyglądzie, w której powstaną wszystkie funkcje.
 - **Zakres:** cztery części, każda jako osobne PR:
-  - **A. Tokeny i komponenty.** `tokens.css` dla trzech marek w dwóch trybach, krój Geist z repozytorium, komponenty z listy w `17-wyglad.md` §5, `format.ts`, strona podglądu komponentów dostępna tylko w trybie deweloperskim, `make shots`.
+  - **A. Tokeny i komponenty.** `tokens.css` dla trzech marek w dwóch trybach, krój Geist z repozytorium, komponenty z listy w `17-wyglad.md` §5, `format.ts`, strona podglądu komponentów dostępna tylko w trybie deweloperskim i w testach, `make shots`.
   - **B. Osobiste ustawienia.** Mały backend `core/preferences/`: `GET` i `PUT /api/v1/me/preferences`, tylko własne konto, lista dozwolonych pól i wartości. Atrybuty na `<html>` wpisuje serwer. Zakres 0.6: tryb, gotowy zestaw, wielkość tekstu, szerokość menu.
   - **C. Logowanie.** Ekran `L-Zespol`: hasło, potem kod albo klucz dostępu, kody zapasowe, ponowne potwierdzenie przy czynności wrażliwej, blokada po zbyt wielu próbach.
   - **D. Powłoka.** Menu z rejestru modułów, układ telefonu, pasek u góry w zakresie „przejdź do ekranu”, stany z planszy `Stany`, przycisk „Uwaga”, wejście `(strefa)` z pustą stroną startową.

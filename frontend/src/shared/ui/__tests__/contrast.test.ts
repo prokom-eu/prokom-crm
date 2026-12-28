@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { contrast, type Mode, over, parseColor, tokensOf } from "./cssTokens";
+import { contrast, type Mode, over, parseColor, TOKENS_CSS, tokensOf } from "./cssTokens";
 
 // `:root` to marka zespołu z zestawem Las: wartości domyślne.
 const SELECTORS = [
   ":root",
-  '[data-brand="business"]',
-  '[data-brand="client"]',
-  ...["ocean", "dusk", "amber", "graphite", "north"].map((name) => `[data-palette="${name}"]`),
+  ...[...TOKENS_CSS.matchAll(/^(\[data-(?:brand|palette)="\w+"\]) \{$/gm)].map(
+    ([, set = ""]) => set,
+  ),
 ];
 const MODES: Mode[] = ["light", "dark"];
 const SETS = SELECTORS.flatMap((set) => MODES.map((mode) => [set, mode] as const));
@@ -38,6 +38,10 @@ const PAIRS = [
   ["danger-text", "panel"],
 ] as const;
 
+it("sprawdza wszystkie marki i zestawy z pliku", () => {
+  expect(SELECTORS).toHaveLength(8);
+});
+
 describe.each(SETS)("kontrast zestawu %s, tryb %s", (set, mode) => {
   const tokens = tokensOf(set, mode);
   const color = (name: string) => parseColor(tokens[name] ?? `brak tokenu --${name}`);
@@ -51,6 +55,10 @@ describe.each(SETS)("kontrast zestawu %s, tryb %s", (set, mode) => {
     const button = over(color("neutral"), solid("card"));
 
     expect(contrast(color("ink"), button)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("pasek postępu ma co najmniej 3:1", () => {
+    expect(contrast(color("primary-text"), solid("track"))).toBeGreaterThanOrEqual(3);
   });
 
   it("obrys pola i fokus mają co najmniej 3:1", () => {

@@ -1,4 +1,7 @@
-/** Zmyślone dane, celowo długie: na nich sprawdzamy, czy nic nie wychodzi poza kartę. */
+/**
+ * Zmyślone dane, celowo długie: na nich sprawdzamy, czy nic nie wychodzi poza kartę.
+ * Traktuj je jak treść publiczną: trafiają do plików aplikacji, także tam, gdzie strona daje 404.
+ */
 export const LONG_NAME = "Gospodarstwo Agroturystyczne i Karczma Watra Wiśniewska-Kowalczyk sp. k.";
 export const LONG_AMOUNT = "1287300.50";
 const LONG_WORD = "Przedsiębiorstwo-Wielobranżowe-Dziewięćdziesięciokilkuosobowe";

@@ -13,7 +13,7 @@ export function UiPreview() {
           <div className="surface-glass flex h-14 items-center rounded-pill px-6">
             <Logo />
           </div>
-          <h1 className="text-screen leading-none font-bold tracking-tight">Komponenty</h1>
+          <h1 className="text-screen leading-none font-bold">Komponenty</h1>
         </header>
         <ContentSection />
         <ControlsSection />

@@ -115,7 +115,7 @@ Strefa Biznes jest niebieska, Strefa Klienta błękitna, wspólne logowanie bez 
 
 Baza: shadcn/ui kopiowane do `src/shared/ui` i podpięte pod tokeny. Lista startowa kroku 0.6: przycisk (główny, zwykły, na kolorze), pole, przełącznik, wybór z kilku, karta, karta główna, znacznik stanu, liczba z podpisem, pozycja listy, tabela, pasek postępu, okno, powiadomienie z „Cofnij”, stan pusty, szkielet ładowania.
 
-Wszystkie stoją na stronie `/podglad` (tylko tryb deweloperski albo `UI_PREVIEW=1`; na serwerze firmy: 404). Nowy komponent dopisz tam z długą nazwą i kwotą: ta strona jest też celem testów w przeglądarce i `make shots`. Kolumna z numerem, datą albo kwotą w tabeli ma `isNumber`, żeby liczba nie łamała się w środku.
+Wszystkie stoją na stronie `/podglad` (tylko tryb deweloperski albo `UI_PREVIEW=1` w testach; na serwerze firmy: 404). Strona nie woła API i ma wyłącznie zmyślone dane, bo jej kod i tak jest w plikach aplikacji. Nowy komponent dopisz tam z długą nazwą i kwotą: ta strona jest też celem testów w przeglądarce i `make shots`. Kolumna z numerem, datą albo kwotą w tabeli ma `isNumber`, żeby liczba nie łamała się w środku.
 
 - Każdy ekran ma stany: pusty, ładowanie, błąd, brak sieci, brak prawa (wzór: `Stany`). Każdy mówi, co zrobić.
 - Reakcja do 100 ms: zapis optymistyczny dla czynności odwracalnych. Pieniądze i wysyłka czekają na serwer.
