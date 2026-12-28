@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { Fingerprint } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/shared/ui/Button";
 
@@ -23,24 +23,34 @@ interface Props {
 /** Drugi składnik na trzy sposoby. Ten sam przy logowaniu i przy potwierdzaniu czynności. */
 export function SecondFactor({ methods, submitLabel, onDone, onLoggedOut }: Props) {
   const [kind, setKind] = useState<"phone" | "recovery">("phone");
-  const { mutate, reset, isPending, error } = useMutation({
+  // why: kod działa raz, a po przyjętym strona dopiero się zmienia; drugie kliknięcie by go powtórzyło.
+  const isSent = useRef(false);
+  const { mutate, reset, isPending, isSuccess, variables, error } = useMutation({
     mutationFn: (answer: () => Promise<Session>) => answer(),
     onSuccess: onDone,
     onError: (refusal) => {
+      isSent.current = false;
       if (isLoggedOut(refusal)) onLoggedOut?.();
     },
   });
   const isPhone = kind === "phone";
+  const isBusy = isPending || isSuccess;
+  const isKey = variables === givePasskey;
+  const send = (answer: () => Promise<Session>) => {
+    if (isSent.current) return;
+    isSent.current = true;
+    mutate(answer);
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <CodeForm
         kind={kind}
         submitLabel={submitLabel}
-        isBusy={isPending}
+        isBusy={isBusy && !isKey}
         error={error}
         onSubmit={(code) => {
-          mutate(() => (isPhone ? giveCode(code) : giveRecoveryCode(code)));
+          send(() => (isPhone ? giveCode(code) : giveRecoveryCode(code)));
         }}
       />
       {methods.includes("passkey") && (
@@ -52,8 +62,9 @@ export function SecondFactor({ methods, submitLabel, onDone, onLoggedOut }: Prop
             tone="neutral"
             size="large"
             wide
+            busy={isBusy && isKey}
             onClick={() => {
-              if (!isPending) mutate(givePasskey);
+              send(givePasskey);
             }}
           >
             <Fingerprint aria-hidden className="size-5" />
@@ -66,6 +77,7 @@ export function SecondFactor({ methods, submitLabel, onDone, onLoggedOut }: Prop
           tone="quiet"
           wide
           onClick={() => {
+            if (isBusy) return;
             reset();
             setKind(isPhone ? "recovery" : "phone");
           }}

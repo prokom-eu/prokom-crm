@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { queryKeys } from "@/shared/api/queryKeys";
 
 import { fetchMe } from "../api";
@@ -11,7 +12,7 @@ import { Passkeys } from "./Passkeys";
 import { RenewRecoveryCodes } from "./RenewRecoveryCodes";
 
 export function AccountScreen() {
-  const { data: me } = useQuery({ queryKey: queryKeys.me, queryFn: fetchMe });
+  const { data: me, error } = useQuery({ queryKey: queryKeys.me, queryFn: fetchMe });
   return (
     <main className="flex flex-col gap-5 px-4 py-6 tablet:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -23,6 +24,7 @@ export function AccountScreen() {
         </div>
         <LogOut />
       </div>
+      <ErrorNote error={error} />
       <div className="grid max-w-250 items-start gap-5 desktop:grid-cols-2">
         <Passkeys />
         <RenewRecoveryCodes />

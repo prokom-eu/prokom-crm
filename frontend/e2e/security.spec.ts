@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn, personWithPhone } from "./support/person";
+import { logIn, personWithPhone, refuseUntilConfirmed } from "./support/person";
 
 declare global {
   interface Window {
@@ -18,10 +18,12 @@ test("skrypt wpisany w nazwę jest tylko tekstem, a obcy skrypt się nie wykona"
   const name = "<script>wasAttacked=true</script><img src=x onerror=wasAttacked=true>";
   await logIn(page.request, await personWithPhone({ name }));
 
+  await refuseUntilConfirmed(page, "recovery-codes");
   const response = await page.goto("/konto");
   await expect(page.getByText(name)).toBeVisible();
   // Okno Radix dokłada własny styl; przy właściwej polityce nic nie zgłasza.
-  await page.getByLabel("Nazwa urządzenia").focus();
+  await page.getByRole("button", { name: "Wydaj nowe kody" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(violations).toEqual([]);
 
   const policy = response?.headers()["content-security-policy"] ?? "";

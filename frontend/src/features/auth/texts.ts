@@ -43,10 +43,11 @@ export const texts = {
     list: "Kody zapasowe",
     copy: "Skopiuj kody",
     copied: "Skopiowane",
+    notCopied: "Przeglądarka nie pozwoliła skopiować. Przepisz je albo wydrukuj.",
     enter: "Mam je zapisane, wejdź do systemu",
   },
   notice: {
-    sessionEnded: "Sesja się skończyła. Zaloguj się, a wrócisz tam, gdzie jesteś teraz.",
+    sessionEnded: "Sesja się skończyła. Zaloguj się, a wrócisz tam, gdzie byłeś.",
     stepExpired: "Minęło 10 minut od podania hasła. Podaj je jeszcze raz.",
   },
   confirmation: {
@@ -56,6 +57,7 @@ export const texts = {
   },
   advice: {
     credentials: "Adres albo hasło się nie zgadza.",
+    fields: "Tego nie da się przyjąć. Sprawdź, co jest wpisane, i popraw.",
     code: "Ten kod nie pasuje. Poczekaj na następny i spróbuj jeszcze raz.",
     recoveryCode: "Ten kod nie pasuje albo był już użyty.",
     passkey: "Nie potwierdzono kluczem. Spróbuj jeszcze raz albo wpisz kod.",

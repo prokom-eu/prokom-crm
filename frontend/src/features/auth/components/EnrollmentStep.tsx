@@ -4,11 +4,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect } from "react";
 
+import { ApiProblem } from "@/shared/api/problem";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { leaveTo } from "@/shared/navigation";
 import { Button } from "@/shared/ui/Button";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { beginEnrollment, confirmEnrollment } from "../api";
+import { LOGIN } from "../lib/addresses";
 import { isLoggedOut } from "../lib/advice";
 import { texts } from "../texts";
 import { CodeForm } from "./CodeForm";
@@ -33,6 +36,10 @@ export function EnrollmentStep({ onDone, onLoggedOut }: Props) {
     mutationFn: confirmEnrollment,
     onSuccess: ({ codes }) => {
       onDone(codes);
+    },
+    onError: (error) => {
+      // Telefon jest już włączony, tylko odpowiedź zginęła: serwer wie, który krok teraz.
+      if (error instanceof ApiProblem && error.status === 409) leaveTo(LOGIN);
     },
   });
   const refusal = enrollment.error ?? confirmation.error;

@@ -6,8 +6,7 @@ import { PasskeyRefused, PasskeysUnsupported } from "./passkeys";
 const { advice } = texts;
 const REFUSALS = new Map<string, string>([
   ["invalid_credentials", advice.credentials],
-  ["invalid_second_factor", advice.code],
-  ["invalid_code", advice.code],
+  ["invalid", advice.fields],
 ]);
 
 export const isLoggedOut = (error: Error) => error instanceof ApiProblem && error.status === 401;

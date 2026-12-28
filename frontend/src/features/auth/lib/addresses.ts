@@ -19,6 +19,15 @@ export function safeReturn(wanted: string | undefined): string {
   if (!wanted?.startsWith("/") || !URL.canParse(wanted, HERE)) return START;
   const { origin, pathname, search } = new URL(wanted, HERE);
   const isElsewhere = origin !== HERE || pathname.startsWith("//");
-  const isPage = !isLoginPage(pathname) && !pathname.startsWith("/api/");
-  return !isElsewhere && isPage ? pathname + search : START;
+  return !isElsewhere && isPage(pathname) ? pathname + search : START;
+}
+
+/** Pliki z API i samo logowanie to nie miejsca, do których się wraca, jakkolwiek zapisane. */
+function isPage(pathname: string): boolean {
+  try {
+    const path = decodeURIComponent(pathname).toLowerCase();
+    return !isLoginPage(path) && !/^\/api(\/|$)/.test(path);
+  } catch {
+    return false;
+  }
 }

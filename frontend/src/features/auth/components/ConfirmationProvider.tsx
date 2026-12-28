@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
 
 import { ApiProblem } from "@/shared/api/problem";
 import { Dialog } from "@/shared/ui/Dialog";
@@ -34,6 +34,8 @@ export function useConfirmed(): Confirmed {
 
 export function ConfirmationProvider({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question | null>(null);
+  // Jedno pytanie dla wszystkich czynności, które zaczęły się naraz.
+  const pending = useRef<Promise<boolean> | null>(null);
 
   const confirmed = useCallback<Confirmed>(async (action) => {
     try {
@@ -41,12 +43,11 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (!needsConfirmation(error)) throw error;
     }
-    const { methods } = await fetchSession();
-    const isConfirmed = await new Promise<boolean>((answer) => {
-      setQuestion({ methods, answer });
+    pending.current ??= ask(setQuestion).finally(() => {
+      pending.current = null;
+      setQuestion(null);
     });
-    setQuestion(null);
-    if (!isConfirmed) throw new ConfirmationCancelled();
+    if (!(await pending.current)) throw new ConfirmationCancelled();
     return action();
   }, []);
 
@@ -73,6 +74,13 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
       )}
     </ConfirmationContext>
   );
+}
+
+async function ask(show: (question: Question) => void): Promise<boolean> {
+  const { methods } = await fetchSession();
+  return new Promise((answer) => {
+    show({ methods, answer });
+  });
 }
 
 const needsConfirmation = (error: unknown) =>

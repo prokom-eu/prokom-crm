@@ -1,20 +1,14 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { logIn, newPerson, type NewPerson, personWithPhone } from "./support/person";
+import { givePasswordOn, logIn, newPerson, personWithPhone } from "./support/person";
 import { currentCode, previousCode } from "./support/totp";
-
-async function givePassword(page: Page, { email, password }: NewPerson) {
-  await page.getByLabel("E-mail firmowy").fill(email);
-  await page.getByLabel("Hasło", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Dalej" }).click();
-}
 
 test("hasło i kod z telefonu wpuszczają, a wylogowanie zamyka panel", async ({ page }) => {
   const person = await personWithPhone();
   await page.goto("/konto");
   await expect(page).toHaveURL("/logowanie?powrot=%2Fkonto");
 
-  await givePassword(page, person);
+  await givePasswordOn(page, person);
   await page.getByLabel("Sześć cyfr z telefonu").fill(currentCode(person.secret));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/konto");
@@ -32,7 +26,7 @@ test("pierwsze logowanie daje kody zapasowe, a kod zapasowy wpuszcza bez telefon
   const person = await newPerson();
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/logowanie");
-  await givePassword(page, person);
+  await givePasswordOn(page, person);
 
   // Odwróconego kodu część aplikacji nie czyta, więc tło jest jasne także w trybie ciemnym.
   const background = page.getByRole("img", { name: /Kod QR/ }).locator("..");
@@ -49,7 +43,7 @@ test("pierwsze logowanie daje kody zapasowe, a kod zapasowy wpuszcza bez telefon
 
   await page.goto("/konto");
   await page.getByRole("button", { name: "Wyloguj się" }).click();
-  await givePassword(page, person);
+  await givePasswordOn(page, person);
   await page.getByRole("button", { name: /mam kod zapasowy/ }).click();
   await page.getByLabel("Kod zapasowy").fill(recoveryCode);
   await page.getByRole("button", { name: "Wejdź do systemu" }).click();
@@ -76,7 +70,7 @@ test("klucz dostępu działa zamiast kodu", async ({ page, context }) => {
   await expect(page.getByText("Laptop na próbę")).toBeVisible();
   await page.getByRole("button", { name: "Wyloguj się" }).click();
 
-  await givePassword(page, person);
+  await givePasswordOn(page, person);
   await page.getByRole("button", { name: "Klucz dostępu" }).click();
 
   await expect(page).toHaveURL("/");
@@ -94,7 +88,7 @@ test("następna osoba w tej samej karcie nie widzi niczego po poprzedniej", asyn
 
   await expect(page).toHaveURL("/logowanie");
   await expect(page.locator("html")).toHaveAttribute("data-palette", "forest");
-  await givePassword(page, second);
+  await givePasswordOn(page, second);
   await page.getByLabel("Sześć cyfr z telefonu").fill(currentCode(second.secret));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");

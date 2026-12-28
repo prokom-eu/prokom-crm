@@ -15,14 +15,17 @@ import { texts } from "../texts";
 export function RemovePasskey({ id, name }: { id: string; name: string }) {
   const client = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const { mutate, isPending, error } = useSensitiveAction(removePasskey, () => {
+  const { mutate, reset, isPending, error } = useSensitiveAction(removePasskey, () => {
     setIsOpen(false);
     return client.invalidateQueries({ queryKey: queryKeys.passkeys });
   });
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={setIsOpen}
+      onOpenChange={(open) => {
+        reset();
+        setIsOpen(open);
+      }}
       title={texts.passkeys.removeTitle}
       text={texts.passkeys.removeText(name)}
       trigger={

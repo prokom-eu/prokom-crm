@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn, newPerson, personWithPhone } from "../e2e/support/person";
+import { givePasswordOn, logIn, newPerson, personWithPhone } from "../e2e/support/person";
 import { shoot } from "./shoot";
 
 test("logowanie", async ({ page }) => {
@@ -11,9 +11,7 @@ test("logowanie", async ({ page }) => {
 test("drugi krok i konto", async ({ page }) => {
   const person = await personWithPhone();
   await page.goto("/logowanie");
-  await page.getByLabel("E-mail firmowy").fill(person.email);
-  await page.getByLabel("Hasło", { exact: true }).fill(person.password);
-  await page.getByRole("button", { name: "Dalej" }).click();
+  await givePasswordOn(page, person);
   await expect(page.getByLabel("Sześć cyfr z telefonu")).toBeFocused();
   await shoot(page, "logowanie-kod");
 
@@ -26,9 +24,7 @@ test("drugi krok i konto", async ({ page }) => {
 test("pierwsze logowanie", async ({ page }) => {
   const person = await newPerson();
   await page.goto("/logowanie");
-  await page.getByLabel("E-mail firmowy").fill(person.email);
-  await page.getByLabel("Hasło", { exact: true }).fill(person.password);
-  await page.getByRole("button", { name: "Dalej" }).click();
+  await givePasswordOn(page, person);
   await expect(page.getByRole("img", { name: /Kod QR/ })).toBeVisible();
   await shoot(page, "logowanie-pierwsze");
 });

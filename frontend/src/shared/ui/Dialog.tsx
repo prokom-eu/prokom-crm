@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog as Radix } from "radix-ui";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { Button } from "./Button";
 
@@ -24,12 +24,10 @@ export function Dialog({ title, text, trigger, children, ...state }: Props) {
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Radix.Content
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement;
-          }}
           // why: Radix oddaje fokus tylko własnemu przyciskowi, a okno otwiera też lista i skrót.
           onCloseAutoFocus={(event) => {
             const element = opener.current;
+            opener.current = null;
             if (!(element instanceof HTMLElement) || element === document.body) return;
             if (!element.isConnected) return;
             event.preventDefault();
@@ -38,6 +36,7 @@ export function Dialog({ title, text, trigger, children, ...state }: Props) {
           {...(text ? {} : { "aria-describedby": undefined })}
           className="surface-window appear fixed inset-x-3 top-1/2 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-120 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-card p-6 text-ink wrap-anywhere"
         >
+          <RememberOpener opener={opener} />
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Radix.Title className="text-title leading-tight font-bold tracking-tight">
@@ -58,4 +57,12 @@ export function Dialog({ title, text, trigger, children, ...state }: Props) {
       </Radix.Portal>
     </Radix.Root>
   );
+}
+
+/** Zapamiętuje, skąd ktoś przyszedł, zanim pole w oknie samo weźmie fokus. */
+function RememberOpener({ opener }: { opener: RefObject<Element | null> }) {
+  useLayoutEffect(() => {
+    opener.current ??= document.activeElement;
+  }, [opener]);
+  return null;
 }

@@ -8,11 +8,15 @@ import { Button } from "@/shared/ui/Button";
 import { texts } from "../texts";
 
 export function RecoveryCodes({ codes }: { codes: string[] }) {
-  const [isCopied, setIsCopied] = useState(false);
+  const [isCopied, setIsCopied] = useState<boolean>();
   const Icon = isCopied ? Check : Copy;
   const copy = async () => {
-    await navigator.clipboard.writeText(codes.join("\n"));
-    setIsCopied(true);
+    try {
+      await navigator.clipboard.writeText(codes.join("\n"));
+      setIsCopied(true);
+    } catch {
+      setIsCopied(false);
+    }
   };
   return (
     <div className="flex flex-col gap-4">
@@ -33,6 +37,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
         <Icon aria-hidden className="size-5" />
         <span aria-live="polite">{isCopied ? texts.recovery.copied : texts.recovery.copy}</span>
       </Button>
+      {isCopied === false && <p role="alert">{texts.recovery.notCopied}</p>}
     </div>
   );
 }

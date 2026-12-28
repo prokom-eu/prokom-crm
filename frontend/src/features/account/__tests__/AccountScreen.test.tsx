@@ -1,48 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Providers } from "@/app/providers";
-import { done, fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
-import { ConfirmationProvider } from "@/features/auth/components/ConfirmationProvider";
+import { done, refuse } from "@/features/auth/__tests__/fakeApi";
 import { leaveTo } from "@/shared/navigation";
 
-import { AccountScreen } from "../components/AccountScreen";
+import { confirmFirst, confirmWithCode, LAPTOP, LOGGED_IN, open, press } from "./accountScreen";
 
 vi.mock("@/shared/navigation", () => ({ leaveTo: vi.fn() }));
-
-const ME = {
-  id: "1",
-  email: "anna@example.test",
-  full_name: "Anna Testowa",
-  role: "SALES",
-  permissions: [],
-  lines: [],
-};
-const LAPTOP = { id: "k1", name: "Laptop w biurze", created_at: "2027-01-14T09:00:00Z" };
-const LOGGED_IN = { state: "logged_in", methods: ["totp", "recovery_code"] };
-const confirmFirst = refuse(403, "confirmation_required");
-
-function open(answers: Parameters<typeof fakeApi>[0]) {
-  const api = fakeApi({ "GET auth/me": ME, "GET auth/passkeys": [[LAPTOP], []], ...answers });
-  render(
-    <Providers>
-      <ConfirmationProvider>
-        <AccountScreen />
-      </ConfirmationProvider>
-    </Providers>,
-  );
-  return api;
-}
-const press = (name: string | RegExp, inside = screen as Pick<typeof screen, "getByRole">) => {
-  fireEvent.click(inside.getByRole("button", { name }));
-};
-async function confirmWithCode() {
-  const dialog = await screen.findByRole("dialog", { name: "Potwierdź, że to Ty" });
-  fireEvent.change(within(dialog).getByLabelText("Sześć cyfr z telefonu"), {
-    target: { value: "123456" },
-  });
-  press("Potwierdź", within(dialog));
-}
 
 describe("moje konto", () => {
   beforeEach(() => {
@@ -173,5 +137,14 @@ describe("moje konto", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Spróbuj za chwilę/);
     expect(leaveTo).not.toHaveBeenCalled();
+  });
+
+  it("gdy nie da się wczytać danych, mówi to, zamiast pokazać puste miejsce", async () => {
+    open({ "GET auth/me": refuse(404, "error"), "GET auth/passkeys": refuse(404, "error") });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("alert")).toHaveLength(2);
+    });
+    expect(screen.queryByText(/Nie masz jeszcze żadnego klucza/)).not.toBeInTheDocument();
   });
 });

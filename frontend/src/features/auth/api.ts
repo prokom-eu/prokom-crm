@@ -1,8 +1,8 @@
 import { api } from "@/shared/api/client";
-import { answerOf } from "@/shared/api/problem";
+import { answerOf, ApiProblem } from "@/shared/api/problem";
 import type { components } from "@/shared/api/schema";
 
-import { answerWithPasskey } from "./lib/passkeys";
+import { answerWithPasskey, PasskeyRefused } from "./lib/passkeys";
 
 type Login = components["schemas"]["Login"];
 
@@ -23,7 +23,13 @@ export const giveRecoveryCode = (code: string) =>
 export async function givePasskey() {
   const options = await answerOf(api.POST("/api/v1/auth/second-factor/passkey/options"));
   const credential = await answerWithPasskey(options);
-  return answerOf(api.POST("/api/v1/auth/second-factor/passkey", { body: { credential } }));
+  try {
+    return await answerOf(api.POST("/api/v1/auth/second-factor/passkey", { body: { credential } }));
+  } catch (error) {
+    // why: ten sam kod odmowy dostaje zły kod z telefonu, a rada jest inna.
+    const isRefused = error instanceof ApiProblem && error.code === "invalid_second_factor";
+    throw isRefused ? new PasskeyRefused("Passkey was refused", { cause: error }) : error;
+  }
 }
 
 export const beginEnrollment = () => answerOf(api.POST("/api/v1/auth/enrollment/totp"));

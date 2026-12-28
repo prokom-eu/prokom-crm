@@ -19,6 +19,10 @@ describe("powrót po zalogowaniu", () => {
     "javascript:alert(1)",
     "/logowanie?powrot=/logowanie",
     "/api/v1/files/1",
+    "/api",
+    "/%61pi/v1/files/1",
+    "/API/v1/files/1",
+    "/%E0%A4%A",
   ])("nie wyprowadza poza panel: %s", (path) => {
     expect(safeReturn(path)).toBe("/");
   });

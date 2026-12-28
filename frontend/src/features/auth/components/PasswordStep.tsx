@@ -6,6 +6,7 @@ import { type SubmitEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
+import { useIsReady } from "@/shared/useIsReady";
 
 import { givePassword } from "../api";
 import type { Session } from "../server";
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function PasswordStep({ notice, isReturn, onDone }: Props) {
+  const isReady = useIsReady();
   const [isVisible, setIsVisible] = useState(false);
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
@@ -69,7 +71,15 @@ export function PasswordStep({ notice, isReturn, onDone }: Props) {
         }
       />
       <ErrorNote error={error} />
-      <Button type="submit" size="large" wide busy={isPending}>
+      <Button
+        type="submit"
+        size="large"
+        wide
+        busy={isPending}
+        // why: zanim ruszą skrypty, przeglądarka wysłałaby formularz sama i skasowała wpisany tekst.
+        disabled={!isReady}
+        className="disabled:opacity-100"
+      >
         {texts.password.submit}
       </Button>
     </form>

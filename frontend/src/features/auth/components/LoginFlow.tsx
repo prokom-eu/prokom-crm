@@ -51,7 +51,7 @@ export function LoginFlow({ session: initial, returnTo, sessionEnded }: Props) {
   if (recoveryCodes) {
     return (
       <div className="flex flex-col gap-5">
-        <StepHeading title={texts.recovery.title} lead={texts.recovery.lead} />
+        <StepHeading title={texts.recovery.title} lead={texts.recovery.lead} takesFocus />
         <RecoveryCodes codes={recoveryCodes} />
         <Button size="large" wide onClick={enter}>
           {texts.recovery.enter}
@@ -59,19 +59,22 @@ export function LoginFlow({ session: initial, returnTo, sessionEnded }: Props) {
       </div>
     );
   }
-  if (session.state === "enrollment") {
-    return <EnrollmentStep onDone={setRecoveryCodes} onLoggedOut={expire} />;
-  }
-  if (session.state === "second_factor") {
+  if (session.state === "enrollment" || session.state === "second_factor") {
     return (
       <div className="flex flex-col gap-5">
-        <StepHeading title={texts.code.title} lead={texts.code.lead} />
-        <SecondFactor
-          methods={session.methods}
-          submitLabel={texts.code.submit}
-          onDone={enter}
-          onLoggedOut={expire}
-        />
+        {session.state === "enrollment" ? (
+          <EnrollmentStep onDone={setRecoveryCodes} onLoggedOut={expire} />
+        ) : (
+          <>
+            <StepHeading title={texts.code.title} lead={texts.code.lead} />
+            <SecondFactor
+              methods={session.methods}
+              submitLabel={texts.code.submit}
+              onDone={enter}
+              onLoggedOut={expire}
+            />
+          </>
+        )}
         <Button
           tone="quiet"
           wide

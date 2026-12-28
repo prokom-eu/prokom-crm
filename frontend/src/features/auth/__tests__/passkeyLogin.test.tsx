@@ -6,7 +6,7 @@ import { leaveTo } from "@/shared/navigation";
 
 import { LoginFlow } from "../components/LoginFlow";
 import type { Session } from "../server";
-import { fakeApi } from "./fakeApi";
+import { fakeApi, refuse } from "./fakeApi";
 
 vi.mock("@/shared/navigation", () => ({ leaveTo: vi.fn() }));
 
@@ -64,6 +64,19 @@ describe("klucz dostępu zamiast kodu", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Nie potwierdzono kluczem/);
     expect(leaveTo).not.toHaveBeenCalled();
+  });
+
+  it("klucz odrzucony przez serwer to nie zły kod", async () => {
+    browserWith(() => Promise.resolve({ toJSON: () => CREDENTIAL }));
+    fakeApi({
+      "POST auth/second-factor/passkey/options": OPTIONS,
+      "POST auth/second-factor/passkey": refuse(400, "invalid_second_factor"),
+    });
+
+    openAndUseKey();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Nie potwierdzono kluczem/);
+    expect(screen.queryByText(/Ten kod nie pasuje/)).not.toBeInTheDocument();
   });
 
   it("starej przeglądarce mówi, że kluczy nie obsługuje", async () => {
