@@ -37,6 +37,7 @@ Testy w przeglądarce nie blokują PR (ADR 0005). Czerwony wynik po scaleniu zak
 | cały zestaw szybkich testów backendu | do 2 min | 3 min |
 | testy w przeglądarce po scaleniu | do 6 min | 10 min |
 
+- Limit 5 s dotyczy osobno testu i każdego przygotowania (fixture) robionego dla jednego testu. Przygotowanie wspólne, na przykład założenie bazy, się nie liczy, także gdy zamawia je dopiero pierwszy test.
 - `pytest --durations=20` pokazuje najwolniejsze testy w każdym biegu.
 - Test wolniejszy niż 1 s dostaje znacznik `slow` z komentarzem `why:` albo zostaje przyspieszony. Najczęstsze przyczyny: niepotrzebna baza, tworzenie zbyt wielu obiektów, prawdziwe generowanie PDF.
 - Gdy mediana PR przekracza 5 minut (`make ci-czasy`), następny PR to przyspieszenie testów, a nie nowa funkcja.
