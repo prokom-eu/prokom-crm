@@ -1,0 +1,58 @@
+[project]
+name = "prokom-crm-agent"
+version = "0.1.0"
+description = "Program w firmie: czyta Subiekta i SeKaFi, wysyła paczki do CRM (docs/08 §2)"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "httpx>=0.29.0",
+]
+
+[dependency-groups]
+dev = [
+    "cryptography>=51.0.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-timeout>=2.4.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+# why: kwarantanna (docs/21 §2), jak w backendzie.
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "--cov"]
+timeout = 5
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "T20", "RET", "SIM", "ARG", "PTH",
+    "PL", "TRY", "RUF", "S", "BLE", "TD", "ERA", "PERF",
+]
+# why: krótkie zdanie przy błędzie czyta osoba, która ustawia program; osobne klasy nic nie dodają.
+ignore = ["TRY003"]
+
+[tool.ruff.lint.per-file-ignores]
+# why: jak w backendzie: `assert` to mechanizm pytest, a tokeny są zmyślone.
+"tests/**/*.py" = ["S101", "PLR2004", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+
+[tool.coverage.run]
+branch = true
+source = ["prokom_agent"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
