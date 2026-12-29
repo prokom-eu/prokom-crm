@@ -50,6 +50,14 @@ Zasady:
 | sprzedaż dnia | obrót w raporcie (fala 2) | wieczorem |
 | urządzenia i przeglądy z SeKaFi | sprzęt klienta i terminy (fala 3) | codziennie albo z pliku |
 
+Co robi CRM z paczką (klocek `bridge`):
+
+- Zna rodzaje danych i ich wersje. Nieznany rodzaj albo wersja to odmowa z kodem `unknown_batch_format`, a następne paczki wchodzą normalnie.
+- Paczka ma najwyżej 500 rekordów, a każdy rekord ma niepusty i niepowtórzony identyfikator ze źródła. Inaczej: `invalid_batch`.
+- Paczka wchodzi cała albo wcale. Dziennik zdarzeń dostaje rodzaj i liczbę rekordów, nigdy treść.
+- Bramkę otwiera skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu.
+- „Od kiedy nie ma danych” to czas ostatniej przyjętej paczki danego rodzaju, także pustej.
+
 W fali 0 powstaje szkielet: usługa, kanał, paczki i atrapa źródła (`FakeSubiekt`). Prawdziwy odczyt dochodzi po próbie 0.8.
 
 ## 3. Próby: pytania, na które muszą odpowiedzieć

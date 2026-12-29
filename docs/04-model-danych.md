@@ -111,9 +111,10 @@ EAN nie jest unikalnym kluczem produktu: hurtownie mylą kody, a ten sam towar b
 
 | Obiekt | Najważniejsze pola | Uwagi |
 |---|---|---|
-| `BridgeClient` | nazwa, skrót tokenu, ostatni kontakt, wersja programu | jeden wpis na instalację |
-| `Batch` | klient mostu, rodzaj danych, wersja formatu, identyfikator paczki, liczba rekordów, stan, błędy | paczka przyjęta raz, powtórka jest pomijana |
+| `BridgeClient` | nazwa, skrót tokenu, kiedy token wycofano, ostatni kontakt, wersja programu | jeden wpis na instalację; nowy token zastępuje poprzedni |
+| `Batch` | klient mostu, rodzaj danych, wersja formatu, identyfikator paczki, liczba rekordów, stan, kod błędu | paczka przyjęta raz, powtórka jest pomijana; odrzucona zostaje bez rekordów i może wejść pod tym samym numerem, gdy CRM pozna jej format |
 | `StagedRecord` | paczka, rodzaj, identyfikator w źródle, treść, skrót treści | poczekalnia; do klocków trafia przez ich `application` |
+| `TokenRefusal` | klient mostu (gdy wiadomo, czyj był token), kiedy | próba wejścia ze złym albo wycofanym tokenem; najwyżej jeden wpis na 10 minut |
 
 Dane z Subiekta nie nadpisują kart po cichu. Różnica między kartą a źródłem jest propozycją do decyzji albo aktualizacją pól oznaczonych jako „prowadzone przez Subiekta”.
 

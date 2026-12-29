@@ -127,6 +127,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S51 | 29.12.2026 · 0.6 | Plansza `Stany` obiecuje przy braku internetu „Trzy zmiany czekają i wyślą się same”, a kolejki zmian nie ma | kolejkę daje Szybki zapis (1.8). Do tego czasu pasek mówi, że zapisywanie wróci z siecią | bez obietnicy kolejki |
 | S52 | 29.12.2026 · 0.6 | Strefa klientów i panel mają ten sam adres, więc ciasteczko pracownika idzie także ze strony Strefy | (a) osobna domena dla Strefy; (b) jeden adres, rozdzielony układem, regułą importu i CSP. Rekomendacja: (a), do decyzji przed falą 3, bo wtedy w Strefie pojawią się treści od klientów | (b), dopóki Strefa jest pustą stroną |
 | S53 | 29.12.2026 · 0.6 | Reguła rozdzielająca Strefę od panelu (`frontend/eslint/zones.mjs`) nie jest na liście „stop” | dopisać ją razem z plikami z S49 | zmianę reguły prowadzący traktuje jak „stop” |
+| S57 | 29.12.2026 · 0.7 | Poczekalnia trzyma surowe kopie danych klientów i nie ma terminu usunięcia. Usunięcie karty klienta jej nie obejmie | w kroku 1.2: usuwać rekord po przyjęciu go przez klocek, a resztę zadaniem nocnym po ustalonym czasie. Rekomendacja: 30 dni | poczekalnia ma tylko zmyślone dane; treść ma klasę „nigdy dla AI” |
 
 ## Zamknięte
 
