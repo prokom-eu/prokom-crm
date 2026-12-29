@@ -1,15 +1,17 @@
 """Tasks, promises and comments of people (KA 1 and 5 of step 1.5)."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from uuid import UUID
 
 import pytest
 from django.db import IntegrityError, transaction
 
 from apps.tasks.application import commands, errors
 from apps.tasks.application.dto import CUSTOMER, PromiseData, TaskData, about_case
-from apps.tasks.application.queries import broken_promises, comments_on, tasks_to_do
+from apps.tasks.application.queries import case_work, my_work
 from apps.tasks.models import Promise, Task
 from apps.tasks.tests.builders import TOMORROW, comment_by, promise_of, task_for
+from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
@@ -20,19 +22,23 @@ from tests.work import led_by
 pytestmark = pytest.mark.django_db
 
 
+def broken(person: StaffUser, now: datetime) -> list[UUID]:
+    return [one.id for one in my_work(person, now=now).broken_promises]
+
+
 def test_promise_asks_for_attention_after_its_time() -> None:
     anna, ola = seller(), seller(email="ola@example.test")
     promise = promise_of(anna, led_by(anna).pk)
 
-    assert broken_promises(anna, now=TOMORROW - timedelta(minutes=1)) == []
-    assert broken_promises(anna, now=TOMORROW) == [promise]
-    assert broken_promises(ola, now=TOMORROW) == []
+    assert broken(anna, TOMORROW - timedelta(minutes=1)) == []
+    assert broken(anna, TOMORROW) == [promise.pk]
+    assert broken(ola, TOMORROW) == []
 
     commands.keep_promise(as_(ola), promise_id=promise.pk)
     with pytest.raises(errors.PromiseKeptError):
         commands.keep_promise(as_(anna), promise_id=promise.pk)
 
-    assert broken_promises(anna, now=TOMORROW) == []
+    assert broken(anna, TOMORROW) == []
     promise.refresh_from_db()
     assert (promise.kept_by, promise.kept_at) == (ola, NOW)
 
@@ -55,7 +61,7 @@ def test_comment_knows_its_author_source_customer_and_class() -> None:
 
     assert (comment.author, comment.source, comment.data_class) == (anna, "PANEL", "confidential")
     assert (comment.case_id, comment.customer_id) == (case.pk, hotel.pk)
-    assert comments_on(anna, case.pk) == [comment]
+    assert [one.id for one in case_work(anna, case.pk).comments] == [comment.pk]
 
 
 def test_most_urgent_task_is_first_until_somebody_does_it() -> None:
@@ -63,12 +69,12 @@ def test_most_urgent_task_is_first_until_somebody_does_it() -> None:
     later, first = task_for(anna), task_for(anna, led_by(anna).pk)
     Task.objects.filter(pk=later.pk).update(due_at=TOMORROW + timedelta(days=1))
 
-    assert [one.pk for one in tasks_to_do(anna)] == [first.pk, later.pk]
+    assert [one.id for one in my_work(anna, now=NOW).tasks] == [first.pk, later.pk]
     commands.finish_task(as_(anna), task_id=first.pk)
     with pytest.raises(errors.TaskDoneError):
         commands.finish_task(as_(anna), task_id=first.pk)
 
-    assert [one.pk for one in tasks_to_do(anna)] == [later.pk]
+    assert [one.id for one in my_work(anna, now=NOW).tasks] == [later.pk]
     first.refresh_from_db()
     assert (first.done_by, first.done_at) == (anna, NOW)
 

@@ -153,6 +153,7 @@ SPECTACULAR_SETTINGS = {
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",
         "GateRule": "apps.cases.domain.progress.GateRule",
+        "Origin": "apps.tasks.domain.kinds.Origin",
         "Outcome": "apps.cases.domain.progress.Outcome",
         "ConsentSource": "apps.customers.domain.cards.ConsentSource",
         "CustomerKind": "apps.customers.domain.cards.CustomerKind",

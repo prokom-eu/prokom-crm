@@ -46,9 +46,8 @@ ACTIONS: dict[str, Callable[[Context, UUID], object]] = {
     "tasks.finish": lambda ctx, case: commands.finish_task(ctx, task_id=_only(Task, case)),
 }
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
-    "broken_promises": lambda user, _case: queries.broken_promises(user, now=TOMORROW),
-    "comments_on": queries.comments_on,
-    "tasks_to_do": lambda user, _case: queries.tasks_to_do(user),
+    "case_work": queries.case_work,
+    "my_work": lambda user, _case: queries.my_work(user, now=TOMORROW),
 }
 
 
@@ -98,7 +97,10 @@ def test_person_of_another_line_changes_nothing(name: str) -> None:
 def test_queries_ask_for_the_right_and_the_line(name: str) -> None:
     case = busy_case()
 
-    assert QUERIES[name](seller(SHOPS, email="sklep@example.test"), case) == []
+    outsider = seller(SHOPS, email="sklep@example.test")
+    with pytest.raises(RecordDeniedError):
+        queries.case_work(outsider, case)
+    assert queries.my_work(outsider, now=TOMORROW).tasks == ()
     with pytest.raises(AccessDeniedError):
         QUERIES[name](seller(email="lada@example.test", role=Role.SHOP), case)
 

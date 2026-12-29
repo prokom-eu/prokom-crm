@@ -36,3 +36,12 @@ def comment_by(person: StaffUser, case_id: UUID, *mentioned: UUID) -> Comment:
         as_(person), case_id=case_id, text="Klient woli środę", mentioned=mentioned
     )
     return Comment.objects.get(pk=added)
+
+
+def work_with_everything(person: StaffUser, pk: UUID) -> None:
+    """Under this identifier, so every address leads to something."""
+    about = {"subject_kind": "", "line": "", "origin": "PERSON", "due_at": TOMORROW}
+    Task.objects.create(
+        pk=pk, title="Zadzwoń", assignee=person, created_by=person, created_at=NOW, **about
+    )
+    Promise.objects.create(pk=pk, text="Oddzwonię", promised_by=person, created_at=NOW, **about)
