@@ -41,6 +41,8 @@ def person(role: Role) -> StaffUser:
                 "access.manage",
                 "bridge.deliver",
                 "bridge.manage",
+                "customers.edit",
+                "customers.view",
                 "feedback.send",
                 "files.use",
                 "modules.manage",
@@ -50,7 +52,17 @@ def person(role: Role) -> StaffUser:
                 "customers.export",
             },
         ),
-        (Role.SALES, {"feedback.send", "files.use", "offers.send", "offers.view_cost"}),
+        (
+            Role.SALES,
+            {
+                "customers.edit",
+                "customers.view",
+                "feedback.send",
+                "files.use",
+                "offers.send",
+                "offers.view_cost",
+            },
+        ),
         (Role.SHOP, {"feedback.send", "files.use"}),
         (Role.TIME_ONLY, {"feedback.send"}),
     ],
@@ -76,7 +88,13 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
 
     change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
-    assert permissions_of(salesperson) == {"feedback.send", "files.use", "offers.send"}
+    assert permissions_of(salesperson) == {
+        "customers.edit",
+        "customers.view",
+        "feedback.send",
+        "files.use",
+        "offers.send",
+    }
     assert not has_permission(salesperson, "offers.view_cost")
 
 

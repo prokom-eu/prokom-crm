@@ -26,8 +26,13 @@ TODAY = Module(
 TRIAL = replace(CUSTOMERS, code="trial", on_from_start=False, menu=())
 
 
+MADE_UP = {"customers.view", "today.view"}
+
+
 def register_examples(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(registry, "_permissions", dict(registry._permissions))
+    # why: an app may have the same names by now, with other definitions.
+    real = {code: one for code, one in registry._permissions.items() if code not in MADE_UP}
+    monkeypatch.setattr(registry, "_permissions", real)
     registry.register(Permission("customers.view", "Klienci", {Role.SALES}))
     registry.register(Permission("today.view", "Dziś", {Role.SALES, Role.SHOP}))
     monkeypatch.setattr(modules, "_modules", {})

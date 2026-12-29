@@ -1,0 +1,138 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+from uuid import UUID
+
+from apps.customers.domain.cards import (
+    AddressKind,
+    ConsentChannel,
+    ConsentPurpose,
+    ConsentSource,
+    CustomerKind,
+    CustomerSource,
+    CustomerState,
+    DuplicateReason,
+)
+from core.domain.lines import BusinessLine
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CardData:
+    """What people write on the card. The owner, the people and the addresses change separately."""
+
+    kind: CustomerKind
+    name: str = field(repr=False)
+    lines: tuple[BusinessLine, ...]
+    source: CustomerSource = CustomerSource.UNKNOWN
+    short_name: str = field(default="", repr=False)
+    nip: str = field(default="", repr=False)
+    regon: str = field(default="", repr=False)
+    how_to_talk: str = field(default="", repr=False)
+    referred_by: UUID | None = None
+    payer: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PersonData:
+    first_name: str = field(default="", repr=False)
+    last_name: str = field(default="", repr=False)
+    role: str = field(default="", repr=False)
+    phone: str = field(default="", repr=False)
+    email: str = field(default="", repr=False)
+    is_main: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddressData:
+    kind: AddressKind
+    city: str = field(repr=False)
+    street: str = field(default="", repr=False)
+    postal_code: str = field(default="", repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class CustomerName:
+    id: UUID
+    name: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConsentData:
+    channel: ConsentChannel
+    purpose: ConsentPurpose
+    source: ConsentSource
+    text_version: str
+    given_at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConsentOnCard(ConsentData):
+    id: UUID
+    withdrawn_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PersonOnCard(PersonData):
+    id: UUID
+    # Also those taken back, the newest first.
+    consents: tuple[ConsentOnCard, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddressOnCard(AddressData):
+    id: UUID
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CustomerCard:
+    # Another one than asked for when the card has been merged: this is the redirect.
+    id: UUID
+    version: int
+    state: CustomerState
+    kind: CustomerKind
+    name: str
+    short_name: str
+    nip: str
+    regon: str
+    lines: tuple[BusinessLine, ...]
+    source: CustomerSource
+    how_to_talk: str
+    owner_id: UUID
+    owner_name: str
+    # None also when the card exists but this person may not see it.
+    referred_by: CustomerName | None
+    payer: CustomerName | None
+    people: tuple[PersonOnCard, ...]
+    addresses: tuple[AddressOnCard, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CustomerFilters:
+    text: str = ""
+    kind: CustomerKind | None = None
+    line: BusinessLine | None = None
+    owner_id: UUID | None = None
+    state: CustomerState = CustomerState.ACTIVE
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CustomerRow:
+    id: UUID
+    name: str
+    kind: CustomerKind
+    city: str
+    lines: tuple[BusinessLine, ...]
+    owner_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class CustomerPage:
+    rows: tuple[CustomerRow, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DuplicatePair:
+    id: UUID
+    reasons: tuple[DuplicateReason, ...]
+    first: CustomerName
+    second: CustomerName

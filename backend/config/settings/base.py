@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "core.feedback",
     "core.search",
     "apps.bridge",
+    "apps.customers",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,248 @@
+"""Two cards become one and back (step 1.1, KA 3)."""
+
+import pytest
+
+from apps.customers.application.commands import (
+    add_address,
+    add_person,
+    create_customer,
+    dismiss_duplicate,
+    edit_customer,
+    merge_customers,
+    undo_merge,
+)
+from apps.customers.application.dto import AddressData, PersonData
+from apps.customers.application.errors import (
+    CustomerClosedError,
+    DuplicateDecidedError,
+    MergeCannotBeUndoneError,
+    SameCardError,
+)
+from apps.customers.application.queries import (
+    customer_card,
+    customer_timeline,
+    duplicates_to_decide,
+)
+from apps.customers.domain.cards import AddressKind, ExternalSystem
+from apps.customers.models import Contact, Customer, CustomerMerge, DuplicateCandidate, ExternalRef
+from apps.customers.tests.builders import (
+    ANNA,
+    BUSINESS,
+    NIP,
+    SHOPS,
+    as_,
+    boss,
+    card,
+    customer,
+    seller,
+)
+from core.permissions.application.records import RecordDeniedError
+
+pytestmark = pytest.mark.django_db
+
+
+def merge(source: Customer, target: Customer, *taken: str) -> CustomerMerge:
+    pk = merge_customers(as_(boss()), source_id=source.pk, target_id=target.pk, taken=taken)
+    return CustomerMerge.objects.get(pk=pk)
+
+
+def undo(merged: CustomerMerge) -> None:
+    undo_merge(as_(boss()), merge_id=merged.pk)
+
+
+def everything() -> list[object]:
+    """Both cards with all that belongs to them, without the counter of changes."""
+    cards = Customer.objects.order_by("id")
+    return [
+        (
+            {key: value for key, value in vars(one).items() if key not in {"_state", "version"}},
+            sorted(one.contacts.values_list("pk", "is_main")),
+            sorted(one.addresses.values_list("pk", flat=True)),
+            sorted(one.external_refs.values_list("pk", flat=True)),
+        )
+        for one in cards
+    ]
+
+
+@pytest.fixture
+def pair() -> tuple[Customer, Customer]:
+    """The one from Subiekt goes into the one from the CRM."""
+    source = customer("KARCZMA WATRA MARIA W.", SHOPS, nip=NIP, person=ANNA)
+    target = customer("Karczma Watra", BUSINESS, person=PersonData(first_name="Maria"))
+    add_address(
+        as_(boss()),
+        customer_id=source.pk,
+        address=AddressData(kind=AddressKind.HEADQUARTERS, city="Rabka-Zdrój"),
+    )
+    ExternalRef.objects.create(customer=source, system=ExternalSystem.SUBIEKT, external_id="17")
+    return source, target
+
+
+def test_everything_moves_and_the_old_card_leads_to_the_new_one(
+    pair: tuple[Customer, Customer],
+) -> None:
+    source, target = pair
+
+    merge(source, target)
+
+    shown = customer_card(boss(), source.pk)
+    assert (shown.id, shown.name, shown.nip) == (target.pk, "Karczma Watra", NIP)
+    assert shown.lines == (BUSINESS, SHOPS)
+    assert [(person.first_name, person.is_main) for person in shown.people] == [
+        ("Maria", True),
+        ("Anna", False),
+    ]
+    assert [address.city for address in shown.addresses] == ["Rabka-Zdrój"]
+    assert ExternalRef.objects.get().customer == target
+    happened = [(event.type, event.subject_id) for event in customer_timeline(boss(), target.pk)]
+    assert happened[0] == ("customer.merged", target.pk)
+    assert ("customer.created", source.pk) in happened
+    assert ("customer.created", target.pk) in happened
+
+
+def test_undoing_gives_back_both_cards_as_they_were(pair: tuple[Customer, Customer]) -> None:
+    before = everything()
+
+    merged = merge(*pair, "name", "owner_id")
+    assert everything() != before
+    undo(merged)
+
+    assert everything() == before
+    assert customer_card(boss(), pair[0].pk).id == pair[0].pk
+    with pytest.raises(MergeCannotBeUndoneError):
+        undo(merged)
+
+
+def test_merge_stays_after_the_next_change_of_the_card(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+    merged = merge(source, target)
+    add_person(as_(boss()), customer_id=target.pk, person=PersonData(first_name="Nowy"))
+
+    with pytest.raises(MergeCannotBeUndoneError):
+        undo(merged)
+
+    assert customer_card(boss(), source.pk).id == target.pk
+
+
+def test_person_chooses_what_stays(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+
+    merge(source, target, "name")
+
+    shown = customer_card(boss(), target.pk)
+    assert shown.name == "KARCZMA WATRA MARIA W."
+    with pytest.raises(ValueError, match="state"):
+        merge_customers(as_(boss()), source_id=target.pk, target_id=source.pk, taken=("state",))
+
+
+def test_card_merged_twice_leads_to_the_last_one(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+    last = customer("Karczma Watra Nowa")
+    merge(source, target)
+    merge(target, last)
+
+    assert customer_card(boss(), source.pk).id == last.pk
+    created = [
+        event.subject_id
+        for event in customer_timeline(boss(), last.pk)
+        if event.type == "customer.created"
+    ]
+    assert set(created) == {source.pk, target.pk, last.pk}
+
+
+def test_card_does_not_pay_for_itself_after_merging() -> None:
+    commune = customer("Gmina")
+    school = customer("Szkoła", payer=commune.pk, referred_by=commune.pk)
+
+    merged = merge(commune, school)
+
+    school.refresh_from_db()
+    assert (school.payer, school.referred_by) == (None, None)
+    undo(merged)
+    school.refresh_from_db()
+    assert (school.payer, school.referred_by) == (commune, commune)
+
+
+def test_payer_that_has_been_merged_is_shown_as_the_card_that_stayed() -> None:
+    commune, copy = customer("Gmina"), customer("GMINA")
+    school = customer("Szkoła", payer=copy.pk)
+
+    merge(copy, commune)
+
+    payer = customer_card(boss(), school.pk).payer
+    assert payer
+    assert payer.id == commune.pk
+
+
+def test_merged_card_does_not_change_and_does_not_merge_again(
+    pair: tuple[Customer, Customer],
+) -> None:
+    source, target = pair
+    merge(source, target)
+
+    with pytest.raises(CustomerClosedError):
+        edit_customer(as_(boss()), customer_id=source.pk, version=3, card=card("Inny"))
+    with pytest.raises(CustomerClosedError):
+        merge(source, target)
+    with pytest.raises(SameCardError):
+        merge(target, target)
+
+
+def test_nobody_merges_a_card_that_they_may_not_see() -> None:
+    anna = seller(BUSINESS)
+    mine, foreign = customer("Hotel", BUSINESS), customer("Sklep", SHOPS)
+
+    for source, target in ((mine, foreign), (foreign, mine)):
+        with pytest.raises(RecordDeniedError):
+            merge_customers(as_(anna), source_id=source.pk, target_id=target.pk)
+
+    assert not CustomerMerge.objects.exists()
+
+
+def test_question_about_a_pair_ends_with_a_decision_and_returns_after_undoing() -> None:
+    first, second = customer("Karczma Watra", nip=NIP), customer("Watra", nip=NIP)
+    assert len(duplicates_to_decide(boss())) == 1
+
+    merged = merge(first, second)
+    assert DuplicateCandidate.objects.get().decision == "SAME"
+    assert duplicates_to_decide(boss()) == []
+
+    undo(merged)
+    assert DuplicateCandidate.objects.get().decision == ""
+    assert len(duplicates_to_decide(boss())) == 1
+
+
+def test_different_companies_are_never_asked_about_again() -> None:
+    first = customer("Szkoła nr 1", nip=NIP)
+    customer("Szkoła nr 2", nip=NIP)
+    question = duplicates_to_decide(boss())[0]
+
+    dismiss_duplicate(as_(boss()), pair_id=question.id)
+    edit_customer(as_(boss()), customer_id=first.pk, version=1, card=card("Szkoła nr 1a", nip=NIP))
+
+    assert duplicates_to_decide(boss()) == []
+    assert DuplicateCandidate.objects.get().decision == "SEPARATE"
+    with pytest.raises(DuplicateDecidedError):
+        dismiss_duplicate(as_(boss()), pair_id=question.id)
+
+
+def test_pair_with_a_foreign_card_cannot_be_decided() -> None:
+    anna = seller(BUSINESS)
+    customer("Hotel", BUSINESS, nip=NIP)
+    customer("Sklep", SHOPS, nip=NIP)
+    pair_id = DuplicateCandidate.objects.get().pk
+
+    with pytest.raises(RecordDeniedError):
+        dismiss_duplicate(as_(anna), pair_id=pair_id)
+
+
+def test_repeated_click_merges_once(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+    ctx = as_(boss(), key="one click")
+
+    first = merge_customers(ctx, source_id=source.pk, target_id=target.pk)
+    second = merge_customers(ctx, source_id=source.pk, target_id=target.pk)
+
+    assert first == second
+    assert Contact.objects.filter(customer=target).count() == 2
+    assert create_customer(as_(boss()), card=card("Nowa"), owner_id=boss().pk)
