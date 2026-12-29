@@ -4,7 +4,6 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.customers.api.fields import one_of
 from apps.customers.domain.cards import (
     AddressKind,
     ConsentChannel,
@@ -15,12 +14,9 @@ from apps.customers.domain.cards import (
     CustomerState,
     DuplicateReason,
 )
+from core.api.fields import one_of
 from core.domain.lines import BusinessLine
 from core.events.domain.actor import ActorKind
-
-
-class AddedSerializer(serializers.Serializer[dict[str, Any]]):
-    id = serializers.UUIDField()
 
 
 class CustomerNameSerializer(serializers.Serializer[Any]):

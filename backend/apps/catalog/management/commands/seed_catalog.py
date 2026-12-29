@@ -5,16 +5,12 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.catalog.application.dto import RateData, ServiceData
-from apps.catalog.application.services import add_service
-from apps.catalog.models import Service
-from core.actions.application.context import Context
+from apps.catalog.models import ServiceItem, ServiceRate
 from core.auth.management.commands.seed_demo import PEOPLE, is_local_work
 from core.auth.models import StaffUser
-from core.calendar.business_calendar import COMPANY_ZONE
+from core.calendar.business_calendar import company_day
 from core.calendar.clock import SystemClock
 from core.domain.lines import BusinessLine
-from core.domain.money import Money
 from core.permissions.roles import Role
 
 # Name, unit, line, price, cost, minutes.
@@ -36,18 +32,21 @@ class Command(BaseCommand):
         owner = StaffUser.objects.filter(email=PEOPLE[Role.OWNER][0]).first()
         if not is_local_work() or owner is None:
             raise CommandError("Zmyślony cennik jest tylko do pracy lokalnej, po seed_demo.")  # noqa: TRY003 why: one use
-        clock = SystemClock()
-        today = clock.now().astimezone(COMPANY_ZONE).date()
+        now = SystemClock().now()
         for name, unit, line, net, cost, minutes in SERVICES:
-            if Service.objects.filter(name=name).exists():
+            if ServiceItem.objects.filter(name=name).exists():
                 continue
-            rate = RateData(
-                net=Money(Decimal(net)),
-                cost_net=Money(Decimal(cost)),
-                minutes=minutes,
-                valid_from=today,
-                is_example=True,
+            service = ServiceItem.objects.create(
+                name=name, unit=unit, line=line or "", vat_rate="23", created_at=now
             )
-            ctx = Context.for_person(owner, clock=clock, idempotency_key=f"seed:{name}")
-            add_service(ctx, service=ServiceData(name=name, unit=unit, line=line), rate=rate)
-        self.stdout.write(f"Usługi w cenniku: {Service.objects.count()}")
+            ServiceRate.objects.create(
+                service=service,
+                net=Decimal(net),
+                cost_net=Decimal(cost),
+                minutes=minutes,
+                is_example=True,
+                valid_from=company_day(now),
+                added_by=owner,
+                added_at=now,
+            )
+        self.stdout.write(f"Usługi w cenniku: {ServiceItem.objects.count()}")

@@ -13,6 +13,9 @@ _PROBLEMS = {
     errors.BundleNameTakenError: ProblemType(409, "Zestaw o tej nazwie już jest."),
     errors.CatalogChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),
     errors.CatalogUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
+    errors.InvalidImportError: ProblemType(
+        400, "W pliku są błędy. Niczego nie wczytano.", public_details=("reasons",)
+    ),
     UnknownVatRateError: ProblemType(400, "Nie ma takiej stawki VAT."),
 }
 

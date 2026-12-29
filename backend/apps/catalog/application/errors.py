@@ -42,4 +42,7 @@ class BundleItemError(DomainError, code="bundle_item_invalid"):
 
 
 class InvalidImportError(DomainError, code="catalog_import_invalid"):
-    """Carries `row`, counted from one, and `problem`. Nothing from the file has been saved."""
+    """Carries `reasons`: the row, counted from one, and the code of what is wrong with it.
+
+    Nothing from the file has been saved.
+    """

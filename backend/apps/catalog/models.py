@@ -88,7 +88,7 @@ class PurchasePrice(models.Model):
         return f"PurchasePrice {self.pk}"
 
 
-class Service(models.Model):
+class ServiceItem(models.Model):
     """Work with a price, e.g. installing a camera. The amounts are in `ServiceRate`."""
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
@@ -107,14 +107,16 @@ class Service(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"Service {self.pk}"
+        return f"ServiceItem {self.pk}"
 
 
 class ServiceRate(models.Model):
     """Never changed: a new rate is a new row with the day from which it counts."""
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
-    service = internal(models.ForeignKey(Service, on_delete=models.PROTECT, related_name="rates"))
+    service = internal(
+        models.ForeignKey(ServiceItem, on_delete=models.PROTECT, related_name="rates")
+    )
     net = public(_amount())
     # What an hour of our people and the way there cost the company.
     cost_net = confidential(_amount())
@@ -159,7 +161,7 @@ class BundleItem(models.Model):
         models.ForeignKey(Product, null=True, on_delete=models.PROTECT, related_name="+")
     )
     service = internal(
-        models.ForeignKey(Service, null=True, on_delete=models.PROTECT, related_name="+")
+        models.ForeignKey(ServiceItem, null=True, on_delete=models.PROTECT, related_name="+")
     )
     quantity = public(models.DecimalField(max_digits=9, decimal_places=3))
 

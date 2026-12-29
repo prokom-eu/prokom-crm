@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from apps.catalog.application.commands import add_product, add_purchase_price, change_product
 from apps.catalog.application.dto import Parameter, ProductData
 from apps.catalog.application.errors import (
     CatalogChangedError,
@@ -14,7 +15,6 @@ from apps.catalog.application.errors import (
     PriceEndsTooEarlyError,
     UnitMissingError,
 )
-from apps.catalog.application.products import add_product, add_purchase_price, change_product
 from apps.catalog.application.queries import PAGE, product_card, product_list, purchase_price_on
 from apps.catalog.models import Product, PurchasePrice
 from apps.catalog.tests.builders import EAN, TODAY, as_, boss, price, priced, product

@@ -41,6 +41,10 @@ def person(role: Role) -> StaffUser:
                 "access.manage",
                 "bridge.deliver",
                 "bridge.manage",
+                "catalog.edit",
+                "catalog.set_rates",
+                "catalog.view",
+                "catalog.view_cost",
                 "customers.edit",
                 "customers.view",
                 "feedback.send",
@@ -55,6 +59,9 @@ def person(role: Role) -> StaffUser:
         (
             Role.SALES,
             {
+                "catalog.edit",
+                "catalog.view",
+                "catalog.view_cost",
                 "customers.edit",
                 "customers.view",
                 "feedback.send",
@@ -63,7 +70,7 @@ def person(role: Role) -> StaffUser:
                 "offers.view_cost",
             },
         ),
-        (Role.SHOP, {"feedback.send", "files.use"}),
+        (Role.SHOP, {"catalog.view", "feedback.send", "files.use"}),
         (Role.TIME_ONLY, {"feedback.send"}),
     ],
 )
@@ -79,7 +86,13 @@ def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
 
     change_access(seller, PURCHASE_PRICES, enabled=True, actor=owner, clock=CLOCK)
 
-    assert permissions_of(seller) == {"feedback.send", "files.use", "offers.view_cost"}
+    assert permissions_of(seller) == {
+        "catalog.view",
+        "catalog.view_cost",
+        "feedback.send",
+        "files.use",
+        "offers.view_cost",
+    }
     assert has_permission(seller, "offers.view_cost")
 
 
@@ -89,6 +102,8 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
     change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
     assert permissions_of(salesperson) == {
+        "catalog.edit",
+        "catalog.view",
         "customers.edit",
         "customers.view",
         "feedback.send",
@@ -156,6 +171,7 @@ def test_switches_are_independent(owner: StaffUser) -> None:
     change_access(piotr, EXPORT, enabled=True, actor=owner, clock=CLOCK)
 
     assert permissions_of(anna) - permissions_of(untouched) == {
+        "catalog.view_cost",
         "customers.export",
         "offers.view_cost",
     }

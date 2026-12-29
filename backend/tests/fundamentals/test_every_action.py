@@ -10,6 +10,9 @@ import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.catalog.application.dto import ImportedProduct, ItemData, ProductData, ServiceData
+from apps.catalog.models import Bundle, Product, PurchasePrice, ServiceItem, ServiceRate
+from apps.catalog.tests import builders as catalog
 from apps.customers.application.dto import AddressData, PersonData
 from apps.customers.domain.cards import AddressKind, CustomerState
 from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
@@ -35,6 +38,7 @@ from core.permissions.roles import Role
 from core.settings.models import Setting
 
 pytestmark = pytest.mark.django_db
+MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,48 @@ EXAMPLES = {
     "bridge.withdraw_token": Example(
         lambda: {"client_id": computer().pk},
         BridgeClient.objects.filter(token_withdrawn_at__isnull=False).count,
+    ),
+    "catalog.add_bundle": Example(
+        lambda: {"name": "Zestaw", "items": [ItemData(product_id=catalog.product().pk)]},
+        Bundle.objects.count,
+    ),
+    "catalog.add_product": Example(
+        lambda: {"product": ProductData(name="Router")}, Product.objects.count
+    ),
+    "catalog.add_purchase_price": Example(
+        lambda: {"product_id": catalog.product().pk, "price": catalog.price()},
+        PurchasePrice.objects.count,
+    ),
+    "catalog.add_service": Example(
+        lambda: {"service": MONTAGE, "rate": catalog.rate()}, ServiceItem.objects.count
+    ),
+    "catalog.change_bundle": Example(
+        lambda: {
+            "bundle_id": catalog.bundle().pk,
+            "version": 1,
+            "name": "Zmieniony",
+            "items": [ItemData(product_id=catalog.product().pk)],
+        },
+        Bundle.objects.filter(version=2).count,
+    ),
+    "catalog.change_product": Example(
+        lambda: {
+            "product_id": catalog.product().pk,
+            "version": 1,
+            "product": ProductData(name="Zmieniony"),
+        },
+        Product.objects.filter(version=2).count,
+    ),
+    "catalog.change_service": Example(
+        lambda: {"service_id": catalog.service().pk, "version": 1, "service": MONTAGE},
+        ServiceItem.objects.filter(version=2).count,
+    ),
+    "catalog.import": Example(
+        lambda: {"products": [ImportedProduct(key="101", name="Router")]}, Product.objects.count
+    ),
+    "catalog.set_rate": Example(
+        lambda: {"service_id": catalog.service().pk, "rate": catalog.rate("170.00")},
+        ServiceRate.objects.count,
     ),
     "customers.add_address": Example(
         lambda: {

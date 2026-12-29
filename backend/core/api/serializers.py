@@ -35,5 +35,11 @@ class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
     retry_after = serializers.IntegerField(required=False)
 
 
+class AddedSerializer(serializers.Serializer[dict[str, Any]]):
+    """The answer to everything that adds one record."""
+
+    id = serializers.UUIDField()
+
+
 class HealthSerializer(serializers.Serializer[dict[str, str]]):
     status = serializers.CharField()

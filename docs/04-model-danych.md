@@ -88,7 +88,8 @@ Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła
 |---|---|---|
 | `Product` | nazwa, EAN (GTIN-13), symbol producenta, marka, kategoria, parametry, zdjęcie, stawka VAT, jednostka, źródło | kopiowany do pozycji |
 | `PurchasePrice` | produkt, hurtownia, kwota netto, waluta, data, źródło (faktura z Subiekta, KSeF, cennik, ręcznie), `valid_from`, `valid_to` | historia cen zakupu |
-| `ServiceItem` | nazwa, linia, cena netto, koszt firmy, przewidywany czas, stawka VAT, `valid_from`, `valid_to` | Cennik usług |
+| `ServiceItem` | nazwa, opis, linia (pusta: wszystkie), jednostka, stawka VAT | Cennik usług |
+| `ServiceRate` | usługa, cena netto, koszt firmy, przewidywany czas, znacznik „przykładowa”, `valid_from` | nowa stawka to nowy wiersz; obowiązuje najnowsza z datą nie późniejszą niż dany dzień |
 | `Bundle`, `BundleItem` | nazwa; produkt albo usługa i ilość | gotowe zestawy |
 | `Offer` | numer, sprawa, klient (może być pusty), linia, wystawca, rodzaj (pełna, szybka), sposób liczenia (od netto, od brutto), stan, ważna do, „klient czeka do”, rodzaj (pełna, szybka) | należy do sprawy, ma wersje |
 | `OfferVersion` | numer wersji, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, sumy (netto, VAT według stawek, brutto, zysk, marża), plik PDF, zamrożona (kiedy), wysłana (kiedy, kto) | po wysłaniu tylko do odczytu |

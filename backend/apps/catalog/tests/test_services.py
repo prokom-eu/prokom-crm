@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from apps.catalog.application.commands import add_service, change_service, set_rate
 from apps.catalog.application.dto import ServiceData
 from apps.catalog.application.errors import (
     CatalogChangedError,
@@ -11,8 +12,7 @@ from apps.catalog.application.errors import (
     RateInThePastError,
 )
 from apps.catalog.application.queries import service_list
-from apps.catalog.application.services import add_service, change_service, set_rate
-from apps.catalog.models import Service, ServiceRate
+from apps.catalog.models import ServiceItem, ServiceRate
 from apps.catalog.tests.builders import TODAY, as_, boss, pln, rate, service
 from core.auth.tests.builders import staff
 from core.domain.lines import BusinessLine
@@ -105,7 +105,7 @@ def test_description_can_be_corrected_without_touching_the_rate() -> None:
 
     change_service(as_(boss()), service_id=added.pk, version=1, service=better)
 
-    assert Service.objects.get().name == "Godzina pracy serwisanta"
+    assert ServiceItem.objects.get().name == "Godzina pracy serwisanta"
     assert ServiceRate.objects.count() == 1
     with pytest.raises(CatalogChangedError):
         change_service(as_(boss()), service_id=added.pk, version=1, service=better)

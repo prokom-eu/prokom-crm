@@ -5,15 +5,18 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from apps.catalog.application.bundles import add_bundle
+from apps.catalog.application.commands import (
+    add_bundle,
+    add_product,
+    add_purchase_price,
+    add_service,
+)
 from apps.catalog.application.dto import ItemData, PriceData, ProductData, RateData, ServiceData
-from apps.catalog.application.products import add_product, add_purchase_price
-from apps.catalog.application.services import add_service
 from apps.catalog.domain.kinds import PriceSource
-from apps.catalog.models import Bundle, Product, Service
+from apps.catalog.models import Bundle, Product, ServiceItem
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
-from core.auth.tests.builders import CLOCK, staff
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.domain.ids import new_id
 from core.domain.money import Money
 from core.permissions.roles import Role
@@ -57,11 +60,18 @@ def priced(net: str = "100.00", valid_from: date = TODAY, **fields: Any) -> Prod
     return added
 
 
-def service(name: str = "Godzina pracy", **fields: Any) -> Service:
+def service(name: str = "Godzina pracy", **fields: Any) -> ServiceItem:
     data = ServiceData(name=name, **{"unit": "godzina", **fields})
-    return Service.objects.get(pk=add_service(as_(boss()), service=data, rate=rate()))
+    return ServiceItem.objects.get(pk=add_service(as_(boss()), service=data, rate=rate()))
 
 
 def bundle(name: str = "Laptop do biura") -> Bundle:
     items = [ItemData(product_id=product().pk), ItemData(service_id=service().pk)]
     return Bundle.objects.get(pk=add_bundle(as_(boss()), name=name, items=items))
+
+
+def catalog_with_everything(pk: UUID) -> None:
+    """One identifier for a product, a service and a bundle, so one address leads to each."""
+    Product.objects.create(pk=pk, name="Router", vat_rate="23", unit="szt.", created_at=NOW)
+    ServiceItem.objects.create(pk=pk, name="Montaż", vat_rate="23", unit="szt.", created_at=NOW)
+    Bundle.objects.create(pk=pk, name="Zestaw", created_at=NOW)

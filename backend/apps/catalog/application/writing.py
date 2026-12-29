@@ -12,18 +12,18 @@ from apps.catalog.application.errors import (
     InvalidAmountOfMoneyError,
     UnitMissingError,
 )
-from apps.catalog.models import Bundle, Product, Service
+from apps.catalog.models import Bundle, Product, ServiceItem
 from core.actions.application.context import Context
-from core.calendar.business_calendar import COMPANY_ZONE
+from core.calendar.business_calendar import company_day
 from core.domain.money import Money, vat_rate_on
 from core.permissions.application.records import RecordDeniedError
 
 
 def today(ctx: Context) -> date:
-    return ctx.clock.now().astimezone(COMPANY_ZONE).date()
+    return company_day(ctx.clock.now())
 
 
-def locked[M: (Product, Service, Bundle)](
+def locked[M: (Product, ServiceItem, Bundle)](
     model: type[M], pk: UUID, version: int | None = None
 ) -> M:
     """Nobody else changes it until the end of the action."""
@@ -36,7 +36,7 @@ def locked[M: (Product, Service, Bundle)](
     return found
 
 
-def set_fields(record: Product | Service | Bundle, wanted: Mapping[str, Any]) -> list[str]:
+def set_fields(record: Product | ServiceItem | Bundle, wanted: Mapping[str, Any]) -> list[str]:
     """Returns the names of the fields that differ."""
     changed = sorted(name for name, value in wanted.items() if getattr(record, name) != value)
     for name in changed:
@@ -44,7 +44,7 @@ def set_fields(record: Product | Service | Bundle, wanted: Mapping[str, Any]) ->
     return changed
 
 
-def save_change(record: Product | Service, changed: list[str]) -> None:
+def save_change(record: Product | ServiceItem, changed: list[str]) -> None:
     if not changed:
         raise CatalogUnchangedError
     record.version += 1

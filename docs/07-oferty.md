@@ -19,12 +19,23 @@ Druga część fali 1A. Cel: żadna oferta nie powstaje poza systemem. Moduł pr
 
 ## 2. Katalog i Cennik usług (`apps/catalog`)
 
-- **Produkt**: nazwa, EAN, symbol producenta, marka, kategoria, parametry, zdjęcie, stawka VAT. Powstaje przy pierwszym użyciu w ofercie albo z importu.
-- **Katalog startowy** pochodzi z prokombiznes.pl (464 pozycje ze zdjęciami i parametrami). Import jednorazowy z pliku przygotowanego przez Krystiana (`16-otwarte-kwestie.md`).
-- **Cena zakupu** ma zawsze datę i źródło. Nie nadpisujemy: nowa cena to nowy wpis. W ofercie widać, z kiedy jest cena, i ostrzeżenie, gdy jest starsza niż próg z ustawień.
-- **Cennik usług**: montaż, konfiguracja, dojazd, godzina pracy, fiskalizacja, szkolenie. Każda pozycja ma cenę netto, koszt firmy, przewidywany czas i linię. Stawki ustawia właściciel systemu w Ustawieniach; do tego czasu dane startowe są oznaczone „do ustalenia”.
+- **Produkt**: nazwa, EAN, symbol producenta, marka, kategoria, parametry, stawka VAT, jednostka. Powstaje przy pierwszym użyciu w ofercie albo z importu. Zdjęcie dojdzie razem z plikiem katalogu startowego.
+- **Katalog startowy** pochodzi z prokombiznes.pl (464 pozycje ze zdjęciami i parametrami). Import z pliku przygotowanego przez Krystiana (`16-otwarte-kwestie.md`) wysyła zalogowana osoba z prawem `catalog.edit`. Każda pozycja ma numer z pliku (`key`), więc ten sam plik wczytany drugi raz niczego nie dodaje ani nie nadpisuje poprawek ludzi. Import jest całością: gdy choć jeden wiersz jest zły, nic się nie zapisuje, a odpowiedź wymienia złe wiersze (`"2:unknown_vat_rate"`).
+- **Cena zakupu** ma zawsze datę i źródło. Nie nadpisujemy: nowa cena to nowy wpis. Na dany dzień obowiązuje najnowsza, która już się zaczęła i jeszcze się nie skończyła; z dwóch z jednego dnia ta wpisana później. W ofercie widać, z kiedy jest cena, i ostrzeżenie, gdy jest starsza niż próg z ustawień.
+- **Cennik usług**: montaż, konfiguracja, dojazd, godzina pracy, fiskalizacja, szkolenie. Każda pozycja ma cenę netto, koszt firmy, przewidywany czas i linię (pusta: wszystkie linie). Stawki ustawia właściciel systemu; do tego czasu dane startowe mają znacznik „przykładowa”. Zmiana stawki to nowy wpis z dniem, od którego obowiązuje, najwcześniej od dziś.
 - **Zestaw** łączy towar z pracą: „telefon z ochroną”, „laptop do biura”, „kasa na start”.
-- EAN normalizujemy do GTIN-13 z cyfrą kontrolną. EAN nie jest unikalnym kluczem.
+- EAN normalizujemy do GTIN-13 z cyfrą kontrolną. EAN nie jest unikalnym kluczem. Numer z błędem zapisuje się tak, jak ktoś go wpisał, i jest oznaczony.
+
+Prawa:
+
+| Prawo | Co daje | Kto ma |
+|---|---|---|
+| `catalog.view` | produkty, cennik i zestawy, bez cen zakupu i kosztów | handlowiec, sklep |
+| `catalog.edit` | dodawanie i zmiana produktów i zestawów, import | handlowiec |
+| `catalog.view_cost` | ceny zakupu z hurtownią i koszt firmy w cenniku; razem z `catalog.edit` wpisanie ceny zakupu | handlowiec albo przełącznik „ceny zakupu” osoby |
+| `catalog.set_rates` | usługi i stawki | tylko właściciel systemu |
+
+Osoba bez `catalog.view_cost` dostaje odpowiedź bez tych pól, a nie z pustymi. Ceny zakupu, kosztu i nazwy hurtowni nie ma też w dzienniku zdarzeń.
 
 ## 3. Pieniądze w ofercie (`apps/offers/domain/pricing.py`)
 

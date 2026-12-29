@@ -151,5 +151,6 @@ SPECTACULAR_SETTINGS = {
         "CustomerKind": "apps.customers.domain.cards.CustomerKind",
         "CustomerSource": "apps.customers.domain.cards.CustomerSource",
         "CustomerState": "apps.customers.domain.cards.CustomerState",
+        "PriceSource": "apps.catalog.domain.kinds.PriceSource",
     },
 }

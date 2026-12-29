@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from apps.catalog.application.bundles import add_bundle, change_bundle
+from apps.catalog.application.commands import add_bundle, change_bundle
 from apps.catalog.application.dto import ItemData
 from apps.catalog.application.errors import (
     BundleEmptyError,

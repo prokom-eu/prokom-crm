@@ -16,7 +16,7 @@ from apps.catalog.application.dto import (
 )
 from apps.catalog.domain.ean import Ean
 from apps.catalog.domain.kinds import PriceSource
-from apps.catalog.models import Bundle, BundleItem, Product, PurchasePrice, Service, ServiceRate
+from apps.catalog.models import Bundle, BundleItem, Product, PurchasePrice, ServiceItem, ServiceRate
 from apps.catalog.permissions import CATALOG_VIEW, CATALOG_VIEW_COST
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
@@ -79,7 +79,7 @@ def service_list(
     """The price list on that day. A line also gets the services of every line."""
     require_permission(user, CATALOG_VIEW)
     known = ServiceRate.objects.filter(valid_from__lte=day).order_by("-valid_from", "-pk")
-    services = Service.objects.prefetch_related(Prefetch("rates", known, to_attr="until_day"))
+    services = ServiceItem.objects.prefetch_related(Prefetch("rates", known, to_attr="until_day"))
     if line:
         services = services.filter(line__in=(line, ""))
     shows_cost = has_permission(user, CATALOG_VIEW_COST)
@@ -117,7 +117,7 @@ def _newest_first(prices: QuerySet[PurchasePrice]) -> QuerySet[PurchasePrice]:
     return prices.order_by("-valid_from", "-pk")
 
 
-def _until_day(service: Service) -> Sequence[ServiceRate]:
+def _until_day(service: ServiceItem) -> Sequence[ServiceRate]:
     rates: Sequence[ServiceRate] = getattr(service, "until_day", ())
     return rates
 
@@ -147,7 +147,7 @@ def _price(price: PurchasePrice) -> PriceOnDay:
     )
 
 
-def _service(service: Service, rate: ServiceRate, *, shows_cost: bool) -> ServiceOnDay:
+def _service(service: ServiceItem, rate: ServiceRate, *, shows_cost: bool) -> ServiceOnDay:
     return ServiceOnDay(
         id=service.pk,
         version=service.version,
