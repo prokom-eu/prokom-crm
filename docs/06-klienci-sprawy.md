@@ -25,6 +25,7 @@ Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych
 | Opiekun | każda aktywna karta ma jednego opiekuna; karty z importu dostają opiekuna linii |
 | Usunięcie | karty nie usuwamy; archiwizujemy albo scalamy |
 | Widoczność | kartę widzi osoba, która ma włączoną choć jedną linię tego klienta; cudza karta wygląda jak nieistniejąca, także na liście podwójnych, w historii i jako „kto polecił”; kto nie widzi płatnika albo polecającego, ten go nie skasuje ani nie zastąpi: puste pole niczego nie zmienia, a inny klient w tym miejscu daje odmowę |
+| Adres | da się go poprawić i usunąć; usuwa człowiek, a dziennik zapisuje tylko rodzaj adresu, bez jego treści |
 | Linie | karta ma co najmniej jedną; dodać można każdą, zabrać tylko swoją; nowy opiekun musi widzieć kartę, a zabranie linii nie może mu jej odebrać |
 | Równoczesna zmiana | karta ma numer wersji; kto zapisuje starą kartę albo osobę ze starego ekranu, dostaje odmowę, także gdy osoba przeszła w międzyczasie na inną kartę, a praca pierwszej osoby zostaje |
 | Podwójne po nazwie | tylko firmy i instytucje; dwie osoby o tym samym nazwisku to zwykle dwie osoby |

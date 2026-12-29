@@ -12,6 +12,7 @@ from apps.customers.tests.builders import (
     NIP,
     SHOPS,
     YES,
+    address_of,
     as_,
     boss,
     customer,
@@ -199,6 +200,8 @@ def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -
     merge = merge_customers(as_(boss()), source_id=copy.pk, target_id=customer("Kiosk", SHOPS).pk)
     panel = Panel(anna)
     missing = panel.read(f"/{new_id()}")
+    place = f"/addresses/{address_of(foreign).pk}"
+    on_card = {"customer_id": str(foreign.pk), "version": 1}
     card = {"version": 1, "card": HOTEL}
     pointing = {**HOTEL, "payer": str(foreign.pk)}
 
@@ -219,6 +222,8 @@ def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -
                 "person": {"first_name": "Ewa"},
             },
         ),
+        panel.ask("put", place, {**on_card, "address": {"kind": "DELIVERY", "city": "Rabka"}}),
+        panel.ask("post", f"{place}/remove", on_card),
         panel.ask("post", f"{person}/consents", consent),
         panel.ask("delete", f"/consents/{given}"),
         panel.ask("post", f"/duplicates/{pair.pk}/dismiss", {}),
@@ -230,6 +235,24 @@ def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -
 
     assert [answer.status_code for answer in answers] == [403] * len(answers)
     assert {answer.content for answer in answers} == {missing.content}
+
+
+def test_address_is_corrected_and_removed() -> None:
+    panel, hotel = Panel(seller()), customer()
+    place = address_of(hotel)
+
+    def on_card() -> dict[str, object]:
+        version = panel.read(f"/{hotel.pk}").json()["version"]
+        return {"customer_id": str(hotel.pk), "version": version}
+
+    corrected = {"kind": "HEADQUARTERS", "city": "Zakopane", "street": "Próbna 2"}
+    put = panel.ask("put", f"/addresses/{place.pk}", {**on_card(), "address": corrected})
+    assert put.status_code == 204, put.content
+    [shown] = panel.read(f"/{hotel.pk}").json()["addresses"]
+    assert shown == {"id": str(place.pk), "postal_code": "", **corrected}
+
+    assert panel.ask("post", f"/addresses/{place.pk}/remove", on_card()).status_code == 204
+    assert panel.read(f"/{hotel.pk}").json()["addresses"] == []
 
 
 def test_shop_assistant_has_no_customers() -> None:

@@ -10,11 +10,13 @@ from apps.customers.application.commands import (
     add_person,
     archive_customer,
     assign_owner,
+    change_address,
     change_person,
     create_customer,
     dismiss_duplicate,
     edit_customer,
     merge_customers,
+    remove_address,
     undo_merge,
     withdraw_consent,
 )
@@ -42,6 +44,7 @@ from apps.customers.tests.builders import (
     BUSINESS,
     NIP,
     SHOPS,
+    address_of,
     as_,
     boss,
     card,
@@ -411,3 +414,43 @@ def test_line_may_be_added_to_the_card_of_somebody_who_left() -> None:
     edit_customer(as_(boss()), customer_id=added.pk, version=1, card=card("Hotel", BUSINESS, SHOPS))
     with pytest.raises(OwnerWithoutAccessError):
         edit_customer(as_(boss()), customer_id=added.pk, version=2, card=card("Hotel", SHOPS))
+
+
+@pytest.mark.parametrize("act", [change_address, remove_address])
+def test_address_from_an_old_screen_or_another_card_stays(act: Callable[..., None]) -> None:
+    hotel, inn = customer(), customer("Karczma Watra")
+    place = address_of(hotel)
+    more = (
+        {"address": AddressData(kind=AddressKind.DELIVERY, city="Zakopane")}
+        if act is change_address
+        else {}
+    )
+
+    for card_id, version in ((hotel.pk, 7), (inn.pk, 1)):
+        with pytest.raises(CustomerChangedError):
+            act(as_(boss()), address_id=place.pk, customer_id=card_id, version=version, **more)
+
+    assert Address.objects.get().city == "Rabka-Zdrój"
+
+
+def test_address_saved_without_a_change_or_without_a_city_is_refused() -> None:
+    place = address_of(customer())
+    same = AddressData(kind=AddressKind.DELIVERY, street="Zmyślona 1", city=" Rabka-Zdrój ")
+
+    for address, error in ((same, NothingChangedError), (replace(same, city=""), CityMissingError)):
+        with pytest.raises(error):
+            change_address(
+                as_(boss()),
+                address_id=place.pk,
+                customer_id=place.customer_id,
+                version=1,
+                address=address,
+            )
+
+
+def test_address_leaves_no_trace_of_itself_in_the_log() -> None:
+    place = address_of(customer())
+    remove_address(as_(boss()), address_id=place.pk, customer_id=place.customer_id, version=1)
+
+    [event] = Event.objects.filter(type="customer.address.removed")
+    assert event.payload["data"] == {"kind": "DELIVERY"}
