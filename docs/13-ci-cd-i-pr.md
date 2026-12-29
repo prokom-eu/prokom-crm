@@ -18,7 +18,7 @@ Sześć wymaganych sprawdzeń o stałych nazwach (`infra/github/ruleset-main.jso
 
 | Sprawdzenie | Co robi | Cel `make` |
 |---|---|---|
-| `backend` | ruff, mypy, import-linter, migracje, szybkie testy z pokryciem, ładowanie ustawień produkcyjnych | `check-backend` |
+| `backend` | program w firmie (`check-agent`: ruff, mypy, testy z pokryciem) i backend: ruff, mypy, import-linter, migracje, szybkie testy z pokryciem, ładowanie ustawień produkcyjnych | `check-backend` |
 | `frontend` | typy z kontraktu, eslint, format, TypeScript, Vitest z pokryciem, build | `check-frontend` |
 | `api-contract` | `shared/openapi.yaml` odpowiada backendowi | `check-api-contract` |
 | `secrets` | brak kluczy, haseł i tokenów | `check-secrets` |
