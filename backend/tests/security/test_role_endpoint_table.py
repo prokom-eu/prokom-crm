@@ -119,6 +119,7 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("PUT", "api/v1/tasks/<uuid:pk>"): SELLERS,
     ("POST", "api/v1/tasks/<uuid:pk>/done"): SELLERS,
     ("GET", "api/v1/tasks/cases/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/tasks/cases/<uuid:pk>/comments"): SELLERS,
     ("POST", "api/v1/tasks/cases/<uuid:pk>/comments"): SELLERS,
     ("POST", "api/v1/promises"): SELLERS,
     ("POST", "api/v1/promises/<uuid:pk>/kept"): SELLERS,

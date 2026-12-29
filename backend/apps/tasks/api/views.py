@@ -3,13 +3,16 @@
 from typing import Any
 from uuid import UUID
 
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.tasks.api.serializers import (
+    BeforeSerializer,
     CaseWorkSerializer,
     ChangedTaskSerializer,
+    CommentPageSerializer,
     MyWorkSerializer,
     NewCommentSerializer,
     NewPromiseSerializer,
@@ -24,7 +27,7 @@ from apps.tasks.application.commands import (
     keep_promise,
 )
 from apps.tasks.application.dto import CASE, CUSTOMER, PromiseData, TaskData
-from apps.tasks.application.queries import case_work, my_work
+from apps.tasks.application.queries import case_comments, case_work, my_work
 from apps.tasks.permissions import TASKS_EDIT, TASKS_VIEW
 from core.actions.api.context import context_of
 from core.api.serializers import AddedSerializer
@@ -130,7 +133,15 @@ class PromiseKeptView(APIView):
 
 class CaseCommentsView(APIView):
     permission_classes = (RequirePermission,)
-    required_permission = TASKS_EDIT
+    required_permission = TASKS_VIEW
+
+    @extend_schema(parameters=[BeforeSerializer])
+    @documented("case_comments", CommentPageSerializer, problems=(400, 401, 403, 404))
+    def get(self, request: Request, pk: UUID) -> Response:
+        asked = BeforeSerializer(data=request.query_params.dict())
+        asked.is_valid(raise_exception=True)
+        page = case_comments(own_account(request), pk, **asked.validated_data)
+        return Response(CommentPageSerializer(page).data)
 
     @documented(
         "comment_add",

@@ -9,7 +9,7 @@ from core.api.serializers import StrictSerializer
 
 
 class AboutSerializer(StrictSerializer):
-    """What a task or a promise is about: one of them, or nothing for a task of one's own."""
+    """What a task or a promise is about. Exactly one of the two fields."""
 
     case_id = serializers.UUIDField(required=False)
     customer_id = serializers.UUIDField(required=False)
@@ -41,6 +41,7 @@ class PromiseDataSerializer(StrictSerializer):
     text = serializers.CharField(max_length=LONGEST_LINE)
     promised_by = serializers.UUIDField()
     due_at = MomentField()
+    contact_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class NewPromiseSerializer(StrictSerializer):
@@ -75,6 +76,7 @@ class TaskSerializer(serializers.Serializer[Any]):
     origin = one_of(Origin)
     case = NamedCaseSerializer(allow_null=True)
     customer = NamedCustomerSerializer(allow_null=True)
+    has_hidden_customer = serializers.BooleanField()
 
 
 class PromiseSerializer(serializers.Serializer[Any]):
@@ -84,8 +86,11 @@ class PromiseSerializer(serializers.Serializer[Any]):
     promised_by_name = serializers.CharField()
     due_at = serializers.DateTimeField()
     kept_at = serializers.DateTimeField(allow_null=True)
+    # The person on the side of the customer, from the card of the customer.
+    contact_id = serializers.UUIDField(allow_null=True)
     case = NamedCaseSerializer(allow_null=True)
     customer = NamedCustomerSerializer(allow_null=True)
+    has_hidden_customer = serializers.BooleanField()
 
 
 class CommentSerializer(serializers.Serializer[Any]):
@@ -99,9 +104,19 @@ class CommentSerializer(serializers.Serializer[Any]):
 class MyWorkSerializer(serializers.Serializer[Any]):
     tasks = TaskSerializer(many=True)
     broken_promises = PromiseSerializer(many=True)
+    has_more = serializers.BooleanField()
 
 
 class CaseWorkSerializer(serializers.Serializer[Any]):
     tasks = TaskSerializer(many=True)
     promises = PromiseSerializer(many=True)
+    has_more = serializers.BooleanField()
+
+
+class CommentPageSerializer(serializers.Serializer[Any]):
     comments = CommentSerializer(many=True)
+    has_more = serializers.BooleanField()
+
+
+class BeforeSerializer(StrictSerializer):
+    before = serializers.UUIDField(required=False)

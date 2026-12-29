@@ -3548,6 +3548,55 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: ''
   /api/v1/tasks/cases/{id}/comments:
+    get:
+      operationId: case_comments
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
     post:
       operationId: comment_add
       parameters:
@@ -3646,8 +3695,7 @@ components:
   schemas:
     About:
       type: object
-      description: 'What a task or a promise is about: one of them, or nothing for
-        a task of one''s own.'
+      description: What a task or a promise is about. Exactly one of the two fields.
       properties:
         case_id:
           type: string
@@ -4198,12 +4246,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Promise'
-        comments:
-          type: array
-          items:
-            $ref: '#/components/schemas/Comment'
+        has_more:
+          type: boolean
       required:
-      - comments
+      - has_more
       - promises
       - tasks
     ChangePassword:
@@ -4474,6 +4520,18 @@ components:
       - created_at
       - id
       - text
+    CommentPage:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        has_more:
+          type: boolean
+      required:
+      - comments
+      - has_more
     Consent:
       type: object
       properties:
@@ -5036,8 +5094,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Promise'
+        has_more:
+          type: boolean
       required:
       - broken_promises
+      - has_more
       - tasks
     NamedCase:
       type: object
@@ -5732,6 +5793,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        contact_id:
+          type: string
+          format: uuid
+          nullable: true
         case:
           allOf:
           - $ref: '#/components/schemas/NamedCase'
@@ -5740,10 +5805,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/NamedCustomer'
           nullable: true
+        has_hidden_customer:
+          type: boolean
       required:
       - case
+      - contact_id
       - customer
       - due_at
+      - has_hidden_customer
       - id
       - kept_at
       - promised_by
@@ -5763,6 +5832,10 @@ components:
         due_at:
           type: string
           format: date-time
+        contact_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - due_at
       - promised_by
@@ -6137,6 +6210,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/NamedCustomer'
           nullable: true
+        has_hidden_customer:
+          type: boolean
       required:
       - assignee_id
       - assignee_name
@@ -6144,6 +6219,7 @@ components:
       - customer
       - done_at
       - due_at
+      - has_hidden_customer
       - id
       - origin
       - title

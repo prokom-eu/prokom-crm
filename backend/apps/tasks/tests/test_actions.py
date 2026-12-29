@@ -9,7 +9,7 @@ from django.db import IntegrityError, transaction
 
 from apps.tasks.application import commands, errors
 from apps.tasks.application.dto import CUSTOMER, PromiseData, TaskData, about_case
-from apps.tasks.application.queries import case_work, my_work
+from apps.tasks.application.queries import case_comments, my_work
 from apps.tasks.models import Promise, Task
 from apps.tasks.tests.builders import TOMORROW, comment_by, promise_of, task_for
 from core.auth.models import StaffUser
@@ -108,7 +108,7 @@ def test_comment_knows_its_author_source_customer_and_class() -> None:
 
     assert (comment.author, comment.source, comment.data_class) == (anna, "PANEL", "confidential")
     assert (comment.case_id, comment.customer_id) == (case.pk, hotel.pk)
-    assert [one.id for one in case_work(anna, case.pk).comments] == [comment.pk]
+    assert [one.id for one in case_comments(anna, case.pk).comments] == [comment.pk]
 
 
 def test_most_urgent_task_is_first_until_somebody_does_it() -> None:
@@ -167,7 +167,11 @@ def test_late_task_can_be_renamed_but_not_moved_to_the_past() -> None:
 
 @pytest.mark.parametrize(
     ("title", "error"),
-    [(" \0", errors.TextMissingError), ("a" * 301, errors.TextTooLongError)],
+    [
+        (" \0", errors.TextMissingError),
+        ("\u200b", errors.TextMissingError),
+        ("a" * 301, errors.TextTooLongError),
+    ],
 )
 def test_task_says_something_short(title: str, error: type[Exception]) -> None:
     with pytest.raises(error):

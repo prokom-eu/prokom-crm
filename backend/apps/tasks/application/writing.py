@@ -106,7 +106,8 @@ def many_lines(text: str) -> str:
 def _written(text: str, longest: int) -> str:
     # why: the database does not keep this character, and nobody types it.
     text = text.replace("\0", "")
-    if not text:
+    # Characters that nobody sees, e.g. a space of no width, are not a text.
+    if not any(one.isprintable() and not one.isspace() for one in text):
         raise TextMissingError
     if len(text) > longest:
         raise TextTooLongError

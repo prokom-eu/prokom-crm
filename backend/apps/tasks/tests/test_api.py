@@ -7,17 +7,19 @@ import pytest
 import time_machine
 from pytest_django import DjangoAssertNumQueries
 
-from apps.tasks.application.queries import my_work
+from apps.tasks.application.commands import finish_task
+from apps.tasks.application.queries import case_comments, case_work, my_work
 from apps.tasks.models import Promise, Task
 from apps.tasks.tests.builders import TOMORROW, comment_by, promise_of, task_for
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.auth.tests.panel import Panel as AnyPanel
-from tests.company import customer, seller
+from tests.company import ANNA, as_, customer, seller
 from tests.work import led_by
 
 pytestmark = pytest.mark.django_db
 WHEN = TOMORROW.isoformat()
+WORK_QUESTIONS, COMMENT_QUESTIONS = 13, 4
 
 
 class Panel(AnyPanel):
@@ -36,11 +38,16 @@ def statuses(*answers: Any) -> list[int]:
 
 
 def test_card_of_a_case_shows_its_work() -> None:
-    anna, hotel = seller(), customer()
+    anna, hotel = seller(), customer(person=ANNA)
     case = led_by(anna, customer_id=hotel.pk)
     panel, about = Panel(anna), {"case_id": str(case.pk)}
     task = {"title": "Zadzwoń", "assignee_id": str(anna.pk), "due_at": WHEN}
-    word = {"text": "Oddzwonię", "promised_by": str(anna.pk), "due_at": WHEN}
+    word = {
+        "text": "Oddzwonię",
+        "promised_by": str(anna.pk),
+        "due_at": WHEN,
+        "contact_id": str(hotel.contacts.get().pk),
+    }
     added = [
         panel.ask("post", "/tasks", {"task": task, "about": about}),
         panel.ask("post", "/promises", {"promise": word, "about": about}),
@@ -50,6 +57,7 @@ def test_card_of_a_case_shows_its_work() -> None:
     task_id, promise_id, comment_id = (one.json()["id"] for one in added)
 
     work = panel.read(f"/tasks/cases/{case.pk}").json()
+    comments = panel.read(f"/tasks/cases/{case.pk}/comments").json()
 
     of_case = {"id": str(case.pk), "number": case.number, "title": case.title}
     about_whom = {"id": str(hotel.pk), "name": hotel.name}
@@ -65,6 +73,7 @@ def test_card_of_a_case_shows_its_work() -> None:
             "origin": "PERSON",
             "case": of_case,
             "customer": about_whom,
+            "has_hidden_customer": False,
         }
     ]
     assert work["promises"] == [
@@ -75,11 +84,15 @@ def test_card_of_a_case_shows_its_work() -> None:
             "promised_by_name": anna.full_name,
             "due_at": "2027-01-15T10:00:00+01:00",
             "kept_at": None,
+            "contact_id": str(hotel.contacts.get().pk),
             "case": of_case,
             "customer": about_whom,
+            "has_hidden_customer": False,
         }
     ]
-    assert work["comments"] == [
+    assert not work["has_more"]
+    assert not comments["has_more"]
+    assert comments["comments"] == [
         {
             "id": comment_id,
             "author_id": str(anna.pk),
@@ -186,3 +199,48 @@ def test_list_takes_the_same_number_of_questions(
         work = my_work(anna, now=TOMORROW)
 
     assert (len(work.tasks), len(work.broken_promises)) == (rows, rows)
+
+
+@pytest.mark.parametrize("people", [1, 3])
+def test_card_of_a_case_takes_the_same_number_of_questions(
+    people: int, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    anna = seller()
+    case = led_by(anna, customer_id=customer().pk).pk
+    for number in range(people):
+        colleague = seller(email=f"osoba{number}@example.test")
+        task_for(colleague, case)
+        promise_of(colleague, case)
+        comment_by(colleague, case)
+
+    with django_assert_num_queries(WORK_QUESTIONS):
+        assert len(case_work(anna, case).tasks) == people
+    with django_assert_num_queries(COMMENT_QUESTIONS):
+        assert len(case_comments(anna, case).comments) == people
+
+
+def test_older_comments_come_page_by_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("apps.tasks.application.queries.PAGE", 2)
+    anna = seller()
+    case = led_by(anna).pk
+    written = [comment_by(anna, case).pk for _ in range(3)]
+
+    first = case_comments(anna, case)
+    second = case_comments(anna, case, before=first.comments[-1].id)
+
+    assert [one.id for one in (*first.comments, *second.comments)] == written[::-1]
+    assert (first.has_more, second.has_more) == (True, False)
+
+
+def test_limit_never_hides_an_open_task_behind_a_finished_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("apps.tasks.application.queries.MOST", 1)
+    anna = seller()
+    case = led_by(anna).pk
+    done, still_open = task_for(anna, case), task_for(anna, case)
+    finish_task(as_(anna), task_id=done.pk)
+
+    work = case_work(anna, case)
+
+    assert ([one.id for one in work.tasks], work.has_more) == ([still_open.pk], True)

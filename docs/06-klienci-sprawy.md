@@ -104,7 +104,7 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 
 - **Zadanie**: kto, kiedy, czego dotyczy. Przy kliencie, sprawie, ofercie albo szkicu.
 - **Słowo**: obietnica złożona klientowi. „Oddzwonię w środę” to Słowo z osobą i terminem. Dotrzymane, gdy ktoś oznaczy wykonanie przed terminem. Jeden mechanizm obsługuje czas odpowiedzi, telefon po zakupie i miarę „dotrzymane obietnice”. Nowy termin to nowe Słowo: starego się nie przesuwa, więc niedotrzymane zostaje widoczne. Spóźnione Słowo też można oznaczyć; znika z „Wymaga reakcji”, ale nie liczy się jako dotrzymane.
-- **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie tylko dla osoby, która widzi sprawę; treść komentarza w nim się nie pojawia. Najwyżej 20 osób naraz. Komentarz pisze człowiek, nigdy agent. Agent może tylko dodać zadanie i widać, że dodał je agent; Słowa w niczyim imieniu nie daje.
+- **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie tylko dla osoby, która widzi sprawę; treść komentarza w nim się nie pojawia. Najwyżej 20 osób naraz. Komentarz pisze człowiek, nigdy agent. Komentarze czyta się po 50, od najnowszych; zadania i Słowa na jednej liście to najwyżej 200, najpierw otwarte. Agent może tylko dodać zadanie i widać, że dodał je agent; Słowa w niczyim imieniu nie daje.
 - Zadania, Słowa i komentarze przy sprawie widzi każdy, kto widzi sprawę. Zadanie bez sprawy widzą tylko wykonawca i ten, kto je dodał, a Słowo bez sprawy ta osoba, która obiecała, i ta, która je zapisała. Gdy dotyczy klienta, muszą go nadal widzieć. Wykonawcą może zostać ktoś, kto widzi to, czego zadanie dotyczy.
 
 ### Przypomnienia w fali 1A

@@ -44,6 +44,8 @@ class TaskRow:
     # None also when the task belongs to one that this person may not see.
     case: NamedCase | None
     customer: NamedCustomer | None
+    # So the screen does not say "without a customer" when there is one.
+    has_hidden_customer: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -54,8 +56,10 @@ class PromiseRow:
     promised_by_name: str = field(repr=False)
     due_at: datetime
     kept_at: datetime | None
+    contact_id: UUID | None
     case: NamedCase | None
     customer: NamedCustomer | None
+    has_hidden_customer: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,10 +75,17 @@ class CommentRow:
 class MyWork:
     tasks: tuple[TaskRow, ...]
     broken_promises: tuple[PromiseRow, ...]
+    has_more: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CaseWork:
     tasks: tuple[TaskRow, ...]
     promises: tuple[PromiseRow, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True)
+class CommentPage:
     comments: tuple[CommentRow, ...]
+    has_more: bool
