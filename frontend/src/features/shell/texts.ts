@@ -1,0 +1,42 @@
+import { COMPANY_PHONE } from "@/shared/company";
+
+export const texts = {
+  skip: "Przejdź do treści",
+  menu: {
+    title: "Menu",
+    toggle: "Zwiń albo rozwiń menu",
+    toggleKeys: "Ctrl B",
+    width: "Szerokość menu",
+    widthHint: "Przeciągnij albo użyj strzałek. Dwa kliknięcia przywracają zwykłą szerokość.",
+    loading: "Wczytuję menu",
+    failed: "Menu się nie wczytało.",
+    retry: "Wczytaj menu ponownie",
+    empty: "Nie masz jeszcze włączonych modułów. Pojawią się tu same, gdy właściciel je włączy.",
+  },
+  phone: { title: "Skróty", start: "Start", more: "Więcej" },
+  shortcuts: "Najczęstsze ekrany",
+  account: "Moje konto",
+  appearance: "Wygląd",
+  feedback: "Uwaga",
+  sendFeedback: "Wyślij uwagę",
+  offline:
+    "Nie ma internetu. Możesz czytać to, co jest na ekranie. Zapisywanie wróci razem z siecią.",
+  start: {
+    title: (firstName: string | undefined) => (firstName ? `Dzień dobry, ${firstName}` : "Start"),
+    lead: "Wszystko, co możesz dziś otworzyć.",
+    emptyTitle: "Twoje miejsce jest gotowe",
+    emptyText:
+      "Klienci, sprawy i oferty pojawią się tu, gdy właściciel włączy pierwszy moduł. Na razie ustaw wygląd po swojemu.",
+  },
+  more: { title: "Więcej", lead: "Wszystko, co należy do Twojego stanowiska." },
+  missing: {
+    title: "Nie ma tu takiego ekranu",
+    text: "Adres jest nieaktualny albo nie masz dostępu. Jeśli potrzebujesz tego ekranu do pracy, zapytaj właściciela.",
+    back: "Wróć na start",
+  },
+  broken: {
+    title: "Ten ekran się nie otworzył",
+    text: `Spróbuj jeszcze raz. Jeśli to nie pomoże, zgłoś to przyciskiem „Uwaga” albo zadzwoń: ${COMPANY_PHONE}.`,
+    retry: "Spróbuj ponownie",
+  },
+} as const;

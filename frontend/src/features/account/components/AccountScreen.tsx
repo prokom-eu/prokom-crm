@@ -1,20 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-
 import { ErrorNote } from "@/features/auth/components/ErrorNote";
-import { queryKeys } from "@/shared/api/queryKeys";
 
-import { fetchMe } from "../api";
+import { useMe } from "../hooks/useMe";
 import { texts } from "../texts";
 import { LogOut } from "./LogOut";
 import { Passkeys } from "./Passkeys";
 import { RenewRecoveryCodes } from "./RenewRecoveryCodes";
 
 export function AccountScreen() {
-  const { data: me, error } = useQuery({ queryKey: queryKeys.me, queryFn: fetchMe });
+  const { data: me, error } = useMe();
   return (
-    <main className="flex flex-col gap-5 px-4 py-6 tablet:px-10">
+    <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 wrap-anywhere">
           <h1 className="text-screen leading-none font-bold">{texts.title}</h1>

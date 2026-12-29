@@ -21,3 +21,12 @@ export function applyToPage(page: HTMLElement, preferences: Preferences) {
   for (const [name, value] of Object.entries(attributes)) page.setAttribute(name, value);
   page.style.setProperty("--menu-width", style["--menu-width"]);
 }
+
+/** Pasek przeglądarki na telefonie ma kolor strony. Czytamy go z tokenów, a nie wpisujemy drugi raz. */
+export function colorBrowserBar() {
+  const color = getComputedStyle(document.body).backgroundColor;
+  const known = document.querySelector<HTMLMetaElement>("meta[name=theme-color]");
+  const meta = known ?? document.head.appendChild(document.createElement("meta"));
+  meta.name = "theme-color";
+  meta.content = color;
+}
