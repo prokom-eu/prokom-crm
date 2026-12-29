@@ -1,0 +1,70 @@
+"""Cases for tests. Customers and people are made up."""
+
+from dataclasses import replace
+from datetime import datetime, timedelta
+from importlib import import_module
+from typing import Any
+from uuid import UUID
+
+from django.apps import apps
+
+from apps.cases.application.commands import close_case, create_case
+from apps.cases.application.dto import CaseData, NextStep
+from apps.cases.domain.progress import CaseKind, Outcome
+from apps.cases.models import Case, OutcomeReason, Pipeline, Stage
+from core.actions.application.context import Context
+from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW
+from core.calendar.clock import FixedClock
+from core.domain.lines import BusinessLine
+from tests.company import as_, boss
+
+ASKED = CaseData(title="Kamery w pensjonacie")
+CALL = NextStep("Zadzwoń w sprawie terminu", NOW + timedelta(days=1))
+
+
+def start_data() -> None:
+    """Tests with real transactions empty every table, also what a migration has put there."""
+    if not Pipeline.objects.exists():
+        import_module("apps.cases.migrations.0002_start_data").add(apps, None)
+
+
+def new_case(line: BusinessLine = BusinessLine.BUSINESS, **data: Any) -> Case:
+    """Nobody has taken it yet."""
+    start_data()
+    added: UUID = create_case(
+        as_(boss()), line=line, kind=CaseKind.SALE, case=replace(ASKED, **data)
+    )
+    return Case.objects.get(pk=added)
+
+
+def led_by(owner: StaffUser, line: BusinessLine = BusinessLine.BUSINESS, **data: Any) -> Case:
+    start_data()
+    added: UUID = create_case(
+        as_(boss()),
+        line=line,
+        kind=CaseKind.SALE,
+        case=replace(ASKED, **data),
+        owner_id=owner.pk,
+        next_step=CALL,
+    )
+    return Case.objects.get(pk=added)
+
+
+def stage(name: str, line: BusinessLine = BusinessLine.BUSINESS) -> Stage:
+    return Stage.objects.get(name=name, pipeline__line=line)
+
+
+def reason(outcome: Outcome = Outcome.LOST) -> OutcomeReason:
+    return OutcomeReason.objects.filter(outcome=outcome).order_by("pk")[0]
+
+
+def closed(owner: StaffUser) -> Case:
+    case = led_by(owner)
+    close_case(as_(boss()), case_id=case.pk, version=1, outcome=Outcome.LOST, reason_id=reason().pk)
+    case.refresh_from_db()
+    return case
+
+
+def at(moment: datetime, user: StaffUser) -> Context:
+    return replace(as_(user), clock=FixedClock(moment))

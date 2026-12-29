@@ -1,0 +1,184 @@
+"""Steps shared by the actions of this app."""
+
+from uuid import UUID
+
+from apps.cases.application.dto import CaseData, NextStep
+from apps.cases.application.errors import (
+    CaseChangedError,
+    CaseClosedError,
+    CaseCustomerOfOtherLineError,
+    CaseNextStepInThePastError,
+    CaseNextStepMissingError,
+    CaseNotTakenError,
+    CaseOwnerWithoutAccessError,
+    CaseTitleMissingError,
+    GateClosedError,
+    InvalidCaseValueError,
+)
+from apps.cases.domain.progress import CaseState, Gate, GateRule, Step, missing_on_the_way
+from apps.cases.models import Case, CaseNumber, Stage
+from apps.cases.permissions import CASES_VIEW
+from apps.customers.application.work import customer_for_work, has_nip, sees_customer
+from core.actions.application.context import Context
+from core.auth.models import StaffUser
+from core.calendar.business_calendar import company_day
+from core.domain.ids import ObjectRef
+from core.permissions.application.access import has_permission
+from core.permissions.application.records import RecordDeniedError, visible
+
+# What the person who takes a new case has to do first.
+FIRST_STEP = "Skontaktuj się z klientem"
+
+
+def ref(case: Case) -> ObjectRef:
+    return ObjectRef("case", case.pk)
+
+
+def next_number(ctx: Context) -> str:
+    """Two people at once wait for each other here, so they never get the same one."""
+    year = company_day(ctx.clock.now()).year
+    CaseNumber.objects.get_or_create(year=year)
+    counter = CaseNumber.objects.select_for_update().get(year=year)
+    counter.last += 1
+    counter.save()
+    return f"S/{year}/{counter.last:05d}"
+
+
+def locked_case(ctx: Context, case_id: UUID) -> Case:
+    """Nobody else changes it until the end of the action."""
+    case = Case.objects.select_for_update(no_key=True, of=("self",)).filter(pk=case_id).first()
+    if case is None:
+        raise RecordDeniedError
+    ctx.require_object(case)
+    return case
+
+
+def open_case(ctx: Context, case_id: UUID) -> Case:
+    case = locked_case(ctx, case_id)
+    if case.state != CaseState.OPEN:
+        raise CaseClosedError
+    return case
+
+
+def led_case(ctx: Context, case_id: UUID, version: int) -> Case:
+    """An open case that somebody leads, as the person saw it on the screen."""
+    case = open_case(ctx, case_id)
+    if case.owner_id is None:
+        raise CaseNotTakenError
+    require_version(case, version)
+    return case
+
+
+def require_version(case: Case, version: int) -> None:
+    if case.version != version:
+        raise CaseChangedError
+
+
+def save_change(case: Case) -> None:
+    case.version += 1
+    case.save()
+
+
+def write_data(ctx: Context, case: Case, data: CaseData) -> list[str]:
+    """Puts the data on the case and returns the names of the fields that differ."""
+    wanted = {
+        "title": _title(data.title),
+        "description": data.description.strip(),
+        "customer_id": _customer(ctx, case, data.customer_id),
+        "estimated_net": _value(data),
+        "source": data.source,
+    }
+    changed = [name for name, value in wanted.items() if getattr(case, name) != value]
+    for name in changed:
+        setattr(case, name, wanted[name])
+    return changed
+
+
+def write_next_step(ctx: Context, case: Case, step: NextStep) -> None:
+    text = " ".join(step.text.split())
+    if not text:
+        raise CaseNextStepMissingError
+    if step.at <= ctx.clock.now():
+        raise CaseNextStepInThePastError
+    case.next_step, case.next_step_at = text, step.at
+
+
+def give_to(case: Case, owner: StaffUser) -> None:
+    """Whoever gets a case that nobody has led yet has to answer the customer first."""
+    case.owner = owner
+    if case.next_step_at is None:
+        # why: also when that moment has passed; then it is late from the start, as it should be.
+        case.next_step, case.next_step_at = FIRST_STEP, case.answer_by
+
+
+def require_owner_sees(case: Case) -> None:
+    """Call after saving: the same rule decides that will later show them the case."""
+    owner = case.owner
+    if owner is None:
+        return
+    sees = visible(owner, Case.objects.filter(pk=case.pk)).exists()
+    if not sees or not has_permission(owner, CASES_VIEW):
+        raise CaseOwnerWithoutAccessError
+
+
+def staff_member(user_id: UUID) -> StaffUser:
+    user = StaffUser.objects.filter(pk=user_id).first()
+    if user is None:
+        raise CaseOwnerWithoutAccessError
+    return user
+
+
+def require_gates_open(case: Case, target: Stage) -> None:
+    stages = Stage.objects.filter(pipeline=target.pipeline_id).prefetch_related("gates")
+    missing = missing_on_the_way(
+        [_step(stage) for stage in stages],
+        start=case.stage.position,
+        end=target.position,
+        met=_met(case),
+    )
+    if missing:
+        raise GateClosedError(
+            missing=[{"rule": gate.rule, "message": gate.message} for gate in missing]
+        )
+
+
+def _step(stage: Stage) -> Step:
+    gates = sorted(stage.gates.all(), key=lambda gate: gate.pk)
+    return Step(stage.position, tuple(Gate(GateRule(one.rule), one.message) for one in gates))
+
+
+def _met(case: Case) -> set[GateRule]:
+    met = {GateRule(rule) for rule in case.confirmed}
+    if case.description:
+        met.add(GateRule.HAS_NEED)
+    if case.customer_id and has_nip(case.customer_id):
+        met.add(GateRule.HAS_NIP)
+    return met
+
+
+def _title(text: str) -> str:
+    title = " ".join(text.split())
+    if not title:
+        raise CaseTitleMissingError
+    return title
+
+
+def _customer(ctx: Context, case: Case, customer_id: UUID | None) -> UUID | None:
+    old = case.customer_id
+    if customer_id is None:
+        # why: a customer they may not see shows as none, so an empty field says nothing.
+        return old if old and not sees_customer(ctx.user, old) else None
+    if customer_id == old:
+        return old
+    customer = customer_for_work(ctx.user, customer_id)
+    if case.line not in customer.lines:
+        raise CaseCustomerOfOtherLineError
+    return customer.id
+
+
+def _value(data: CaseData) -> object:
+    if data.estimated is None:
+        return None
+    if data.estimated.amount < 0 or data.estimated.currency != "PLN":
+        raise InvalidCaseValueError
+    return data.estimated.amount
