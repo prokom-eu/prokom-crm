@@ -82,6 +82,10 @@ class Promise(Attached):
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     text = confidential(models.CharField(max_length=300))
     promised_by = internal(_person("promises"))
+    # Empty for a rule. A word may be written down for a colleague, so both names stay.
+    created_by = internal(
+        models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
+    )
     # A person on the side of the customer, when we know who.
     contact_id = internal(models.UUIDField(null=True))
     due_at = internal(models.DateTimeField())
@@ -127,6 +131,8 @@ class Comment(Attached):
     data_class = internal(
         models.CharField(max_length=20, choices=[(one.value, one.value) for one in DataClass])
     )
+    # why empty: how long we keep them is not decided yet (docs/09 §2).
+    keep_until = internal(models.DateField(null=True))
     created_at = internal(models.DateTimeField())
 
     class Meta:

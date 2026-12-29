@@ -6,7 +6,7 @@ An event delivered twice acts once: the key comes from the event (`Context.for_r
 from uuid import UUID
 
 from apps.cases.application.events import CASE_CLOSED
-from apps.cases.application.work import case_for_work, people_who_see
+from apps.cases.application.work import case_for_rule, people_who_see
 from apps.tasks.application.commands import add_task, give_promise
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.application.events import COMMENT_ADDED, OFFER_SENT
@@ -56,7 +56,7 @@ def tell_mentioned(event: RecordedEvent, clock: Clock) -> None:
     if event.case_id is None or not isinstance(named, list):
         return
     others = {UUID(str(one)) for one in named} - {event.actor.id}
-    number = case_for_work(None, event.case_id).number
+    number = case_for_rule(event.case_id).number
     notify(
         event,
         recipients=people_who_see(event.case_id, others),

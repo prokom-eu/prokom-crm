@@ -22,11 +22,19 @@ class CaseForWork:
     owner_id: UUID | None
 
 
-def case_for_work(user: StaffUser | None, case_id: UUID) -> CaseForWork:
-    """`user` is None for an automation, which has no records of its own."""
-    cases = Case.objects.filter(pk=case_id)
-    case = (visible(user, cases) if user else cases).first()
-    if case is None or (user and not has_permission(user, CASES_VIEW)):
+def case_for_work(user: StaffUser, case_id: UUID) -> CaseForWork:
+    if not has_permission(user, CASES_VIEW):
+        raise RecordDeniedError
+    return _for_work(visible(user, Case.objects.filter(pk=case_id)).first())
+
+
+def case_for_rule(case_id: UUID) -> CaseForWork:
+    """For an automation, which has no records of its own. Never for an answer to a person."""
+    return _for_work(Case.objects.filter(pk=case_id).first())
+
+
+def _for_work(case: Case | None) -> CaseForWork:
+    if case is None:
         raise RecordDeniedError
     return CaseForWork(
         case.pk, case.number, BusinessLine(case.line), case.customer_id, case.owner_id

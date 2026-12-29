@@ -65,7 +65,7 @@ Uwagi projektowe:
 | `OutcomeReason` | wynik (wygrana, przegrana, anulowana), nazwa, aktywny | krótka lista do wyboru |
 | `Task` | tytuł, wykonawca, termin, wykonane (kiedy, kto), przedmiot (`ObjectRef`), pochodzenie (ręczne, reguła, obietnica) | przy dowolnym obiekcie |
 | `Promise` | treść, kto obiecał, komu (osoba kontaktowa), termin, dotrzymane (kiedy), przedmiot | Słowo |
-| `Comment` | przedmiot, autor, treść, wzmianki | komentarze z @osobą |
+| `Comment` | przedmiot, autor, treść, wzmianki, źródło, klasa danych, trzymane do | komentarze z @osobą; zaufanie (nasze albo obce) wynika ze źródła |
 
 Uwagi projektowe:
 

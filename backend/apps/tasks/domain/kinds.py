@@ -5,6 +5,7 @@ class Origin(StrEnum):
     """Who wanted it done."""
 
     PERSON = "PERSON"
+    AGENT = "AGENT"
     RULE = "RULE"
 
 

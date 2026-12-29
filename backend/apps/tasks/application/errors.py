@@ -9,6 +9,18 @@ class TextTooLongError(DomainError, code="task_text_too_long"):
     pass
 
 
+class TooManyMentionedError(DomainError, code="comment_too_many_mentioned"):
+    pass
+
+
+class UnknownContactError(DomainError, code="promise_unknown_contact"):
+    """Not a person of this customer. The same answer whether they exist or not."""
+
+
+class DeadlineTooFarError(DomainError, code="task_deadline_too_far"):
+    """More likely a mistyped year than a plan."""
+
+
 class DeadlineInThePastError(DomainError, code="task_deadline_in_the_past"):
     pass
 
