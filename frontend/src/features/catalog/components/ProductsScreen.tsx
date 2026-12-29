@@ -5,6 +5,7 @@ import { Package } from "lucide-react";
 import { useState } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
+import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { MissingScreen } from "@/features/shell/components/MissingScreen";
 import { ScreenHeading } from "@/features/shell/components/ScreenHeading";
 import { queryKeys } from "@/shared/api/queryKeys";
@@ -39,7 +40,9 @@ export function ProductsScreen() {
     placeholderData: keepPreviousData,
   });
   const rows = products.data?.pages.flatMap((page) => page.rows);
-  const isEmpty = rows?.length === 0;
+  // why: dopóki wisi poprzedni wynik, nie wiadomo, czy nowego naprawdę nie ma.
+  const isSearching = products.isPending || products.isPlaceholderData;
+  const isEmpty = !isSearching && rows?.length === 0;
   if (isRefused(products.error)) return <MissingScreen />;
   return (
     <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
@@ -58,9 +61,12 @@ export function ProductsScreen() {
           }}
         />
       </search>
-      {products.isPending && <Skeleton label={list.loading} lines={6} />}
+      <p role="status" className="sr-only">
+        {!isSearching && rows && list.shown(rows.length)}
+      </p>
+      {isSearching && !rows?.length && <Skeleton label={list.loading} lines={6} />}
       {products.isError && !rows && <LoadProblem question={products} />}
-      {isEmpty && text && <p role="status">{list.nothingFound(text)}</p>}
+      {isEmpty && text && <p>{list.nothingFound(text)}</p>}
       {me && isEmpty && !text && (
         <StateMessage
           icon={Package}
@@ -68,11 +74,12 @@ export function ProductsScreen() {
           text={canEdit ? list.emptyForEditor : list.emptyForOthers}
         />
       )}
-      {rows && !isEmpty && (
+      {rows && rows.length > 0 && (
         <Card>
           <ProductsTable products={rows} />
         </Card>
       )}
+      {products.isFetchNextPageError && <ErrorNote error={products.error} />}
       {products.hasNextPage && (
         <Button
           tone="neutral"

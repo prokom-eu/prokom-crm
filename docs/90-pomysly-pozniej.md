@@ -73,3 +73,6 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | ekran do układania zestawów (dziś tylko API) | razem z kreatorem ofert, krok 1.17 |
 | zaplanowana stawka widoczna w cenniku przed dniem, od którego obowiązuje | gdy właściciel pierwszy raz ustali stawkę na później i zapyta, gdzie ona jest |
 | poprawianie parametrów produktu na ekranie (dziś zostają takie, jak w pliku) | gdy ktoś poprosi o zmianę parametru, którego nie da się poprawić w pliku katalogu |
+| wynik szukania w katalogu zostaje po powrocie z karty produktu (tekst w adresie) | gdy handlowcy zgłoszą, że wpisują drugi raz to samo |
+| nowa stawka usługi ostrzega, gdy ktoś zmienił ją w tym samym czasie (`version` w API stawki) | gdy stawki zacznie ustalać więcej niż jedna osoba |
+| limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | razem z kolejką bez zasięgu (krok 1.8) |

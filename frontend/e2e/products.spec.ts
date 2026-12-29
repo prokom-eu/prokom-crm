@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { problemsOn } from "./support/accessibility";
+import { brokenNumbers, overflowing } from "./support/layout";
 import { logIn, personWithPhone } from "./support/person";
 
 test("handlowiec dodaje produkt, wpisuje cenę zakupu i znajduje go w katalogu", async ({
@@ -10,7 +11,7 @@ test("handlowiec dodaje produkt, wpisuje cenę zakupu i znajduje go w katalogu",
 }) => {
   await logIn(page.request, await personWithPhone());
   await page.goto("/katalog");
-  const name = `Router próbny ${randomUUID().slice(0, 8)}`;
+  const name = `Router próbny z długą nazwą handlową i modelem ${randomUUID().slice(0, 8)}`;
 
   await page.getByRole("button", { name: "Dodaj produkt" }).click();
   const dialog = page.getByRole("dialog");
@@ -35,4 +36,9 @@ test("handlowiec dodaje produkt, wpisuje cenę zakupu i znajduje go w katalogu",
   await expect(page.getByRole("main").getByRole("row")).toHaveCount(2);
   await expect(page.getByRole("link", { name })).toBeVisible();
   expect(await problemsOn(page)).toEqual([]);
+  for (const width of [390, 1000, 1100, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflowing(page)).toEqual([]);
+    expect(await brokenNumbers(page)).toEqual([]);
+  }
 });

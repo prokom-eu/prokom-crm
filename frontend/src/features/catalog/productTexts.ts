@@ -5,10 +5,10 @@ export const productTexts = {
     search: "Szukaj w katalogu",
     loading: "Wczytuję katalog",
     more: "Pokaż następne",
-    retry: "Wczytaj jeszcze raz",
     emptyTitle: "Katalog jest pusty",
     emptyForEditor: "Dodaj pierwszy produkt. Następnym razem wybierzesz go w ofercie.",
     emptyForOthers: "Produkty dodają handlowcy. Gdy to zrobią, zobaczysz je tutaj.",
+    shown: (count: number) => `Widać produktów: ${String(count)}`,
     nothingFound: (text: string) => `Nie ma produktu „${text}”. Sprawdź pisownię albo wpisz mniej.`,
   },
   columns: {

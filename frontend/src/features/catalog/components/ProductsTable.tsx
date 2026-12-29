@@ -24,6 +24,7 @@ const COLUMNS: Column<ProductRow>[] = [
   {
     key: "ean",
     header: columns.ean,
+    isShort: true,
     cell: ({ ean, ean_is_valid }) => (
       <span className="inline-flex flex-wrap items-center gap-2">
         {ean}

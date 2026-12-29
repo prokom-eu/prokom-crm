@@ -25,8 +25,8 @@ export function AddProduct() {
       submit={add.submit}
       done={add.done}
       item={null}
-      save={async (read, key) => {
-        const { id } = await addProduct(readProduct(read), key);
+      save={(read, key) => addProduct(readProduct(read), key)}
+      onSaved={(_read, { id }) => {
         // why: na liście z setkami pozycji nowy produkt trudno znaleźć, a zwykle brakuje mu ceny.
         router.push(productAddress(id));
       }}
