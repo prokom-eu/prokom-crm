@@ -450,7 +450,15 @@ def test_address_saved_without_a_change_or_without_a_city_is_refused() -> None:
 
 def test_address_leaves_no_trace_of_itself_in_the_log() -> None:
     place = address_of(customer())
-    remove_address(as_(boss()), address_id=place.pk, customer_id=place.customer_id, version=1)
+    on_card = {"address_id": place.pk, "customer_id": place.customer_id}
+    moved = AddressData(kind=AddressKind.DELIVERY, street="Próbna 2", city="Zakopane")
 
-    [event] = Event.objects.filter(type="customer.address.removed")
-    assert event.payload["data"] == {"kind": "DELIVERY"}
+    change_address(as_(boss()), **on_card, version=1, address=moved)
+    remove_address(as_(boss()), **on_card, version=2)
+
+    changed = Event.objects.get(type="customer.address.changed")
+    removed = Event.objects.get(type="customer.address.removed")
+    assert changed.payload["data"] == {"fields": ["street", "city"]}
+    assert removed.payload["data"] == {"kind": "DELIVERY"}
+    for secret in ("Zmyślona", "Rabka", "Próbna", "Zakopane"):
+        assert secret not in f"{changed.payload}{removed.payload}"

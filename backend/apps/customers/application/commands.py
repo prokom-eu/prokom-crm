@@ -488,13 +488,15 @@ def _open_address(
     ctx: Context, address_id: UUID, customer_id: UUID, version: int
 ) -> tuple[Customer, Address]:
     """The card and its version from the screen, as with a person."""
-    known = Address.objects.filter(pk=address_id).first()
-    if known is None:
+    seen = Address.objects.filter(pk=address_id).first()
+    if seen is None:
         raise RecordDeniedError
-    customer = open_card(ctx, known.customer_id)
+    customer = open_card(ctx, seen.customer_id)
     if customer.pk != customer_id:
         raise CustomerChangedError
     require_version(customer, version)
-    # why: read again under the lock, because somebody could have changed it a moment ago.
-    known.refresh_from_db()
+    # why: read again under the lock, because merging moves addresses to another card.
+    known = Address.objects.filter(pk=address_id, customer=customer).first()
+    if known is None:
+        raise CustomerChangedError
     return customer, known
