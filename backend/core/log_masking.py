@@ -1,4 +1,4 @@
-"""Phone numbers and e-mail addresses never reach the logs (docs/09 §2)."""
+"""Phone numbers, e-mail addresses and rows of the database never reach the logs (docs/09 §2)."""
 
 import re
 from collections.abc import Mapping, MutableMapping
@@ -28,6 +28,14 @@ PHONE = re.compile(
     re.VERBOSE | re.IGNORECASE,
 )
 
+# Postgres adds the whole refused row, or a piece of the query with its values, to the message.
+# why: to the end of the message, because a value may have many lines and look like anything.
+DATABASE_VALUES = re.compile(
+    r"(?P<start>(?:^|\n|\\n)[ |]*(?:DETAIL|CONTEXT|LINE \d+):).*?"
+    r"(?=\n\s*\n?[ |]*(?:The above exception was|During handling of the above)|\Z)",
+    re.DOTALL,
+)
+
 
 def mask_personal_data(
     _logger: object, _method: str, event_dict: MutableMapping[str, Any]
@@ -54,4 +62,5 @@ def _mask(value: object) -> object:
 
 
 def _mask_text(text: str) -> str:
-    return PHONE.sub("[telefon]", EMAIL.sub("[e-mail]", text))
+    without_values = DATABASE_VALUES.sub(r"\g<start> [dane z bazy]", text)
+    return PHONE.sub("[telefon]", EMAIL.sub("[e-mail]", without_values))
