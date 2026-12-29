@@ -35,10 +35,16 @@ class ProductDataSerializer(StrictSerializer):
     )
 
 
+class WholeProductSerializer(ProductDataSerializer):
+    # why: left out, they would quietly go back to the usual ones.
+    vat_rate = serializers.CharField(max_length=4)
+    unit = serializers.CharField(max_length=20)
+
+
 class ChangedProductSerializer(StrictSerializer):
     # The version that the person had on the screen.
     version = serializers.IntegerField(min_value=1)
-    product = ProductDataSerializer()
+    product = WholeProductSerializer()
 
 
 class ImportedProductSerializer(ProductDataSerializer):
@@ -71,8 +77,12 @@ class RateSerializer(StrictSerializer):
     net = amount()
     cost_net = amount()
     minutes = serializers.IntegerField(min_value=0, max_value=_MOST_MINUTES)
-    valid_from = serializers.DateField()
     is_example = serializers.BooleanField(required=False)
+
+
+class NewRateSerializer(StrictSerializer):
+    valid_from = serializers.DateField()
+    rate = RateSerializer()
 
 
 class ServiceDataSerializer(StrictSerializer):
@@ -89,9 +99,14 @@ class NewServiceSerializer(StrictSerializer):
     rate = RateSerializer()
 
 
+class WholeServiceSerializer(ServiceDataSerializer):
+    # why: as in `WholeProductSerializer`.
+    vat_rate = serializers.CharField(max_length=4)
+
+
 class ChangedServiceSerializer(StrictSerializer):
     version = serializers.IntegerField(min_value=1)
-    service = ServiceDataSerializer()
+    service = WholeServiceSerializer()
 
 
 class ServicesAskedSerializer(StrictSerializer):
@@ -123,8 +138,8 @@ def product_of[Data: ProductData](kind: type[Data], given: dict[str, Any]) -> Da
 
 
 def price_of(given: dict[str, Any]) -> PriceData:
-    net = Money(given.pop("net"), given.pop("currency", "PLN"))
-    return PriceData(net=net, **given)
+    rest = {name: value for name, value in given.items() if name not in {"net", "currency"}}
+    return PriceData(net=Money(given["net"], given.get("currency", "PLN")), **rest)
 
 
 def rate_of(given: dict[str, Any]) -> RateData:

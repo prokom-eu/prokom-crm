@@ -13,9 +13,10 @@ from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
 ROUTER = {"name": "Router", "ean": EAN, "parameters": [{"name": "Wi-Fi", "value": "6"}]}
+WHOLE = {**ROUTER, "vat_rate": "8", "unit": "kpl."}
 PRICE = {"net": "100.00", "source": "MANUAL", "valid_from": "2027-01-14"}
-RATE = {"net": "150.00", "cost_net": "62.00", "minutes": 60, "valid_from": "2027-01-14"}
-COST_FIELDS = {"prices", "cost_net", "supplier", "purchase_price"}
+RATE = {"net": "150.00", "cost_net": "62.00", "minutes": 60}
+COST_FIELDS = {"current_price_id", "prices", "cost_net", "supplier", "purchase_price"}
 
 
 @pytest.fixture(autouse=True)
@@ -42,9 +43,7 @@ def test_from_a_new_product_to_its_price() -> None:
     address = f"/products/{added.json()['id']}"
 
     price = sales.ask("post", f"{address}/prices", {**PRICE, "supplier": "Hurtownia"})
-    changed = sales.ask(
-        "put", address, {"version": 1, "product": {**ROUTER, "name": "Router Beta"}}
-    )
+    changed = sales.ask("put", address, {"version": 1, "product": {**WHOLE, "name": "Router Beta"}})
 
     assert (price.status_code, changed.status_code) == (201, 204)
     assert sales.read(address).json() == {
@@ -56,8 +55,8 @@ def test_from_a_new_product_to_its_price() -> None:
         "ean": EAN,
         "ean_is_valid": True,
         "category": "",
-        "unit": "szt.",
-        "vat_rate": "23",
+        "unit": "kpl.",
+        "vat_rate": "8",
         "parameters": [{"name": "Wi-Fi", "value": "6"}],
         "prices": [
             {
@@ -70,6 +69,7 @@ def test_from_a_new_product_to_its_price() -> None:
                 "valid_to": None,
             }
         ],
+        "current_price_id": price.json()["id"],
     }
     page = sales.read("/products?text=beta").json()
     assert ([row["name"] for row in page["rows"]], page["has_more"]) == (["Router Beta"], False)
@@ -100,10 +100,12 @@ def test_price_list_with_a_new_rate_from_tomorrow() -> None:
     address = f"/services/{added.json()['id']}"
 
     tomorrow = owner.ask(
-        "post", f"{address}/rates", {**RATE, "net": "170.00", "valid_from": "2027-01-15"}
+        "post", f"{address}/rates", {"valid_from": "2027-01-15", "rate": {**RATE, "net": "170.00"}}
     )
     changed = owner.ask(
-        "put", address, {"version": 1, "service": {**data, "description": "z konfiguracją"}}
+        "put",
+        address,
+        {"version": 1, "service": {**data, "vat_rate": "8", "description": "z konfiguracją"}},
     )
 
     assert (tomorrow.status_code, changed.status_code) == (201, 204)
@@ -190,3 +192,22 @@ def test_day_of_the_price_list_is_the_day_in_the_company() -> None:
         shown = panel().read("/services").json()["services"]
 
     assert len(shown) == 1
+
+
+def test_change_does_not_quietly_bring_the_usual_rate_of_vat_back() -> None:
+    product, work = priced(), service()
+    owner = panel()
+
+    answers = [
+        owner.ask("put", f"/products/{product.pk}", {"version": 1, "product": {"name": "x"}}),
+        owner.ask(
+            "put",
+            f"/services/{work.pk}",
+            {"version": 1, "service": {"name": "x", "unit": "szt."}},
+        ),
+    ]
+
+    assert [set(answer.json()["errors"]) for answer in answers] == [
+        {"product.vat_rate", "product.unit"},
+        {"service.vat_rate"},
+    ]

@@ -3,6 +3,7 @@ from typing import ClassVar
 
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 from apps.catalog.domain.kinds import PriceSource, ProductSource
 from core.auth.models import StaffUser
@@ -145,9 +146,14 @@ class Bundle(models.Model):
     """Things and work sold together, e.g. a cash register with its registration."""
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
-    name = public(models.CharField(max_length=200, unique=True))
+    name = public(models.CharField(max_length=200))
     version = internal(models.PositiveIntegerField(default=1))
     created_at = internal(models.DateTimeField())
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(Lower("name"), name="bundle_name_in_any_letters"),
+        ]
 
     def __str__(self) -> str:
         return f"Bundle {self.pk}"

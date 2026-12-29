@@ -1,6 +1,8 @@
 """The price list of services (step 1.12, KA 3)."""
 
 from datetime import timedelta
+from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -10,12 +12,14 @@ from apps.catalog.application.errors import (
     CatalogChangedError,
     InvalidAmountOfMoneyError,
     RateInThePastError,
+    ServiceNotInPolishMoneyError,
 )
 from apps.catalog.application.queries import service_list
 from apps.catalog.models import ServiceItem, ServiceRate
 from apps.catalog.tests.builders import TODAY, as_, boss, pln, rate, service
 from core.auth.tests.builders import staff
 from core.domain.lines import BusinessLine
+from core.domain.money import Money
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.roles import Role
@@ -41,7 +45,7 @@ def test_service_has_a_price_a_cost_a_time_and_a_line() -> None:
 def test_new_rate_is_a_new_row_with_its_day() -> None:
     added = service()
 
-    set_rate(as_(boss()), service_id=added.pk, rate=rate("170.00", TODAY + 7 * DAY))
+    set_rate(as_(boss()), service_id=added.pk, rate=rate("170.00"), valid_from=TODAY + 7 * DAY)
 
     by_day = [
         [str(one.net.amount) for one in service_list(boss(), day=TODAY + days * DAY)]
@@ -58,9 +62,12 @@ def test_rate_cannot_change_a_day_that_has_passed() -> None:
     added = service()
 
     with pytest.raises(RateInThePastError):
-        set_rate(as_(boss()), service_id=added.pk, rate=rate(valid_from=TODAY - DAY))
+        set_rate(as_(boss()), service_id=added.pk, rate=rate(), valid_from=TODAY - DAY)
     with pytest.raises(InvalidAmountOfMoneyError):
-        set_rate(as_(boss()), service_id=added.pk, rate=rate("-1.00"))
+        set_rate(as_(boss()), service_id=added.pk, rate=rate("-1.00"), valid_from=TODAY)
+    with pytest.raises(ServiceNotInPolishMoneyError):
+        euro = rate(cost_net=Money(Decimal(62), "EUR"))
+        set_rate(as_(boss()), service_id=added.pk, rate=euro, valid_from=TODAY)
     assert ServiceRate.objects.count() == 1
 
 
@@ -93,7 +100,7 @@ def test_only_the_owner_sets_rates() -> None:
     for action in (
         lambda: add_service(as_(sales), service=data, rate=rate()),
         lambda: change_service(as_(sales), service_id=added.pk, version=1, service=data),
-        lambda: set_rate(as_(sales), service_id=added.pk, rate=rate()),
+        lambda: set_rate(as_(sales), service_id=added.pk, rate=rate(), valid_from=TODAY),
     ):
         with pytest.raises(AccessDeniedError):
             action()
@@ -109,3 +116,14 @@ def test_description_can_be_corrected_without_touching_the_rate() -> None:
     assert ServiceRate.objects.count() == 1
     with pytest.raises(CatalogChangedError):
         change_service(as_(boss()), service_id=added.pk, version=1, service=better)
+
+
+def test_price_list_takes_the_same_number_of_queries_for_any_length(
+    django_assert_num_queries: Any,
+) -> None:
+    user = boss()
+    for name in ("Dojazd", "Montaż", "Szkolenie"):
+        service(name)
+
+    with django_assert_num_queries(3):
+        assert len(service_list(user, day=TODAY)) == 3

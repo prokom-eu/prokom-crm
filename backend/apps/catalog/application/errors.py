@@ -25,6 +25,10 @@ class PriceEndsTooEarlyError(DomainError, code="purchase_price_ends_too_early"):
     pass
 
 
+class ServiceNotInPolishMoneyError(DomainError, code="service_not_in_pln"):
+    """The price list is in one currency, so it does not say which one."""
+
+
 class RateInThePastError(DomainError, code="service_rate_in_the_past"):
     """It would change what the price list said on a day that has already passed."""
 

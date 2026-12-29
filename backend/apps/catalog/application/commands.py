@@ -1,7 +1,7 @@
 """Changes of the catalog: products, purchase prices, services with their rates, and bundles."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from apps.catalog.application.dto import (
@@ -20,6 +20,7 @@ from apps.catalog.application.errors import (
     InvalidImportError,
     PriceEndsTooEarlyError,
     RateInThePastError,
+    ServiceNotInPolishMoneyError,
 )
 from apps.catalog.application.events import (
     BUNDLE_ADDED,
@@ -51,6 +52,7 @@ from core.actions.application.context import Context
 from core.domain.errors import DomainError
 from core.domain.ids import ObjectRef, new_id
 from core.domain.text import plain_text
+from core.locks import lock_name
 
 _LONGEST_SEARCH_TEXT = 600
 # Enough to correct a file; the same mistake in every row says nothing more.
@@ -97,7 +99,8 @@ def change_product(ctx: Context, *, product_id: UUID, version: int, product: Pro
     permission=CATALOG_EDIT,
     emits=PRICE_ADDED.name,
     idempotent=True,
-    human_only=False,
+    # The profit of an offer comes from it (docs/05 §4).
+    human_only=True,
 )
 def add_purchase_price(ctx: Context, *, product_id: UUID, price: PriceData) -> UUID:
     """The earlier prices stay: an old offer has to say what we knew then."""
@@ -148,6 +151,8 @@ def import_products(ctx: Context, *, products: Sequence[ImportedProduct]) -> Imp
         read[key] = added
     if reasons:
         raise InvalidImportError(reasons=reasons[:_MOST_REASONS])
+    # why: the file sent twice at once; the second one waits and finds the products of the first.
+    lock_name("catalog.import")
     known = {*Product.objects.filter(import_key__in=read).values_list("import_key", flat=True)}
     new = [product for key, product in read.items() if key not in known]
     Product.objects.bulk_create(new)
@@ -201,10 +206,11 @@ def _product_fields(ctx: Context, product: ProductData) -> dict[str, object]:
     human_only=True,
 )
 def add_service(ctx: Context, *, service: ServiceData, rate: RateData) -> UUID:
+    """Its first rate counts from today, so the service is on the list at once."""
     added = ServiceItem(created_at=ctx.clock.now())
     set_fields(added, _service_fields(ctx, service))
     added.save()
-    _add_rate(ctx, added, rate)
+    _add_rate(ctx, added, rate, today(ctx))
     ctx.record(SERVICE_ADDED.name, subject=ObjectRef("service", added.pk))
     return added.pk
 
@@ -234,28 +240,30 @@ def change_service(ctx: Context, *, service_id: UUID, version: int, service: Ser
     idempotent=True,
     human_only=True,
 )
-def set_rate(ctx: Context, *, service_id: UUID, rate: RateData) -> UUID:
+def set_rate(ctx: Context, *, service_id: UUID, rate: RateData, valid_from: date) -> UUID:
     """The earlier rates stay, so the price list of any past day can still be read."""
     service = locked(ServiceItem, service_id)
-    if rate.valid_from < today(ctx):
+    if valid_from < today(ctx):
         raise RateInThePastError
-    added = _add_rate(ctx, service, rate)
+    added = _add_rate(ctx, service, rate, valid_from)
     ctx.record(
         RATE_SET.name,
         subject=ObjectRef("service", service.pk),
-        data={"net": str(rate.net.amount), "valid_from": rate.valid_from.isoformat()},
+        data={"net": str(rate.net.amount), "valid_from": valid_from.isoformat()},
     )
     return added.pk
 
 
-def _add_rate(ctx: Context, service: ServiceItem, rate: RateData) -> ServiceRate:
+def _add_rate(ctx: Context, service: ServiceItem, rate: RateData, valid_from: date) -> ServiceRate:
+    if {rate.net.currency, rate.cost_net.currency} != {"PLN"}:
+        raise ServiceNotInPolishMoneyError
     return ServiceRate.objects.create(
         service=service,
         net=not_negative(rate.net).amount,
         cost_net=not_negative(rate.cost_net).amount,
         minutes=rate.minutes,
         is_example=rate.is_example,
-        valid_from=rate.valid_from,
+        valid_from=valid_from,
         added_by=ctx.require_person(),
         added_at=ctx.clock.now(),
     )
@@ -307,12 +315,13 @@ def change_bundle(
 
 def _write(bundle: Bundle, name: str, items: Sequence[ItemData]) -> None:
     bundle.name = required_name(name)
+    # why: two people may give one name at once, and then there is no row to lock.
+    lock_name("catalog.bundle_name")
     if Bundle.objects.filter(name__iexact=bundle.name).exclude(pk=bundle.pk).exists():
         raise BundleNameTakenError
     if not items:
         raise BundleEmptyError
-    for item in items:
-        _require_one_known_thing(item)
+    _require_known_things(items)
     bundle.save()
     BundleItem.objects.bulk_create(
         BundleItem(
@@ -326,10 +335,15 @@ def _write(bundle: Bundle, name: str, items: Sequence[ItemData]) -> None:
     )
 
 
-def _require_one_known_thing(item: ItemData) -> None:
-    if (item.product_id is None) == (item.service_id is None) or item.quantity <= 0:
-        raise BundleItemError
-    products = Product.objects.filter(pk=item.product_id) if item.product_id else None
-    services = ServiceItem.objects.filter(pk=item.service_id) if item.service_id else None
-    if not (products or services):
+def _require_known_things(items: Sequence[ItemData]) -> None:
+    for item in items:
+        if (item.product_id is None) == (item.service_id is None) or item.quantity <= 0:
+            raise BundleItemError
+    products = {item.product_id for item in items if item.product_id}
+    services = {item.service_id for item in items if item.service_id}
+    known = (
+        Product.objects.filter(pk__in=products).count()
+        + ServiceItem.objects.filter(pk__in=services).count()
+    )
+    if known != len(products) + len(services):
         raise BundleItemError

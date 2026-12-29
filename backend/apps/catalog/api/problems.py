@@ -7,6 +7,7 @@ _PROBLEMS = {
     errors.UnitMissingError: ProblemType(400, "Podaj jednostkę, np. szt."),
     errors.InvalidAmountOfMoneyError: ProblemType(400, "Kwota nie może być ujemna."),
     errors.PriceEndsTooEarlyError: ProblemType(400, "Cena kończy się, zanim się zacznie."),
+    errors.ServiceNotInPolishMoneyError: ProblemType(400, "Cennik usług jest w złotych."),
     errors.RateInThePastError: ProblemType(400, "Nowa stawka może obowiązywać od dziś."),
     errors.BundleEmptyError: ProblemType(400, "Dodaj do zestawu choć jedną pozycję."),
     errors.BundleItemError: ProblemType(400, "Każda pozycja to jeden produkt albo usługa."),

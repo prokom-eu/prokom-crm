@@ -50,6 +50,8 @@ class ProductSerializer(ProductRowSerializer):
 class ProductWithPricesSerializer(ProductSerializer):
     # The newest first. Missing for a person who may not see costs.
     prices = PurchasePriceSerializer(many=True, required=False)
+    # The price that counts today; it need not be the newest.
+    current_price_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class ServiceSerializer(serializers.Serializer[Any]):

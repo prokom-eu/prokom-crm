@@ -1,6 +1,7 @@
 """Things and work sold together (step 1.12)."""
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -75,3 +76,14 @@ def test_refused_change_leaves_the_bundle_as_it_was() -> None:
 
     assert BundleItem.objects.filter(bundle=other).count() == 2
     assert BundleItem.objects.filter(bundle=added).count() == 2
+
+
+def test_bundles_take_the_same_number_of_queries_for_any_length(
+    django_assert_num_queries: Any,
+) -> None:
+    user = boss()
+    for name in ("Laptop do biura", "Kasa na start", "Telefon z ochroną"):
+        bundle(name)
+
+    with django_assert_num_queries(2):
+        assert len(bundle_list(user)) == 3

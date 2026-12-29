@@ -28,6 +28,7 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | pozycja | `OfferLine` | wiersz oferty; kopiuje dane produktu |
 | produkt | `Product` | towar w katalogu: nazwa, EAN, parametry, zdjęcie |
 | usługa z cennika | `ServiceItem` | montaż, konfiguracja, dojazd, godzina pracy: cena, koszt, czas |
+| stawka usługi | `ServiceRate` | cena, koszt firmy i czas usługi od podanego dnia |
 | zestaw | `Bundle` | gotowe połączenie towaru i pracy |
 | cena zakupu | `purchase_price` | ile płacimy hurtowni; zawsze z datą i źródłem |
 | zysk | `profit` | sprzedaż netto minus zakup netto |

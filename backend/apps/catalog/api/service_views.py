@@ -11,8 +11,8 @@ from apps.catalog.api.incoming import (
     BundleSerializer,
     ChangedBundleSerializer,
     ChangedServiceSerializer,
+    NewRateSerializer,
     NewServiceSerializer,
-    RateSerializer,
     ServicesAskedSerializer,
     items_of,
     rate_of,
@@ -101,15 +101,20 @@ class ServiceRatesView(APIView):
     @documented(
         "catalog_rate_set",
         AddedSerializer,
-        body=RateSerializer,
+        body=NewRateSerializer,
         problems=(400, 401, 404, 409),
         status=201,
         with_key=True,
     )
     def post(self, request: Request, pk: UUID) -> Response:
         """A new rate from a day; the earlier ones stay."""
-        rate = rate_of(data_of(request, RateSerializer))
-        added = set_rate(context_of(request), service_id=pk, rate=rate)
+        given = data_of(request, NewRateSerializer)
+        added = set_rate(
+            context_of(request),
+            service_id=pk,
+            rate=rate_of(given["rate"]),
+            valid_from=given["valid_from"],
+        )
         return Response(AddedSerializer({"id": added}).data, status=201)
 
 
