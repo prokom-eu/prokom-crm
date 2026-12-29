@@ -1,0 +1,45 @@
+from core.domain.errors import DomainError
+
+
+class CatalogNameMissingError(DomainError, code="catalog_name_missing"):
+    pass
+
+
+class UnitMissingError(DomainError, code="catalog_unit_missing"):
+    pass
+
+
+class CatalogChangedError(DomainError, code="catalog_changed"):
+    """Somebody has saved it in the meantime; saving this one would undo their work."""
+
+
+class CatalogUnchangedError(DomainError, code="catalog_unchanged"):
+    pass
+
+
+class InvalidAmountOfMoneyError(DomainError, code="catalog_invalid_amount"):
+    """Below zero."""
+
+
+class PriceEndsTooEarlyError(DomainError, code="purchase_price_ends_too_early"):
+    pass
+
+
+class RateInThePastError(DomainError, code="service_rate_in_the_past"):
+    """It would change what the price list said on a day that has already passed."""
+
+
+class BundleNameTakenError(DomainError, code="bundle_name_taken"):
+    pass
+
+
+class BundleEmptyError(DomainError, code="bundle_empty"):
+    pass
+
+
+class BundleItemError(DomainError, code="bundle_item_invalid"):
+    """Not one thing, an unknown one, or without a quantity."""
+
+
+class InvalidImportError(DomainError, code="catalog_import_invalid"):
+    """Carries `row`, counted from one, and `problem`. Nothing from the file has been saved."""

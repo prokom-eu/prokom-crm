@@ -1,10 +1,10 @@
 """What we recognise a customer by. Errors carry no value: their text reaches the logs."""
 
 import re
-import unicodedata
 from dataclasses import dataclass
 
 from core.domain.errors import DomainError
+from core.domain.text import plain_text
 
 _NIP_WEIGHTS = (6, 5, 7, 2, 3, 4, 5, 6, 7)
 _REGON_WEIGHTS = {9: (8, 9, 2, 3, 4, 5, 6, 7), 14: (2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8)}
@@ -14,7 +14,7 @@ _PHONE = re.compile(r"\+[1-9][0-9]{7,14}")
 _EMAIL = re.compile(r"[^\s@<>\",;]+@[^\s@<>\",;.]+(\.[^\s@<>\",;.]+)+")
 _LONGEST_KEY = 300
 _LONGEST_EMAIL = 254
-# Says what kind of company it is, not which one. Compared after `_plain`, the longest first.
+# Says what kind of company it is, not which one. Compared after `plain_text`, the longest first.
 _LEGAL_FORMS = re.compile(
     r"\b(spolka z ograniczona odpowiedzialnoscia|spolka z o ?o|sp z ?o ?o|spolka komandytowa"
     r"|spolka jawna|spolka cywilna|spolka akcyjna|sp k|sp j|s c|s a|p ?p ?h ?u|p ?h ?u)\b"
@@ -100,16 +100,10 @@ class Email:
 
 def name_key(name: str) -> str:
     """The same for two ways of writing one name; empty for a name that says nothing."""
-    plain = _plain(name)
+    plain = plain_text(name)
     # why: taking a letter apart may make a long name longer than the column.
     return " ".join(_LEGAL_FORMS.sub(" ", plain).split())[:_LONGEST_KEY]
 
-
-def _plain(text: str) -> str:
-    # why: "ł" is a letter of its own, so taking the accents away leaves it as it was.
-    letters = unicodedata.normalize("NFKD", text.lower().replace("ł", "l"))
-    without_accents = "".join(sign for sign in letters if not unicodedata.combining(sign))
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", without_accents).split())
 
 
 def _is_number(digits: str, length: int) -> bool:
