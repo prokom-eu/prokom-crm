@@ -10,7 +10,7 @@ from prokom_agent.batches import Batch
 from prokom_agent.outbox import AlreadyRunningError, Outbox, Position, only_copy
 
 READ_AT = datetime(2027, 1, 4, 8, tzinfo=UTC)
-SECRET = "Hotel Halny (przykład)"
+CONTENT = "Hotel Halny (przykład)"
 
 
 def test_memory_survives_a_restart(tmp_path: Path) -> None:
@@ -27,13 +27,13 @@ def test_memory_survives_a_restart(tmp_path: Path) -> None:
 def test_sent_batch_leaves_no_trace_in_the_files(tmp_path: Path) -> None:
     path = tmp_path / "agent.sqlite3"
     outbox = Outbox(path)
-    batch = Batch(uuid7(), "customers", 1, READ_AT, SECRET.encode())
+    batch = Batch(uuid7(), "customers", 1, READ_AT, CONTENT.encode())
     outbox.add("customers", [batch], Position("1", None))
-    assert SECRET.encode() in path.read_bytes()
+    assert CONTENT.encode() in path.read_bytes()
 
     outbox.forget(batch)
 
-    assert all(SECRET.encode() not in file.read_bytes() for file in tmp_path.iterdir())
+    assert all(CONTENT.encode() not in file.read_bytes() for file in tmp_path.iterdir())
 
 
 def test_batch_and_position_are_saved_together(tmp_path: Path) -> None:
