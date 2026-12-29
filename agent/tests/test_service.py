@@ -130,6 +130,7 @@ def test_refused_batch_does_not_lie_on_the_computer_for_ever(
 
     assert world.outbox.counts() == (0, 0)
     assert "refused_too_long_ago dropped=1" in caplog.text
+    assert names(world.crm.accepted[-1:]) == [row["name"] for row in world.subiekt.customers]
 
 
 def test_without_the_crm_nothing_new_is_read(world: Any) -> None:
@@ -222,12 +223,15 @@ def test_large_records_travel_in_smaller_batches(world: Any) -> None:
 def test_record_that_cannot_travel_does_not_hold_back_the_others(
     world: Any, caplog: pytest.LogCaptureFixture
 ) -> None:
-    source = FakeSubiekt([{"name": "\ud800"}, {"name": "x" * MOST_BYTES}, {"name": "Dobry"}])
+    source = FakeSubiekt(
+        [{"name": "\ud800"}, {"name": "x" * MOST_BYTES}, {"name": "a\x00b"}, {"name": "Dobry"}]
+    )
 
     world.agent(source).work()
 
     assert names(world.crm.accepted) == ["Dobry"]
-    assert "record_skipped kind=customers source_id=1 reason=broken_text" in caplog.text
+    assert "record_skipped kind=customers source_id='1' reason=broken_text" in caplog.text
+    assert "record_skipped kind=customers source_id='3' reason=broken_text" in caplog.text
     assert "record_skipped kind=customers source_id=2 reason=too_large" in caplog.text
 
 
@@ -271,6 +275,20 @@ def test_broken_reading_continues_in_the_next_round_and_not_the_next_day(world: 
     world.agent(source).work()
 
     assert names(world.crm.accepted) == [row["name"] for row in source.customers]
+
+
+def test_batch_that_cannot_get_through_is_an_error_after_a_day(
+    world: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    world.crm.answers = [CrmUnavailableError("HTTP 500")] * 2
+    world.agent().work()
+    assert "batch_stuck" not in caplog.text
+
+    world.time += timedelta(hours=25)
+    world.agent().work()
+
+    assert "batch_stuck" in caplog.text
+    assert world.outbox.counts() == (1, 0)
 
 
 def test_shorter_list_ends_the_reading(world: Any) -> None:

@@ -14,7 +14,7 @@ from prokom_agent.batches import Batch
 
 _TIMEOUT = httpx.Timeout(30)
 # The batch itself is wrong and the CRM says why. Sent again, it would get the same answer.
-_REFUSED = frozenset({400, 409, 422})
+_REFUSED = frozenset({400, 409, 413, 422})
 _CODE = re.compile(r"[a-z][a-z0-9_]{0,59}")
 # An answer of the CRM is one short object; anything longer comes from somebody else.
 _LONGEST_ANSWER = 4096
@@ -87,9 +87,6 @@ class Crm:
             return
         if answer.status_code == httpx.codes.UNAUTHORIZED:
             raise TokenRefusedError
-        if answer.status_code == httpx.codes.REQUEST_ENTITY_TOO_LARGE:
-            # It comes from the server in front of the CRM, so without a code of ours.
-            raise BatchRefusedError("too_large")
         # why: without our code it is a wrongly set server that answers so to everything; the whole
         # queue would be set aside at once.
         if answer.status_code in _REFUSED and (code := _code_of(answer)):

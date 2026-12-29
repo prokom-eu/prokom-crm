@@ -17,6 +17,8 @@ log = logging.getLogger("prokom_agent")
 READ_EVERY = timedelta(days=1)
 # Time to update the CRM or the program; personal data must not lie here for ever (docs/08 §2).
 KEEP_REFUSED = timedelta(days=30)
+# After that time it is no longer a short failure and somebody has to look at it.
+TOO_LONG = timedelta(days=1)
 _SHORTEST_BREAK = timedelta(minutes=1)
 _LONGEST_BREAK = timedelta(minutes=30)
 BETWEEN_ROUNDS = timedelta(minutes=5)
@@ -104,6 +106,7 @@ class Agent:
                 break
             except CrmUnavailableError as error:
                 log.warning("crm_unavailable reason=%s", error)
+                self._say_if_it_waits_too_long(batch)
                 reached = False
                 break
             self.outbox.forget(batch)
@@ -114,6 +117,12 @@ class Agent:
             "sent batches=%d records=%d waiting=%d refused=%d", sent, records, waiting, refused
         )
         return reached
+
+    def _say_if_it_waits_too_long(self, batch: Batch) -> None:
+        """It is not set aside: a wrongly set server would empty the whole queue that way."""
+        if self.now() - batch.read_at > TOO_LONG:
+            since = batch.read_at.isoformat(timespec="minutes")
+            log.error("batch_stuck id=%s kind=%s since=%s", batch.id, batch.kind, since)
 
 
 def _next_page(source: Source, cursor: str | None) -> Page:

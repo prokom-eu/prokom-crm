@@ -26,7 +26,8 @@ from prokom_agent.crm import (
 
 TOKEN = "example-token-of-one-computer"
 ADDRESS = CrmAddress("https://crm.example.test", TOKEN)
-BATCH = Batch(uuid7(), "customers", 1, b'{"records":[]}')
+READ_AT = datetime(2027, 1, 4, 8, tzinfo=UTC)
+BATCH = Batch(uuid7(), "customers", 1, READ_AT, b'{"records":[]}')
 
 
 def crm_that_answers(answer: httpx.Response, seen: list[httpx.Request] | None = None) -> Crm:
@@ -55,7 +56,7 @@ def test_wrong_token_is_told_apart() -> None:
         crm_that_answers(httpx.Response(401)).send(BATCH)
 
 
-@pytest.mark.parametrize("status", [400, 409, 422])
+@pytest.mark.parametrize("status", [400, 409, 413, 422])
 def test_refused_batch_gives_the_code_of_the_crm(status: int) -> None:
     answer = httpx.Response(status, json={"code": "unknown_batch_format", "detail": "Hotel"})
 
@@ -69,6 +70,7 @@ def test_refused_batch_gives_the_code_of_the_crm(status: int) -> None:
     "answer",
     [
         httpx.Response(400, text="<html>"),
+        httpx.Response(413, text="<html>"),
         httpx.Response(400, json=["Hotel"]),
         httpx.Response(400, json={"code": "Hotel Halny, 1111111111"}),
         httpx.Response(400, json={"code": "x" * 100}),
@@ -84,12 +86,7 @@ def test_refusal_without_our_code_says_nothing_about_the_batch(answer: httpx.Res
     with pytest.raises(CrmUnavailableError) as later:
         crm_that_answers(answer).send(BATCH)
 
-    assert str(later.value) == "HTTP 400"
-
-
-def test_too_large_batch_does_not_hold_back_the_others() -> None:
-    with pytest.raises(BatchRefusedError, match="too_large"):
-        crm_that_answers(httpx.Response(413, text="<html>")).send(BATCH)
+    assert str(later.value) == f"HTTP {answer.status_code}"
 
 
 @pytest.mark.parametrize(

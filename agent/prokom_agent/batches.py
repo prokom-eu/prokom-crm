@@ -1,6 +1,7 @@
 """What travels to the CRM (docs/08 §2)."""
 
 import json
+import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,6 +13,7 @@ type Content = Mapping[str, str | int | bool | None]
 # Limits of one batch. A server in front of the CRM usually stops a request above 1 MB.
 MOST_RECORDS = 200
 MOST_BYTES = 900_000
+_BROKEN = re.compile(r"[\x00\ud800-\udfff]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +50,8 @@ class Batch:
     id: UUID
     kind: str
     size: int
+    # When its records were read from the source.
+    read_at: datetime
     # Ready to send: the same bytes every time, also after an update of the program.
     body: bytes = field(repr=False)
 
@@ -77,12 +81,10 @@ class Packer:
     def _rows(self, records: Iterable[Record]) -> Iterator[bytes]:
         """One broken record must not hold back the others for ever."""
         for record in records:
-            try:
-                row = _json({"source_id": record.source_id, "content": record.content})
-            except UnicodeEncodeError:
-                # why: `nvarchar` in SQL Server can hold half of a character.
-                self.skip(record.source_id, "broken_text")
+            if _has_broken_text(record):
+                self.skip(repr(record.source_id), "broken_text")
                 continue
+            row = _json({"source_id": record.source_id, "content": record.content})
             if len(row) > MOST_BYTES:
                 self.skip(record.source_id, "too_large")
                 continue
@@ -99,7 +101,13 @@ class Packer:
             }
         )
         body = head[:-1] + b',"records":[' + b",".join(rows) + b"]}"
-        return Batch(batch_id, self.source.kind, len(rows), body)
+        return Batch(batch_id, self.source.kind, len(rows), self.read_at, body)
+
+
+def _has_broken_text(record: Record) -> bool:
+    """`nvarchar` in SQL Server can hold half of a character or a zero one; PostgreSQL cannot."""
+    texts = (record.source_id, *record.content, *record.content.values())
+    return any(isinstance(text, str) and _BROKEN.search(text) for text in texts)
 
 
 def _json(value: Mapping[str, object]) -> bytes:

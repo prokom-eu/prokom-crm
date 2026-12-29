@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS batch (
     id TEXT NOT NULL UNIQUE,
     kind TEXT NOT NULL,
     size INTEGER NOT NULL,
+    read_at TEXT NOT NULL,
     body BLOB NOT NULL,
     refused_with TEXT,
     refused_at TEXT
@@ -79,8 +80,11 @@ class Outbox:
         read_at = position.read_at.isoformat() if position.read_at else None
         with closing(self._open()) as connection, connection:
             connection.executemany(
-                "INSERT INTO batch (id, kind, size, body) VALUES (?, ?, ?, ?)",
-                [(str(batch.id), batch.kind, batch.size, batch.body) for batch in batches],
+                "INSERT INTO batch (id, kind, size, read_at, body) VALUES (?, ?, ?, ?, ?)",
+                [
+                    (str(one.id), one.kind, one.size, one.read_at.isoformat(), one.body)
+                    for one in batches
+                ],
             )
             connection.execute(
                 "INSERT INTO source (kind, cursor, read_at) VALUES (?, ?, ?) "
@@ -92,10 +96,12 @@ class Outbox:
     def next_waiting(self) -> Batch | None:
         with closing(self._open()) as connection:
             row = connection.execute(
-                "SELECT id, kind, size, body FROM batch WHERE refused_with IS NULL "
+                "SELECT id, kind, size, read_at, body FROM batch WHERE refused_with IS NULL "
                 "ORDER BY position LIMIT 1"
             ).fetchone()
-        return Batch(UUID(row[0]), row[1], row[2], row[3]) if row else None
+        if row is None:
+            return None
+        return Batch(UUID(row[0]), row[1], row[2], datetime.fromisoformat(row[3]), row[4])
 
     def forget(self, batch: Batch) -> None:
         """The CRM has it, so the company computer no longer needs a copy."""
@@ -111,8 +117,17 @@ class Outbox:
         )
 
     def drop_refused(self, *, before: datetime) -> int:
-        """`before` in the same time zone as `at` above: UTC."""
-        return self._change("DELETE FROM batch WHERE refused_at < ?", before.isoformat())
+        """Their sources will be read from the beginning, or these records would be lost for good.
+
+        `before` in the same time zone as `at` above: UTC.
+        """
+        moment = (before.isoformat(),)
+        with closing(self._open()) as connection, connection:
+            connection.execute(
+                "DELETE FROM source WHERE kind IN (SELECT kind FROM batch WHERE refused_at < ?)",
+                moment,
+            )
+            return connection.execute("DELETE FROM batch WHERE refused_at < ?", moment).rowcount
 
     def put_back(self) -> int:
         """After an update of the CRM or of the program. Batches return to their old places."""

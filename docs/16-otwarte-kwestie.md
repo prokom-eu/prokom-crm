@@ -129,7 +129,7 @@ Format: `Nr · data · krok · pytanie · opcje · rekomendacja · co przyjąłe
 | S53 | 29.12.2026 · 0.6 | Reguła rozdzielająca Strefę od panelu (`frontend/eslint/zones.mjs`) nie jest na liście „stop” | dopisać ją razem z plikami z S49 | zmianę reguły prowadzący traktuje jak „stop” |
 | S54 | 29.12.2026 · 0.7 | Żaden krok planu nie ma instalatora programu w firmie, a to on powinien ustawić usługę Windows, prawa do pliku z tokenem i sprawdzić szyfrowanie dysku | dopisać krok przed pierwszym prawdziwym odczytem (po 0.8, przed 1.2). Rekomendacja: tak | program działa tylko z `--practice`, więc prawdziwych danych na tym komputerze nie ma |
 | S55 | 29.12.2026 · 0.7 | Nocne sprawdzenie podatności i Dependabot nie obejmują bibliotek programu w firmie (`agent/`), bo zmiana wymaga `.github/` | dopisać `agent` w `nightly.yml` i `dependabot.yml`. Rekomendacja: tak, razem z S49 i S53 w jednym PR | `make check-deps` sprawdza je ręcznie; działające zależności są dwie |
-| S56 | 29.12.2026 · 0.7 | Jak długo program trzyma paczkę, której CRM nie przyjął | 30 dni. Krócej: mniej danych na dysku; dłużej: więcej czasu na aktualizację | 30 dni w `KEEP_REFUSED`; po tym czasie paczka znika, a dziennik podaje liczbę |
+| S56 | 29.12.2026 · 0.7 | Jak długo program trzyma paczkę, której CRM nie przyjął | 30 dni. Krócej: mniej danych na dysku; dłużej: więcej czasu na aktualizację | 30 dni w `KEEP_REFUSED`; po tym czasie paczka znika, a źródło jest czytane od początku |
 
 ## Zamknięte
 
