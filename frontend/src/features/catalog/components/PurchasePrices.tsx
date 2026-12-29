@@ -46,7 +46,7 @@ const columnsWith = (currentId: string | null | undefined): Column<PurchasePrice
   {
     key: "net",
     header: texts.net,
-    isNumber: true,
+    isShort: true,
     cell: ({ id, net, currency }) => (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span className="font-name">{formatMoney(net, currency)}</span>
@@ -59,13 +59,13 @@ const columnsWith = (currentId: string | null | undefined): Column<PurchasePrice
   {
     key: "from",
     header: texts.from,
-    isNumber: true,
+    isShort: true,
     cell: ({ valid_from }) => formatDate(valid_from),
   },
   {
     key: "to",
     header: texts.to,
-    isNumber: true,
+    isShort: true,
     cell: ({ valid_to }) => (valid_to ? formatDate(valid_to) : texts.forever),
   },
 ];

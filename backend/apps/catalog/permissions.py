@@ -12,7 +12,7 @@ MODULE = Module(
     "Katalog i Cennik usług",
     on_from_start=True,
     menu=(
-        MenuItem("Katalog produktów", "/katalog", Area.SALES, CATALOG_VIEW),
+        MenuItem("Katalog", "/katalog", Area.SALES, CATALOG_VIEW),
         MenuItem("Cennik usług", "/cennik", Area.SALES, CATALOG_VIEW),
     ),
 )

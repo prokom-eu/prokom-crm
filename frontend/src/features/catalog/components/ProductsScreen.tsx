@@ -5,6 +5,7 @@ import { Package } from "lucide-react";
 import { useState } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
+import { MissingScreen } from "@/features/shell/components/MissingScreen";
 import { ScreenHeading } from "@/features/shell/components/ScreenHeading";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { Button } from "@/shared/ui/Button";
@@ -15,6 +16,7 @@ import { StateMessage } from "@/shared/ui/StateMessage";
 import { useSettled } from "@/shared/useSettled";
 
 import { fetchProducts } from "../api";
+import { isRefused } from "../lib/advice";
 import { CATALOG_EDIT } from "../permissions";
 import { productTexts } from "../productTexts";
 import { LoadProblem } from "./LoadProblem";
@@ -38,6 +40,7 @@ export function ProductsScreen() {
   });
   const rows = products.data?.pages.flatMap((page) => page.rows);
   const isEmpty = rows?.length === 0;
+  if (isRefused(products.error)) return <MissingScreen />;
   return (
     <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -58,7 +61,7 @@ export function ProductsScreen() {
       {products.isPending && <Skeleton label={list.loading} lines={6} />}
       {products.isError && !rows && <LoadProblem question={products} />}
       {isEmpty && text && <p role="status">{list.nothingFound(text)}</p>}
-      {isEmpty && !text && (
+      {me && isEmpty && !text && (
         <StateMessage
           icon={Package}
           title={list.emptyTitle}

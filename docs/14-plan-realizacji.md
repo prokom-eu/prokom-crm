@@ -400,7 +400,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   6. Po przekroczeniu limitu bramka odmawia, a CRM działa.
 
 ### 1.12 Katalog i Cennik usług
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #49, #50, #51)
 - **Zakres:** `Product`, `PurchasePrice` z historią, `ServiceItem`, `Bundle`; normalizacja EAN; import katalogu startowego z pliku; szukanie produktu; ekran katalogu i cennika (wzór cennika: `Cennik`).
 - **Poza zakresem:** cenniki hurtowni, towary z Subiekta.
 - **Obszar:** `backend/apps/catalog/`, `frontend/src/features/catalog/`.

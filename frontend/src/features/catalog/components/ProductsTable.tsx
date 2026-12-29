@@ -32,7 +32,7 @@ const COLUMNS: Column<ProductRow>[] = [
     ),
   },
   { key: "category", header: columns.category, cell: ({ category }) => category },
-  { key: "unit", header: columns.unit, isNumber: true, cell: ({ unit }) => unit },
+  { key: "unit", header: columns.unit, isShort: true, cell: ({ unit }) => unit },
 ];
 
 export function ProductsTable({ products }: { products: ProductRow[] }) {

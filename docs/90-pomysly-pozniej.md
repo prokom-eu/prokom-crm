@@ -72,3 +72,4 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | przywracanie karty klienta z archiwum | gdy ktoś pierwszy raz zarchiwizuje kartę przez pomyłkę |
 | ekran do układania zestawów (dziś tylko API) | razem z kreatorem ofert, krok 1.17 |
 | zaplanowana stawka widoczna w cenniku przed dniem, od którego obowiązuje | gdy właściciel pierwszy raz ustali stawkę na później i zapyta, gdzie ona jest |
+| poprawianie parametrów produktu na ekranie (dziś zostają takie, jak w pliku) | gdy ktoś poprosi o zmianę parametru, którego nie da się poprawić w pliku katalogu |

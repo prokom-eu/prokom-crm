@@ -5,12 +5,14 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { useMe } from "@/features/account/hooks/useMe";
+import { MissingScreen } from "@/features/shell/components/MissingScreen";
 import { ScreenHeading } from "@/features/shell/components/ScreenHeading";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { Button } from "@/shared/ui/Button";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { fetchProduct } from "../api";
+import { isRefused } from "../lib/advice";
 import { CATALOG_EDIT } from "../permissions";
 import { productTexts } from "../productTexts";
 import { LoadProblem } from "./LoadProblem";
@@ -25,6 +27,7 @@ export function ProductScreen({ id }: { id: string }) {
   const canEdit = me?.permissions.includes(CATALOG_EDIT) ?? false;
   const question = useQuery({ queryKey: queryKeys.product(id), queryFn: () => fetchProduct(id) });
   const product = question.data;
+  if (isRefused(question.error)) return <MissingScreen />;
   return (
     <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <div>

@@ -24,6 +24,7 @@ export function AddProduct() {
       title={add.title}
       submit={add.submit}
       done={add.done}
+      item={null}
       save={async (read, key) => {
         const { id } = await addProduct(readProduct(read), key);
         // why: na liście z setkami pozycji nowy produkt trudno znaleźć, a zwykle brakuje mu ceny.
@@ -42,18 +43,20 @@ export function AddProduct() {
 }
 
 export function ChangeProduct({ product }: { product: Product }) {
-  const { id, version, parameters } = product;
   return (
     <FormDialog
       title={change.title}
       submit={change.submit}
       done={change.done}
+      item={product}
       // why: PUT zapisuje całość, więc parametry, których tu nie ma, wracają takie, jakie były.
-      save={(read) => changeProduct(id, { version, product: { ...readProduct(read), parameters } })}
+      save={(read, _key, { id, version, parameters }) =>
+        changeProduct(id, { version, product: { ...readProduct(read), parameters } })
+      }
       trigger={<Button tone="neutral">{change.open}</Button>}
     >
-      {(mistake) => (
-        <ProductFields product={product} mistake={(name) => mistake(`product.${name}`)} />
+      {(mistake, opened) => (
+        <ProductFields product={opened} mistake={(name) => mistake(`product.${name}`)} />
       )}
     </FormDialog>
   );
@@ -69,9 +72,10 @@ export function NewPrice({ productId }: { productId: string }) {
       title={newPrice.title}
       submit={newPrice.submit}
       done={newPrice.done}
-      save={(read, key) =>
+      item={productId}
+      save={(read, key, id) =>
         addPrice(
-          productId,
+          id,
           {
             net: amountToApi(read("net")),
             supplier: read("supplier"),
