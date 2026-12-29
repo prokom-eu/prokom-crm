@@ -1,10 +1,15 @@
 """Fields shared by the serializers of every app."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
 from rest_framework import serializers
+
+# why: older ones are mistyped, and the first years of the calendar break the arithmetic.
+_FIRST_YEAR = 2020
+_NO_MOMENT = "Podaj datę i godzinę ze strefą, np. 2027-01-14T10:00:00+01:00."
 
 
 def one_of(values: type[StrEnum], **options: Any) -> serializers.ChoiceField:
@@ -14,6 +19,19 @@ def one_of(values: type[StrEnum], **options: Any) -> serializers.ChoiceField:
 
 def optional_text(longest: int) -> serializers.CharField:
     return serializers.CharField(required=False, allow_blank=True, max_length=longest)
+
+
+class MomentField(serializers.DateTimeField):
+    """A moment with its zone. Without one the server would guess, wrong by an hour or two."""
+
+    def to_internal_value(self, data: Any) -> Any:
+        try:
+            moment = datetime.fromisoformat(data)
+        except (TypeError, ValueError) as error:
+            raise serializers.ValidationError([_NO_MOMENT]) from error
+        if moment.tzinfo is None or moment.year < _FIRST_YEAR:
+            raise serializers.ValidationError([_NO_MOMENT])
+        return moment
 
 
 class ExactField(serializers.DecimalField):

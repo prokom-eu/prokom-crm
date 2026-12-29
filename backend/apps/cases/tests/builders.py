@@ -26,7 +26,13 @@ CALL = NextStep("Zadzwoń w sprawie terminu", NOW + timedelta(days=1))
 def start_data() -> None:
     """Tests with real transactions empty every table, also what a migration has put there."""
     if not Pipeline.objects.exists():
-        import_module("apps.cases.migrations.0002_start_data").add(apps, None)
+        put_start_data()
+
+
+def put_start_data() -> None:
+    """Exactly what the migration does, so an empty migration breaks the tests."""
+    for operation in import_module("apps.cases.migrations.0002_start_data").Migration.operations:
+        operation.code(apps, None)
 
 
 def new_case(line: BusinessLine = BusinessLine.BUSINESS, **data: Any) -> Case:

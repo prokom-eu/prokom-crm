@@ -112,7 +112,7 @@ class CaseView(APIView):
         "case_edit", None, body=ChangedCaseSerializer, problems=(400, 401, 404, 409), status=204
     )
     def put(self, request: Request, pk: UUID) -> Response:
-        """Everything that people write: a field left out is empty."""
+        """Everything that people write, also what stays the same."""
         # why: the answer to a person without the right is a refusal, not mistakes in the form.
         require_permission(own_account(request), CASES_EDIT)
         given = data_of(request, ChangedCaseSerializer)

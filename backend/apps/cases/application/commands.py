@@ -1,5 +1,5 @@
 from collections.abc import Set
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from apps.cases.application.answer_time import answer_by
@@ -16,6 +16,7 @@ from apps.cases.application.errors import (
     InvalidOutcomeReasonError,
     ProcessMissingError,
     ReportedInTheFutureError,
+    ReportedTooLongAgoError,
     StageOfOtherProcessError,
 )
 from apps.cases.application.events import (
@@ -30,7 +31,9 @@ from apps.cases.application.events import (
 )
 from apps.cases.application.writing import (
     LONGEST_WHY,
+    ask_again,
     give_to,
+    go_back,
     led_case,
     locked_case,
     next_number,
@@ -56,6 +59,8 @@ from core.domain.lines import BusinessLine
 from core.events.domain.actor import ActorKind
 from core.permissions.application.access import has_line
 from core.permissions.application.records import RecordDeniedError
+
+_OLDEST_REPORT = timedelta(days=366)
 
 
 @command(
@@ -87,6 +92,8 @@ def create_case(  # noqa: PLR0913 why: each of them is a separate decision
     require_zone(since)
     if since > now:
         raise ReportedInTheFutureError
+    if since < now - _OLDEST_REPORT:
+        raise ReportedTooLongAgoError
     added = Case(
         line=line,
         kind=kind,
@@ -134,21 +141,27 @@ def create_case(  # noqa: PLR0913 why: each of them is a separate decision
 def edit_case(ctx: Context, *, case_id: UUID, version: int, case: CaseData) -> None:
     changing = open_case(ctx, case_id)
     require_version(changing, version)
-    previous = changing.customer_id
+    previous, stage_id = changing.customer_id, changing.stage_id
     changed = write_data(ctx, changing, case)
     if not changed:
         raise CaseUnchangedError
-    moved = "customer_id" in changed
-    if moved:
+    before: dict[str, object] = {}
+    if "customer_id" in changed:
+        before["customer_id"] = str(previous) if previous else None
+    if previous and before:
         # why: what the previous customer has accepted says nothing about this one.
-        changing.confirmed = []
+        ask_again(ctx, changing)
+    stepped_back = changing.stage_id != stage_id
+    if stepped_back:
+        before["stage_id"] = str(stage_id)
     save_change(changing)
     ctx.record(
         CASE_CHANGED.name,
         subject=ref(changing),
         customer_id=changing.customer_id,
         case_id=changing.pk,
-        before={"customer_id": str(previous) if previous else None} if moved else None,
+        before=before or None,
+        after={"stage_id": str(changing.stage_id)} if stepped_back else None,
         data={"fields": sorted(name.removesuffix("_id") for name in changed)},
     )
 
@@ -164,6 +177,8 @@ def edit_case(ctx: Context, *, case_id: UUID, version: int, case: CaseData) -> N
 def take_case(ctx: Context, *, case_id: UUID) -> None:
     """Two people at once: the second one learns who was first."""
     case, person = open_case(ctx, case_id), ctx.require_person()
+    if case.owner == person:
+        raise CaseUnchangedError
     if case.owner is not None:
         raise CaseTakenError(owner=case.owner.full_name)
     give_to(case, person)
@@ -239,6 +254,9 @@ def change_stage(
     said = confirmable(confirmed) - {*case.confirmed}
     case.confirmed = sorted({*case.confirmed, *said})
     require_gates_open(ctx, case, target)
+    if target.position < previous.position:
+        go_back(case, target)
+        said = said & {*case.confirmed}
     case.stage = target
     save_change(case)
     ctx.record(
@@ -332,6 +350,7 @@ def reopen_case(
         "outcome": case.state,
         "reason_id": str(case.reason_id),
         "owner_id": str(case.owner_id),
+        "stage_id": str(case.stage_id),
     }
     case.state, case.reason, case.why, case.closed_at = CaseState.OPEN, None, "", None
     write_next_step(ctx, case, next_step)
@@ -339,7 +358,7 @@ def reopen_case(
         # why: otherwise closing and reopening would take a case away from anybody.
         require_may_give(ctx, case)
         case.owner = staff_member(owner_id)
-    case.confirmed = []
+    ask_again(ctx, case)
     save_change(case)
     require_owner_sees(case)
     ctx.record(
@@ -348,7 +367,7 @@ def reopen_case(
         customer_id=case.customer_id,
         case_id=case.pk,
         before=before,
-        after={"owner_id": str(case.owner_id)},
+        after={"owner_id": str(case.owner_id), "stage_id": str(case.stage_id)},
     )
 
 
