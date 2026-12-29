@@ -4,17 +4,20 @@ from django.db.models import Model, QuerySet
 
 from apps.customers.models import Customer, DuplicateCandidate
 from core.auth.models import StaffUser
-from core.modules.registry import Module
+from core.modules.registry import Area, MenuItem, Module
 from core.permissions.application.access import lines_switched_on
 from core.permissions.application.records import RecordRule
 from core.permissions.registry import Permission
 from core.permissions.roles import Role
 
-# The menu gets its entry together with the screen (step 1.3).
-MODULE = Module("customers", "Klienci", on_from_start=True)
-
 CUSTOMERS_VIEW = "customers.view"
 CUSTOMERS_EDIT = "customers.edit"
+MODULE = Module(
+    "customers",
+    "Klienci",
+    on_from_start=True,
+    menu=(MenuItem("Klienci", "/klienci", Area.SALES, CUSTOMERS_VIEW),),
+)
 PERMISSIONS = (
     Permission(CUSTOMERS_VIEW, "Klienci", {Role.SALES}),
     Permission(CUSTOMERS_EDIT, "Dodawanie i zmiana klientów", {Role.SALES}),
