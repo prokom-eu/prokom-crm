@@ -37,6 +37,8 @@ class ConsentSerializer(serializers.Serializer[Any]):
     given_for = serializers.CharField()
     given_at = serializers.DateTimeField()
     withdrawn_at = serializers.DateTimeField(allow_null=True)
+    # The person has not said no: only the phone or the e-mail is another one.
+    ended_by_new_address = serializers.BooleanField()
 
 
 class PersonSerializer(serializers.Serializer[Any]):

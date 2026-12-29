@@ -86,6 +86,7 @@ def test_from_a_new_customer_to_the_whole_card() -> None:
                         **consent,
                         "given_at": "2027-01-14T10:00:00+01:00",
                         "withdrawn_at": None,
+                        "ended_by_new_address": False,
                     }
                 ],
             }
@@ -119,11 +120,13 @@ def test_people_consents_owner_and_archive() -> None:
     added = customer(person=ANNA)
     person = f"/people/{added.contacts.get().pk}"
 
+    changed = {
+        "customer_id": str(added.pk),
+        "version": 2,
+        "person": {"first_name": "Maria"},
+    }
     assert panel.ask("post", f"/{added.pk}/people", {"first_name": "Ewa"}).status_code == 201
-    assert (
-        panel.ask("put", person, {"version": 2, "person": {"first_name": "Maria"}}).status_code
-        == 204
-    )
+    assert panel.ask("put", person, changed).status_code == 204
     assert panel.ask("put", f"/{added.pk}/owner", {"owner_id": str(anna.pk)}).status_code == 204
     assert panel.ask("post", f"/{added.pk}/archive", {}).status_code == 204
 
@@ -173,7 +176,8 @@ def test_search_finds_by_phone_and_pages() -> None:
     assert [row["name"] for row in found["rows"]] == ["Hotel Halny"]
     assert not found["has_more"]
     first, second = panel.ask("post", "/search", {}).json()["rows"]
-    assert panel.ask("post", "/search", {"after": first["id"]}).json()["rows"] == [second]
+    after = {"id": first["id"], "name": first["name"]}
+    assert panel.ask("post", "/search", {"after": after}).json()["rows"] == [second]
 
 
 def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -> None:
@@ -206,12 +210,19 @@ def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -
         panel.ask("post", f"/{foreign.pk}/archive", {}),
         panel.ask("post", f"/{foreign.pk}/people", {"first_name": "Ewa"}),
         panel.ask("post", f"/{foreign.pk}/addresses", {"kind": "DELIVERY", "city": "Rabka"}),
-        panel.ask("put", person, {"version": 1, "person": {"first_name": "Ewa"}}),
+        panel.ask(
+            "put",
+            person,
+            {
+                "customer_id": str(foreign.pk),
+                "version": 1,
+                "person": {"first_name": "Ewa"},
+            },
+        ),
         panel.ask("post", f"{person}/consents", consent),
         panel.ask("delete", f"/consents/{given}"),
         panel.ask("post", f"/duplicates/{pair.pk}/dismiss", {}),
         panel.ask("delete", f"/merges/{merge}"),
-        panel.ask("post", "/search", {"after": str(foreign.pk)}),
         panel.ask("post", f"/{foreign.pk}/merge", {"target_id": str(mine.pk)}),
         panel.ask("post", f"/{mine.pk}/merge", {"target_id": str(foreign.pk)}),
         panel.ask("put", f"/{mine.pk}", {"version": 1, "card": pointing}),

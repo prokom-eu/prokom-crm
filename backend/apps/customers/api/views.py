@@ -30,7 +30,7 @@ from apps.customers.application.commands import (
     create_customer,
     edit_customer,
 )
-from apps.customers.application.dto import CardData, CustomerFilters, PersonData
+from apps.customers.application.dto import CardData, CustomerFilters, CustomerName, PersonData
 from apps.customers.application.queries import (
     customer_card,
     customer_list,
@@ -79,7 +79,7 @@ class CustomerSearchView(APIView):
     )
     def post(self, request: Request) -> Response:
         given = data_of(request, SearchSerializer)
-        after = given.pop("after", None)
+        after = CustomerName(**last) if (last := given.pop("after", None)) else None
         found = customer_list(own_account(request), CustomerFilters(**given), after=after)
         return Response(CustomerPageSerializer(found).data)
 
