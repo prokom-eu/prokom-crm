@@ -1,0 +1,228 @@
+"""Cards of customers as the panel sees them (step 1.1)."""
+
+import pytest
+import time_machine
+
+from apps.customers.models import Customer
+from apps.customers.tests.api import HOTEL, Panel
+from apps.customers.tests.builders import (
+    ANNA,
+    BUSINESS,
+    NIP,
+    SHOPS,
+    boss,
+    customer,
+    duplicates,
+    seller,
+)
+from core.auth.tests.builders import NOW
+from core.domain.ids import new_id
+from core.permissions.roles import Role
+
+pytestmark = pytest.mark.django_db
+
+
+def test_from_a_new_customer_to_the_whole_card() -> None:
+    with time_machine.travel(NOW, tick=False):
+        anna = seller()
+        panel = Panel(anna)
+        added = panel.ask(
+            "post",
+            data={
+                "card": {**HOTEL, "nip": "123-456-32-18"},
+                "owner_id": str(anna.pk),
+                "person": {"first_name": "Jan", "phone": "600 000 000"},
+            },
+        )
+        assert added.status_code == 201, added.content
+        address = f"/{added.json()['id']}"
+        person = panel.read(address).json()["people"][0]
+        consent = {
+            "channel": "SMS",
+            "purpose": "REMINDERS",
+            "source": "BY_PHONE",
+            "text_version": "2027-01",
+            "given_at": NOW.isoformat(),
+        }
+        given = panel.ask("post", f"/people/{person['id']}/consents", consent)
+        assert given.status_code == 201, given.content
+        place = panel.ask("post", f"{address}/addresses", {"kind": "DELIVERY", "city": "Rabka"})
+        assert place.status_code == 201
+
+        card = panel.read(address).json()
+
+    assert card == {
+        "id": added.json()["id"],
+        "version": 3,
+        "state": "ACTIVE",
+        "kind": "COMPANY",
+        "name": "Hotel Halny",
+        "short_name": "",
+        "nip": NIP,
+        "regon": "",
+        "lines": ["BIZNES"],
+        "source": "UNKNOWN",
+        "how_to_talk": "",
+        "owner_id": str(anna.pk),
+        "owner_name": anna.full_name,
+        "referred_by": None,
+        "payer": None,
+        "people": [
+            {
+                "id": person["id"],
+                "first_name": "Jan",
+                "last_name": "",
+                "role": "",
+                "phone": "+48600000000",
+                "email": "",
+                "is_main": True,
+                "consents": [
+                    {
+                        "id": given.json()["id"],
+                        **consent,
+                        "given_at": "2027-01-14T10:00:00+01:00",
+                        "withdrawn_at": None,
+                    }
+                ],
+            }
+        ],
+        "addresses": [
+            {
+                "id": place.json()["id"],
+                "kind": "DELIVERY",
+                "street": "",
+                "postal_code": "",
+                "city": "Rabka",
+            }
+        ],
+    }
+
+
+def test_old_card_on_the_screen_is_409_and_does_not_undo_the_work_of_others() -> None:
+    panel, added = Panel(boss()), customer()
+    change = {"version": 1, "card": {**HOTEL, "name": "Pierwsza"}}
+    assert panel.ask("put", f"/{added.pk}", change).status_code == 204
+
+    late = panel.ask("put", f"/{added.pk}", {"version": 1, "card": HOTEL})
+
+    assert (late.status_code, late.json()["code"]) == (409, "customer_changed")
+    assert Customer.objects.get().name == "Pierwsza"
+
+
+def test_people_consents_owner_and_archive() -> None:
+    panel, anna = Panel(boss()), seller()
+    added = customer(person=ANNA)
+    person = f"/people/{added.contacts.get().pk}"
+
+    assert panel.ask("post", f"/{added.pk}/people", {"first_name": "Ewa"}).status_code == 201
+    assert panel.ask("put", person, {"first_name": "Maria"}).status_code == 204
+    assert panel.ask("put", f"/{added.pk}/owner", {"owner_id": str(anna.pk)}).status_code == 204
+    assert panel.ask("post", f"/{added.pk}/archive", {}).status_code == 204
+
+    card = panel.read(f"/{added.pk}").json()
+    assert (card["state"], card["owner_id"]) == ("ARCHIVED", str(anna.pk))
+    assert {one["first_name"] for one in card["people"]} == {"Maria", "Ewa"}
+
+
+def test_two_cards_become_one_and_two_again() -> None:
+    panel, pair = Panel(boss()), duplicates()
+    first, second = str(pair.first_id), str(pair.second_id)
+    (question,) = panel.read("/duplicates").json()["pairs"]
+    assert (question["first"]["id"], question["reasons"]) == (first, ["NIP"])
+
+    merge = panel.ask("post", f"/{first}/merge", {"target_id": second, "taken": ["name"]})
+
+    assert merge.status_code == 201, merge.content
+    assert panel.read(f"/{first}").json()["id"] == second
+    happened = panel.read(f"/{second}/timeline").json()["events"]
+    assert happened[0]["type"] == "customer.merged"
+    assert happened[0]["details"] == {"data": {"from_id": first}}
+    older = panel.read(f"/{second}/timeline?before={happened[0]['id']}").json()["events"]
+    assert older == happened[1:]
+
+    assert panel.ask("delete", f"/merges/{merge.json()['id']}").status_code == 204
+    assert panel.read(f"/{first}").json()["id"] == first
+    dismissed = panel.ask("post", f"/duplicates/{question['id']}/dismiss", {})
+    assert dismissed.status_code == 204
+    assert panel.read("/duplicates").json() == {"pairs": []}
+
+
+def test_search_finds_by_phone_and_pages() -> None:
+    customer("Hotel Halny", person=ANNA)
+    customer("Karczma")
+    panel = Panel(boss())
+
+    found = panel.ask("post", "/search", {"text": "600 000 000"}).json()
+
+    assert [row["name"] for row in found["rows"]] == ["Hotel Halny"]
+    assert not found["has_more"]
+    assert panel.ask("post", "/search", {"page": 2}).json()["rows"] == []
+    assert len(panel.ask("post", "/search", {}).json()["rows"]) == 2
+
+
+def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -> None:
+    anna = seller(BUSINESS)
+    foreign = customer("Sklep", SHOPS, person=ANNA)
+    mine = customer("Hotel")
+    panel = Panel(anna)
+    missing = panel.read(f"/{new_id()}")
+    card = {"version": 1, "card": HOTEL}
+    pointing = {**HOTEL, "payer": str(foreign.pk)}
+
+    answers = [
+        panel.read(f"/{foreign.pk}"),
+        panel.read(f"/{foreign.pk}/timeline"),
+        panel.ask("put", f"/{foreign.pk}", card),
+        panel.ask("put", f"/{foreign.pk}/owner", {"owner_id": str(anna.pk)}),
+        panel.ask("post", f"/{foreign.pk}/archive", {}),
+        panel.ask("post", f"/{foreign.pk}/people", {"first_name": "Ewa"}),
+        panel.ask("post", f"/{foreign.pk}/addresses", {"kind": "DELIVERY", "city": "Rabka"}),
+        panel.ask("put", f"/people/{foreign.contacts.get().pk}", {"first_name": "Ewa"}),
+        panel.ask("post", f"/{foreign.pk}/merge", {"target_id": str(mine.pk)}),
+        panel.ask("post", f"/{mine.pk}/merge", {"target_id": str(foreign.pk)}),
+        panel.ask("put", f"/{mine.pk}", {"version": 1, "card": pointing}),
+    ]
+
+    assert [answer.status_code for answer in answers] == [403] * len(answers)
+    assert {answer.content for answer in answers} == {missing.content}
+
+
+def test_shop_assistant_has_no_customers() -> None:
+    panel = Panel(seller(role=Role.SHOP))
+    added = customer()
+
+    assert panel.read(f"/{added.pk}").status_code == 403
+    assert panel.ask("post", "/search", {}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"nip": "1234563219"}, "invalid_nip"),
+        ({"regon": "123"}, "invalid_regon"),
+        ({"name": "  "}, "invalid"),
+        ({"lines": []}, "invalid"),
+        ({"lines": ["BIZNES", "BIZNES"]}, "invalid"),
+        ({"lines": ["INNA"]}, "invalid"),
+        ({"state": "MERGED"}, "invalid"),
+    ],
+)
+def test_wrong_card_is_400(change: dict[str, object], code: str) -> None:
+    who = boss()
+    data = {"card": {**HOTEL, **change}, "owner_id": str(who.pk)}
+
+    answer = Panel(who).ask("post", data=data)
+
+    assert (answer.status_code, answer.json()["code"]) == (400, code)
+    assert not Customer.objects.exists()
+
+
+def test_one_click_repeated_adds_one_customer() -> None:
+    who = boss()
+    panel, data = Panel(who), {"card": HOTEL, "owner_id": str(who.pk)}
+
+    first = panel.ask("post", data=data, key="one click")
+    second = panel.ask("post", data=data, key="one click")
+
+    assert first.json() == second.json()
+    assert Customer.objects.count() == 1

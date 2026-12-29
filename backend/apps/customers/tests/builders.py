@@ -14,8 +14,10 @@ from apps.customers.domain.cards import (
     ConsentPurpose,
     ConsentSource,
     CustomerKind,
+    CustomerSource,
+    CustomerState,
 )
-from apps.customers.models import Consent, Customer, CustomerMerge, DuplicateCandidate
+from apps.customers.models import Consent, Contact, Customer, CustomerMerge, DuplicateCandidate
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, NOW, staff
@@ -96,3 +98,47 @@ def consented() -> Consent:
     contact = customer(person=ANNA).contacts.get()
     give_consent(as_(boss()), contact_id=contact.pk, consent=YES)
     return Consent.objects.get()
+
+
+def _company(pk: UUID, *, merged_into: Customer | None = None) -> Customer:
+    return Customer.objects.create(
+        pk=pk,
+        kind=CustomerKind.COMPANY,
+        name="Karczma Watra",
+        lines=[BUSINESS],
+        owner=boss(),
+        source=CustomerSource.UNKNOWN,
+        state=CustomerState.MERGED if merged_into else CustomerState.ACTIVE,
+        merged_into=merged_into,
+        created_at=NOW,
+    )
+
+
+def customer_with_everything(user: StaffUser, pk: UUID) -> None:
+    """Under one identifier, so one address leads to each of them; the user may see it all."""
+    AccessSwitch.objects.create(user=user, kind=SwitchKind.LINE, target=BUSINESS, enabled=True)
+    kept = _company(pk)
+    gone = _company(new_id(), merged_into=kept)
+    person = Contact.objects.create(pk=pk, customer=kept, first_name="Maria")
+    Consent.objects.create(
+        pk=pk,
+        contact=person,
+        channel=YES.channel,
+        purpose=YES.purpose,
+        source=YES.source,
+        text_version=YES.text_version,
+        given_at=YES.given_at,
+    )
+    DuplicateCandidate.objects.create(
+        pk=pk, first_id=min(pk, gone.pk), second_id=max(pk, gone.pk), reasons=["NAME"]
+    )
+    CustomerMerge.objects.create(
+        pk=pk,
+        source=gone,
+        target=kept,
+        target_version=1,
+        moved={"contacts": [], "addresses": [], "refs": []},
+        target_before={},
+        merged_by=boss(),
+        merged_at=NOW,
+    )

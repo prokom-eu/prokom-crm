@@ -1,0 +1,41 @@
+from django.urls import path
+
+from apps.customers.api.duplicate_views import (
+    DismissDuplicateView,
+    DuplicatesView,
+    MergeIntoView,
+    MergeView,
+)
+from apps.customers.api.people_views import (
+    ConsentView,
+    CustomerAddressesView,
+    CustomerPeopleView,
+    PersonConsentsView,
+    PersonView,
+)
+from apps.customers.api.views import (
+    CustomerArchiveView,
+    CustomerOwnerView,
+    CustomerSearchView,
+    CustomersView,
+    CustomerTimelineView,
+    CustomerView,
+)
+
+urlpatterns = [
+    path("customers", CustomersView.as_view()),
+    path("customers/search", CustomerSearchView.as_view()),
+    path("customers/duplicates", DuplicatesView.as_view()),
+    path("customers/duplicates/<uuid:pk>/dismiss", DismissDuplicateView.as_view()),
+    path("customers/merges/<uuid:pk>", MergeView.as_view()),
+    path("customers/people/<uuid:pk>", PersonView.as_view()),
+    path("customers/people/<uuid:pk>/consents", PersonConsentsView.as_view()),
+    path("customers/consents/<uuid:pk>", ConsentView.as_view()),
+    path("customers/<uuid:pk>", CustomerView.as_view()),
+    path("customers/<uuid:pk>/owner", CustomerOwnerView.as_view()),
+    path("customers/<uuid:pk>/archive", CustomerArchiveView.as_view()),
+    path("customers/<uuid:pk>/people", CustomerPeopleView.as_view()),
+    path("customers/<uuid:pk>/addresses", CustomerAddressesView.as_view()),
+    path("customers/<uuid:pk>/timeline", CustomerTimelineView.as_view()),
+    path("customers/<uuid:pk>/merge", MergeIntoView.as_view()),
+]

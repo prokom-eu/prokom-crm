@@ -8,6 +8,7 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.bridge.models import BridgeClient
 from apps.bridge.permissions import MODULE as BRIDGE
+from apps.customers.tests.builders import customer_with_everything
 from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
@@ -27,6 +28,7 @@ HALF_WAY = "half way"
 LOGGED_IN = {role.value for role in Role}
 EVERYBODY = LOGGED_IN | {ANONYMOUS, HALF_WAY}
 KNOWN_PERSON = LOGGED_IN | {HALF_WAY}
+SELLERS = {Role.OWNER.value, Role.SALES.value}
 FILE_USERS = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
 
 # Everybody outside the set gets 401 (nobody logged in) or 403 (no right).
@@ -38,6 +40,22 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/bridge/clients"): {Role.OWNER.value},
     ("POST", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
     ("DELETE", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
+    ("POST", "api/v1/customers"): SELLERS,
+    ("POST", "api/v1/customers/search"): SELLERS,
+    ("GET", "api/v1/customers/duplicates"): SELLERS,
+    ("POST", "api/v1/customers/duplicates/<uuid:pk>/dismiss"): SELLERS,
+    ("DELETE", "api/v1/customers/merges/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/customers/people/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/customers/people/<uuid:pk>/consents"): SELLERS,
+    ("DELETE", "api/v1/customers/consents/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/customers/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/customers/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/customers/<uuid:pk>/owner"): SELLERS,
+    ("POST", "api/v1/customers/<uuid:pk>/archive"): SELLERS,
+    ("POST", "api/v1/customers/<uuid:pk>/people"): SELLERS,
+    ("POST", "api/v1/customers/<uuid:pk>/addresses"): SELLERS,
+    ("GET", "api/v1/customers/<uuid:pk>/timeline"): SELLERS,
+    ("POST", "api/v1/customers/<uuid:pk>/merge"): SELLERS,
     ("GET", "api/v1/auth/session"): EVERYBODY,
     ("POST", "api/v1/auth/login"): EVERYBODY,
     ("POST", "api/v1/auth/logout"): EVERYBODY,
@@ -132,6 +150,7 @@ def test_only_the_people_from_the_table_get_an_answer(
             added_at=NOW,
         )
         BridgeClient.objects.create(pk=passkey.pk, name="Serwer", created_at=NOW)
+        customer_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value

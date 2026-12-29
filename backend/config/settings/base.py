@@ -142,4 +142,13 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # The next word of the address names the group, for people and for programs.
     "SCHEMA_PATH_PREFIX": r"/api/(bridge/)?v1",
+    # Fields of one name, like "kind", would get types with numbers in their names.
+    "ENUM_NAME_OVERRIDES": {
+        "AddressKind": "apps.customers.domain.cards.AddressKind",
+        "BusinessLine": "core.domain.lines.BusinessLine",
+        "ConsentSource": "apps.customers.domain.cards.ConsentSource",
+        "CustomerKind": "apps.customers.domain.cards.CustomerKind",
+        "CustomerSource": "apps.customers.domain.cards.CustomerSource",
+        "CustomerState": "apps.customers.domain.cards.CustomerState",
+    },
 }

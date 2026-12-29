@@ -235,7 +235,7 @@ Bez materiałów od Krystiana sesja nie zaczyna próby: zapisuje w `16-otwarte-k
 Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dziś. Potem Oferty (1.12–1.18). Domena pieniędzy i katalog (1.12, 1.13) nie zależą od pierwszej części i mogą powstawać równolegle. Ekrany ofert (1.17, 1.18) czekają na odbiór pierwszej części.
 
 ### 1.1 Klienci: model i czynności
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #44, #45)
 - **Cel:** jedna karta klienta z historią i bez podwójnych wpisów.
 - **Zakres:** `Customer`, `Address`, `Contact`, `Consent`, `ExternalRef`, `DuplicateCandidate`; czynności: utwórz, zmień, przypisz opiekuna, dodaj osobę, zapisz i cofnij zgodę, scal, zarchiwizuj; zapytania: karta, lista z filtrami, oś czasu; wykrywanie podwójnych; pole „kto polecił”.
 - **Poza zakresem:** GUS, import, ekrany.
