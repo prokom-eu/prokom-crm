@@ -60,3 +60,12 @@ Thumbs.db
 # Księga: jeden plik złożony z dokumentacji (make ksiega). Źródłem prawdy są pliki w docs/.
 ksiega-prokom-crm.md
 backend/.audit-requirements.txt
+
+# Program w firmie: ustawienia z tokenem i pamięć programu.
+agent.toml
+*.sqlite3
+*.sqlite3-*
+agent/**/*.toml
+!agent/pyproject.toml
+agent/data/
+agent/.audit-requirements.txt

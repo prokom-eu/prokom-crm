@@ -31,7 +31,7 @@ DETECT_SECRETS := uvx $(QUARANTINE) --from detect-secrets==1.5.0
 ZIZMOR := env -u GH_TOKEN -u GITHUB_TOKEN uvx $(QUARANTINE) zizmor==1.33.1
 
 .PHONY: setup dev dev-api dev-web dev-worker dev-beat migrate services seed gen-api shots ksiega \
-	check check-fast check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
+	check check-fast check-agent check-backend check-frontend check-api-contract check-secrets check-workflows check-deps \
 	test-slow e2e ci-czasy clean
 
 ## Zależności w tym katalogu. Uruchom raz po sklonowaniu i raz w każdym nowym worktree.
@@ -39,6 +39,7 @@ setup:
 	@node scripts/instaluj-hooki.mjs
 ifneq ($(HAS_BACKEND),)
 	cd backend && uv sync --locked
+	cd agent && uv sync --locked
 endif
 ifneq ($(HAS_FRONTEND),)
 	cd frontend && pnpm install --frozen-lockfile && pnpm gen:api
@@ -91,9 +92,16 @@ check-fast:
 check: check-backend check-frontend check-api-contract check-secrets check-workflows
 	@echo "make check: OK"
 
+## Program w firmie: osobny projekt Pythona, bo działa na innym komputerze niż CRM (docs/08 §2).
+# why: `uv run` samo doinstaluje zależności, więc CI nie potrzebuje osobnego kroku.
+check-agent:
+	cd agent && uv run --locked ruff check . && uv run --locked ruff format --check .
+	cd agent && uv run --locked mypy .
+	cd agent && uv run --locked pytest -q
+
 ## Progi pokrycia (docs/11 §6): całość >= 85% (pyproject.toml); domena >= 95% i pieniądze 100%,
 ## osobno dla linii i gałęzi (scripts/progi-pokrycia.mjs).
-check-backend: services
+check-backend: services check-agent
 ifeq ($(HAS_BACKEND),)
 	@echo "check-backend: backend powstaje w kroku 0.1, nic do sprawdzenia."
 else
@@ -140,6 +148,7 @@ check-workflows:
 check-deps:
 ifneq ($(HAS_BACKEND),)
 	cd backend && uv export --locked --no-emit-project --format requirements-txt -o .audit-requirements.txt && uvx $(QUARANTINE) pip-audit@2.10.1 --strict -r .audit-requirements.txt
+	cd agent && uv export --locked --no-emit-project --format requirements-txt -o .audit-requirements.txt && uvx $(QUARANTINE) pip-audit@2.10.1 --strict -r .audit-requirements.txt
 endif
 ifneq ($(HAS_FRONTEND),)
 	cd frontend && pnpm audit --prod --audit-level high
@@ -172,4 +181,4 @@ ksiega:
 
 ## Usuwa pamięci podręczne i wyniki budowania (bezpieczne: nic z kodu ani danych).
 clean:
-	node -e "for (const d of ['frontend/.next','frontend/coverage','frontend/playwright-report','frontend/test-results','backend/.pytest_cache','backend/htmlcov','backend/.mypy_cache','backend/.ruff_cache','backend/.coverage']) require('node:fs').rmSync(d,{recursive:true,force:true})"
+	node -e "for (const d of ['frontend/.next','frontend/coverage','frontend/playwright-report','frontend/test-results','backend/.pytest_cache','backend/htmlcov','backend/.mypy_cache','backend/.ruff_cache','backend/.coverage','agent/.pytest_cache','agent/.mypy_cache','agent/.ruff_cache','agent/.coverage']) require('node:fs').rmSync(d,{recursive:true,force:true})"

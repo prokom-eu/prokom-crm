@@ -50,14 +50,32 @@ Zasady:
 | sprzedaż dnia | obrót w raporcie (fala 2) | wieczorem |
 | urządzenia i przeglądy z SeKaFi | sprzęt klienta i terminy (fala 3) | codziennie albo z pliku |
 
+Jak działa program (`agent/`):
+
+- Źródło to port z jedną czynnością: „podaj rekordy po tym miejscu, najstarsze pierwsze”. Program nie wie, czym jest to miejsce, tylko je pamięta.
+- Paczka i nowe miejsce w źródle zapisują się razem, w pliku na komputerze w firmie. Po zaniku prądu nic nie ginie i nic się nie powtarza pod innym numerem. Wysłana paczka znika z tego pliku.
+- Źródło jest czytane raz na dobę, od ostatniego miejsca. Pusta paczka też idzie: mówi, że źródło odczytano i nie ma nic nowego.
+- Za dostarczoną program uznaje tylko paczkę, której numer CRM powtórzył w odpowiedzi. Samo „200” mogłoby pochodzić od pośrednika w sieci.
+- Zaległe paczki idą od najstarszej, a dopóki nie dojdą, źródło nie jest czytane dalej. Dane klientów nie zbierają się więc na komputerze w firmie. Brak sieci, awaria CRM i odrzucony token zatrzymują wysyłkę; przerwy rosną od 1 do 30 minut.
+- Na jednym folderze działa jedna kopia programu. Dwie wysłałyby te same rekordy pod różnymi numerami.
+- Paczka ma najwyżej 200 rekordów i 900 kB. Mówi też, kiedy odczytano źródło: po przerwie albo po `--put-back` starsza kopia rekordu może przyjść po nowszej, więc klocek porównuje czas odczytu, a nie kolejność przyjścia.
+- Rekord, którego nie da się wysłać (uszkodzony tekst, za duży, bez numeru albo z numerem dłuższym niż 100 znaków), jest pomijany z wpisem w dzienniku: rodzaj, numer w źródle i powód.
+- Paczka, której CRM nie umie odczytać, jest odkładana, a następne idą dalej. Odmowa liczy się tylko z kodem błędu CRM: źle ustawiony serwer odpowiada tak samo na wszystko i odłożyłby całą kolejkę. Paczka, która nie może przejść ponad dobę, jest błędem w dzienniku (`batch_stuck`). Po aktualizacji wraca opcją `--put-back`. Po 30 dniach jest usuwana, a jej źródło czytane od początku, żeby rekordy nie przepadły.
+- Adres CRM musi zaczynać się od `https://`, certyfikat musi być poprawny, a przekierowania są odrzucane. Program nie czyta ustawień połączenia ze zmiennych komputera, bo mogłyby zmienić miejsce, do którego idzie token.
+- Plik ustawień i plik z zaległymi paczkami mają być czytelne tylko dla konta usługi, a dysk tego komputera zaszyfrowany (BitLocker): skasowane dane mogą zostać w wolnych sektorach. Do czasu instalatora ustawia to osoba, która uruchamia program (`docs/16`, S54).
+- Zmyślonych klientów program wysyła tylko z opcją `--practice` i pamięta ich w osobnym pliku.
+
 Co robi CRM z paczką (klocek `bridge`):
 
 - Zna rodzaje danych i ich wersje. Nieznany rodzaj albo wersja to odmowa z kodem `unknown_batch_format`, a następne paczki wchodzą normalnie.
-- Paczka ma najwyżej 500 rekordów, a każdy rekord ma niepusty i niepowtórzony identyfikator ze źródła. Inaczej: `invalid_batch`.
+- Paczka ma najwyżej 500 rekordów, a każdy rekord ma niepusty, niepowtórzony identyfikator ze źródła, do 100 znaków, i płaską treść: tekst, liczby całkowite, tak/nie albo brak. Inaczej: `invalid_batch`. Odmowa to sam kod, bez listy błędów: program czyta tylko krótką odpowiedź.
+- Zgubiona odpowiedź: program wysyła tę samą paczkę jeszcze raz, a CRM rozpoznaje ją po numerze i skrócie treści. Przyjęta zostaje przyjęta, także gdy w międzyczasie zmienił się program albo serwer. Ten sam numer z inną treścią to `batch_number_reused`.
 - Paczka wchodzi cała albo wcale. Dziennik zdarzeń dostaje rodzaj i liczbę rekordów, nigdy treść.
 - `POST /api/bridge/v1/batches` przyjmuje paczkę i odpowiada `201` z jej numerem. Złej paczce odpowiada kodem błędu, a zły i wycofany token dostają to samo `401`. Odmowa tokenu zostawia zdarzenie, najwyżej jedno na 10 minut.
 - W bazie jest tylko skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu (`/api/v1/bridge/clients`); wydanie tokenu wymaga ponownego potwierdzenia drugim składnikiem, wycofanie nie, bo ma być szybkie.
 - „Od kiedy nie ma danych” to czas ostatniego odczytu źródła, także pustego. Zegar programu może się spieszyć, więc czas odczytu nigdy nie jest późniejszy niż przyjęcie paczki.
+
+Przykład paczki i limity są w `shared/test-vectors/bridge-batch.json`. Czytają go testy programu i testy CRM, więc zmiana po jednej stronie zatrzymuje CI.
 
 W fali 0 powstaje szkielet: usługa, kanał, paczki i atrapa źródła (`FakeSubiekt`). Prawdziwy odczyt dochodzi po próbie 0.8.
 
