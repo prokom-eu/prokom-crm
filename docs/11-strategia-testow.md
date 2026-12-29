@@ -86,6 +86,8 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 | 1 | logowanie z drugim składnikiem, wejście na ekran Dziś, wylogowanie; pierwsze logowanie z kodami zapasowymi; klucz dostępu zamiast kodu; dwie osoby po kolei w jednej karcie | 0.6 |
 | 1b | skrypt wpisany w nazwę jest tylko tekstem, obcy skrypt zatrzymuje CSP, w pamięci przeglądarki nie ma śladu sesji | 0.6 |
 | 1c | test dostępności (axe) i cele dotyku od 44 px na każdym kroku logowania i na koncie, w obu trybach; kontrast i wymiary liczy dopiero przeglądarka | 0.6 |
+| 1d | rama: menu mieści się przy 700, 900 i 1400 px, szerokość myszą i klawiaturą, pasek z klawiatury i jego szerokość, telefon 390 px, axe i 44 px w obu trybach; wymiary liczy dopiero przeglądarka | 0.6 |
+| 1e | Strefa otwiera się bez logowania, nie pyta API, a nieznany adres nie prowadzi do logowania pracowników | 0.6 |
 | 1a | wygląd: zmiana trybu i zestawu działa od razu, zostaje po odświeżeniu, a na drugim urządzeniu jest już w pierwszym kadrze (strona bez skryptów); kadr widać tylko w przeglądarce | 0.6 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |

@@ -5,6 +5,9 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 ## 1. Zachowanie
 
 - Ctrl K albo dotknięcie ustawia kursor. Strzałki wybierają, Enter wykonuje, Escape zamyka i wraca do miejsca, w którym była osoba.
+- Okno wyników zaczyna się równo z polem, a kończy równo z ostatnim skrótem w górnym menu (decyzja Krystiana z 29.12.2026, szerzej niż na planszach). Bez skrótów pole i okno sięgają do przycisków po prawej, najwyżej 1040 px. Na telefonie pasek otwiera lupa, a okno ma szerokość ekranu.
+- Skróty w górnym menu to na razie cztery pierwsze ekrany osoby.
+- Od kroku 0.6 pasek zna tylko ekrany osoby i akcję „Wyślij uwagę”. Filtry i „Nowa sprawa” dojdą razem z wynikami, które mają filtrować (1.10).
 - Pusty pasek pokazuje jedną rzecz do zrobienia teraz, ostatnio otwarte i cztery przykłady zdań.
 - Filtry: Wszystko, Akcje, Klienci, Dokumenty, Ekrany.
 - Kolejność grup: odpowiedź, czynność, klienci, dokumenty, ekrany, „Nowa sprawa”.

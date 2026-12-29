@@ -140,7 +140,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   6. Typ pliku jest rozpoznawany po treści; HTML i SVG udające zdjęcie są odrzucane; pobranie ma `Content-Disposition` i `nosniff`.
 
 ### 0.6 Panel: system wyglądu, logowanie, menu i pasek
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #35, #36, #37, #38)
 - **Cel:** jedna rama ekranów w nowym wyglądzie, w której powstaną wszystkie funkcje.
 - **Zakres:** cztery części, każda jako osobne PR:
   - **A. Tokeny i komponenty.** `tokens.css` dla trzech marek w dwóch trybach, krój Geist z repozytorium, komponenty z listy w `17-wyglad.md` §5, `format.ts`, strona podglądu komponentów dostępna tylko w trybie deweloperskim i w testach, `make shots`.
@@ -272,7 +272,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Cel:** karta, z której każdy pracownik rozmawia z klientem, jakby znał go od lat.
 - **Zakres:** lista z wyszukiwaniem i filtrami według planszy `Klienci`, karta według `Klient` (telefon: `T-Klienci`, `T-Klient`), nowy klient według `NowyKlient` (NIP, dane z GUS, osoba, opiekun, linie, źródło), osoby, zgody, podwójne karty według `Duplikaty`.
 - **Poza zakresem:** sprzęt, zakupy, zaległości, zaproszenie do Strefy (pól nie ma na ekranie).
-- **Obszar:** `frontend/src/features/customers/`, `frontend/src/app/(panel)/klienci/`.
+- **Obszar:** `frontend/src/features/customers/`, `frontend/src/app/(zespol)/(panel)/klienci/`.
 - **Zależy od:** 1.1, 0.6.
 - **Dokument:** `06-klienci-sprawy.md` §1, `17-wyglad.md`.
 - **KA:**
@@ -316,7 +316,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.6 Sprawy: tablica i lista (ekran)
 - **Status:** do zrobienia
 - **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `Sprawy`, `Sprawa`, `Zadania` (lista zadań; projekty z akceptacją dopiero w fali 1B).
-- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(panel)/sprawy/`.
+- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`.
 - **Zależy od:** 1.4, 1.5, 0.6.
 - **KA:**
   1. Przeciągnięcie na etap z niespełnionym warunkiem cofa kartę i mówi, czego brakuje.
@@ -343,7 +343,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
 - **Status:** do zrobienia
 - **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `T-Zapis`), wejście z paska u góry („Nowa sprawa: …”), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
-- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(panel)/szybko/`.
+- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`.
 - **Zależy od:** 1.7, 0.6.
 - **KA:**
   1. Od dotknięcia przycisku do zapisanego szkicu z tekstem: najwyżej 3 dotknięcia.
@@ -357,7 +357,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
 - **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
-- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(panel)/dzis/`.
+- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
 - **Zależy od:** 1.5, 1.7, 0.6.
 - **Dokument:** `06-klienci-sprawy.md` §5, `17-wyglad.md` §6.
 - **KA:**
@@ -480,7 +480,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
 - **Zakres:** lista ofert z etapami i prowadzącym według `Oferty`, edytor według `OfertaEdytor` z obecnością drugiej osoby i rozmową, decyzja właściciela z licznikiem według `OfertaSzef` i `T-Zgoda`, wysłanie bez szefa według `OfertaEdytor` i `T-BezSzefa`, podgląd dla klienta `P-Oferta`, telefon `T-Oferty`; pozycje z katalogu i cennika, oba układy, bloki szablonu. Komunikaty według `OfertaObieg`.
-- **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(panel)/oferty/`.
+- **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(zespol)/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
 - **KA:**
   1. Sumy na ekranie pochodzą z odpowiedzi serwera; w kodzie ekranu nie ma działań na kwotach (reguła lint).
@@ -493,7 +493,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.18 Szybka oferta przy ladzie
 - **Status:** do zrobienia
 - **Zakres:** jeden ekran według `07-oferty.md` §6 i `SzybkaOferta`, tryb klienta, porównanie do trzech modeli, wydruk A4, pomiar kroków.
-- **Obszar:** `frontend/src/features/quick-offer/`, `frontend/src/app/(panel)/szybka-oferta/`, `backend/apps/offers/` (czynności szybkiej oferty).
+- **Obszar:** `frontend/src/features/quick-offer/`, `frontend/src/app/(zespol)/(panel)/szybka-oferta/`, `backend/apps/offers/` (czynności szybkiej oferty).
 - **Zależy od:** 1.17.
 - **KA:**
   1. Od wybrania produktu do wydruku: bez zmiany ekranu.

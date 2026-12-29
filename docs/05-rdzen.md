@@ -22,6 +22,8 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Ekrany: `/logowanie` (hasło, potem kod, klucz albo kod zapasowy; przy pierwszym wejściu włączenie telefonu i kody zapasowe) i `/konto` (klucze dostępu, nowe kody zapasowe, wylogowanie). Panel bez sesji prowadzi do logowania i pamięta miejsce; adres powrotu prowadzi tylko w głąb panelu. Gdy serwer strony nie wie, czy osoba jest zalogowana, pokazuje „System nie odpowiada”, a nie panel.
 - Po zalogowaniu, wylogowaniu i odpowiedzi 401 strona wczytuje się od nowa (`leaveTo`), więc następna osoba przy tym komputerze nie zobaczy danych poprzedniej.
 - Układ `(panel)` decyduje tylko, który ekran pokazać. Danych pilnuje API: strona nie czyta danych na serwerze, licząc na to, że układ kogoś zatrzymał.
+- Każde przejście do innego ekranu pyta API o menu. Bez tego osoba, która tylko przegląda, nie przedłużałaby sesji. Nic nie pyta w kółko, więc porzucona karta wygasa (S36).
+- Otwarta karta należy do jednej osoby: gdy w drugiej karcie zaloguje się ktoś inny, pierwsza po powrocie do niej wczytuje się od nowa.
 - Dane osobowe nie idą w adres strony (np. `?szukaj=<telefon>`): adres zostaje w historii przeglądarki, w logach i w powrocie po zalogowaniu.
 - Czynność wrażliwą na ekranie owija `useConfirmed`: gdy API odpowie `confirmation_required`, okno pyta o drugi składnik i czynność rusza jeszcze raz.
 - Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
@@ -236,6 +238,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ### Uwagi (`core/feedback`)
 
+- Przycisk „Uwaga” jest na każdym ekranie, także w pasku jako akcja „Wyślij uwagę”. Ponowienie tej samej treści ma ten sam klucz, więc zapisze się raz.
 - Przycisk „Uwaga” wysyła `POST /api/v1/feedback`: ekran i tekst do 2000 znaków. Może to zrobić każdy zalogowany pracownik (`feedback.send`), do 60 razy w godzinie.
 - Ekran to sama ścieżka. Adres z parametrami jest odrzucany, bo w parametrach bywa to, czego ktoś szukał.
 - Treść jest poufna, a zdarzenie `feedback.sent` jej nie zawiera. Uwagi czyta się przy odbiorze fali; ekranu do nich nie ma.
