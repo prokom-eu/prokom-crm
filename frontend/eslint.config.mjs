@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
 
-import { portalZone, sharedZone } from "./eslint/zones.mjs";
+import { panelPages, portalZone, sharedZone } from "./eslint/zones.mjs";
 import noRawDesignValues from "./eslint/no-raw-design-values.mjs";
 
 export default defineConfig([
@@ -34,6 +34,7 @@ export default defineConfig([
   },
   portalZone,
   sharedZone,
+  panelPages,
   {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [tseslint.configs.disableTypeChecked],

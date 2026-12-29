@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { FeedbackDialog } from "@/features/feedback/components/FeedbackDialog";
+import { useMe } from "@/features/account/hooks/useMe";
 import { useMenu } from "@/features/menu/hooks/useMenu";
 
 import { useSamePerson } from "../hooks/useSamePerson";
@@ -46,16 +47,18 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <PhoneNav />
       <FeedbackDialog screen={pathname} open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
-      <FreshMenu key={pathname} />
+      <FreshSession key={pathname} />
     </>
   );
 }
 
 /**
- * Pyta o menu przy każdym przejściu. Nowy moduł widać od razu, a serwer wie, że osoba pracuje:
+ * Pyta o menu i osobę przy każdym przejściu. Gdy w drugim oknie zalogował się ktoś inny, wychodzi
+ * to na jaw, zanim ta osoba zobaczy cudze dane pod swoim nazwiskiem. Nowy moduł widać od razu, a serwer wie, że osoba pracuje:
  * samo przejście między ekranami nie woła API z przeglądarki, więc nie przedłużyłoby sesji.
  */
-function FreshMenu() {
+function FreshSession() {
   useMenu();
+  useMe();
   return null;
 }

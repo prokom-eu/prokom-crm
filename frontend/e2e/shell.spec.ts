@@ -137,6 +137,11 @@ test("nieznany adres zostaje w ramie panelu", async ({ page }) => {
   await expect(menu(page)).toBeVisible();
 });
 
+test("zły adres wśród gotowych plików nie omija polityki skryptów", async ({ page }) => {
+  const answer = await page.request.get("/_next/static/nie-ma/mnie");
+  expect(answer.headers()["content-security-policy"]).toBe("default-src 'none'");
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`rama nie ma błędów dostępności: ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });

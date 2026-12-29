@@ -1,4 +1,4 @@
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,34 @@ describe("sesja w otwartej karcie", () => {
     await waitFor(() => {
       expect(leaveTo).toHaveBeenCalledWith("/");
     });
+  });
+
+  it("dwa okna obok siebie: przejście do innego ekranu wykrywa zmianę osoby", async () => {
+    fakeApi({ "GET menu": MENU, "GET auth/me": [ME, { ...ME, id: "2", full_name: "Jan Inny" }] });
+    const { rerender } = render(panel());
+    await screen.findByTitle("Anna Testowa");
+
+    pathname = "/klienci";
+    rerender(panel());
+
+    await waitFor(() => {
+      expect(leaveTo).toHaveBeenCalledWith("/");
+    });
+  });
+
+  it("powrót sieci nie pyta API, więc porzucona karta nie przedłuża sesji", async () => {
+    const api = fakeApi({ "GET menu": MENU, "GET auth/me": ME });
+    render(panel());
+    await screen.findByTitle("Anna Testowa");
+
+    act(() => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+
+    expect(api.bodies("GET auth/me")).toHaveLength(1);
+    expect(api.bodies("GET menu")).toHaveLength(1);
   });
 
   it("tej samej osobie nie przeszkadza", async () => {

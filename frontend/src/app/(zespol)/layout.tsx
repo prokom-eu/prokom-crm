@@ -7,7 +7,7 @@ import { htmlAttributes } from "@/features/appearance/lib/htmlAttributes";
 import { USUAL_LOOK } from "@/features/appearance/lib/preferences";
 import { readPreferences } from "@/features/appearance/server";
 
-import { geist } from "../font";
+import { geist } from "@/shared/ui/font";
 import { Providers } from "../providers";
 
 export const metadata: Metadata = {

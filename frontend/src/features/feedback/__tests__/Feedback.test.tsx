@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { refuse } from "@/features/auth/__tests__/fakeApi";
+import { fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
 import { openShell } from "@/features/shell/__tests__/openShell";
+
+import { sendFeedback } from "../api";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/wyglad",
@@ -35,6 +37,19 @@ describe("przycisk „Uwaga”", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.bodies("POST feedback")).toEqual([{ screen: "/wyglad", text: "Za małe litery" }]);
   });
+
+  it.each(["/klienci/Żółty%20dom", "/plik.txt", `/${"a".repeat(300)}`])(
+    "z adresu, którego API nie przyjmie, też dochodzi: %s",
+    async (screen) => {
+      const api = fakeApi({ "POST feedback": { id: "1" } });
+
+      await sendFeedback({ screen, text: "Nic tu nie ma", key: "k1" });
+
+      expect(api.bodies("POST feedback")).toEqual([
+        { screen: "/nieznany-adres", text: "Nic tu nie ma" },
+      ]);
+    },
+  );
 
   it("po kłopocie zostawia tekst, a ponowienie ma ten sam klucz", async () => {
     const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });

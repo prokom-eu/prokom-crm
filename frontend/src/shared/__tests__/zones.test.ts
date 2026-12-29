@@ -1,12 +1,14 @@
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { portalZone, sharedZone } from "../../../eslint/zones.mjs";
+import { panelPages, portalZone, sharedZone } from "../../../eslint/zones.mjs";
 
 const EVERYTHING = { files: ["**/*.ts", "**/*.tsx"] };
 
 function isAllowed(source: string, file: string, code = `import x from "${source}";`) {
-  return new Linter().verify(code, [EVERYTHING, portalZone, sharedZone], file).length === 0;
+  return (
+    new Linter().verify(code, [EVERYTHING, portalZone, sharedZone, panelPages], file).length === 0
+  );
 }
 const PAGE = "src/app/(strefa)/strefa/page.tsx";
 const COMPONENT = "src/features/strefa/components/PortalStart.tsx";
@@ -22,12 +24,20 @@ describe("Strefa klientów nie sięga do panelu", () => {
     ["../../(zespol)/(wejscie)/logowanie/page", PAGE],
     ["@/app/providers", PAGE],
     ["@/shared/api/server", PAGE],
+    // Inny zapis tego samego miejsca.
+    ["@/shared/../features/auth/api", PAGE],
+    ["@/shared/api/./server", PAGE],
+    ["@/shared/api/server.ts", PAGE],
+    ["@/shared/../features/auth/api", "src/shared/ui/Button.tsx"],
+    ["@/features/auth/api", "src/features/strefa/lib/old.js"],
   ])("odrzuca %s", (source, file) => {
     expect(isAllowed(source, file)).toBe(false);
   });
 
   it("odrzuca także import w trakcie działania i przekazanie dalej", () => {
     expect(isAllowed("", PAGE, `const x = import("@/features/auth/api");`)).toBe(false);
+    expect(isAllowed("", PAGE, "const x = import(`@/features/auth/api`);")).toBe(false);
+    expect(isAllowed("", PAGE, `const x = import("@/fea" + "tures/auth/api");`)).toBe(false);
     expect(isAllowed("", PAGE, `export { x } from "@/features/auth/api";`)).toBe(false);
     expect(isAllowed("", PAGE, `export * from "@/features/auth/api";`)).toBe(false);
   });
@@ -36,7 +46,8 @@ describe("Strefa klientów nie sięga do panelu", () => {
     ["@/features/strefa/components/PortalStart", PAGE],
     ["../texts", COMPONENT],
     ["@/shared/ui/Button", COMPONENT],
-    ["../../font", PAGE],
+    ["@/shared/ui/font", PAGE],
+    ["../../globals.css", PAGE],
     ["react", PAGE],
   ])("przepuszcza %s", (source, file) => {
     expect(isAllowed(source, file)).toBe(true);
@@ -47,7 +58,13 @@ describe("Strefa klientów nie sięga do panelu", () => {
     expect(isAllowed("./Card", "src/shared/ui/Button.tsx")).toBe(true);
   });
 
-  it("panelu nie ogranicza", () => {
+  it("strona panelu nie czyta danych na serwerze, bo układ z logowaniem da się pominąć", () => {
+    const page = "src/app/(zespol)/(panel)/konto/page.tsx";
+    expect(isAllowed("@/shared/api/server", page)).toBe(false);
+    expect(isAllowed("@/features/account/components/AccountScreen", page)).toBe(true);
+  });
+
+  it("reszty panelu nie ogranicza", () => {
     expect(isAllowed("@/features/auth/api", "src/app/(zespol)/(panel)/layout.tsx")).toBe(true);
   });
 });
