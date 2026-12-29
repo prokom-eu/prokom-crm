@@ -58,8 +58,24 @@ class ConsentWithdrawnError(DomainError, code="consent_already_withdrawn"):
 
 
 class InvalidConsentError(DomainError, code="invalid_consent"):
-    """From the future, older than taking the last one back, without a text or an address."""
+    """From the future or without a version of the text."""
+
+
+class ConsentWithoutAddressError(DomainError, code="consent_without_address"):
+    """A yes to e-mails from a person without an e-mail."""
+
+
+class ConsentForOtherAddressError(DomainError, code="consent_for_other_address"):
+    """The person has another phone or e-mail now than the one that the screen showed."""
+
+
+class ConsentOlderThanWithdrawalError(DomainError, code="consent_older_than_withdrawal"):
+    """An old paper found today does not undo what the person has said since then."""
 
 
 class PointsAtItselfError(DomainError, code="customer_points_at_itself"):
     """The customer as its own payer, or as the one who recommended it."""
+
+
+class PointerHiddenError(DomainError, code="customer_pointer_hidden"):
+    """The place is taken by a customer that this person does not see, so they cannot replace it."""

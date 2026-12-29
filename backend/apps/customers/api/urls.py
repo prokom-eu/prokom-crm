@@ -20,11 +20,13 @@ from apps.customers.api.views import (
     CustomersView,
     CustomerTimelineView,
     CustomerView,
+    PossibleOwnersView,
 )
 
 urlpatterns = [
     path("customers", CustomersView.as_view()),
     path("customers/search", CustomerSearchView.as_view()),
+    path("customers/owners", PossibleOwnersView.as_view()),
     path("customers/duplicates", DuplicatesView.as_view()),
     path("customers/duplicates/<uuid:pk>/dismiss", DismissDuplicateView.as_view()),
     path("customers/merges/<uuid:pk>", MergeView.as_view()),

@@ -29,6 +29,7 @@ from apps.customers.application.errors import (
     NotYourLineError,
     OwnerWithoutAccessError,
     PersonEmptyError,
+    PointerHiddenError,
     PointsAtItselfError,
 )
 from apps.customers.application.queries import customer_card, customer_list
@@ -44,6 +45,7 @@ from apps.customers.tests.builders import (
     as_,
     boss,
     card,
+    change,
     customer,
     seller,
 )
@@ -221,7 +223,7 @@ def test_archived_card_stays_and_does_not_change_any_more() -> None:
     with pytest.raises(CustomerClosedError):
         add_person(ctx, customer_id=added.pk, person=ANNA)
     with pytest.raises(CustomerClosedError):
-        change_person(ctx, contact_id=person.pk, person=ANNA)
+        change_person(ctx, contact_id=person.pk, version=1, person=ANNA)
     with pytest.raises(CustomerClosedError):
         archive_customer(ctx, customer_id=added.pk)
 
@@ -243,9 +245,7 @@ def test_one_person_is_the_main_one() -> None:
 def test_person_can_be_corrected() -> None:
     person = customer(person=ANNA).contacts.get()
 
-    change_person(
-        as_(boss()), contact_id=person.pk, person=replace(ANNA, phone="601 000 000", is_main=True)
-    )
+    change(person, replace(ANNA, phone="601 000 000", is_main=True))
 
     person.refresh_from_db()
     assert person.phone == "+48601000000"
@@ -253,17 +253,13 @@ def test_person_can_be_corrected() -> None:
         "data": {"fields": ["phone"], "ended_consents": []}
     }
     with pytest.raises(NothingChangedError):
-        change_person(
-            as_(boss()),
-            contact_id=person.pk,
-            person=replace(ANNA, phone="601000000", is_main=True),
-        )
+        change(person, replace(ANNA, phone="601000000", is_main=True))
 
 
 def test_last_main_person_stays_the_main_one() -> None:
     person = customer(person=ANNA).contacts.get()
 
-    change_person(as_(boss()), contact_id=person.pk, person=replace(ANNA, role="właścicielka"))
+    change(person, replace(ANNA, role="właścicielka"))
 
     person.refresh_from_db()
     assert person.is_main
@@ -300,7 +296,7 @@ def test_personal_data_never_shows_in_texts_that_reach_the_logs() -> None:
     "act",
     [
         lambda ctx: archive_customer(ctx, customer_id=new_id()),
-        lambda ctx: change_person(ctx, contact_id=new_id(), person=ANNA),
+        lambda ctx: change_person(ctx, contact_id=new_id(), version=1, person=ANNA),
         lambda ctx: withdraw_consent(ctx, consent_id=new_id()),
         lambda ctx: undo_merge(ctx, merge_id=new_id()),
         lambda ctx: dismiss_duplicate(ctx, pair_id=new_id()),
@@ -374,4 +370,43 @@ def test_only_main_person_stays_the_main_one_without_a_false_trace() -> None:
     person = customer(person=ANNA).contacts.get()
 
     with pytest.raises(NothingChangedError):
-        change_person(as_(boss()), contact_id=person.pk, person=ANNA)
+        change(person, ANNA)
+
+
+def test_nobody_replaces_a_payer_that_they_cannot_see() -> None:
+    anna = seller(BUSINESS)
+    commune, mine = customer("Gmina", SHOPS), customer("Hotel")
+    school = customer("Szkoła", payer=commune.pk, referred_by=commune.pk)
+
+    for field in ("payer", "referred_by"):
+        with pytest.raises(PointerHiddenError):
+            edit_customer(
+                as_(anna),
+                customer_id=school.pk,
+                version=1,
+                card=card("Szkoła", **{field: mine.pk}),
+            )
+
+
+def test_old_screen_does_not_bring_an_old_phone_back() -> None:
+    person = customer(person=ANNA).contacts.get()
+    change(person, replace(ANNA, phone="600 000 002"))
+
+    with pytest.raises(CustomerChangedError):
+        change_person(
+            as_(boss()), contact_id=person.pk, version=1, person=replace(ANNA, role="szef")
+        )
+
+    person.refresh_from_db()
+    assert person.phone == "+48600000002"
+
+
+def test_line_may_be_added_to_the_card_of_somebody_who_left() -> None:
+    gone = seller()
+    added = customer("Hotel", owner=gone)
+    gone.is_active = False
+    gone.save()
+
+    edit_customer(as_(boss()), customer_id=added.pk, version=1, card=card("Hotel", BUSINESS, SHOPS))
+    with pytest.raises(OwnerWithoutAccessError):
+        edit_customer(as_(boss()), customer_id=added.pk, version=2, card=card("Hotel", SHOPS))

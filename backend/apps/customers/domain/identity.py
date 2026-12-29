@@ -12,6 +12,7 @@ _SEPARATORS = re.compile(r"[\s().\-/]")
 _POLISH_PHONE = re.compile(r"[1-9][0-9]{8}")
 _PHONE = re.compile(r"\+[1-9][0-9]{7,14}")
 _EMAIL = re.compile(r"[^\s@<>\",;]+@[^\s@<>\",;.]+(\.[^\s@<>\",;.]+)+")
+_LONGEST_KEY = 300
 _LONGEST_EMAIL = 254
 # Says what kind of company it is, not which one. Compared after `_plain`, the longest first.
 _LEGAL_FORMS = re.compile(
@@ -100,7 +101,8 @@ class Email:
 def name_key(name: str) -> str:
     """The same for two ways of writing one name; empty for a name that says nothing."""
     plain = _plain(name)
-    return " ".join(_LEGAL_FORMS.sub(" ", plain).split())
+    # why: taking a letter apart may make a long name longer than the column.
+    return " ".join(_LEGAL_FORMS.sub(" ", plain).split())[:_LONGEST_KEY]
 
 
 def _plain(text: str) -> str:

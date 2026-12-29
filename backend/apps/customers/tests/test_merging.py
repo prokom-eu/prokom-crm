@@ -11,7 +11,7 @@ from apps.customers.application.commands import (
     merge_customers,
     undo_merge,
 )
-from apps.customers.application.dto import AddressData, PersonData
+from apps.customers.application.dto import AddressData, CustomerName, PersonData, UndoableMerge
 from apps.customers.application.errors import (
     CustomerClosedError,
     DuplicateDecidedError,
@@ -30,6 +30,7 @@ from apps.customers.tests.builders import (
     ANNA,
     BUSINESS,
     NIP,
+    OTHER_NIP,
     SHOPS,
     as_,
     boss,
@@ -101,7 +102,9 @@ def test_everything_moves_and_the_old_card_leads_to_the_new_one(
     ]
     assert [address.city for address in shown.addresses] == ["Rabka-Zdrój"]
     assert ExternalRef.objects.get().customer == target
-    happened = [(event.type, event.subject_id) for event in customer_timeline(boss(), target.pk)]
+    happened = [
+        (event.type, event.subject_id) for event in customer_timeline(boss(), target.pk).events
+    ]
     assert happened[0] == ("customer.merged", target.pk)
     assert ("customer.created", source.pk) in happened
     assert ("customer.created", target.pk) in happened
@@ -151,7 +154,7 @@ def test_card_merged_twice_leads_to_the_last_one(pair: tuple[Customer, Customer]
     assert customer_card(boss(), source.pk).id == last.pk
     created = [
         event.subject_id
-        for event in customer_timeline(boss(), last.pk)
+        for event in customer_timeline(boss(), last.pk).events
         if event.type == "customer.created"
     ]
     assert set(created) == {source.pk, target.pk, last.pk}
@@ -208,26 +211,26 @@ def test_nobody_merges_a_card_that_they_may_not_see() -> None:
 
 def test_question_about_a_pair_ends_with_a_decision_and_returns_after_undoing() -> None:
     first, second = customer("Karczma Watra", nip=NIP), customer("Watra", nip=NIP)
-    assert len(duplicates_to_decide(boss())) == 1
+    assert len(duplicates_to_decide(boss()).pairs) == 1
 
     merged = merge(first, second)
     assert DuplicateCandidate.objects.get().decision == "SAME"
-    assert duplicates_to_decide(boss()) == []
+    assert duplicates_to_decide(boss()).pairs == ()
 
     undo(merged)
     assert DuplicateCandidate.objects.get().decision == ""
-    assert len(duplicates_to_decide(boss())) == 1
+    assert len(duplicates_to_decide(boss()).pairs) == 1
 
 
 def test_different_companies_are_never_asked_about_again() -> None:
     first = customer("Szkoła nr 1", nip=NIP)
     customer("Szkoła nr 2", nip=NIP)
-    question = duplicates_to_decide(boss())[0]
+    question = duplicates_to_decide(boss()).pairs[0]
 
     dismiss_duplicate(as_(boss()), pair_id=question.id)
     edit_customer(as_(boss()), customer_id=first.pk, version=1, card=card("Szkoła nr 1a", nip=NIP))
 
-    assert duplicates_to_decide(boss()) == []
+    assert duplicates_to_decide(boss()).pairs == ()
     assert DuplicateCandidate.objects.get().decision == "SEPARATE"
     with pytest.raises(DuplicateDecidedError):
         dismiss_duplicate(as_(boss()), pair_id=question.id)
@@ -336,3 +339,58 @@ def test_history_says_who_could_see_the_card_after_merging(
     payload = Event.objects.get(type="customer.merged").payload
     assert payload["before"] == {"lines": ["BIZNES"]}
     assert payload["after"] == {"lines": ["BIZNES", "SKLEPY"]}
+
+
+def test_card_of_somebody_who_left_can_take_another_one() -> None:
+    gone = seller(BUSINESS, email="dawny@example.test")
+    source, target = customer("Watra"), customer("Karczma Watra", owner=gone)
+    gone.is_active = False
+    gone.save()
+
+    merge(source, target)
+
+    assert customer_card(boss(), source.pk).id == target.pk
+
+
+def test_undoing_cannot_give_a_card_to_somebody_who_has_never_seen_it() -> None:
+    """The merged card has the lines of both, so a person of one line may open it."""
+    source, target = customer("Hotel", BUSINESS), customer("Sklep", SHOPS)
+    merged = merge(source, target)
+
+    with pytest.raises(RecordDeniedError):
+        undo_merge(as_(seller(BUSINESS)), merge_id=merged.pk)
+
+    merged.refresh_from_db()
+    assert merged.undone_at is None
+
+
+def test_change_after_a_chain_of_merges_clears_every_copy() -> None:
+    first, second, last = (customer(name) for name in ("Watra A", "Watra B", "Watra C"))
+    merge(first, second, "name")
+    merge(second, last, "name")
+    assert CustomerMerge.objects.filter(target_before={}).count() == 0
+
+    add_person(as_(boss()), customer_id=last.pk, person=ANNA)
+
+    assert CustomerMerge.objects.filter(target_before={}).count() == 2
+
+
+def test_card_offers_undoing_as_long_as_it_is_possible(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+    merged = merge(source, target)
+
+    offered = customer_card(boss(), target.pk).undoable_merge
+    assert offered == UndoableMerge(merged.pk, CustomerName(source.pk, source.name))
+
+    add_person(as_(boss()), customer_id=target.pk, person=ANNA)
+    assert customer_card(boss(), target.pk).undoable_merge is None
+
+
+def test_questions_about_one_card() -> None:
+    first, second = customer("Szkoła nr 1", nip=NIP), customer("Szkoła nr 2", nip=NIP)
+    customer("Hotel A", nip=OTHER_NIP)
+    customer("Hotel B", nip=OTHER_NIP)
+
+    (question,) = duplicates_to_decide(boss(), customer_id=second.pk).pairs
+
+    assert (question.first.id, question.second.id) == (first.pk, second.pk)

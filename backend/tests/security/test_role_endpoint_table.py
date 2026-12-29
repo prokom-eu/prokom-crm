@@ -42,6 +42,7 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("DELETE", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
     ("POST", "api/v1/customers"): SELLERS,
     ("POST", "api/v1/customers/search"): SELLERS,
+    ("GET", "api/v1/customers/owners"): SELLERS,
     ("GET", "api/v1/customers/duplicates"): SELLERS,
     ("POST", "api/v1/customers/duplicates/<uuid:pk>/dismiss"): SELLERS,
     ("DELETE", "api/v1/customers/merges/<uuid:pk>"): SELLERS,

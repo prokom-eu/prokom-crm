@@ -2,11 +2,12 @@
 
 from uuid import UUID
 
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.customers.api.incoming import MergeSerializer
+from apps.customers.api.incoming import DuplicatesOfSerializer, MergeSerializer
 from apps.customers.api.outgoing import AddedSerializer, DuplicatesSerializer
 from apps.customers.application.commands import dismiss_duplicate, merge_customers, undo_merge
 from apps.customers.application.queries import duplicates_to_decide
@@ -21,10 +22,15 @@ class DuplicatesView(APIView):
     permission_classes = (RequirePermission,)
     required_permission = CUSTOMERS_VIEW
 
-    @documented("customer_duplicates", DuplicatesSerializer, problems=(401, 403))
+    @extend_schema(parameters=[DuplicatesOfSerializer])
+    @documented("customer_duplicates", DuplicatesSerializer, problems=(400, 401, 403, 404))
     def get(self, request: Request) -> Response:
-        pairs = duplicates_to_decide(own_account(request))
-        return Response(DuplicatesSerializer({"pairs": pairs}).data)
+        asked = DuplicatesOfSerializer(data=request.query_params.dict())
+        asked.is_valid(raise_exception=True)
+        page = duplicates_to_decide(
+            own_account(request), customer_id=asked.validated_data.get("customer")
+        )
+        return Response(DuplicatesSerializer(page).data)
 
 
 class DismissDuplicateView(APIView):

@@ -13,6 +13,7 @@ from apps.customers.domain.cards import (
     DuplicateReason,
 )
 from core.domain.lines import BusinessLine
+from core.events.application.queries import TimelineEntry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -62,6 +63,8 @@ class ConsentData:
     source: ConsentSource
     text_version: str
     given_at: datetime
+    # The phone or the e-mail that the person said yes to; empty for the portal.
+    given_for: str = field(default="", repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,6 +85,12 @@ class PersonOnCard(PersonData):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddressOnCard(AddressData):
     id: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class UndoableMerge:
+    id: UUID
+    source: CustomerName
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -105,6 +114,8 @@ class CustomerCard:
     payer: CustomerName | None
     people: tuple[PersonOnCard, ...]
     addresses: tuple[AddressOnCard, ...]
+    # The last merge into this card, as long as it can still be undone.
+    undoable_merge: UndoableMerge | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -138,3 +149,22 @@ class DuplicatePair:
     reasons: tuple[DuplicateReason, ...]
     first: CustomerName
     second: CustomerName
+
+
+@dataclass(frozen=True, slots=True)
+class DuplicatePage:
+    pairs: tuple[DuplicatePair, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True)
+class History:
+    events: tuple[TimelineEntry, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True)
+class PossibleOwner:
+    id: UUID
+    name: str
+    lines: tuple[BusinessLine, ...]

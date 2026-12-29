@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.customers.api.incoming import (
     AddressDataSerializer,
+    ChangedPersonSerializer,
     ConsentDataSerializer,
     PersonDataSerializer,
 )
@@ -51,13 +52,18 @@ class PersonView(APIView):
     @documented(
         "customer_person_change",
         None,
-        body=PersonDataSerializer,
+        body=ChangedPersonSerializer,
         problems=(400, 401, 404, 409),
         status=204,
     )
     def put(self, request: Request, pk: UUID) -> Response:
-        person = PersonData(**data_of(request, PersonDataSerializer))
-        change_person(context_of(request), contact_id=pk, person=person)
+        given = data_of(request, ChangedPersonSerializer)
+        change_person(
+            context_of(request),
+            contact_id=pk,
+            version=given["version"],
+            person=PersonData(**given["person"]),
+        )
         return Response(status=204)
 
 

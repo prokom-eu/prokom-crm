@@ -20,7 +20,6 @@ _LONGEST_NOTE = 2000
 # With dashes and spaces; the domain says what is a number.
 _LONGEST_NUMBER = 40
 _LONGEST_SEARCH = 100
-_LAST_PAGE = 1000
 
 
 class CardDataSerializer(StrictSerializer):
@@ -43,6 +42,12 @@ class PersonDataSerializer(StrictSerializer):
     phone = optional_text(_LONGEST_NUMBER)
     email = optional_text(254)
     is_main = serializers.BooleanField(required=False)
+
+
+class ChangedPersonSerializer(StrictSerializer):
+    # The version of the card that the person had on the screen.
+    version = serializers.IntegerField(min_value=1)
+    person = PersonDataSerializer()
 
 
 class AddressDataSerializer(StrictSerializer):
@@ -74,6 +79,8 @@ class ConsentDataSerializer(StrictSerializer):
     source = one_of(ConsentSource)  # type: ignore[assignment]  # why: as above
     text_version = serializers.CharField(max_length=40)
     given_at = serializers.DateTimeField()
+    # The phone or the e-mail from the screen; empty for the portal.
+    given_for = serializers.CharField(max_length=254, allow_blank=True)
 
 
 class MergeSerializer(StrictSerializer):
@@ -89,7 +96,12 @@ class SearchSerializer(StrictSerializer):
     owner_id = serializers.UUIDField(required=False)
     # A merged card only leads to another one, so it is on no list.
     state = serializers.ChoiceField([CustomerState.ACTIVE, CustomerState.ARCHIVED], required=False)
-    page = serializers.IntegerField(min_value=1, max_value=_LAST_PAGE, default=1)
+    # The last card that the screen already has.
+    after = serializers.UUIDField(required=False)
+
+
+class DuplicatesOfSerializer(StrictSerializer):
+    customer = serializers.UUIDField(required=False)
 
 
 class BeforeSerializer(StrictSerializer):

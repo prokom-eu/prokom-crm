@@ -3,7 +3,7 @@
 from collections.abc import Collection
 from datetime import datetime
 
-from apps.customers.application.errors import InvalidConsentError
+from apps.customers.application.errors import ConsentWithoutAddressError
 from apps.customers.domain.cards import ConsentChannel
 from apps.customers.models import Consent, Contact
 
@@ -20,7 +20,7 @@ def address_for(channel: ConsentChannel, contact: Contact) -> str:
         return ""
     address: str = getattr(contact, _FIELDS[channel])
     if not address:
-        raise InvalidConsentError
+        raise ConsentWithoutAddressError
     return address
 
 

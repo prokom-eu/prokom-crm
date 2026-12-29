@@ -3,13 +3,16 @@
 import pytest
 import time_machine
 
-from apps.customers.models import Customer
+from apps.customers.application.commands import give_consent, merge_customers
+from apps.customers.models import Customer, DuplicateCandidate
 from apps.customers.tests.api import HOTEL, Panel
 from apps.customers.tests.builders import (
     ANNA,
     BUSINESS,
     NIP,
     SHOPS,
+    YES,
+    as_,
     boss,
     customer,
     duplicates,
@@ -43,6 +46,7 @@ def test_from_a_new_customer_to_the_whole_card() -> None:
             "source": "BY_PHONE",
             "text_version": "2027-01",
             "given_at": NOW.isoformat(),
+            "given_for": "+48600000000",
         }
         given = panel.ask("post", f"/people/{person['id']}/consents", consent)
         assert given.status_code == 201, given.content
@@ -81,7 +85,6 @@ def test_from_a_new_customer_to_the_whole_card() -> None:
                         "id": given.json()["id"],
                         **consent,
                         "given_at": "2027-01-14T10:00:00+01:00",
-                        "given_for": "+48600000000",
                         "withdrawn_at": None,
                     }
                 ],
@@ -96,6 +99,7 @@ def test_from_a_new_customer_to_the_whole_card() -> None:
                 "city": "Rabka",
             }
         ],
+        "undoable_merge": None,
     }
 
 
@@ -116,7 +120,10 @@ def test_people_consents_owner_and_archive() -> None:
     person = f"/people/{added.contacts.get().pk}"
 
     assert panel.ask("post", f"/{added.pk}/people", {"first_name": "Ewa"}).status_code == 201
-    assert panel.ask("put", person, {"first_name": "Maria"}).status_code == 204
+    assert (
+        panel.ask("put", person, {"version": 2, "person": {"first_name": "Maria"}}).status_code
+        == 204
+    )
     assert panel.ask("put", f"/{added.pk}/owner", {"owner_id": str(anna.pk)}).status_code == 204
     assert panel.ask("post", f"/{added.pk}/archive", {}).status_code == 204
 
@@ -142,14 +149,18 @@ def test_two_cards_become_one_and_two_again() -> None:
         "after": {"lines": ["BIZNES"]},
         "data": {"from_id": first},
     }
-    older = panel.read(f"/{second}/timeline?before={happened[0]['id']}").json()["events"]
-    assert older == happened[1:]
+    older = panel.read(f"/{second}/timeline?before={happened[0]['id']}").json()
+    assert older == {"events": happened[1:], "has_more": False}
+    assert panel.read(f"/{second}").json()["undoable_merge"] == {
+        "id": merge.json()["id"],
+        "source": {"id": first, "name": "Karczma Watra"},
+    }
 
     assert panel.ask("delete", f"/merges/{merge.json()['id']}").status_code == 204
     assert panel.read(f"/{first}").json()["id"] == first
     dismissed = panel.ask("post", f"/duplicates/{question['id']}/dismiss", {})
     assert dismissed.status_code == 204
-    assert panel.read("/duplicates").json() == {"pairs": []}
+    assert panel.read("/duplicates").json() == {"pairs": [], "has_more": False}
 
 
 def test_search_finds_by_phone_and_pages() -> None:
@@ -161,14 +172,27 @@ def test_search_finds_by_phone_and_pages() -> None:
 
     assert [row["name"] for row in found["rows"]] == ["Hotel Halny"]
     assert not found["has_more"]
-    assert panel.ask("post", "/search", {"page": 2}).json()["rows"] == []
-    assert len(panel.ask("post", "/search", {}).json()["rows"]) == 2
+    first, second = panel.ask("post", "/search", {}).json()["rows"]
+    assert panel.ask("post", "/search", {"after": first["id"]}).json()["rows"] == [second]
 
 
 def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -> None:
     anna = seller(BUSINESS)
     foreign = customer("Sklep", SHOPS, person=ANNA)
     mine = customer("Hotel")
+    person = f"/people/{foreign.contacts.get().pk}"
+    consent = {
+        "channel": "EMAIL",
+        "purpose": "REMINDERS",
+        "source": "BY_PHONE",
+        "text_version": "1",
+        "given_at": NOW.isoformat(),
+        "given_for": "anna@przyklad.pl",
+    }
+    given = give_consent(as_(boss()), contact_id=foreign.contacts.get().pk, consent=YES)
+    copy = customer("Sklep", SHOPS)
+    pair = DuplicateCandidate.objects.get()
+    merge = merge_customers(as_(boss()), source_id=copy.pk, target_id=customer("Kiosk", SHOPS).pk)
     panel = Panel(anna)
     missing = panel.read(f"/{new_id()}")
     card = {"version": 1, "card": HOTEL}
@@ -182,7 +206,12 @@ def test_foreign_customer_is_refused_everywhere_and_looks_like_a_missing_one() -
         panel.ask("post", f"/{foreign.pk}/archive", {}),
         panel.ask("post", f"/{foreign.pk}/people", {"first_name": "Ewa"}),
         panel.ask("post", f"/{foreign.pk}/addresses", {"kind": "DELIVERY", "city": "Rabka"}),
-        panel.ask("put", f"/people/{foreign.contacts.get().pk}", {"first_name": "Ewa"}),
+        panel.ask("put", person, {"version": 1, "person": {"first_name": "Ewa"}}),
+        panel.ask("post", f"{person}/consents", consent),
+        panel.ask("delete", f"/consents/{given}"),
+        panel.ask("post", f"/duplicates/{pair.pk}/dismiss", {}),
+        panel.ask("delete", f"/merges/{merge}"),
+        panel.ask("post", "/search", {"after": str(foreign.pk)}),
         panel.ask("post", f"/{foreign.pk}/merge", {"target_id": str(mine.pk)}),
         panel.ask("post", f"/{mine.pk}/merge", {"target_id": str(foreign.pk)}),
         panel.ask("put", f"/{mine.pk}", {"version": 1, "card": pointing}),
@@ -231,3 +260,22 @@ def test_one_click_repeated_adds_one_customer() -> None:
 
     assert first.json() == second.json()
     assert Customer.objects.count() == 1
+
+
+def test_wrong_fields_of_the_card_are_named_one_by_one() -> None:
+    data = {"card": {**HOTEL, "name": "", "lines": ["INNA"]}, "owner_id": str(boss().pk)}
+
+    errors = Panel(boss()).ask("post", data=data).json()["errors"]
+
+    assert errors.keys() == {"card.name", "card.lines.0"}
+
+
+def test_screen_knows_whom_to_choose_and_which_cards_are_alike() -> None:
+    anna, pair = seller(), duplicates()
+    panel = Panel(anna)
+
+    owners = panel.read("/owners").json()["owners"]
+    assert {"id": str(anna.pk), "name": anna.full_name, "lines": ["BIZNES"]} in owners
+    assert len(panel.read(f"/duplicates?customer={pair.first_id}").json()["pairs"]) == 1
+    assert panel.read(f"/duplicates?customer={new_id()}").json()["pairs"] == []
+    assert panel.read("/duplicates?customer=x").status_code == 400

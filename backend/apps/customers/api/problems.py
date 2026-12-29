@@ -16,6 +16,16 @@ _PROBLEMS = {
     errors.PointsAtItselfError: ProblemType(400, "Klient nie może wskazywać sam siebie."),
     errors.SameCardError: ProblemType(400, "To ta sama karta."),
     errors.InvalidConsentError: ProblemType(400, "Podaj wersję treści i datę zgody."),
+    errors.ConsentWithoutAddressError: ProblemType(400, "Ta osoba nie ma telefonu albo e-maila."),
+    errors.ConsentOlderThanWithdrawalError: ProblemType(
+        400, "Ta osoba cofnęła zgodę później, niż ją wtedy dała."
+    ),
+    errors.ConsentForOtherAddressError: ProblemType(
+        409, "Ta osoba ma już inny telefon albo e-mail. Wczytaj kartę ponownie."
+    ),
+    errors.PointerHiddenError: ProblemType(
+        409, "Tu jest już klient, którego nie widzisz. Zmieni go osoba z dostępem."
+    ),
     errors.CustomerChangedError: ProblemType(409, "Ktoś zmienił tę kartę. Wczytaj ją ponownie."),
     errors.CustomerClosedError: ProblemType(409, "Ta karta jest połączona albo w archiwum."),
     errors.NothingChangedError: ProblemType(409, "Nic się nie zmieniło."),

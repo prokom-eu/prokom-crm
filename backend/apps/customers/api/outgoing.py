@@ -58,6 +58,11 @@ class AddressSerializer(serializers.Serializer[Any]):
     city = serializers.CharField()
 
 
+class UndoableMergeSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    source = CustomerNameSerializer()  # type: ignore[assignment]  # why: as above
+
+
 class CustomerSerializer(serializers.Serializer[Any]):
     # Another one than in the address when the card has been merged.
     id = serializers.UUIDField()
@@ -77,6 +82,7 @@ class CustomerSerializer(serializers.Serializer[Any]):
     payer = CustomerNameSerializer(allow_null=True)
     people = PersonSerializer(many=True)
     addresses = AddressSerializer(many=True)
+    undoable_merge = UndoableMergeSerializer(allow_null=True)
 
 
 class CustomerRowSerializer(serializers.Serializer[Any]):
@@ -106,6 +112,7 @@ class HappenedSerializer(serializers.Serializer[Any]):
 
 class TimelineSerializer(serializers.Serializer[Any]):
     events = HappenedSerializer(many=True)
+    has_more = serializers.BooleanField()
 
 
 class DuplicatePairSerializer(serializers.Serializer[Any]):
@@ -117,3 +124,14 @@ class DuplicatePairSerializer(serializers.Serializer[Any]):
 
 class DuplicatesSerializer(serializers.Serializer[Any]):
     pairs = DuplicatePairSerializer(many=True)
+    has_more = serializers.BooleanField()
+
+
+class PossibleOwnerSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    lines = serializers.ListField(child=one_of(BusinessLine))
+
+
+class PossibleOwnersSerializer(serializers.Serializer[Any]):
+    owners = PossibleOwnerSerializer(many=True)

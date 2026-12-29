@@ -7,21 +7,33 @@ import pytest
 
 from apps.customers.application.commands import (
     archive_customer,
-    change_person,
     give_consent,
     withdraw_consent,
 )
 from apps.customers.application.dto import PersonData
 from apps.customers.application.errors import (
     ConsentExistsError,
+    ConsentForOtherAddressError,
+    ConsentOlderThanWithdrawalError,
     ConsentWithdrawnError,
+    ConsentWithoutAddressError,
     CustomerClosedError,
     InvalidConsentError,
 )
 from apps.customers.application.queries import customer_card
 from apps.customers.domain.cards import ConsentChannel
 from apps.customers.models import Consent, Contact
-from apps.customers.tests.builders import ANNA, SHOPS, YES, as_, boss, customer, seller
+from apps.customers.tests.builders import (
+    ANNA,
+    SHOPS,
+    YES,
+    YES_BY_SMS,
+    as_,
+    boss,
+    change,
+    customer,
+    seller,
+)
 from core.auth.tests.builders import NOW
 from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
@@ -50,7 +62,7 @@ def test_consent_taken_back_stays_in_the_history(anna: Contact) -> None:
 
 def test_each_channel_needs_its_own_yes(anna: Contact) -> None:
     give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
-    give_consent(as_(boss()), contact_id=anna.pk, consent=replace(YES, channel=ConsentChannel.SMS))
+    give_consent(as_(boss()), contact_id=anna.pk, consent=YES_BY_SMS)
 
     with pytest.raises(ConsentExistsError):
         give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
@@ -97,15 +109,16 @@ def test_old_paper_does_not_undo_a_later_no(anna: Contact) -> None:
     given = give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
     withdraw_consent(as_(boss()), consent_id=given)
 
-    with pytest.raises(InvalidConsentError):
+    with pytest.raises(ConsentOlderThanWithdrawalError):
         give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
 
 
 def test_consent_is_for_one_address_and_ends_with_it(anna: Contact) -> None:
-    for channel in ConsentChannel:
-        give_consent(as_(boss()), contact_id=anna.pk, consent=replace(YES, channel=channel))
+    portal = replace(YES, channel=ConsentChannel.PORTAL, given_for="")
+    for consent in (YES, YES_BY_SMS, portal):
+        give_consent(as_(boss()), contact_id=anna.pk, consent=consent)
 
-    change_person(as_(boss()), contact_id=anna.pk, person=replace(ANNA, email="jan@przyklad.pl"))
+    change(anna, replace(ANNA, email="jan@przyklad.pl"))
 
     ended = Consent.objects.exclude(withdrawn_at=None).get()
     assert (ended.channel, ended.given_for) == ("EMAIL", "anna@przyklad.pl")
@@ -116,5 +129,24 @@ def test_consent_is_for_one_address_and_ends_with_it(anna: Contact) -> None:
 def test_consent_for_a_channel_without_an_address_is_refused() -> None:
     contact = customer(person=PersonData(first_name="Jan")).contacts.get()
 
-    with pytest.raises(InvalidConsentError):
+    with pytest.raises(ConsentWithoutAddressError):
         give_consent(as_(boss()), contact_id=contact.pk, consent=YES)
+
+
+def test_consent_given_for_an_old_address_does_not_pass_to_the_new_one(anna: Contact) -> None:
+    change(anna, replace(ANNA, email="jan@przyklad.pl"))
+
+    with pytest.raises(ConsentForOtherAddressError):
+        give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
+    assert not Consent.objects.exists()
+
+
+def test_paper_for_a_corrected_phone_can_be_written_down_again(anna: Contact) -> None:
+    """The end of a consent for a wrong number says nothing about the right one."""
+    give_consent(as_(boss()), contact_id=anna.pk, consent=YES_BY_SMS)
+    change(anna, replace(ANNA, phone="600 000 002"))
+
+    again = replace(YES_BY_SMS, given_for="+48600000002")
+    given = give_consent(as_(boss()), contact_id=anna.pk, consent=again)
+
+    assert Consent.objects.get(withdrawn_at=None).pk == given

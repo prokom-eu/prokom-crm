@@ -21,6 +21,7 @@ from apps.customers.api.outgoing import (
     AddedSerializer,
     CustomerPageSerializer,
     CustomerSerializer,
+    PossibleOwnersSerializer,
     TimelineSerializer,
 )
 from apps.customers.application.commands import (
@@ -30,7 +31,12 @@ from apps.customers.application.commands import (
     edit_customer,
 )
 from apps.customers.application.dto import CardData, CustomerFilters, PersonData
-from apps.customers.application.queries import customer_card, customer_list, customer_timeline
+from apps.customers.application.queries import (
+    customer_card,
+    customer_list,
+    customer_timeline,
+    possible_owners,
+)
 from apps.customers.permissions import CUSTOMERS_EDIT, CUSTOMERS_VIEW
 from core.actions.api.context import context_of
 from core.auth.api.base import data_of, documented, own_account
@@ -46,7 +52,7 @@ class CustomersView(APIView):
         "customer_add",
         AddedSerializer,
         body=NewCustomerSerializer,
-        problems=(400, 401, 404),
+        problems=(400, 401, 404, 409),
         status=201,
         with_key=True,
     )
@@ -69,12 +75,12 @@ class CustomerSearchView(APIView):
     # why: sent in the body, because people look for a phone or a name, and an address of a page
     # stays in logs and in the history of the browser.
     @documented(
-        "customer_search", CustomerPageSerializer, body=SearchSerializer, problems=(400, 401)
+        "customer_search", CustomerPageSerializer, body=SearchSerializer, problems=(400, 401, 404)
     )
     def post(self, request: Request) -> Response:
         given = data_of(request, SearchSerializer)
-        page = given.pop("page")
-        found = customer_list(own_account(request), CustomerFilters(**given), page=page)
+        after = given.pop("after", None)
+        found = customer_list(own_account(request), CustomerFilters(**given), after=after)
         return Response(CustomerPageSerializer(found).data)
 
 
@@ -103,6 +109,16 @@ class CustomerView(APIView):
             card=CardData(**given["card"]),
         )
         return Response(status=204)
+
+
+class PossibleOwnersView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = CUSTOMERS_VIEW
+
+    @documented("customer_possible_owners", PossibleOwnersSerializer, problems=(401, 403, 404))
+    def get(self, request: Request) -> Response:
+        owners = possible_owners(own_account(request))
+        return Response(PossibleOwnersSerializer({"owners": owners}).data)
 
 
 class CustomerOwnerView(APIView):
@@ -140,5 +156,5 @@ class CustomerTimelineView(APIView):
     def get(self, request: Request, pk: UUID) -> Response:
         asked = BeforeSerializer(data=request.query_params.dict())
         asked.is_valid(raise_exception=True)
-        events = customer_timeline(own_account(request), pk, **asked.validated_data)
-        return Response(TimelineSerializer({"events": events}).data)
+        history = customer_timeline(own_account(request), pk, **asked.validated_data)
+        return Response(TimelineSerializer(history).data)
