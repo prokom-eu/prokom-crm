@@ -52,6 +52,53 @@
   }
 }
 
+/* Szyna menu: kolor zestawu od góry do dołu okna. */
+@utility surface-rail {
+  color: var(--on-primary);
+  background: linear-gradient(180deg, var(--rail), var(--slab) 48%, var(--rail-2));
+
+  & :focus-visible {
+    outline-color: var(--on-primary);
+  }
+}
+
+/* Otwarty obszar: zakładka, która przechodzi w biały panel, z wklęsłymi narożnikami. */
+@utility surface-tab {
+  --corner: 1.125rem;
+  position: relative;
+  color: var(--primary-text);
+  background: var(--panel);
+
+  &::before,
+  &::after {
+    position: absolute;
+    right: 0;
+    width: var(--corner);
+    height: var(--corner);
+    content: "";
+  }
+
+  &::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 0 0, transparent var(--corner), var(--panel) 0);
+  }
+
+  &::after {
+    top: 100%;
+    background: radial-gradient(circle at 0 100%, transparent var(--corner), var(--panel) 0);
+  }
+}
+
+/* Panel leży na szynie, ale fokus ma znów kolor zestawu. */
+@utility surface-panel {
+  color: var(--ink);
+  background: var(--panel);
+
+  & :focus-visible {
+    outline-color: var(--primary-text);
+  }
+}
+
 /* Okno nad treścią ma pełne tło: tekst na rozmytym tle traci czytelność. */
 @utility surface-window {
   background: var(--panel);

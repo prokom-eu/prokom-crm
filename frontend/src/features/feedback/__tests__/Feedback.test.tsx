@@ -1,0 +1,56 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { refuse } from "@/features/auth/__tests__/fakeApi";
+import { openShell } from "@/features/shell/__tests__/openShell";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/wyglad",
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const dialog = () => screen.getByRole("dialog", { name: "Uwaga do tego ekranu" });
+const write = (value: string) => {
+  fireEvent.change(within(dialog()).getByLabelText("Co przeszkadza albo czego brakuje?"), {
+    target: { value },
+  });
+};
+const send = () => {
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Wyślij uwagę" }));
+};
+function openDialog() {
+  const [button] = screen.getAllByRole("button", { name: "Uwaga" });
+  if (button) fireEvent.click(button);
+}
+
+describe("przycisk „Uwaga”", () => {
+  it("wysyła tekst z nazwą ekranu, zamyka okno i dziękuje", async () => {
+    const api = openShell({ "POST feedback": { id: "1" } });
+    openDialog();
+
+    write("Za małe litery");
+    send();
+
+    expect(await screen.findByText(/Dziękujemy/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.bodies("POST feedback")).toEqual([{ screen: "/wyglad", text: "Za małe litery" }]);
+  });
+
+  it("po kłopocie zostawia tekst, a ponowienie ma ten sam klucz", async () => {
+    const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });
+    openDialog();
+    write("Za małe litery");
+    send();
+
+    await within(dialog()).findByRole("alert");
+    expect(within(dialog()).getByRole("textbox")).toHaveValue("Za małe litery");
+    send();
+    await waitFor(() => {
+      expect(api.keys("POST feedback")).toHaveLength(2);
+    });
+
+    const [first, second] = api.keys("POST feedback");
+    expect(first).toMatch(/^[\da-f-]{36}$/);
+    expect(second).toBe(first);
+  });
+});
