@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 import pytest
 
+from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
+from apps.bridge.tests.builders import batch, computer
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
@@ -40,6 +42,29 @@ class Example:
 
 
 EXAMPLES = {
+    "bridge.accept_batch": Example(
+        lambda: {"client_id": computer().pk, "batch": batch(), "program_version": "0.1.0"},
+        StagedRecord.objects.count,
+    ),
+    "bridge.add_client": Example(lambda: {"name": "Serwer w biurze"}, BridgeClient.objects.count),
+    "bridge.issue_token": Example(
+        lambda: {"client_id": computer(token=None).pk, "token_digest": "ab" * 32},
+        BridgeClient.objects.filter(token_digest__isnull=False).count,
+    ),
+    "bridge.note_refused_token": Example(lambda: {"client_id": None}, TokenRefusal.objects.count),
+    "bridge.refuse_batch": Example(
+        lambda: {
+            "client_id": computer().pk,
+            "batch": batch(format_version=2),
+            "program_version": "0.1.0",
+            "problem": "unknown_batch_format",
+        },
+        Batch.objects.count,
+    ),
+    "bridge.withdraw_token": Example(
+        lambda: {"client_id": computer().pk},
+        BridgeClient.objects.filter(token_withdrawn_at__isnull=False).count,
+    ),
     "example.add": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "feedback.send": Example(
