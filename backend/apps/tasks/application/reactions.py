@@ -1,6 +1,6 @@
 """Reminders that nobody has to remember about (docs/06 §3).
 
-An event delivered twice acts once: the key comes from the event (`Context.for_reaction`).
+An event delivered twice acts once, also when the case has a new leader in the meantime.
 """
 
 from uuid import UUID
@@ -14,6 +14,7 @@ from apps.tasks.application.rules import CALL_AFTER_OFFER, CALL_AFTER_PURCHASE, 
 from apps.tasks.domain.deadlines import business_days_after, days_after
 from apps.tasks.permissions import MODULE, TASKS_EDIT
 from core.actions.application.context import Context
+from core.actions.application.idempotency import already_done
 from core.auth.application.people import name_of
 from core.domain.clock import Clock
 from core.events.domain.recorded import RecordedEvent
@@ -25,7 +26,8 @@ from core.settings.application.queries import value_at
 
 @subscriber("tasks.call_after_offer", events={OFFER_SENT.name})
 def call_after_offer(event: RecordedEvent, clock: Clock) -> None:
-    if event.case_id is None:
+    ctx = _as_rule(event, clock)
+    if event.case_id is None or already_done(ctx, "tasks.add"):
         return
     days = value_at(CALL_AFTER_OFFER, event.occurred_at)
     task = TaskData(
@@ -33,12 +35,15 @@ def call_after_offer(event: RecordedEvent, clock: Clock) -> None:
         assignee_id=who_acts_for(event.case_id),
         due_at=business_days_after(company_calendar(), event.occurred_at, days),
     )
-    add_task(_as_rule(event, clock), task=task, about=about_case(event.case_id))
+    add_task(ctx, task=task, about=about_case(event.case_id))
 
 
 @subscriber("tasks.call_after_purchase", events={CASE_CLOSED.name})
 def call_after_purchase(event: RecordedEvent, clock: Clock) -> None:
+    ctx = _as_rule(event, clock)
     if event.case_id is None or event.payload["data"]["outcome"] != "WON":
+        return
+    if already_done(ctx, "promises.give"):
         return
     days = value_at(CALL_AFTER_PURCHASE, event.occurred_at)
     promise = PromiseData(
@@ -46,7 +51,7 @@ def call_after_purchase(event: RecordedEvent, clock: Clock) -> None:
         promised_by=who_acts_for(event.case_id),
         due_at=days_after(company_calendar(), event.occurred_at, days),
     )
-    give_promise(_as_rule(event, clock), promise=promise, about=about_case(event.case_id))
+    give_promise(ctx, promise=promise, about=about_case(event.case_id))
 
 
 @subscriber("tasks.tell_mentioned", events={COMMENT_ADDED.name})

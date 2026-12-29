@@ -1,7 +1,7 @@
 """When a reminder falls (KA 4 of step 1.5)."""
 
 import json
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 from typing import Any
 
 import pytest
@@ -40,3 +40,12 @@ def test_nobody_calls_on_a_free_day(won: str, called: str) -> None:
     due = days_after(OFFICE, evening(won), 14)
 
     assert due == datetime.combine(date.fromisoformat(called), time(17), COMPANY_ZONE)
+
+
+def test_after_midnight_it_is_already_the_next_day_of_the_company() -> None:
+    """In UTC it is still Wednesday."""
+    after_midnight = datetime.combine(date(2027, 1, 14), time(0, 30), COMPANY_ZONE)
+
+    due = business_days_after(OFFICE, after_midnight.astimezone(UTC), 1)
+
+    assert due == datetime.combine(date(2027, 1, 15), time(17), COMPANY_ZONE)

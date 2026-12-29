@@ -109,7 +109,7 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 
 ### Przypomnienia w fali 1A
 
-Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting` (`tasks.call_after_offer_days`, `tasks.call_after_purchase_days`), a termin to koniec pracy firmy tego dnia; gdy dzień jest wolny, najbliższy roboczy. Przypomnienie dostaje opiekun sprawy, a gdy go nie ma albo odszedł, właściciel systemu. Silnik reguł ustawianych na ekranie powstaje w fali 2.
+Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting` (`tasks.call_after_offer_days`, `tasks.call_after_purchase_days`), a termin to koniec pracy firmy tego dnia; gdy dzień jest wolny, najbliższy roboczy. Liczba dni jest z chwili zdarzenia, a godziny pracy z chwili dodania przypomnienia. Przypomnienie dostaje opiekun sprawy, a gdy go nie ma albo odszedł przed jego dodaniem, właściciel systemu. Gdy opiekun odejdzie później, przypomnienie zostaje przy nim (`16`, S69). Silnik reguł ustawianych na ekranie powstaje w fali 2.
 
 | Gdy | System |
 |---|---|

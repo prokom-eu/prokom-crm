@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from apps.cases.application.work import case_for_rule, people_who_see
+from apps.tasks.application.errors import NobodyToRemindError
 from core.auth.application.people import owners
 from core.settings.registry import SettingKey, whole_number
 
@@ -27,4 +28,8 @@ def who_acts_for(case_id: UUID) -> UUID:
     leader = case_for_rule(case_id).owner_id
     if leader and people_who_see(case_id, [leader]):
         return leader
-    return next(one.pk for one in owners() if one.is_active)
+    # why ordered: always the same person, whatever order the database gives.
+    owner = owners().filter(is_active=True).order_by("pk").first()
+    if owner is None:
+        raise NobodyToRemindError
+    return owner.pk

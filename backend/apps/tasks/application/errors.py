@@ -47,3 +47,7 @@ class TaskUnchangedError(DomainError, code="task_unchanged"):
 
 class PromiseKeptError(DomainError, code="promise_kept"):
     pass
+
+
+class NobodyToRemindError(RuntimeError):
+    """No active owner of the system; without one nobody can work in it at all."""

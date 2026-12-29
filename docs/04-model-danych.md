@@ -63,8 +63,8 @@ Uwagi projektowe:
 | `StageGate` | etap, warunek (kod reguły), komunikat dla człowieka | „bez czego nie przejdzie dalej” |
 | `Case` | numer, klient (może być pusty przy szybkiej ofercie przy ladzie), rodzaj, linia, etap, tytuł, opis, szacowana wartość netto, opiekun, następny krok (tekst i termin), termin obiecanej odpowiedzi, pierwsza odpowiedź, stan (otwarta, wygrana, przegrana, anulowana), powód i zdanie „dlaczego”, źródło, `version` | łączy oferty, zadania, obietnice, komentarze; później maile i zlecenia |
 | `OutcomeReason` | wynik (wygrana, przegrana, anulowana), nazwa, aktywny | krótka lista do wyboru |
-| `Task` | tytuł, wykonawca, termin, wykonane (kiedy, kto), przedmiot (`ObjectRef`), pochodzenie (ręczne, reguła, obietnica) | przy dowolnym obiekcie |
-| `Promise` | treść, kto obiecał, komu (osoba kontaktowa), termin, dotrzymane (kiedy), przedmiot | Słowo |
+| `Task` | tytuł, wykonawca, termin, wykonane (kiedy, kto), przedmiot (`ObjectRef`), pochodzenie (człowiek, agent, reguła), kto dodał, `version` | przy dowolnym obiekcie; klient zapisany w chwili dodania, więc przy sprawie klienta czytamy ze sprawy |
+| `Promise` | treść, kto obiecał, komu (osoba kontaktowa), termin, dotrzymane (kiedy, kto oznaczył), pochodzenie, kto zapisał, przedmiot | Słowo |
 | `Comment` | przedmiot, autor, treść, wzmianki, źródło, klasa danych, trzymane do | komentarze z @osobą; zaufanie (nasze albo obce) wynika ze źródła |
 
 Uwagi projektowe:

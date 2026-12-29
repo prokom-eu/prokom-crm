@@ -1,6 +1,7 @@
 """Tasks, promises and comments of people (KA 1 and 5 of step 1.5)."""
 
 from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -133,6 +134,9 @@ def test_changing_a_task() -> None:
 
     task.refresh_from_db()
     assert (task.title, task.assignee) == ("Wyślij ofertę", ola)
+    commands.finish_task(as_(ola), task_id=task.pk)
+    task.refresh_from_db()
+    assert task.version == 3
 
 
 def test_late_task_can_be_renamed_but_not_moved_to_the_past() -> None:
@@ -176,6 +180,35 @@ def test_task_goes_only_to_somebody_who_sees_the_case() -> None:
                 task=TaskData(title="Zadzwoń", assignee_id=stranger, due_at=TOMORROW),
                 about=about,
             )
+
+
+def test_nobody_without_the_case_gets_an_old_task_or_a_word_in_it() -> None:
+    anna, shop = seller(), seller(BusinessLine.SHOPS, email="sklep@example.test")
+    case = led_by(anna)
+    task = task_for(anna, case.pk)
+
+    with pytest.raises(errors.PersonWithoutAccessError):
+        commands.change_task(
+            as_(anna),
+            task_id=task.pk,
+            version=1,
+            task=TaskData(title="Zadzwoń", assignee_id=shop.pk, due_at=TOMORROW),
+        )
+    with pytest.raises(errors.PersonWithoutAccessError):
+        commands.give_promise(
+            as_(anna),
+            promise=PromiseData(text="Oddzwonię", promised_by=shop.pk, due_at=TOMORROW),
+            about=about_case(case.pk),
+        )
+
+
+@pytest.mark.parametrize("broken", [{"line": ""}, {"subject_id": None}, {"subject_kind": ""}])
+def test_database_knows_where_a_row_belongs(broken: dict[str, Any]) -> None:
+    anna = seller()
+    task = task_for(anna, led_by(anna).pk)
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Task.objects.filter(pk=task.pk).update(**broken)
 
 
 def test_task_goes_only_to_somebody_who_sees_the_customer() -> None:
