@@ -2152,12 +2152,16 @@ components:
       description: 'For everything that comes in: a field nobody expects is an error
         (docs/21 §3).'
       properties:
+        customer_id:
+          type: string
+          format: uuid
         version:
           type: integer
           minimum: 1
         person:
           $ref: '#/components/schemas/PersonData'
       required:
+      - customer_id
       - person
       - version
     ChannelEnum:
@@ -2260,8 +2264,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        ended_by_new_address:
+          type: boolean
       required:
       - channel
+      - ended_by_new_address
       - given_at
       - given_for
       - id
@@ -2561,6 +2568,19 @@ components:
       required:
       - items
       - unread
+    LastSeen:
+      type: object
+      description: The last card that the screen already has, as it was shown there.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 300
+      required:
+      - id
+      - name
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3050,8 +3070,7 @@ components:
         state:
           $ref: '#/components/schemas/SearchStateEnum'
         after:
-          type: string
-          format: uuid
+          $ref: '#/components/schemas/LastSeen'
     SearchStateEnum:
       enum:
       - ACTIVE

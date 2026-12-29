@@ -61,6 +61,7 @@ class PersonView(APIView):
         change_person(
             context_of(request),
             contact_id=pk,
+            customer_id=given["customer_id"],
             version=given["version"],
             person=PersonData(**given["person"]),
         )

@@ -31,5 +31,5 @@ def end_consents_for_old_address(
     channels = [channel for channel, name in _FIELDS.items() if name in changed]
     valid = Consent.objects.filter(contact=contact, channel__in=channels, withdrawn_at=None)
     ended = [str(pk) for pk in valid.values_list("pk", flat=True)]
-    valid.update(withdrawn_at=at)
+    valid.update(withdrawn_at=at, ended_by_new_address=True)
     return ended

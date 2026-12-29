@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
 from apps.customers.application.commands import (
@@ -87,8 +88,15 @@ def customer(
 
 def change(contact: Contact, person: PersonData) -> None:
     """From a fresh screen."""
-    version = Customer.objects.get(contacts=contact).version
-    change_person(as_(boss()), contact_id=contact.pk, version=version, person=person)
+    on = Customer.objects.get(contacts=contact)
+    change_person(
+        as_(boss()), contact_id=contact.pk, customer_id=on.pk, version=on.version, person=person
+    )
+
+
+def on_screen(contact: Contact) -> dict[str, Any]:
+    """What the screen sends back about a person on a card that nobody has changed yet."""
+    return {"contact_id": contact.pk, "customer_id": contact.customer.pk, "version": 1}
 
 
 def duplicates() -> DuplicateCandidate:

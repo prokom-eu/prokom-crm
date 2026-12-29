@@ -151,8 +151,9 @@ class Consent(models.Model):
     # Which text the person agreed to.
     text_version = internal(models.CharField(max_length=40))
     given_at = internal(models.DateTimeField())
-    # Also when the person has changed the phone or the e-mail that the consent was for.
     withdrawn_at = internal(models.DateTimeField(null=True))
+    # The person has not said no: only the phone or the e-mail that the consent was for is gone.
+    ended_by_new_address = internal(models.BooleanField(default=False))
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

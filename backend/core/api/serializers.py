@@ -12,8 +12,13 @@ class StrictSerializer(serializers.Serializer[Any]):
         if isinstance(data, Mapping):
             unknown = {str(name) for name in data} - set(self.fields)
             if unknown:
-                raise ValidationError({name: ["Nieznane pole."] for name in sorted(unknown)})
+                raise ValidationError({_sendable(name): ["Nieznane pole."] for name in unknown})
         return super().to_internal_value(data)
+
+
+def _sendable(name: str) -> str:
+    """The name comes from outside, and half of a sign would break the answer."""
+    return name.encode("utf-8", "replace").decode()
 
 
 class ProblemSerializer(serializers.Serializer[dict[str, Any]]):

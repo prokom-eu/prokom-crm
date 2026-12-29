@@ -122,6 +122,7 @@ def test_consent_is_for_one_address_and_ends_with_it(anna: Contact) -> None:
 
     ended = Consent.objects.exclude(withdrawn_at=None).get()
     assert (ended.channel, ended.given_for) == ("EMAIL", "anna@przyklad.pl")
+    assert ended.ended_by_new_address
     event = Event.objects.get(type="customer.contact.changed")
     assert event.payload["data"]["ended_consents"] == [str(ended.pk)]
 
@@ -150,3 +151,14 @@ def test_paper_for_a_corrected_phone_can_be_written_down_again(anna: Contact) ->
     given = give_consent(as_(boss()), contact_id=anna.pk, consent=again)
 
     assert Consent.objects.get(withdrawn_at=None).pk == given
+
+
+def test_no_of_the_person_counts_also_for_a_new_address(anna: Contact) -> None:
+    given = give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
+    withdraw_consent(as_(boss()), consent_id=given)
+    change(anna, replace(ANNA, email="jan@przyklad.pl"))
+
+    with pytest.raises(ConsentOlderThanWithdrawalError):
+        give_consent(
+            as_(boss()), contact_id=anna.pk, consent=replace(YES, given_for="jan@przyklad.pl")
+        )

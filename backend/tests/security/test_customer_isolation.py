@@ -20,6 +20,7 @@ from apps.customers.tests.builders import (
     boss,
     card,
     customer,
+    on_screen,
     seller,
 )
 from core.actions.application.context import Context
@@ -44,7 +45,7 @@ ON_A_CARD: dict[str, Callable[[Context, UUID], object]] = {
     "customers.archive": lambda ctx, pk: commands.archive_customer(ctx, customer_id=pk),
     "customers.add_person": lambda ctx, pk: commands.add_person(ctx, customer_id=pk, person=EWA),
     "customers.change_person": lambda ctx, pk: commands.change_person(
-        ctx, contact_id=Contact.objects.get(customer=pk).pk, version=1, person=EWA
+        ctx, **on_screen(Contact.objects.get(customer=pk)), person=EWA
     ),
     "customers.add_address": lambda ctx, pk: commands.add_address(
         ctx, customer_id=pk, address=DELIVERY
@@ -124,6 +125,9 @@ def test_customer_of_another_line_is_on_no_list() -> None:
     for text in ("", "Sklep", NIP, "600 000", "anna@przy"):
         assert queries.customer_list(anna, CustomerFilters(text=text)).rows == ()
     assert queries.duplicates_to_decide(anna).pairs == ()
+    foreign = Customer.objects.first()
+    assert foreign
+    assert queries.duplicates_to_decide(anna, customer_id=foreign.pk).pairs == ()
 
 
 @pytest.mark.parametrize("role", [Role.SHOP, Role.TIME_ONLY])
@@ -143,6 +147,11 @@ def test_merge_is_undone_only_by_somebody_who_sees_both_cards() -> None:
         commands.undo_merge(as_(seller(SHOPS)), merge_id=merge_id)
 
     assert CustomerMerge.objects.get().undone_at is None
+    assert (
+        queries.customer_card(seller(SHOPS, email="a@example.test"), target.pk).undoable_merge
+        is None
+    )
+    assert queries.customer_card(seller(email="b@example.test"), target.pk).undoable_merge is None
 
 
 def test_history_does_not_name_a_card_of_another_line() -> None:

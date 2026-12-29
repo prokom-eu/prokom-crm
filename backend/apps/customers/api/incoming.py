@@ -45,7 +45,8 @@ class PersonDataSerializer(StrictSerializer):
 
 
 class ChangedPersonSerializer(StrictSerializer):
-    # The version of the card that the person had on the screen.
+    # The card and its version from the screen: merging moves people to another card.
+    customer_id = serializers.UUIDField()
     version = serializers.IntegerField(min_value=1)
     person = PersonDataSerializer()
 
@@ -89,6 +90,13 @@ class MergeSerializer(StrictSerializer):
     taken = UniqueList(child=serializers.ChoiceField(sorted(TAKEABLE)), required=False)
 
 
+class LastSeenSerializer(StrictSerializer):
+    """The last card that the screen already has, as it was shown there."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField(max_length=300)
+
+
 class SearchSerializer(StrictSerializer):
     text = optional_text(_LONGEST_SEARCH)
     kind = one_of(CustomerKind, required=False)
@@ -96,8 +104,7 @@ class SearchSerializer(StrictSerializer):
     owner_id = serializers.UUIDField(required=False)
     # A merged card only leads to another one, so it is on no list.
     state = serializers.ChoiceField([CustomerState.ACTIVE, CustomerState.ARCHIVED], required=False)
-    # The last card that the screen already has.
-    after = serializers.UUIDField(required=False)
+    after = LastSeenSerializer(required=False)
 
 
 class DuplicatesOfSerializer(StrictSerializer):
