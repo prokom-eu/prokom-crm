@@ -1,14 +1,24 @@
 """Customers for tests. Companies, people and numbers are made up."""
 
+from datetime import timedelta
 from uuid import UUID
 
-from apps.customers.application.commands import create_customer
-from apps.customers.application.dto import CardData, PersonData
-from apps.customers.domain.cards import CustomerKind
-from apps.customers.models import Customer
+from apps.customers.application.commands import (
+    create_customer,
+    give_consent,
+    merge_customers,
+)
+from apps.customers.application.dto import CardData, ConsentData, PersonData
+from apps.customers.domain.cards import (
+    ConsentChannel,
+    ConsentPurpose,
+    ConsentSource,
+    CustomerKind,
+)
+from apps.customers.models import Consent, Customer, CustomerMerge, DuplicateCandidate
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
-from core.auth.tests.builders import CLOCK, staff
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.permissions.models import AccessSwitch
@@ -20,6 +30,13 @@ OTHER_NIP = "1111111111"
 BUSINESS, SHOPS = BusinessLine.BUSINESS, BusinessLine.SHOPS
 ANNA = PersonData(
     first_name="Anna", last_name="Zmyślona", phone="600 000 000", email="anna@przyklad.pl"
+)
+YES = ConsentData(
+    channel=ConsentChannel.EMAIL,
+    purpose=ConsentPurpose.ADVERTISING,
+    source=ConsentSource.IN_PERSON,
+    text_version="2027-01",
+    given_at=NOW - timedelta(days=1),
 )
 
 
@@ -34,7 +51,7 @@ def seller(
 
 def boss() -> StaffUser:
     return StaffUser.objects.filter(role=Role.OWNER).first() or staff(
-        "szef@example.test", role=Role.OWNER
+        "wlasciciel@example.test", role=Role.OWNER
     )
 
 
@@ -60,3 +77,22 @@ def customer(
         as_(who), card=card(name, *lines, **fields), owner_id=(owner or who).pk, person=person
     )
     return Customer.objects.get(pk=added)
+
+
+def duplicates() -> DuplicateCandidate:
+    """Two cards with one NIP."""
+    customer("Karczma Watra", nip=NIP)
+    customer("Watra Maria W.", nip=NIP)
+    return DuplicateCandidate.objects.get()
+
+
+def merged() -> CustomerMerge:
+    pair = duplicates()
+    merge_customers(as_(boss()), source_id=pair.first_id, target_id=pair.second_id)
+    return CustomerMerge.objects.get()
+
+
+def consented() -> Consent:
+    contact = customer(person=ANNA).contacts.get()
+    give_consent(as_(boss()), contact_id=contact.pk, consent=YES)
+    return Consent.objects.get()

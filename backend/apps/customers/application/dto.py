@@ -52,7 +52,7 @@ class AddressData:
 @dataclass(frozen=True, slots=True)
 class CustomerName:
     id: UUID
-    name: str
+    name: str = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -89,13 +89,13 @@ class CustomerCard:
     version: int
     state: CustomerState
     kind: CustomerKind
-    name: str
-    short_name: str
-    nip: str
-    regon: str
+    name: str = field(repr=False)
+    short_name: str = field(repr=False)
+    nip: str = field(repr=False)
+    regon: str = field(repr=False)
     lines: tuple[BusinessLine, ...]
     source: CustomerSource
-    how_to_talk: str
+    how_to_talk: str = field(repr=False)
     owner_id: UUID
     owner_name: str
     # None also when the card exists but this person may not see it.
@@ -107,7 +107,7 @@ class CustomerCard:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CustomerFilters:
-    text: str = ""
+    text: str = field(default="", repr=False)
     kind: CustomerKind | None = None
     line: BusinessLine | None = None
     owner_id: UUID | None = None
@@ -117,9 +117,9 @@ class CustomerFilters:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CustomerRow:
     id: UUID
-    name: str
+    name: str = field(repr=False)
     kind: CustomerKind
-    city: str
+    city: str = field(repr=False)
     lines: tuple[BusinessLine, ...]
     owner_name: str
 

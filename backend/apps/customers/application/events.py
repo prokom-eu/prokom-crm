@@ -22,7 +22,8 @@ CONTACT_CHANGED = _event("customer.contact.changed", "fields")
 ADDRESS_ADDED = _event("customer.address.added", "kind")
 CUSTOMER_MERGED = _event("customer.merged", "from_id")
 MERGE_UNDONE = _event("customer.merge.undone", "from_id")
-DUPLICATE_DISMISSED = _event("customer.duplicate.dismissed", "other_id")
+# Without the other card: whoever sees this one may have no right to know that it exists.
+DUPLICATE_DISMISSED = _event("customer.duplicate.dismissed")
 CONSENT_GIVEN = _event("customer.consent.given", "channel", "purpose", "source")
 CONSENT_WITHDRAWN = _event("customer.consent.withdrawn", "channel", "purpose")
 

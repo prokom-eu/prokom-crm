@@ -10,7 +10,6 @@ from apps.customers.application.commands import (
     give_consent,
     withdraw_consent,
 )
-from apps.customers.application.dto import ConsentData
 from apps.customers.application.errors import (
     ConsentExistsError,
     ConsentWithdrawnError,
@@ -18,20 +17,13 @@ from apps.customers.application.errors import (
     InvalidConsentError,
 )
 from apps.customers.application.queries import customer_card
-from apps.customers.domain.cards import ConsentChannel, ConsentPurpose, ConsentSource
+from apps.customers.domain.cards import ConsentChannel
 from apps.customers.models import Consent, Contact
-from apps.customers.tests.builders import ANNA, SHOPS, as_, boss, customer, seller
+from apps.customers.tests.builders import ANNA, SHOPS, YES, as_, boss, customer, seller
 from core.auth.tests.builders import NOW
 from core.permissions.application.records import RecordDeniedError
 
 pytestmark = pytest.mark.django_db
-YES = ConsentData(
-    channel=ConsentChannel.EMAIL,
-    purpose=ConsentPurpose.ADVERTISING,
-    source=ConsentSource.IN_PERSON,
-    text_version="2027-01",
-    given_at=NOW - timedelta(days=1),
-)
 
 
 @pytest.fixture

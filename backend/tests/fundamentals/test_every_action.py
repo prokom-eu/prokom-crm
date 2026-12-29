@@ -10,6 +10,11 @@ import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.customers.application.dto import AddressData, PersonData
+from apps.customers.domain.cards import AddressKind, CustomerState
+from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
+from apps.customers.models import DuplicateCandidate as Pair
+from apps.customers.tests import builders as customers
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
@@ -65,6 +70,72 @@ EXAMPLES = {
     "bridge.withdraw_token": Example(
         lambda: {"client_id": computer().pk},
         BridgeClient.objects.filter(token_withdrawn_at__isnull=False).count,
+    ),
+    "customers.add_address": Example(
+        lambda: {
+            "customer_id": customers.customer().pk,
+            "address": AddressData(kind=AddressKind.DELIVERY, city="Rabka-Zdrój"),
+        },
+        Address.objects.count,
+    ),
+    "customers.add_person": Example(
+        lambda: {"customer_id": customers.customer().pk, "person": customers.ANNA},
+        Contact.objects.count,
+    ),
+    "customers.archive": Example(
+        lambda: {"customer_id": customers.customer().pk},
+        Customer.objects.filter(state=CustomerState.ARCHIVED).count,
+    ),
+    "customers.assign": Example(
+        lambda: {
+            "customer_id": customers.customer().pk,
+            "owner_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Customer.objects.filter(owner__email="nowa@example.test").count,
+    ),
+    "customers.change_person": Example(
+        lambda: {
+            "contact_id": customers.customer(person=customers.ANNA).contacts.get().pk,
+            "person": PersonData(first_name="Maria"),
+        },
+        Contact.objects.filter(first_name="Maria").count,
+    ),
+    "customers.create": Example(
+        lambda: {"card": customers.card(), "owner_id": customers.boss().pk},
+        Customer.objects.count,
+    ),
+    "customers.dismiss_duplicate": Example(
+        lambda: {"pair_id": customers.duplicates().pk}, Pair.objects.exclude(decision="").count
+    ),
+    "customers.edit": Example(
+        lambda: {
+            "customer_id": customers.customer().pk,
+            "version": 1,
+            "card": customers.card("Nowa nazwa"),
+        },
+        Customer.objects.filter(name="Nowa nazwa").count,
+    ),
+    "customers.give_consent": Example(
+        lambda: {
+            "contact_id": customers.customer(person=customers.ANNA).contacts.get().pk,
+            "consent": customers.YES,
+        },
+        Consent.objects.count,
+    ),
+    "customers.merge": Example(
+        lambda: {
+            "source_id": customers.customer("Watra").pk,
+            "target_id": customers.customer("Karczma Watra").pk,
+        },
+        CustomerMerge.objects.count,
+    ),
+    "customers.undo_merge": Example(
+        lambda: {"merge_id": customers.merged().pk},
+        CustomerMerge.objects.filter(undone_at__isnull=False).count,
+    ),
+    "customers.withdraw_consent": Example(
+        lambda: {"consent_id": customers.consented().pk},
+        Consent.objects.filter(withdrawn_at__isnull=False).count,
     ),
     "example.add": Example(lambda: {"name": "a"}, lambda: len(codes())),
     "example.send": Example(lambda: {"name": "a"}, lambda: len(codes())),

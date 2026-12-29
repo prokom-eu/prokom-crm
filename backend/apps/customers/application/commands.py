@@ -319,7 +319,6 @@ def dismiss_duplicate(ctx: Context, *, pair_id: UUID) -> None:
         DUPLICATE_DISMISSED.name,
         subject=ObjectRef("duplicate_candidate", pair.pk),
         customer_id=pair.first_id,
-        data={"other_id": str(pair.second_id)},
     )
 
 

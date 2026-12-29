@@ -13,7 +13,7 @@ from apps.customers.application.commands import (
     create_customer,
     edit_customer,
 )
-from apps.customers.application.dto import AddressData, PersonData
+from apps.customers.application.dto import AddressData, CustomerFilters, PersonData
 from apps.customers.application.errors import (
     CityMissingError,
     CustomerChangedError,
@@ -26,6 +26,7 @@ from apps.customers.application.errors import (
     PersonEmptyError,
     PointsAtItselfError,
 )
+from apps.customers.application.queries import customer_card, customer_list
 from apps.customers.domain.cards import AddressKind
 from apps.customers.domain.identity import InvalidNipError
 from apps.customers.models import Address, Contact, Customer
@@ -277,7 +278,11 @@ def test_empty_person_and_address_without_a_city_are_refused() -> None:
 def test_personal_data_never_shows_in_texts_that_reach_the_logs() -> None:
     added = customer("Jan Zmyślony", person=ANNA)
 
-    texts = f"{added!r} {added.contacts.get()!r} {ANNA!r} {card('Jan Zmyślony', nip=NIP)!r}"
+    shown = customer_card(boss(), added.pk)
+    rows = customer_list(boss(), CustomerFilters(text="Zmyślon"))
+    texts = (
+        f"{added!r} {added.contacts.get()!r} {card('Jan Zmyślony', nip=NIP)!r} {shown!r} {rows!r}"
+    )
 
     for secret in ("Zmyślon", "600", "przyklad.pl", NIP):
         assert secret not in texts
