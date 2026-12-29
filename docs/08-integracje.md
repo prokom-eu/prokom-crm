@@ -72,7 +72,8 @@ Co robi CRM z paczką (klocek `bridge`):
 - Zgubiona odpowiedź: program wysyła tę samą paczkę jeszcze raz, a CRM rozpoznaje ją po numerze i skrócie treści. Przyjęta zostaje przyjęta, także gdy w międzyczasie zmienił się program albo serwer. Ten sam numer z inną treścią to `batch_number_reused`.
 - Paczka wchodzi cała albo wcale. Dziennik zdarzeń dostaje rodzaj i liczbę rekordów, nigdy treść.
 - `POST /api/bridge/v1/batches` przyjmuje paczkę i odpowiada `201` z jej numerem. Złej paczce odpowiada kodem błędu, a zły i wycofany token dostają to samo `401`. Odmowa tokenu zostawia zdarzenie, najwyżej jedno na 10 minut.
-- W bazie jest tylko skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu (`/api/v1/bridge/clients`); wydanie tokenu wymaga ponownego potwierdzenia drugim składnikiem, wycofanie nie, bo ma być szybkie.
+- W bazie jest tylko skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu (`/api/v1/bridge/clients`); wydanie tokenu wymaga ponownego potwierdzenia drugim składnikiem, wycofanie nie, bo ma być szybkie. O dodaniu komputera, wydaniu i wycofaniu tokenu dowiadują się wszyscy właściciele.
+- Po incydencie najpierw wycofaj token, a dopiero potem wyłącz moduł: przy wyłączonym module adresów z tokenami nie ma, a token odzyska moc po jego włączeniu.
 - „Od kiedy nie ma danych” to czas ostatniego odczytu źródła, także pustego. Zegar programu może się spieszyć, więc czas odczytu nigdy nie jest późniejszy niż przyjęcie paczki.
 
 Przykład paczki i limity są w `shared/test-vectors/bridge-batch.json`. Czytają go testy programu i testy CRM, więc zmiana po jednej stronie zatrzymuje CI.

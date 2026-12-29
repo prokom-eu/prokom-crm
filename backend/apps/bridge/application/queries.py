@@ -27,3 +27,9 @@ def client_states() -> list[ClientState]:
         )
         for client in BridgeClient.objects.order_by("name")
     ]
+
+
+def name_of_computer(client_id: UUID | None) -> str:
+    computer = BridgeClient.objects.filter(pk=client_id).first() if client_id else None
+    # why: a missing name must not stop a warning.
+    return computer.name if computer else "nieznany"

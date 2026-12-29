@@ -139,6 +139,7 @@ def test_answer_never_repeats_the_records() -> None:
 
 def test_too_large_batch_is_413_before_it_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(machine_views, "LARGEST_BODY", 100)
+    monkeypatch.setattr(machine_views, "data_of", lambda *_: pytest.fail("read before refused"))
 
     response = send(letter())
 
