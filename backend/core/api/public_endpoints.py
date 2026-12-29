@@ -37,3 +37,7 @@ OWN_ACCOUNT_ENDPOINTS = frozenset(
         "api/v1/notifications/read",
     }
 )
+
+# Endpoints for programs. Only the token of a program opens them, never a person
+# (core/api/machines.py).
+MACHINE_ENDPOINTS = frozenset({"api/bridge/v1/batches"})

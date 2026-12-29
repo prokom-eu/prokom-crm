@@ -87,6 +87,18 @@ class Context:
             idempotency_key=f"event:{event.id}",
         )
 
+    @classmethod
+    def for_service(
+        cls, name: str, *, granted: Set[str], clock: Clock, idempotency_key: str = ""
+    ) -> Self:
+        """A program that has shown its token. The app that lets it in names it and its rights."""
+        return cls(
+            actor=Actor.automated(name),
+            granted=granted,
+            clock=clock,
+            idempotency_key=idempotency_key,
+        )
+
     def require_right(self, permission: str) -> None:
         if self.user:
             require_permission(self.user, permission)

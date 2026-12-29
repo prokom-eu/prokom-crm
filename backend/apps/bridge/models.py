@@ -40,6 +40,8 @@ class Batch(models.Model):
     state = internal(models.CharField(max_length=10, choices=BatchState))
     # Code of the error; empty for an accepted one.
     problem = internal(models.CharField(max_length=60, blank=True, default=""))
+    # The clock of the program may be ahead, so this is never later than `received_at`.
+    read_at = internal(models.DateTimeField())
     received_at = internal(models.DateTimeField())
 
     class Meta:
@@ -52,7 +54,7 @@ class Batch(models.Model):
             ),
         ]
         indexes: ClassVar[list[models.Index]] = [
-            models.Index(fields=["client", "kind", "received_at"], name="batch_last_of_a_kind"),
+            models.Index(fields=["client", "kind", "read_at"], name="batch_last_of_a_kind"),
         ]
 
 

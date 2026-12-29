@@ -55,8 +55,9 @@ Co robi CRM z paczką (klocek `bridge`):
 - Zna rodzaje danych i ich wersje. Nieznany rodzaj albo wersja to odmowa z kodem `unknown_batch_format`, a następne paczki wchodzą normalnie.
 - Paczka ma najwyżej 500 rekordów, a każdy rekord ma niepusty i niepowtórzony identyfikator ze źródła. Inaczej: `invalid_batch`.
 - Paczka wchodzi cała albo wcale. Dziennik zdarzeń dostaje rodzaj i liczbę rekordów, nigdy treść.
-- Bramkę otwiera skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu.
-- „Od kiedy nie ma danych” to czas ostatniej przyjętej paczki danego rodzaju, także pustej.
+- `POST /api/bridge/v1/batches` przyjmuje paczkę i odpowiada `201` z jej numerem. Złej paczce odpowiada kodem błędu, a zły i wycofany token dostają to samo `401`. Odmowa tokenu zostawia zdarzenie, najwyżej jedno na 10 minut.
+- W bazie jest tylko skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu (`/api/v1/bridge/clients`); wydanie tokenu wymaga ponownego potwierdzenia drugim składnikiem, wycofanie nie, bo ma być szybkie.
+- „Od kiedy nie ma danych” to czas ostatniego odczytu źródła, także pustego. Zegar programu może się spieszyć, więc czas odczytu nigdy nie jest późniejszy niż przyjęcie paczki.
 
 W fali 0 powstaje szkielet: usługa, kanał, paczki i atrapa źródła (`FakeSubiekt`). Prawdziwy odczyt dochodzi po próbie 0.8.
 

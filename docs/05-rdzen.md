@@ -61,6 +61,7 @@ Jak to działa w kodzie (`core/permissions`):
 - Cudzy rekord i nieistniejący identyfikator dają tę samą odmowę.
 - Wyłączone konto nie ma żadnych praw, także konto właściciela.
 - Widok API deklaruje `RequirePermission` i `required_permission`. `LoggedIn` wystarcza tylko adresom z listy `OWN_ACCOUNT_ENDPOINTS` (własne konto). Pilnuje tego kontrola przy starcie (`core/api/checks.py`).
+- Program wchodzi tylko pod adresy z listy `MACHINE_ENDPOINTS`, z tokenem w nagłówku (`core/api/machines.py`). Klocek mówi jedynie, czyj to token (`machine_with`). Program nigdy nie staje się osobą: `request.user` jest pusty, więc adresy dla ludzi go odrzucają, a adres dla programów odrzuca każdą osobę, także właściciela. Czynności woła przez `Context.for_service(...)` z prawami wymienionymi w kodzie; wolno to tylko w `api/machine_views.py`.
 - Kto może użyć którego punktu API, mówi tabela w `backend/tests/security/test_role_endpoint_table.py`. Nowy punkt bez wiersza zatrzymuje CI.
 - Dostępami, kontami i drugim składnikiem innych osób zarządza prawo `access.manage`. Ma je tylko właściciel systemu.
 

@@ -2,7 +2,7 @@ import json
 from hashlib import sha256
 from uuid import UUID
 
-from apps.bridge.application.dto import IncomingBatch
+from apps.bridge.application.dto import BatchLabel, IncomingBatch
 from apps.bridge.application.events import (
     BATCH_ACCEPTED,
     BATCH_REFUSED,
@@ -98,12 +98,13 @@ def accept_batch(
     ctx: Context, *, client_id: UUID, batch: IncomingBatch, program_version: str
 ) -> UUID:
     client = _seen(ctx, client_id, program_version)
-    require_readable(batch.kind, batch.format_version, batch.records)
-    accepted = _save_batch(ctx, client, batch, problem="")
+    label = batch.label
+    require_readable(label.kind, label.format_version, batch.records)
+    accepted = _save_batch(ctx, client, label, size=len(batch.records), problem="")
     StagedRecord.objects.bulk_create(
         StagedRecord(
             batch=accepted,
-            kind=batch.kind,
+            kind=label.kind,
             source_id=record.source_id,
             content=dict(record.content),
             content_digest=_digest(record),
@@ -113,7 +114,7 @@ def accept_batch(
     ctx.record(
         BATCH_ACCEPTED.name,
         subject=ObjectRef("bridge_batch", accepted.pk),
-        data={"kind": batch.kind, "size": len(batch.records)},
+        data={"kind": label.kind, "size": len(batch.records)},
     )
     return accepted.pk
 
@@ -126,18 +127,25 @@ def accept_batch(
     idempotent=True,
     human_only=False,
 )
-def refuse_batch(
-    ctx: Context, *, client_id: UUID, batch: IncomingBatch, program_version: str, problem: str
+def refuse_batch(  # noqa: PLR0913 why: one value more than the shape of a batch, each of them named
+    ctx: Context,
+    *,
+    client_id: UUID,
+    label: BatchLabel,
+    size: int,
+    problem: str,
+    program_version: str,
 ) -> UUID:
     """Without the records: nobody would ever read them here, and the program still has them."""
-    refused = _save_batch(ctx, _seen(ctx, client_id, program_version), batch, problem=problem)
+    client = _seen(ctx, client_id, program_version)
+    refused = _save_batch(ctx, client, label, size=size, problem=problem)
     ctx.record(
         BATCH_REFUSED.name,
         subject=ObjectRef("bridge_batch", refused.pk),
         data={
-            "kind": batch.kind,
-            "format_version": batch.format_version,
-            "size": len(batch.records),
+            "kind": label.kind,
+            "format_version": label.format_version,
+            "size": size,
             "problem": problem,
         },
     )
@@ -178,18 +186,22 @@ def _seen(ctx: Context, client_id: UUID, program_version: str) -> BridgeClient:
     return client
 
 
-def _save_batch(ctx: Context, client: BridgeClient, batch: IncomingBatch, *, problem: str) -> Batch:
+def _save_batch(
+    ctx: Context, client: BridgeClient, label: BatchLabel, *, size: int, problem: str
+) -> Batch:
     """A batch refused by an older version of the server may be accepted by a newer one."""
+    now = ctx.clock.now()
     saved, _ = Batch.objects.update_or_create(
         client=client,
-        number=batch.number,
+        number=label.number,
         defaults={
-            "kind": batch.kind,
-            "format_version": batch.format_version,
-            "size": len(batch.records),
+            "kind": label.kind,
+            "format_version": label.format_version,
+            "size": size,
             "state": BatchState.REFUSED if problem else BatchState.ACCEPTED,
             "problem": problem,
-            "received_at": ctx.clock.now(),
+            "read_at": min(label.read_at, now),
+            "received_at": now,
         },
     )
     return saved

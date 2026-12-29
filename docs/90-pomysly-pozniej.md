@@ -68,3 +68,4 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | usuwanie położenia (EXIF) ze zdjęć przed pokazaniem ich klientowi | gdy pierwszy plik trafi do Strefy albo do oferty z linku |
 | miniatury zdjęć | gdy lista zdjęć na telefonie ładuje się zauważalnie długo |
 | dwa okna, dwie osoby na jednym komputerze: zapis bez przejścia do innego ekranu trafia na konto tej, która zalogowała się później (wiadomość między oknami albo identyfikator osoby sprawdzany przez API) | przed pierwszym zapisem pieniędzy, najpóźniej w kroku 1.17 |
+| ekran komputerów z programem w firmie: lista, token, od kiedy nie ma danych (dziś tylko API) | przed instalacją programu w firmie, razem z krokiem instalatora (`docs/16`, S54) |

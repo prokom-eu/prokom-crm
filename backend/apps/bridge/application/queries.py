@@ -13,7 +13,7 @@ def client_states() -> list[ClientState]:
     until: defaultdict[UUID, dict[str, datetime]] = defaultdict(dict)
     accepted = Batch.objects.filter(state=BatchState.ACCEPTED).order_by("kind")
     for client_id, kind, last in accepted.values_list("client_id", "kind").annotate(
-        last=Max("received_at")
+        last=Max("read_at")
     ):
         until[client_id][kind] = last
     return [

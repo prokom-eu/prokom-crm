@@ -288,6 +288,10 @@ def test_list_of_endpoints_of_the_own_account_is_exactly_this() -> None:
     } == public_endpoints.OWN_ACCOUNT_ENDPOINTS
 
 
+def test_list_of_endpoints_for_programs_is_exactly_this() -> None:
+    assert {"api/bridge/v1/batches"} == public_endpoints.MACHINE_ENDPOINTS
+
+
 def test_list_of_approved_permissions_is_exactly_this() -> None:
     assert {DenyUnlessPublic, LoggedIn, RequirePermission} == set(APPROVED_PERMISSIONS)
 

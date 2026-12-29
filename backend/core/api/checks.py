@@ -8,8 +8,13 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from django.urls.resolvers import RoutePattern
 from rest_framework.views import APIView
 
+from core.api.machines import MachineOnly, MachineToken
 from core.api.permissions import DenyUnlessPublic
-from core.api.public_endpoints import OWN_ACCOUNT_ENDPOINTS, PUBLIC_ENDPOINTS
+from core.api.public_endpoints import (
+    MACHINE_ENDPOINTS,
+    OWN_ACCOUNT_ENDPOINTS,
+    PUBLIC_ENDPOINTS,
+)
 from core.modules.registry import modules
 from core.permissions.api.permissions import LoggedIn, RequirePermission
 from core.permissions.registry import registry
@@ -55,7 +60,8 @@ def undeclared_public_views(resolver: URLResolver) -> list[str]:
     return sorted(
         route
         for route, pattern, is_exact in _routes(resolver)
-        if not _is_guarded(route, pattern) or (route in PUBLIC_ENDPOINTS and not is_exact)
+        if not _is_guarded(route, pattern)
+        or (route in PUBLIC_ENDPOINTS | MACHINE_ENDPOINTS and not is_exact)
     )
 
 
@@ -83,6 +89,10 @@ def _is_guarded(route: str, pattern: URLPattern) -> bool:
     options = getattr(pattern.callback, "initkwargs", {})
     permissions = options.get("permission_classes", view_class.permission_classes)
     authentication = options.get("authentication_classes", view_class.authentication_classes)
+    if not _keeps_access_methods(view_class, options):
+        return False
+    if route in MACHINE_ENDPOINTS:
+        return tuple(permissions) == (MachineOnly,) and _asks_for_a_token(authentication)
     if LoggedIn in permissions and route not in OWN_ACCOUNT_ENDPOINTS:
         return False
     if RequirePermission in permissions and not _names_a_permission(view_class, options):
@@ -90,9 +100,23 @@ def _is_guarded(route: str, pattern: URLPattern) -> bool:
     return (
         bool(permissions)
         and authentication == APIView.authentication_classes
-        and not set(ACCESS_METHODS) & set(options)
         and all(permission in APPROVED_PERMISSIONS for permission in permissions)
-        and all(getattr(view_class, name) is getattr(APIView, name) for name in ACCESS_METHODS)
+    )
+
+
+def _keeps_access_methods(view_class: type[APIView], options: dict[str, Any]) -> bool:
+    return not set(ACCESS_METHODS) & set(options) and all(
+        getattr(view_class, name) is getattr(APIView, name) for name in ACCESS_METHODS
+    )
+
+
+def _asks_for_a_token(authentication: Any) -> bool:
+    """One way in, and it may decide only whose token it is, not what counts as a token."""
+    return len(authentication) == 1 and all(
+        issubclass(way, MachineToken)
+        and way.authenticate is MachineToken.authenticate
+        and way.authenticate_header is MachineToken.authenticate_header
+        for way in authentication
     )
 
 
