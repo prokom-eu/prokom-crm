@@ -1,6 +1,8 @@
 """Money of an offer (docs/07 §3). Shared cases: `shared/test-vectors/money-*.jsonl`."""
 
+import ast
 import json
+import sys
 from datetime import date
 from decimal import ROUND_DOWN, Decimal, localcontext
 from fractions import Fraction
@@ -10,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from apps.offers.domain import pricing
 from apps.offers.domain.pricing import (
     Basis,
     InvalidDiscountError,
@@ -285,6 +288,21 @@ def test_two_currencies_do_not_add_up() -> None:
         totals_of([euro, line()], Basis.NET)
     with pytest.raises(CurrencyMismatchError):
         line(purchase="1.00", unit_price=Money(Decimal(1), "EUR"))
+
+
+def test_pricing_needs_only_the_standard_library_and_the_core_domain() -> None:
+    tree = ast.parse(Path(pricing.__file__).read_text("utf8"))
+    froms = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+    plain = {n.name for node in ast.walk(tree) if isinstance(node, ast.Import) for n in node.names}
+
+    outside = {
+        name
+        for name in froms | plain
+        if name is None
+        or not (name.startswith("core.domain.") or name.split(".")[0] in sys.stdlib_module_names)
+    }
+
+    assert outside == set()
 
 
 def test_result_does_not_depend_on_the_settings_of_decimal() -> None:

@@ -35,7 +35,10 @@ Liczy tylko serwer. Wszystkie przypadki są w `shared/test-vectors/money-*.jsonl
 Dane wejściowe: ilość (do 3 miejsc), stawka VAT, cena jednostkowa wpisana jako netto albo brutto, rabat w procentach, cena zakupu netto za sztukę (może jej nie być).
 
 1. Cena po rabacie: `cena × (1 − rabat/100)`, zaokrąglona do grosza.
-2. Wartość pozycji: `cena po rabacie × ilość`, zaokrąglona do grosza.
+2. Cena w postaci oferty (netto albo brutto), zaokrąglona do grosza.
+3. Wartość pozycji: `cena × ilość`, zaokrąglona do grosza.
+
+Każde działanie zaokrągla się raz, na końcu. Rabat liczymy od ceny, którą ktoś wpisał. Ujemna cena, ilość zero i rabat powyżej 100% są odrzucane. Stawki „0”, „zw” i „np” to osobne wiersze podsumowania.
 
 ### Sumy: dwa sposoby liczenia
 
@@ -55,6 +58,7 @@ Do potwierdzenia w próbie Sfery (krok 0.9): sposób liczenia dokumentów w Subi
 ### Zysk, marża, narzut
 
 - Zysk pozycji = wartość netto pozycji − `zakup netto × ilość`. Dla usługi kosztem jest koszt firmy z cennika.
+- W ofercie liczonej od brutto wartość netto pozycji to jej wartość brutto podzielona przez `1 + stawka`. Suma takich wartości może się różnić o grosz od netto w podsumowaniu; klient widzi tylko podsumowanie.
 - Zysk oferty = suma zysków pozycji.
 - **Marża** = zysk / sprzedaż netto. **Narzut** = zysk / zakup netto. Na ekranie zawsze z nazwą.
 - Cena z zakupu: narzut `m` daje `zakup × (1 + m/100)`, marża `m` daje `zakup / (1 − m/100)`. Zakup 100 zł: narzut 10% to 110,00 zł, marża 10% to 111,11 zł.
@@ -101,7 +105,7 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 - Wartości 15 i 5 minut są w Ustawieniach.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu, brak ceny zakupu, stara cena zakupu. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
 
 ### Dwie osoby nad jedną ofertą
 
