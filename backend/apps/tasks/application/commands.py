@@ -17,23 +17,25 @@ from apps.tasks.application.events import (
     TASK_DONE,
 )
 from apps.tasks.application.writing import (
+    colleagues,
     deadline,
-    each_once,
     locked_promise,
     locked_task,
     many_lines,
     one_line,
     origin_of,
     person_for,
+    person_of_customer,
     place_of,
 )
 from apps.tasks.domain.kinds import CommentSource
 from apps.tasks.models import Comment, Promise, Task
 from apps.tasks.permissions import TASKS_EDIT
 from core.actions.application.command import command
-from core.actions.application.context import Context
+from core.actions.application.context import Context, HumanOnlyError
 from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef
+from core.events.domain.actor import ActorKind
 
 
 @command(
@@ -75,7 +77,7 @@ def add_task(ctx: Context, *, task: TaskData, about: ObjectRef | None = None) ->
     permission=TASKS_EDIT,
     emits=TASK_CHANGED.name,
     idempotent=False,
-    human_only=False,
+    human_only=True,
 )
 def change_task(ctx: Context, *, task_id: UUID, version: int, task: TaskData) -> None:
     changing = locked_task(ctx, task_id)
@@ -139,11 +141,15 @@ def finish_task(ctx: Context, *, task_id: UUID) -> None:
     human_only=False,
 )
 def give_promise(ctx: Context, *, promise: PromiseData, about: ObjectRef) -> UUID:
+    if ctx.actor.kind is ActorKind.AGENT:
+        # why: a word given to a customer binds a person, so a person gives it.
+        raise HumanOnlyError(permission=TASKS_EDIT)
     place = place_of(ctx, about)
     given = Promise.objects.create(
         text=one_line(promise.text),
         promised_by=person_for(place, promise.promised_by),
-        contact_id=promise.contact_id,
+        created_by=ctx.user,
+        contact_id=person_of_customer(place, promise.contact_id),
         due_at=deadline(ctx, promise.due_at),
         origin=origin_of(ctx),
         created_at=ctx.clock.now(),
@@ -201,7 +207,7 @@ def add_comment(
         author=ctx.require_person(),
         text=many_lines(text),
         source=CommentSource.PANEL,
-        mentioned=each_once(mentioned),
+        mentioned=colleagues(mentioned),
         data_class=DataClass.CONFIDENTIAL,
         created_at=ctx.clock.now(),
         **place_of(ctx, about_case(case_id)),

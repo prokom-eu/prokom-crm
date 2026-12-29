@@ -2,12 +2,10 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.tasks.application.writing import LONGEST_COMMENT, LONGEST_LINE
+from apps.tasks.application.writing import LONGEST_COMMENT, LONGEST_LINE, MOST_MENTIONED
 from apps.tasks.domain.kinds import Origin
 from core.api.fields import MomentField, UniqueList, one_of
 from core.api.serializers import StrictSerializer
-
-_MOST_MENTIONED = 20
 
 
 class AboutSerializer(StrictSerializer):
@@ -52,9 +50,7 @@ class NewPromiseSerializer(StrictSerializer):
 
 class NewCommentSerializer(StrictSerializer):
     text = serializers.CharField(max_length=LONGEST_COMMENT)
-    mentioned = UniqueList(
-        child=serializers.UUIDField(), required=False, max_length=_MOST_MENTIONED
-    )
+    mentioned = UniqueList(child=serializers.UUIDField(), required=False, max_length=MOST_MENTIONED)
 
 
 class NamedCaseSerializer(serializers.Serializer[Any]):

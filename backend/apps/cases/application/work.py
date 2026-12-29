@@ -27,6 +27,7 @@ class NamedCase:
     id: UUID
     number: str
     title: str = field(repr=False)
+    customer_id: UUID | None
 
 
 def named_cases(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCase]:
@@ -34,14 +35,22 @@ def named_cases(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCase]
     if not has_permission(user, CASES_VIEW):
         return {}
     cases = visible(user, Case.objects.filter(pk__in=ids))
-    return {one.pk: NamedCase(one.pk, one.number, one.title) for one in cases}
+    return {one.pk: NamedCase(one.pk, one.number, one.title, one.customer_id) for one in cases}
 
 
-def case_for_work(user: StaffUser | None, case_id: UUID) -> CaseForWork:
-    """`user` is None for an automation, which has no records of its own."""
-    cases = Case.objects.filter(pk=case_id)
-    case = (visible(user, cases) if user else cases).first()
-    if case is None or (user and not has_permission(user, CASES_VIEW)):
+def case_for_work(user: StaffUser, case_id: UUID) -> CaseForWork:
+    if not has_permission(user, CASES_VIEW):
+        raise RecordDeniedError
+    return _for_work(visible(user, Case.objects.filter(pk=case_id)).first())
+
+
+def case_for_rule(case_id: UUID) -> CaseForWork:
+    """For an automation, which has no records of its own. Never for an answer to a person."""
+    return _for_work(Case.objects.filter(pk=case_id).first())
+
+
+def _for_work(case: Case | None) -> CaseForWork:
+    if case is None:
         raise RecordDeniedError
     return CaseForWork(
         case.pk, case.number, BusinessLine(case.line), case.customer_id, case.owner_id

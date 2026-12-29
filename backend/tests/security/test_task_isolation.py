@@ -6,16 +6,20 @@ from uuid import UUID
 
 import pytest
 
+from apps.cases.models import Case
 from apps.cases.tests.builders import led_by
-from apps.customers.tests.builders import SHOPS, as_, boss, seller
+from apps.customers.tests.builders import SHOPS, as_, boss, customer, merged, seller
 from apps.tasks.application import commands, queries
-from apps.tasks.application.dto import PromiseData, TaskData, about_case
+from apps.tasks.application.dto import CUSTOMER, PromiseData, TaskData, about_case
+from apps.tasks.domain.kinds import Origin
 from apps.tasks.models import Comment, Promise, Task
 from apps.tasks.tests.builders import TOMORROW, comment_by, promise_of, task_for
-from core.actions.application.context import Context
+from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import registry
 from core.auth.models import StaffUser
-from core.domain.ids import new_id
+from core.auth.tests.builders import CLOCK, NOW
+from core.domain.ids import ObjectRef, new_id
+from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError, visible
@@ -120,7 +124,71 @@ def test_line_taken_away_takes_the_records_with_it() -> None:
     task_for(anna, case)
     promise_of(anna, case)
     comment_by(anna, case)
+    hotel = ObjectRef(CUSTOMER, customer().pk)
+    word = PromiseData(text="Oddzwonię", promised_by=anna.pk, due_at=TOMORROW)
+    commands.add_task(as_(anna), task=_task(anna.pk), about=hotel)
+    commands.give_promise(as_(anna), promise=word, about=hotel)
+    assert visible(anna, Task.objects.all()).count() == 2
     anna.access_switches.all().delete()
 
     for model in (Task, Promise, Comment):
         assert not visible(anna, model.objects.all()).exists()
+
+
+def test_customer_of_another_line_gets_no_tasks_from_outside() -> None:
+    hotel, outsider = customer(), seller(SHOPS, email="sklep@example.test")
+    word = PromiseData(text="Oddzwonię", promised_by=outsider.pk, due_at=TOMORROW)
+
+    for one in (hotel.pk, new_id()):
+        about = ObjectRef(CUSTOMER, one)
+        with pytest.raises(RecordDeniedError):
+            commands.add_task(as_(outsider), task=_task(outsider.pk), about=about)
+        with pytest.raises(RecordDeniedError):
+            commands.give_promise(as_(outsider), promise=word, about=about)
+
+
+def test_task_about_a_merged_card_stays_visible() -> None:
+    anna, merge = seller(), merged()
+    Task.objects.create(
+        title="Zadzwoń",
+        assignee=anna,
+        due_at=TOMORROW,
+        origin=Origin.PERSON,
+        created_at=NOW,
+        customer_id=merge.source_id,
+    )
+
+    assert visible(anna, Task.objects.all()).count() == 1
+
+
+def test_who_sees_a_case_sees_what_belongs_to_it_and_nobody_else() -> None:
+    case = busy_case()
+    people = [
+        boss(),
+        seller(),
+        seller(SHOPS, email="sklep@example.test"),
+        seller(email="czas@example.test", role=Role.TIME_ONLY),
+    ]
+
+    for person in people:
+        sees_case = visible(person, Case.objects.filter(pk=case)).exists()
+        for model in (Task, Promise, Comment):
+            assert visible(person, model.objects.filter(case_id=case)).exists() is sees_case
+
+
+def test_agent_adds_a_task_under_its_own_name_and_gives_no_word() -> None:
+    anna = seller()
+    case = led_by(anna).pk
+    agent = Context(
+        actor=Actor.agent(new_id(), on_behalf_of=anna.pk),
+        clock=CLOCK,
+        user=anna,
+        idempotency_key="a",
+    )
+
+    added = commands.add_task(agent, task=_task(anna.pk), about=about_case(case))
+    for name in ("promises.give", "promises.keep", "comments.add", "tasks.change", "tasks.finish"):
+        with pytest.raises(HumanOnlyError):
+            ACTIONS[name](agent, case)
+
+    assert Task.objects.get(pk=added).origin == Origin.AGENT

@@ -1,6 +1,7 @@
 """Tasks, promises and comments of people (KA 1 and 5 of step 1.5)."""
 
 from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -16,7 +17,7 @@ from core.auth.tests.builders import NOW
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
 from core.permissions.application.records import RecordDeniedError
-from tests.company import as_, customer, seller
+from tests.company import ANNA, MARIA, as_, customer, seller
 from tests.work import led_by
 
 pytestmark = pytest.mark.django_db
@@ -51,6 +52,52 @@ def test_promise_is_made_to_a_customer() -> None:
 
     saved = Promise.objects.get(pk=given)
     assert (saved.customer_id, saved.case_id, saved.line) == (hotel.pk, None, "")
+
+
+def test_word_is_given_to_a_person_of_this_customer() -> None:
+    anna, hotel = seller(), customer(person=ANNA)
+    stranger = customer("Watra (przykład)", person=MARIA).contacts.get().pk
+    at_hotel, nobody = hotel.contacts.get().pk, led_by(anna).pk
+
+    def give(contact: UUID, about: ObjectRef) -> UUID:
+        word = PromiseData(
+            text="Oddzwonię", promised_by=anna.pk, due_at=TOMORROW, contact_id=contact
+        )
+        given: UUID = commands.give_promise(as_(anna), promise=word, about=about)
+        return given
+
+    given = give(at_hotel, ObjectRef(CUSTOMER, hotel.pk))
+    for wrong in (stranger, new_id()):
+        with pytest.raises(errors.UnknownContactError):
+            give(wrong, ObjectRef(CUSTOMER, hotel.pk))
+    with pytest.raises(errors.UnknownContactError):
+        give(at_hotel, about_case(nobody))
+
+    saved = Promise.objects.get(pk=given)
+    assert (saved.contact_id, saved.created_by) == (at_hotel, anna)
+
+
+def test_mentions_have_an_end_and_name_only_colleagues() -> None:
+    anna, ola = seller(), seller(email="ola@example.test")
+    case = led_by(anna)
+
+    comment = comment_by(anna, case.pk, ola.pk, ola.pk, new_id())
+    with pytest.raises(errors.TooManyMentionedError):
+        comment_by(anna, case.pk, *(new_id() for _ in range(21)))
+
+    assert comment.mentioned == [ola.pk]
+
+
+def test_deadline_in_a_mistyped_year_is_refused() -> None:
+    anna = seller()
+
+    with pytest.raises(errors.DeadlineTooFarError):
+        commands.add_task(
+            as_(anna),
+            task=TaskData(
+                title="Zadzwoń", assignee_id=anna.pk, due_at=NOW + timedelta(days=5 * 365 + 1)
+            ),
+        )
 
 
 def test_comment_knows_its_author_source_customer_and_class() -> None:
@@ -92,6 +139,9 @@ def test_changing_a_task() -> None:
 
     task.refresh_from_db()
     assert (task.title, task.assignee) == ("Wyślij ofertę", ola)
+    commands.finish_task(as_(ola), task_id=task.pk)
+    task.refresh_from_db()
+    assert task.version == 3
 
 
 def test_late_task_can_be_renamed_but_not_moved_to_the_past() -> None:
@@ -117,7 +167,7 @@ def test_late_task_can_be_renamed_but_not_moved_to_the_past() -> None:
 
 @pytest.mark.parametrize(
     ("title", "error"),
-    [(" ", errors.TextMissingError), ("a" * 301, errors.TextTooLongError)],
+    [(" \0", errors.TextMissingError), ("a" * 301, errors.TextTooLongError)],
 )
 def test_task_says_something_short(title: str, error: type[Exception]) -> None:
     with pytest.raises(error):
@@ -135,6 +185,35 @@ def test_task_goes_only_to_somebody_who_sees_the_case() -> None:
                 task=TaskData(title="Zadzwoń", assignee_id=stranger, due_at=TOMORROW),
                 about=about,
             )
+
+
+def test_nobody_without_the_case_gets_an_old_task_or_a_word_in_it() -> None:
+    anna, shop = seller(), seller(BusinessLine.SHOPS, email="sklep@example.test")
+    case = led_by(anna)
+    task = task_for(anna, case.pk)
+
+    with pytest.raises(errors.PersonWithoutAccessError):
+        commands.change_task(
+            as_(anna),
+            task_id=task.pk,
+            version=1,
+            task=TaskData(title="Zadzwoń", assignee_id=shop.pk, due_at=TOMORROW),
+        )
+    with pytest.raises(errors.PersonWithoutAccessError):
+        commands.give_promise(
+            as_(anna),
+            promise=PromiseData(text="Oddzwonię", promised_by=shop.pk, due_at=TOMORROW),
+            about=about_case(case.pk),
+        )
+
+
+@pytest.mark.parametrize("broken", [{"line": ""}, {"subject_id": None}, {"subject_kind": ""}])
+def test_database_knows_where_a_row_belongs(broken: dict[str, Any]) -> None:
+    anna = seller()
+    task = task_for(anna, led_by(anna).pk)
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Task.objects.filter(pk=task.pk).update(**broken)
 
 
 def test_task_goes_only_to_somebody_who_sees_the_customer() -> None:

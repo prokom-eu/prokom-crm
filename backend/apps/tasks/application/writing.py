@@ -1,18 +1,21 @@
 """Steps shared by the actions of this app."""
 
-from collections.abc import Iterable
-from datetime import datetime
+from collections.abc import Collection
+from datetime import datetime, timedelta
 from typing import TypedDict
 from uuid import UUID
 
-from apps.cases.application.work import case_for_work, people_who_see
-from apps.customers.application.work import customer_for_work, sees_customer
+from apps.cases.application.work import case_for_rule, case_for_work, people_who_see
+from apps.customers.application.work import customer_for_work, is_person_of, sees_customer
 from apps.tasks.application.dto import CASE, CUSTOMER
 from apps.tasks.application.errors import (
     DeadlineInThePastError,
+    DeadlineTooFarError,
     PersonWithoutAccessError,
     TextMissingError,
     TextTooLongError,
+    TooManyMentionedError,
+    UnknownContactError,
     UnknownSubjectError,
 )
 from apps.tasks.domain.kinds import Origin
@@ -22,10 +25,12 @@ from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.clock import require_zone
 from core.domain.ids import ObjectRef
+from core.events.domain.actor import ActorKind
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError
 
-LONGEST_LINE, LONGEST_COMMENT = 300, 5000
+LONGEST_LINE, LONGEST_COMMENT, MOST_MENTIONED = 300, 5000, 20
+_FURTHEST = timedelta(days=5 * 365)
 
 
 class Place(TypedDict):
@@ -44,7 +49,7 @@ def place_of(ctx: Context, about: ObjectRef | None) -> Place:
     if about is None:
         return _place(None, line, customer_id, case_id)
     if about.kind == CASE:
-        case = case_for_work(ctx.user, about.id)
+        case = case_for_work(ctx.user, about.id) if ctx.user else case_for_rule(about.id)
         return _place(about, case.line, case.customer_id, case.id)
     if about.kind == CUSTOMER:
         customer = customer_for_work(ctx.user, about.id)
@@ -99,6 +104,8 @@ def many_lines(text: str) -> str:
 
 
 def _written(text: str, longest: int) -> str:
+    # why: the database does not keep this character, and nobody types it.
+    text = text.replace("\0", "")
     if not text:
         raise TextMissingError
     if len(text) > longest:
@@ -111,11 +118,17 @@ def deadline(ctx: Context, at: datetime) -> datetime:
     # why: a reaction may come late, after a long break, and its task is needed all the more.
     if ctx.user and at <= ctx.clock.now():
         raise DeadlineInThePastError
+    if at > ctx.clock.now() + _FURTHEST:
+        raise DeadlineTooFarError
     return at
 
 
 def origin_of(ctx: Context) -> Origin:
-    return Origin.PERSON if ctx.user else Origin.RULE
+    return {
+        ActorKind.HUMAN: Origin.PERSON,
+        ActorKind.AGENT: Origin.AGENT,
+        ActorKind.AUTOMATION: Origin.RULE,
+    }[ctx.actor.kind]
 
 
 def locked_task(ctx: Context, task_id: UUID) -> Task:
@@ -136,5 +149,18 @@ def locked_promise(ctx: Context, promise_id: UUID) -> Promise:
     return promise
 
 
-def each_once(people: Iterable[UUID]) -> list[UUID]:
-    return sorted({*people})
+def person_of_customer(place: Place, contact_id: UUID | None) -> UUID | None:
+    if contact_id is None:
+        return None
+    customer_id = place["customer_id"]
+    if customer_id is None or not is_person_of(contact_id, customer_id):
+        raise UnknownContactError
+    return contact_id
+
+
+def colleagues(mentioned: Collection[UUID]) -> list[UUID]:
+    """The log keeps them for ever, so only accounts that exist and not without end."""
+    if len(mentioned) > MOST_MENTIONED:
+        raise TooManyMentionedError
+    known = StaffUser.objects.filter(pk__in=mentioned).order_by("pk")
+    return list(known.values_list("pk", flat=True))

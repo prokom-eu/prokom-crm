@@ -22,6 +22,10 @@ class _Names:
     cases: dict[UUID, NamedCase]
     customers: dict[UUID, NamedCustomer]
 
+    def customer_of(self, row: Task | Promise) -> NamedCustomer | None:
+        customer_id = _customer_of(row, self.cases)
+        return self.customers.get(customer_id) if customer_id else None
+
 
 def my_work(user: StaffUser, *, now: datetime) -> MyWork:
     """What this person has to do, and what they have promised and not done in time.
@@ -66,10 +70,17 @@ def _promises(user: StaffUser, promises: QuerySet[Promise]) -> list[Promise]:
 
 
 def _names(user: StaffUser, rows: list[Task | Promise]) -> _Names:
-    return _Names(
-        named_cases(user, {one.case_id for one in rows if one.case_id}),
-        named_customers(user, {one.customer_id for one in rows if one.customer_id}),
-    )
+    cases = named_cases(user, {one.case_id for one in rows if one.case_id})
+    ids = {_customer_of(one, cases) for one in rows}
+    return _Names(cases, named_customers(user, {one for one in ids if one}))
+
+
+def _customer_of(row: Task | Promise, cases: dict[UUID, NamedCase]) -> UUID | None:
+    # why: a case may have got another customer since the row was added.
+    if row.case_id is None:
+        return row.customer_id
+    case = cases.get(row.case_id)
+    return case.customer_id if case else None
 
 
 def _task(task: Task, names: _Names) -> TaskRow:
@@ -83,7 +94,7 @@ def _task(task: Task, names: _Names) -> TaskRow:
         done_at=task.done_at,
         origin=Origin(task.origin),
         case=names.cases.get(task.case_id) if task.case_id else None,
-        customer=names.customers.get(task.customer_id) if task.customer_id else None,
+        customer=names.customer_of(task),
     )
 
 
@@ -96,5 +107,5 @@ def _promise(promise: Promise, names: _Names) -> PromiseRow:
         due_at=promise.due_at,
         kept_at=promise.kept_at,
         case=names.cases.get(promise.case_id) if promise.case_id else None,
-        customer=names.customers.get(promise.customer_id) if promise.customer_id else None,
+        customer=names.customer_of(promise),
     )

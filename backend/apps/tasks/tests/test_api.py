@@ -8,7 +8,7 @@ import time_machine
 from pytest_django import DjangoAssertNumQueries
 
 from apps.tasks.application.queries import my_work
-from apps.tasks.models import Promise
+from apps.tasks.models import Promise, Task
 from apps.tasks.tests.builders import TOMORROW, comment_by, promise_of, task_for
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
@@ -124,6 +124,17 @@ def test_promise_names_one_thing_it_is_about(about: dict[str, str]) -> None:
     assert refused.status_code == 400
 
 
+def test_customer_attached_to_the_case_later_shows_at_its_old_tasks() -> None:
+    anna, hotel = seller(), customer()
+    task = task_for(anna, led_by(anna, customer_id=hotel.pk).pk)
+    # As if the case had had nobody when the task was added.
+    Task.objects.filter(pk=task.pk).update(customer_id=None)
+
+    [shown] = Panel(anna).read("/tasks/mine").json()["tasks"]
+
+    assert shown["customer"] == {"id": str(hotel.pk), "name": hotel.name}
+
+
 def test_both_a_case_and_a_customer_are_too_much() -> None:
     anna, hotel = seller(), customer()
     word = {"text": "Oddzwonię", "promised_by": str(anna.pk), "due_at": WHEN}
@@ -171,7 +182,7 @@ def test_list_takes_the_same_number_of_questions(
         task_for(anna, case.pk)
         promise_of(anna, case.pk)
 
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(11):
         work = my_work(anna, now=TOMORROW)
 
     assert (len(work.tasks), len(work.broken_promises)) == (rows, rows)

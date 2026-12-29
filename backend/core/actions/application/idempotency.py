@@ -53,6 +53,16 @@ def claim(
     return stored, is_first
 
 
+def already_done(ctx: Context, action: str) -> bool:
+    """For a reaction that works out its inputs from data that may change before it is repeated.
+
+    With other inputs a repeated call is refused, so such a reaction asks first and stops.
+    """
+    return IdempotencyRecord.objects.filter(
+        actor=_name_of(ctx.actor), action=action, key=ctx.idempotency_key, finished=True
+    ).exists()
+
+
 def finish(record: IdempotencyRecord, result_id: UUID | None) -> None:
     record.finished = True
     record.result_id = result_id

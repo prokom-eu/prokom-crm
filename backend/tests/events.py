@@ -2,6 +2,7 @@
 that needs an event of another app, or an event delivered twice, asks here.
 """
 
+from collections.abc import Callable
 from uuid import UUID
 
 from core.auth.tests.builders import CLOCK, NOW
@@ -23,10 +24,11 @@ def happened(name: str, *, case_id: UUID | None = None) -> Event:
     )
 
 
-def deliver_twice() -> None:
+def deliver_twice(between: Callable[[], object] = lambda: None) -> None:
     """As after a crash between the reaction and the note that it is over."""
     before = [*Event.objects.all()]
     deliver_due(CLOCK)
+    between()
     EventDelivery.objects.bulk_create(
         EventDelivery(event=event, subscriber=one.name, next_attempt_at=NOW)
         for event in before

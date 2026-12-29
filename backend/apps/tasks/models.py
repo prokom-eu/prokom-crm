@@ -29,11 +29,23 @@ class Attached(models.Model):
     # Copied from the subject. The line of a case never changes, and it says who sees this row;
     # without one only the people named here do.
     line = internal(models.CharField(max_length=20, choices=_choices(BusinessLine), blank=True))
+    # From the day when the row was added. A case may get another customer later, so for a row of
+    # a case ask the case.
     customer_id = internal(models.UUIDField(null=True))
     case_id = internal(models.UUIDField(null=True))
 
     class Meta:
         abstract = True
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=Q(case_id=None) | ~Q(line=""), name="%(class)s_of_case_has_line"
+            ),
+            models.CheckConstraint(
+                condition=Q(subject_kind="", subject_id=None)
+                | ~Q(subject_kind="") & Q(subject_id__isnull=False),
+                name="%(class)s_subject_is_whole",
+            ),
+        ]
 
 
 class Task(Attached):
@@ -57,6 +69,7 @@ class Task(Attached):
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            *Attached.Meta.constraints,
             models.CheckConstraint(
                 condition=Q(done_at__isnull=True, done_by__isnull=True)
                 | Q(done_at__isnull=False, done_by__isnull=False),
@@ -82,6 +95,10 @@ class Promise(Attached):
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     text = confidential(models.CharField(max_length=300))
     promised_by = internal(_person("promises"))
+    # Empty for a rule. A word may be written down for a colleague, so both names stay.
+    created_by = internal(
+        models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
+    )
     # A person on the side of the customer, when we know who.
     contact_id = internal(models.UUIDField(null=True))
     due_at = internal(models.DateTimeField())
@@ -94,6 +111,7 @@ class Promise(Attached):
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            *Attached.Meta.constraints,
             models.CheckConstraint(
                 condition=Q(kept_at__isnull=True, kept_by__isnull=True)
                 | Q(kept_at__isnull=False, kept_by__isnull=False),
@@ -127,9 +145,12 @@ class Comment(Attached):
     data_class = internal(
         models.CharField(max_length=20, choices=[(one.value, one.value) for one in DataClass])
     )
+    # why empty: how long we keep them is not decided yet (docs/09 §2).
+    keep_until = internal(models.DateField(null=True))
     created_at = internal(models.DateTimeField())
 
     class Meta:
+        constraints = Attached.Meta.constraints
         indexes: ClassVar[list[models.Index]] = [
             models.Index(fields=["case_id", "id"], name="comment_of_case"),
         ]
