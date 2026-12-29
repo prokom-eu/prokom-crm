@@ -103,12 +103,13 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
 
 - **Zadanie**: kto, kiedy, czego dotyczy. Przy kliencie, sprawie, ofercie albo szkicu.
-- **Słowo**: obietnica złożona klientowi. „Oddzwonię w środę” to Słowo z osobą i terminem. Dotrzymane, gdy ktoś oznaczy wykonanie przed terminem. Jeden mechanizm obsługuje czas odpowiedzi, telefon po zakupie i miarę „dotrzymane obietnice”.
-- **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie.
+- **Słowo**: obietnica złożona klientowi. „Oddzwonię w środę” to Słowo z osobą i terminem. Dotrzymane, gdy ktoś oznaczy wykonanie przed terminem. Jeden mechanizm obsługuje czas odpowiedzi, telefon po zakupie i miarę „dotrzymane obietnice”. Nowy termin to nowe Słowo: starego się nie przesuwa, więc niedotrzymane zostaje widoczne. Spóźnione Słowo też można oznaczyć; znika z „Wymaga reakcji”, ale nie liczy się jako dotrzymane.
+- **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie tylko dla osoby, która widzi sprawę; treść komentarza w nim się nie pojawia. Komentarz pisze człowiek, nigdy agent.
+- Zadania, Słowa i komentarze przy sprawie widzi każdy, kto widzi sprawę. Zadanie bez sprawy widzą tylko wykonawca i ten, kto je dodał, a Słowo bez sprawy tylko ta osoba, która obiecała. Wykonawcą może zostać ktoś, kto widzi to, czego zadanie dotyczy.
 
 ### Przypomnienia w fali 1A
 
-Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Silnik reguł ustawianych na ekranie powstaje w fali 2.
+Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting` (`tasks.call_after_offer_days`, `tasks.call_after_purchase_days`), a termin to koniec pracy firmy tego dnia; gdy dzień jest wolny, najbliższy roboczy. Przypomnienie dostaje opiekun sprawy, a gdy go nie ma albo odszedł, właściciel systemu. Silnik reguł ustawianych na ekranie powstaje w fali 2.
 
 | Gdy | System |
 |---|---|

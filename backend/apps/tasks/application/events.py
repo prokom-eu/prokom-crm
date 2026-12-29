@@ -20,4 +20,16 @@ PROMISE_GIVEN = _event("promise.given", "promised_by", "due_at", "origin")
 PROMISE_KEPT = _event("promise.kept")
 COMMENT_ADDED = _event("comment.added", "mentioned")
 
-EVENTS = (TASK_ADDED, TASK_CHANGED, TASK_DONE, PROMISE_GIVEN, PROMISE_KEPT, COMMENT_ADDED)
+# why here: a reminder waits for it, and offers come later (step 1.14). Their app takes it over;
+# registering the name twice fails, so nobody forgets to remove it from here.
+OFFER_SENT = _event("offer.version.sent")
+
+EVENTS = (
+    OFFER_SENT,
+    TASK_ADDED,
+    TASK_CHANGED,
+    TASK_DONE,
+    PROMISE_GIVEN,
+    PROMISE_KEPT,
+    COMMENT_ADDED,
+)

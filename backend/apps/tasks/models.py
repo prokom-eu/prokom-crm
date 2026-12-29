@@ -17,10 +17,8 @@ def _choices(values: type[StrEnum]) -> list[tuple[str, str]]:
     return [(value.value, value.value) for value in values]
 
 
-def _person(related_name: str = "+", *, null: bool = False) -> models.ForeignKey[StaffUser]:
-    return models.ForeignKey(
-        StaffUser, null=null, on_delete=models.PROTECT, related_name=related_name
-    )
+def _person(related_name: str = "+") -> models.ForeignKey[StaffUser]:
+    return models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name=related_name)
 
 
 class Attached(models.Model):
@@ -47,10 +45,14 @@ class Task(Attached):
     due_at = internal(models.DateTimeField())
     origin = internal(models.CharField(max_length=20, choices=_choices(Origin)))
     # Empty for a rule.
-    created_by = internal(_person(null=True))
+    created_by = internal(
+        models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
+    )
     created_at = internal(models.DateTimeField())
     done_at = internal(models.DateTimeField(null=True))
-    done_by = internal(_person(null=True))
+    done_by = internal(
+        models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
+    )
     version = internal(models.PositiveIntegerField(default=1))
 
     class Meta:
@@ -86,7 +88,9 @@ class Promise(Attached):
     origin = internal(models.CharField(max_length=20, choices=_choices(Origin)))
     created_at = internal(models.DateTimeField())
     kept_at = internal(models.DateTimeField(null=True))
-    kept_by = internal(_person(null=True))
+    kept_by = internal(
+        models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
+    )
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

@@ -191,7 +191,7 @@ def keep_promise(ctx: Context, *, promise_id: UUID) -> None:
     permission=TASKS_EDIT,
     emits=COMMENT_ADDED.name,
     idempotent=True,
-    human_only=False,
+    human_only=True,
 )
 def add_comment(
     ctx: Context, *, case_id: UUID, text: str, mentioned: Collection[UUID] = ()

@@ -65,9 +65,15 @@ def reason(outcome: Outcome = Outcome.LOST) -> OutcomeReason:
     return OutcomeReason.objects.filter(outcome=outcome).order_by("pk")[0]
 
 
-def closed(owner: StaffUser) -> Case:
+def won(owner: StaffUser) -> Case:
+    return closed(owner, Outcome.WON)
+
+
+def closed(owner: StaffUser, outcome: Outcome = Outcome.LOST) -> Case:
     case = led_by(owner)
-    close_case(as_(boss()), case_id=case.pk, version=1, outcome=Outcome.LOST, reason_id=reason().pk)
+    close_case(
+        as_(boss()), case_id=case.pk, version=1, outcome=outcome, reason_id=reason(outcome).pk
+    )
     case.refresh_from_db()
     return case
 
