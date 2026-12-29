@@ -29,10 +29,26 @@ PHONE = re.compile(
 )
 
 # Postgres adds the whole refused row, or a piece of the query with its values, to the message.
-# why: to the end of the message, because a value may have many lines and look like anything.
+# why: to the end of the text, because a value may have many lines and look like anything. Only the
+# whole sentence of Python ends it: it is longer than a value that Postgres shows in a row.
 DATABASE_VALUES = re.compile(
-    r"(?P<start>(?:^|\n|\\n)[ |]*(?:DETAIL|CONTEXT|LINE \d+):).*?"
-    r"(?=\n\s*\n?[ |]*(?:The above exception was|During handling of the above)|\Z)",
+    r"""
+    (?P<start> (?:^|\n|\\n)[ |]*(?:DETAIL|CONTEXT|QUERY|LINE\ \d+): | Failing\ row\ contains )
+    .*?
+    (?=
+        \n[ |]*\n[ |]*
+        (?: The\ above\ exception\ was\ the\ direct\ cause\ of\ the\ following\ exception:
+          | During\ handling\ of\ the\ above\ exception,\ another\ exception\ occurred:
+        )
+      | \Z
+    )
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+# `invalid input syntax for type numeric: "12,50 zł"`. Other quotes hold names of constraints.
+WRONG_VALUE = re.compile(
+    r"(?P<start>invalid input (?:syntax|value) for [\w ]{1,60}: |value )"
+    r"\".*?\"(?=\n|\\n|\Z| is out of)",
     re.DOTALL,
 )
 
@@ -62,5 +78,7 @@ def _mask(value: object) -> object:
 
 
 def _mask_text(text: str) -> str:
-    without_values = DATABASE_VALUES.sub(r"\g<start> [dane z bazy]", text)
+    without_values = WRONG_VALUE.sub(
+        r"\g<start>[dane z bazy]", DATABASE_VALUES.sub(r"\g<start> [dane z bazy]", text)
+    )
     return PHONE.sub("[telefon]", EMAIL.sub("[e-mail]", without_values))
