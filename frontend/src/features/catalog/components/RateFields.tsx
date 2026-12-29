@@ -1,4 +1,3 @@
-import { companyToday } from "@/shared/format";
 import { Field } from "@/shared/ui/Field";
 
 import type { Service } from "../api";
@@ -12,7 +11,6 @@ export const readRate = (read: Read) => ({
   net: amountToApi(read("net")),
   cost_net: amountToApi(read("cost_net")),
   minutes: Number(read("minutes")),
-  valid_from: read("valid_from"),
 });
 
 interface Props {
@@ -20,9 +18,8 @@ interface Props {
   mistake: Mistake;
 }
 
-/** Cena, koszt i czas. Zawsze razem, bo opisują jeden dzień cennika. */
+/** Cena, koszt i czas. Zawsze razem, bo zmieniają się razem. */
 export function RateFields({ service, mistake }: Props) {
-  const today = companyToday();
   return (
     <>
       <Field
@@ -50,15 +47,6 @@ export function RateFields({ service, mistake }: Props) {
         required
         defaultValue={service?.minutes}
         error={mistake("minutes")}
-      />
-      <Field
-        label={fields.from}
-        name="valid_from"
-        type="date"
-        min={today}
-        required
-        defaultValue={today}
-        error={mistake("valid_from")}
       />
     </>
   );

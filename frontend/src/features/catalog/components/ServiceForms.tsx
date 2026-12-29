@@ -2,7 +2,9 @@
 
 import { Plus } from "lucide-react";
 
+import { companyToday } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
+import { Field } from "@/shared/ui/Field";
 
 import { addService, changeService, type Service, setRate } from "../api";
 import { texts } from "../texts";
@@ -62,14 +64,29 @@ export function NewRate({ service }: { service: Service }) {
       text={texts.rate.text(service.name)}
       submit={texts.rate.submit}
       done={texts.rate.done}
-      save={(read, key) => setRate(service.id, readRate(read), key)}
+      save={(read, key) =>
+        setRate(service.id, { rate: readRate(read), valid_from: read("valid_from") }, key)
+      }
       trigger={
         <Button tone="quiet" aria-label={texts.rate.openNamed(service.name)}>
           {texts.rate.open}
         </Button>
       }
     >
-      {(mistake) => <RateFields service={service} mistake={mistake} />}
+      {(mistake) => (
+        <>
+          <RateFields service={service} mistake={(name) => mistake(`rate.${name}`)} />
+          <Field
+            label={texts.fields.from}
+            name="valid_from"
+            type="date"
+            min={companyToday()}
+            required
+            defaultValue={companyToday()}
+            error={mistake("valid_from")}
+          />
+        </>
+      )}
     </FormDialog>
   );
 }

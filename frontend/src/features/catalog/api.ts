@@ -20,7 +20,7 @@ export const addService = (body: Schemas["NewService"], key: string) =>
 export const changeService = (id: string, body: Schemas["ChangedService"]) =>
   answerOf(api.PUT("/api/v1/catalog/services/{id}", { params: { path: { id } }, body }));
 
-export const setRate = (id: string, body: Schemas["Rate"], key: string) =>
+export const setRate = (id: string, body: Schemas["NewRate"], key: string) =>
   answerOf(
     api.POST("/api/v1/catalog/services/{id}/rates", {
       params: { path: { id }, ...once(key) },

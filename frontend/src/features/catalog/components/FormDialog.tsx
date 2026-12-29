@@ -47,8 +47,11 @@ export function FormDialog({ title, text, trigger, submit, done, save, children 
   });
   const send = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const entries = [...new FormData(event.currentTarget)];
-    mutate(new Map(entries.map(([name, value]) => [name, String(value).trim()])));
+    // why: formularz nie ma plików, a tylko one nie są tekstem.
+    const entries = [...new FormData(event.currentTarget)].map(
+      ([name, value]) => [name, typeof value === "string" ? value.trim() : ""] as const,
+    );
+    mutate(new Map(entries));
   };
   const mistakes = error instanceof ApiProblem ? error.errors : {};
   return (
