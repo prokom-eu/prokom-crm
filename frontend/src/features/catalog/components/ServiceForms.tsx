@@ -2,6 +2,9 @@
 
 import { Plus } from "lucide-react";
 
+import { FormDialog } from "@/features/forms/components/FormDialog";
+import type { Read } from "@/features/forms/lib/read";
+import { queryKeys } from "@/shared/api/queryKeys";
 import { companyToday, formatDate } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
@@ -9,7 +12,6 @@ import { Field } from "@/shared/ui/Field";
 import { addService, changeService, type Service, setRate } from "../api";
 import { EVERY_LINE, type LineChoice } from "../lib/priceList";
 import { texts } from "../texts";
-import { FormDialog, type Read } from "./FormDialog";
 import { RateFields, readRate } from "./RateFields";
 import { readService, ServiceFields } from "./ServiceFields";
 
@@ -25,6 +27,7 @@ export function AddService({ onLine }: { onLine: OnLine }) {
       title={texts.add.title}
       submit={texts.add.submit}
       done={texts.add.done}
+      refreshes={queryKeys.catalog}
       item={null}
       onSaved={tell(onLine)}
       save={(read, key) => addService({ service: readService(read), rate: readRate(read) }, key)}
@@ -52,6 +55,7 @@ export function ChangeService({ service, onLine }: { service: Service; onLine: O
       text={texts.change.text}
       submit={texts.change.submit}
       done={texts.change.done}
+      refreshes={queryKeys.catalog}
       item={service}
       onSaved={tell(onLine)}
       // why: PUT zapisuje całość, a stawki VAT nie ma w formularzu, więc wraca taka, jaka była.
@@ -76,6 +80,7 @@ export function NewRate({ service }: { service: Service }) {
       text={texts.rate.text(service.name)}
       submit={texts.rate.submit}
       done={(read) => texts.rate.done(formatDate(read("valid_from")))}
+      refreshes={queryKeys.catalog}
       item={service}
       save={(read, key, { id }) =>
         setRate(id, { rate: readRate(read), valid_from: read("valid_from") }, key)

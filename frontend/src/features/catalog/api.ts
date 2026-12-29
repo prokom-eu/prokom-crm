@@ -4,7 +4,6 @@ import type { components } from "@/shared/api/schema";
 
 type Schemas = components["schemas"];
 export type Service = Schemas["ServiceWithCost"];
-export type Line = Schemas["BusinessLine"];
 export type ProductRow = Schemas["ProductRow"];
 export type Product = Schemas["ProductWithPrices"];
 export type PurchasePrice = Schemas["PurchasePrice"];

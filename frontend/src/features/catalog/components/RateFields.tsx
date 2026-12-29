@@ -1,9 +1,10 @@
+import type { Mistake } from "@/features/forms/components/FormDialog";
+import type { Read } from "@/features/forms/lib/read";
 import { Field } from "@/shared/ui/Field";
 
 import type { Service } from "../api";
 import { amountToApi, amountToField } from "../lib/priceList";
 import { texts } from "../texts";
-import type { Mistake, Read } from "./FormDialog";
 
 const { fields } = texts;
 

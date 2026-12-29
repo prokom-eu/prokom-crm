@@ -3,6 +3,9 @@
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { ChoiceField } from "@/features/forms/components/ChoiceField";
+import { FormDialog } from "@/features/forms/components/FormDialog";
+import { queryKeys } from "@/shared/api/queryKeys";
 import { companyToday } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
@@ -11,8 +14,6 @@ import { addPrice, addProduct, changeProduct, type Product, type PurchasePrice }
 import { amountToApi } from "../lib/priceList";
 import { productAddress, SOURCES } from "../lib/products";
 import { productTexts } from "../productTexts";
-import { ChoiceField } from "./ChoiceField";
-import { FormDialog } from "./FormDialog";
 import { ProductFields, readProduct } from "./ProductFields";
 
 const { add, change, newPrice, fields } = productTexts;
@@ -24,6 +25,7 @@ export function AddProduct() {
       title={add.title}
       submit={add.submit}
       done={add.done}
+      refreshes={queryKeys.catalog}
       item={null}
       save={(read, key) => addProduct(readProduct(read), key)}
       onSaved={(_read, { id }) => {
@@ -48,6 +50,7 @@ export function ChangeProduct({ product }: { product: Product }) {
       title={change.title}
       submit={change.submit}
       done={change.done}
+      refreshes={queryKeys.catalog}
       item={product}
       // why: PUT zapisuje całość, więc parametry, których tu nie ma, wracają takie, jakie były.
       save={(read, _key, { id, version, parameters }) =>
@@ -72,6 +75,7 @@ export function NewPrice({ productId }: { productId: string }) {
       title={newPrice.title}
       submit={newPrice.submit}
       done={newPrice.done}
+      refreshes={queryKeys.catalog}
       item={productId}
       save={(read, key, id) =>
         addPrice(

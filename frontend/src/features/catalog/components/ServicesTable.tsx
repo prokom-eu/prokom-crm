@@ -1,8 +1,9 @@
 import { formatMoney } from "@/shared/format";
+import { LINES } from "@/shared/lines";
 import { type Column, DataTable } from "@/shared/ui/DataTable";
 
 import type { Service } from "../api";
-import { formatMinutes, type LineChoice, LINES } from "../lib/priceList";
+import { formatMinutes, type LineChoice } from "../lib/priceList";
 import { texts } from "../texts";
 import { ChangeService, NewRate } from "./ServiceForms";
 

@@ -14,7 +14,6 @@ export const texts = {
     emptyForOthers: "Usługi dodaje właściciel systemu. Gdy to zrobi, zobaczysz je tutaj.",
     noneInLine: "W tej linii nie ma jeszcze usług.",
     shown: (count: number) => `Usługi na liście: ${String(count)}`,
-    retry: "Wczytaj jeszcze raz",
   },
   columns: {
     service: "Usługa",
@@ -25,7 +24,6 @@ export const texts = {
     line: "Linia",
     change: "Zmiana",
   },
-  form: { reload: "Wczytaj aktualne dane" },
   bundles: {
     title: "Zestawy",
     text: "Zestaw łączy towar z pracą. W ofercie wybierasz jedną pozycję zamiast kilku.",

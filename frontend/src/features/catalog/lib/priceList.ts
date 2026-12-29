@@ -1,11 +1,7 @@
-import type { Line, Service } from "../api";
+import { type Line, LINES } from "@/shared/lines";
 
-export const LINES: Record<Line, string> = {
-  BIZNES: "Biznes",
-  INSTALACJE: "Instalacje",
-  SOFTWARE: "Software",
-  SKLEPY: "Sklepy",
-};
+import type { Service } from "../api";
+
 export const EVERY_LINE = "";
 export type LineChoice = Line | typeof EVERY_LINE;
 
