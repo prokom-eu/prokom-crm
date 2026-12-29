@@ -36,6 +36,11 @@ export function useMenuWindow(menu: Menu | undefined, element: RefObject<HTMLEle
   const peek = (open: boolean, code = area?.code) => {
     setLast({ area: code, isPeeking: open, at: pathname });
   };
+  // why: panel chowa się, gdy fokus jest poza menu, więc skrót klawiszowy musi go tam przenieść.
+  const focusArea = (position = menu?.areas.findIndex(({ code }) => code === area?.code) ?? 0) => {
+    const areas = element.current?.querySelectorAll<HTMLElement>("[aria-pressed]");
+    (areas?.[position] ?? element.current?.querySelector("a"))?.focus();
+  };
   const choose = (code: AreaCode) => {
     peek(!(isPeeking && code === area?.code), code);
   };
@@ -53,21 +58,23 @@ export function useMenuWindow(menu: Menu | undefined, element: RefObject<HTMLEle
     if (key === "Escape" && isPeeking) {
       peek(false);
       // why: panel znika razem z tym, co miało fokus.
-      const area = element.current?.querySelector<HTMLElement>("[aria-pressed=true]");
-      if (element.current?.contains(document.activeElement)) area?.focus();
+      if (element.current?.contains(document.activeElement)) focusArea();
     }
     if ((ctrlKey || metaKey) && !altKey && !shiftKey && key.toLowerCase() === "b") {
       // why: w polu z tekstem Ctrl B pogrubia.
       if (isTyping(event.target)) return;
       event.preventDefault();
       toggle();
+      if (!window.matchMedia(WIDE).matches) focusArea();
     }
     // why: `code`, bo Alt zmienia znak. Prawy Alt na polskiej klawiaturze to Ctrl i Alt naraz.
     const digit = /^Digit([1-9])$/.exec(code)?.[1];
-    const wanted = altKey && !ctrlKey && !metaKey && menu?.areas[Number(digit) - 1];
+    const position = Number(digit) - 1;
+    const wanted = altKey && !ctrlKey && !metaKey && menu?.areas[position];
     if (!wanted) return;
     event.preventDefault();
     peek(true, wanted.code);
+    focusArea(position);
   });
 
   useEffect(() => {

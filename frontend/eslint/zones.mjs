@@ -113,7 +113,8 @@ export const panelPages = {
     "zones/only-from": [
       "error",
       {
-        allowed: ["^(?!src/shared/api/server$)"],
+        // Dane na serwerze czyta się przez `server.ts` w `src/shared/api` albo w funkcji.
+        allowed: ["^(?!src/shared/api/server$|src/features/[^/]+/server$)"],
         message: "Strona panelu nie czyta danych na serwerze. Dane pobiera przeglądarka z API.",
       },
     ],

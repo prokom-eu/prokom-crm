@@ -71,6 +71,32 @@ describe("przycisk „Uwaga”", () => {
     expect(within(dialog()).getByRole("textbox")).toHaveValue("Za małe litery");
   });
 
+  it("zamknięcie okna w trakcie wysyłki nie robi z jednej uwagi dwóch", async () => {
+    const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });
+    openDialog();
+    write("Za małe litery");
+    send();
+    fireEvent.keyDown(dialog(), { key: "Escape" });
+    openDialog();
+    await within(dialog()).findByRole("alert");
+    send();
+    await screen.findByText(/Dziękujemy/);
+
+    const [first, second] = api.keys("POST feedback");
+    expect(second).toBe(first);
+  });
+
+  it("odpowiedź na jedną uwagę nie kasuje następnej, którą ktoś już pisze", async () => {
+    openShell({ "POST feedback": { id: "1" } });
+    openDialog();
+    write("Za małe litery");
+    send();
+    write("Brakuje przycisku");
+
+    await screen.findByText(/Dziękujemy/);
+    expect(within(dialog()).getByRole("textbox")).toHaveValue("Brakuje przycisku");
+  });
+
   it("po kłopocie zostawia tekst, a ponowienie ma ten sam klucz", async () => {
     const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });
     openDialog();

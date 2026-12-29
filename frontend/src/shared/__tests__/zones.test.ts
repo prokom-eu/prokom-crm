@@ -61,6 +61,7 @@ describe("Strefa klientów nie sięga do panelu", () => {
   it("strona panelu nie czyta danych na serwerze, bo układ z logowaniem da się pominąć", () => {
     const page = "src/app/(zespol)/(panel)/konto/page.tsx";
     expect(isAllowed("@/shared/api/server", page)).toBe(false);
+    expect(isAllowed("@/features/auth/server", page)).toBe(false);
     expect(isAllowed("@/features/account/components/AccountScreen", page)).toBe(true);
   });
 

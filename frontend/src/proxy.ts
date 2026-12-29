@@ -8,7 +8,7 @@ const CSP = "Content-Security-Policy";
 /** Kod jednorazowy dla skryptów strony. Next bierze go z polityki w nagłówkach żądania. */
 export function proxy(request: NextRequest) {
   const portal = portalAddress(request.nextUrl.pathname);
-  if (portal) return NextResponse.redirect(new URL(portal, request.url));
+  if (portal) return NextResponse.redirect(new URL(portal + request.nextUrl.search, request.url));
   const policy = contentSecurityPolicy({
     nonce: btoa(crypto.randomUUID()),
     development: process.env.NODE_ENV === "development",

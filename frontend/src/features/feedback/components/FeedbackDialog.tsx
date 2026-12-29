@@ -21,39 +21,24 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+/** Stale zamontowane: zamknięcie okna nie gubi szkicu, trwającej wysyłki ani jej klucza. */
 export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
-  // why: zamknięcie okna przez pomyłkę nie kasuje tego, co ktoś napisał.
-  const [draft, setDraft] = useState("");
-  return (
-    <Dialog title={texts.title} text={texts.text} open={open} onOpenChange={onOpenChange}>
-      <FeedbackForm
-        screen={screen}
-        draft={draft}
-        onWrite={setDraft}
-        onSent={() => {
-          setDraft("");
-          onOpenChange(false);
-        }}
-      />
-    </Dialog>
-  );
-}
-
-interface FormProps {
-  screen: string;
-  draft: string;
-  onWrite: (text: string) => void;
-  onSent: () => void;
-}
-
-function FeedbackForm({ screen, draft, onWrite, onSent }: FormProps) {
   const toast = useToast();
+  const [draft, setDraft] = useState("");
+  const current = useRef("");
   const last = useRef({ content: "", key: "" });
+  const write = (text: string) => {
+    current.current = text;
+    setDraft(text);
+  };
   const { mutate, isPending, error } = useMutation({
     mutationFn: sendFeedback,
-    onSuccess: () => {
-      onSent();
+    onSuccess: (_answer, { text }) => {
       toast.show(texts.thanks);
+      // why: ktoś mógł zacząć pisać następną uwagę, zanim przyszła odpowiedź.
+      if (current.current.trim() !== text) return;
+      write("");
+      onOpenChange(false);
     },
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -66,21 +51,23 @@ function FeedbackForm({ screen, draft, onWrite, onSent }: FormProps) {
     mutate({ screen, text, key: last.current.key });
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <TextArea
-        label={texts.label}
-        hint={texts.hint}
-        maxLength={LONGEST}
-        required
-        value={draft}
-        onChange={(event) => {
-          onWrite(event.target.value);
-        }}
-      />
-      <ErrorNote error={error} />
-      <Button type="submit" busy={isPending}>
-        {texts.submit}
-      </Button>
-    </form>
+    <Dialog title={texts.title} text={texts.text} open={open} onOpenChange={onOpenChange}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <TextArea
+          label={texts.label}
+          hint={texts.hint}
+          maxLength={LONGEST}
+          required
+          value={draft}
+          onChange={(event) => {
+            write(event.target.value);
+          }}
+        />
+        <ErrorNote error={error} />
+        <Button type="submit" busy={isPending}>
+          {texts.submit}
+        </Button>
+      </form>
+    </Dialog>
   );
 }

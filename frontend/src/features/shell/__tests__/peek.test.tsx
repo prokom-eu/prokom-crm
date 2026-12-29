@@ -68,6 +68,20 @@ describe("panel wysunięty nad treść w wąskim oknie", () => {
     expect(api.bodies("PUT me/preferences")).toEqual([]);
   });
 
+  it.each([
+    ["Alt z cyfrą", { key: "2", code: "Digit2", altKey: true }, "Sprzedaż"],
+    ["Ctrl B", { key: "b", ctrlKey: true }, "Dziś"],
+  ])("%s przenosi fokus do menu, więc Tab prowadzi do stron", (_name, keys, name) => {
+    press("Escape");
+    const field = screen.getByLabelText("Pole na ekranie");
+    field.focus();
+
+    fireEvent.keyDown(document.body, keys);
+
+    expect(area(name)).toHaveFocus();
+    expect(isPeeking()).toBe(true);
+  });
+
   it("prawy Alt, czyli Ctrl i Alt naraz, pisze znak, a nie zmienia obszaru", () => {
     press("2", { code: "Digit2", altKey: true, ctrlKey: true });
 

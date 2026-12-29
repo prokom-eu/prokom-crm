@@ -20,7 +20,7 @@ describe("Strefa pod adresem przepisanym z kartki", () => {
 
   it.each([
     ["/Strefa", "/strefa"],
-    ["/STREFA/oferta/Ab1", "/strefa/oferta/Ab1"],
+    ["/STREFA/oferta/Ab1?k=1", "/strefa/oferta/Ab1?k=1"],
   ])("%s prowadzi do %s, a nie do logowania pracowników", (path, address) => {
     expect(leadsTo(path)).toBe(`https://panel.example.test${address}`);
   });
