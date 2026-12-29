@@ -1,0 +1,43 @@
+"""What other apps may ask when they work on a case (docs/03 §3)."""
+
+from collections.abc import Collection
+from dataclasses import dataclass
+from uuid import UUID
+
+from apps.cases.models import Case
+from apps.cases.permissions import CASES_VIEW
+from core.auth.models import StaffUser
+from core.domain.lines import BusinessLine
+from core.permissions.application.access import has_permission
+from core.permissions.application.records import RecordDeniedError, visible
+
+
+@dataclass(frozen=True, slots=True)
+class CaseForWork:
+    id: UUID
+    number: str
+    # Never changes, so it may be copied: it says who sees what belongs to the case.
+    line: BusinessLine
+    customer_id: UUID | None
+    owner_id: UUID | None
+
+
+def case_for_work(user: StaffUser | None, case_id: UUID) -> CaseForWork:
+    """`user` is None for an automation, which has no records of its own."""
+    cases = Case.objects.filter(pk=case_id)
+    case = (visible(user, cases) if user else cases).first()
+    if case is None or (user and not has_permission(user, CASES_VIEW)):
+        raise RecordDeniedError
+    return CaseForWork(
+        case.pk, case.number, BusinessLine(case.line), case.customer_id, case.owner_id
+    )
+
+
+def people_who_see(case_id: UUID, people: Collection[UUID]) -> list[StaffUser]:
+    team = StaffUser.objects.filter(pk__in=people).order_by("pk")
+    return [
+        one
+        for one in team
+        if has_permission(one, CASES_VIEW)
+        and visible(one, Case.objects.filter(pk=case_id)).exists()
+    ]

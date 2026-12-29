@@ -1,0 +1,19 @@
+from apps.tasks.application import errors
+from core.api.problems import ProblemType, register_problem
+
+_PROBLEMS = {
+    errors.TextMissingError: ProblemType(400, "Napisz, co trzeba zrobić."),
+    errors.TextTooLongError: ProblemType(400, "Ten tekst jest za długi. Skróć go."),
+    errors.DeadlineInThePastError: ProblemType(400, "Ten termin już minął."),
+    errors.PersonWithoutAccessError: ProblemType(400, "Ta osoba nie zobaczy tej sprawy."),
+    errors.UnknownSubjectError: ProblemType(400, "Do tego nie da się dodać zadania."),
+    errors.TaskDoneError: ProblemType(409, "To zadanie jest już zrobione."),
+    errors.TaskChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),
+    errors.TaskUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
+    errors.PromiseKeptError: ProblemType(409, "Ta obietnica jest już dotrzymana."),
+}
+
+
+def register_problems() -> None:
+    for error, problem in _PROBLEMS.items():
+        register_problem(error, problem)
