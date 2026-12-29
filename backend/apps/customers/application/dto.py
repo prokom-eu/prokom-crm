@@ -73,6 +73,7 @@ class ConsentOnCard(ConsentData):
     # The phone or the e-mail that it is for; empty for the portal.
     given_for: str = field(repr=False)
     withdrawn_at: datetime | None
+    ended_by_new_address: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

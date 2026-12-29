@@ -10,7 +10,13 @@ from apps.customers.application.commands import (
     archive_customer,
     merge_customers,
 )
-from apps.customers.application.dto import AddressData, CustomerFilters, CustomerName, PersonData
+from apps.customers.application.dto import (
+    AddressData,
+    CustomerFilters,
+    CustomerName,
+    CustomerPage,
+    PersonData,
+)
 from apps.customers.application.queries import (
     PAGE,
     customer_card,
@@ -39,6 +45,10 @@ from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
+
+
+def last_of(page: CustomerPage) -> CustomerName:
+    return CustomerName(page.rows[-1].id, page.rows[-1].name)
 
 
 def names(user: Any, **filters: Any) -> list[str]:
@@ -155,7 +165,7 @@ def test_list_of_fifty_asks_the_database_as_often_as_a_short_one(
     with django_assert_num_queries(2):
         page = customer_list(anna, CustomerFilters())
     assert (len(page.rows), page.has_more) == (PAGE, True)
-    second = customer_list(anna, CustomerFilters(), after=page.rows[-1].id)
+    second = customer_list(anna, CustomerFilters(), after=last_of(page))
     assert ([row.name for row in second.rows], second.has_more) == ([f"Klient {PAGE}"], False)
 
 
@@ -194,7 +204,7 @@ def test_card_added_between_two_pages_does_not_hide_or_repeat_another_one() -> N
     first = customer_list(boss(), CustomerFilters())
     customer("Aaa")
 
-    second = customer_list(boss(), CustomerFilters(), after=first.rows[-1].id)
+    second = customer_list(boss(), CustomerFilters(), after=last_of(first))
 
     assert [row.name for row in second.rows] == [f"Klient {PAGE}"]
 
@@ -202,7 +212,7 @@ def test_card_added_between_two_pages_does_not_hide_or_repeat_another_one() -> N
 def test_two_customers_of_one_name_are_on_the_list_one_after_another() -> None:
     first, second = sorted(customer("Jan Zmyślony", nip="").pk for _ in range(2))
 
-    page = customer_list(boss(), CustomerFilters(), after=first)
+    page = customer_list(boss(), CustomerFilters(), after=CustomerName(first, "Jan Zmyślony"))
 
     assert [row.id for row in page.rows] == [second]
 

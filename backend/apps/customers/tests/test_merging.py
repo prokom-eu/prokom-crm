@@ -5,6 +5,7 @@ import pytest
 from apps.customers.application.commands import (
     add_address,
     add_person,
+    change_person,
     create_customer,
     dismiss_duplicate,
     edit_customer,
@@ -13,6 +14,7 @@ from apps.customers.application.commands import (
 )
 from apps.customers.application.dto import AddressData, CustomerName, PersonData, UndoableMerge
 from apps.customers.application.errors import (
+    CustomerChangedError,
     CustomerClosedError,
     DuplicateDecidedError,
     MergeCannotBeUndoneError,
@@ -394,3 +396,20 @@ def test_questions_about_one_card() -> None:
     (question,) = duplicates_to_decide(boss(), customer_id=second.pk).pairs
 
     assert (question.first.id, question.second.id) == (first.pk, second.pk)
+
+
+def test_old_screen_of_a_person_does_not_pass_on_the_card_they_moved_to() -> None:
+    """Both cards may have the same version, because each of them counts on its own."""
+    source, target = customer("Watra", person=ANNA), customer("Karczma Watra")
+    person = source.contacts.get()
+    merge(source, target)
+    now = Customer.objects.get(pk=target.pk).version
+
+    with pytest.raises(CustomerChangedError):
+        change_person(
+            as_(boss()),
+            contact_id=person.pk,
+            customer_id=source.pk,
+            version=now,
+            person=PersonData(first_name="Ewa"),
+        )

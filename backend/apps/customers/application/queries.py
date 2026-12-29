@@ -44,6 +44,7 @@ from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.events.application.queries import TimelineEntry, events_of_customers
 from core.permissions.application.access import (
+    has_line,
     has_permission,
     lines_switched_on,
     require_permission,
@@ -119,7 +120,7 @@ def customer_timeline(user: StaffUser, customer_id: UUID, *, before: UUID | None
 
 
 def customer_list(
-    user: StaffUser, filters: CustomerFilters, *, after: UUID | None = None
+    user: StaffUser, filters: CustomerFilters, *, after: CustomerName | None = None
 ) -> CustomerPage:
     """`after` is the last card that the person already has on the screen."""
     require_permission(user, CUSTOMERS_VIEW)
@@ -128,8 +129,7 @@ def customer_list(
     found = _found(visible(user, cards), filters)
     if after:
         # why: a number of a page would skip or repeat a card when somebody adds another one.
-        last = get_visible(user, Customer.objects.all(), after)
-        found = found.filter(Q(name__gt=last.name) | Q(name=last.name, pk__gt=last.pk))
+        found = found.filter(Q(name__gt=after.name) | Q(name=after.name, pk__gt=after.id))
     rows = found.select_related("owner").annotate(city=_city()).order_by("name", "id")
     # One more than the page says whether there is a next one.
     read = list(rows[: PAGE + 1])
@@ -177,11 +177,18 @@ def _lines_of(user: StaffUser) -> tuple[BusinessLine, ...]:
     return tuple(line for line in BusinessLine if line in switched_on)
 
 
+def _sees_lines(user: StaffUser, lines: list[str]) -> bool:
+    return any(has_line(user, line) for line in lines)
+
+
 def _undoable_merge(user: StaffUser, card: Customer) -> UndoableMerge | None:
     merge = CustomerMerge.objects.filter(
         target=card, undone_at=None, target_version=card.version
     ).first()
     if merge is None or card.state != CustomerState.ACTIVE:
+        return None
+    if not _sees_lines(user, merge.target_before.get("lines", card.lines)):
+        # why: after undoing, the card would not be theirs any more, so the action refuses.
         return None
     source = visible(user, Customer.objects.filter(pk=merge.source_id)).first()
     return UndoableMerge(merge.pk, CustomerName(source.pk, source.name)) if source else None
@@ -289,6 +296,7 @@ def _consent(consent: Consent) -> ConsentOnCard:
         given_for=consent.given_for,
         given_at=consent.given_at,
         withdrawn_at=consent.withdrawn_at,
+        ended_by_new_address=consent.ended_by_new_address,
     )
 
 

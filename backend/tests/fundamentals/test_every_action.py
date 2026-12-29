@@ -95,8 +95,7 @@ EXAMPLES = {
     ),
     "customers.change_person": Example(
         lambda: {
-            "contact_id": customers.customer(person=customers.ANNA).contacts.get().pk,
-            "version": 1,
+            **customers.on_screen(customers.customer(person=customers.ANNA).contacts.get()),
             "person": PersonData(first_name="Maria"),
         },
         Contact.objects.filter(first_name="Maria").count,

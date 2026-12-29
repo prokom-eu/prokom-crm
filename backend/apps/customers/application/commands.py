@@ -196,9 +196,14 @@ def add_person(ctx: Context, *, customer_id: UUID, person: PersonData) -> UUID:
     idempotent=False,
     human_only=False,
 )
-def change_person(ctx: Context, *, contact_id: UUID, version: int, person: PersonData) -> None:
-    """`version` of the card: an old screen would bring an old phone back and end consents."""
+def change_person(
+    ctx: Context, *, contact_id: UUID, customer_id: UUID, version: int, person: PersonData
+) -> None:
+    """The card and its version from the screen: an old one would bring an old phone back."""
     customer, contact = _open_person(ctx, contact_id)
+    if customer.pk != customer_id:
+        # why: merging moves people to a card that counts its versions on its own.
+        raise CustomerChangedError
     require_version(customer, version)
     known_by = identifiers_of(customer)
     changed = write_person(contact, person)
@@ -364,7 +369,7 @@ def give_consent(ctx: Context, *, contact_id: UUID, consent: ConsentData) -> UUI
     )
     if earlier.filter(withdrawn_at=None).exists():
         raise ConsentExistsError
-    if earlier.filter(given_for=address, withdrawn_at__gt=consent.given_at).exists():
+    if earlier.filter(ended_by_new_address=False, withdrawn_at__gt=consent.given_at).exists():
         raise ConsentOlderThanWithdrawalError
     given = Consent.objects.create(
         contact=contact,
