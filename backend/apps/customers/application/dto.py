@@ -71,6 +71,7 @@ class ConsentData:
 class ConsentOnCard(ConsentData):
     id: UUID
     withdrawn_at: datetime | None
+    ended_by_new_address: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

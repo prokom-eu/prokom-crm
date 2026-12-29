@@ -47,6 +47,7 @@ from apps.customers.tests.builders import (
     card,
     change,
     customer,
+    on_screen,
     seller,
 )
 from core.actions.application.context import Context
@@ -223,7 +224,7 @@ def test_archived_card_stays_and_does_not_change_any_more() -> None:
     with pytest.raises(CustomerClosedError):
         add_person(ctx, customer_id=added.pk, person=ANNA)
     with pytest.raises(CustomerClosedError):
-        change_person(ctx, contact_id=person.pk, version=1, person=ANNA)
+        change_person(ctx, **on_screen(person), person=ANNA)
     with pytest.raises(CustomerClosedError):
         archive_customer(ctx, customer_id=added.pk)
 
@@ -296,7 +297,9 @@ def test_personal_data_never_shows_in_texts_that_reach_the_logs() -> None:
     "act",
     [
         lambda ctx: archive_customer(ctx, customer_id=new_id()),
-        lambda ctx: change_person(ctx, contact_id=new_id(), version=1, person=ANNA),
+        lambda ctx: change_person(
+            ctx, contact_id=new_id(), customer_id=new_id(), version=1, person=ANNA
+        ),
         lambda ctx: withdraw_consent(ctx, consent_id=new_id()),
         lambda ctx: undo_merge(ctx, merge_id=new_id()),
         lambda ctx: dismiss_duplicate(ctx, pair_id=new_id()),
@@ -393,9 +396,7 @@ def test_old_screen_does_not_bring_an_old_phone_back() -> None:
     change(person, replace(ANNA, phone="600 000 002"))
 
     with pytest.raises(CustomerChangedError):
-        change_person(
-            as_(boss()), contact_id=person.pk, version=1, person=replace(ANNA, role="szef")
-        )
+        change_person(as_(boss()), **on_screen(person), person=replace(ANNA, role="szef"))
 
     person.refresh_from_db()
     assert person.phone == "+48600000002"
