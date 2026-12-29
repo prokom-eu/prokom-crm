@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import LoginPage from "@/app/(wejscie)/logowanie/page";
+import LoginPage from "@/app/(zespol)/(wejscie)/logowanie/page";
 import { Providers } from "@/app/providers";
 
 import { fakeApi } from "./fakeApi";

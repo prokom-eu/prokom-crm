@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
+import Link from "next/link";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../Button";
@@ -35,7 +36,7 @@ describe("przycisk", () => {
   it("jako link zostaje linkiem", () => {
     render(
       <Button asChild>
-        <a href="/oferty">Pokaż oferty</a>
+        <Link href="/oferty">Pokaż oferty</Link>
       </Button>,
     );
 

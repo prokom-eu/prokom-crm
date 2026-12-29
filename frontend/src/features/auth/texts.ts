@@ -1,4 +1,4 @@
-const PHONE = "883 200 151";
+import { COMPANY_PHONE as PHONE } from "@/shared/company";
 
 export const texts = {
   unavailable: {

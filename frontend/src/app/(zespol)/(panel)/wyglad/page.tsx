@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Wygląd · PRO-KOM System" };
 
 export default function AppearancePage() {
   return (
-    <main className="flex flex-col gap-5 px-4 py-6 tablet:px-10">
+    <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <div>
         <h1 className="text-screen leading-none font-bold">{texts.title}</h1>
         <p className="mt-3 text-lead text-ink-muted">{texts.lead}</p>
