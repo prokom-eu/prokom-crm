@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
 import { TextArea } from "@/shared/ui/TextArea";
 import { useToast } from "@/shared/ui/Toast";
+import { useRequestKey } from "@/shared/useRequestKey";
 
 import { sendFeedback } from "../api";
 import { texts } from "../texts";
@@ -26,7 +27,7 @@ export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
   const toast = useToast();
   const [draft, setDraft] = useState("");
   const current = useRef("");
-  const last = useRef({ content: "", key: "" });
+  const keyOf = useRequestKey();
   const write = (text: string) => {
     current.current = text;
     setDraft(text);
@@ -45,10 +46,7 @@ export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    // why: ponowienie tej samej uwagi ma ten sam klucz, więc serwer nie zapisze jej dwa razy.
-    const content = `${screen} ${text}`;
-    if (content !== last.current.content) last.current = { content, key: crypto.randomUUID() };
-    mutate({ screen, text, key: last.current.key });
+    mutate({ screen, text, key: keyOf(`${screen} ${text}`) });
   };
   return (
     <Dialog title={texts.title} text={texts.text} open={open} onOpenChange={onOpenChange}>

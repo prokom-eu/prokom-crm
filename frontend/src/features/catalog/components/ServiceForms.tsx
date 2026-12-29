@@ -1,0 +1,75 @@
+"use client";
+
+import { Plus } from "lucide-react";
+
+import { Button } from "@/shared/ui/Button";
+
+import { addService, changeService, type Service, setRate } from "../api";
+import { texts } from "../texts";
+import { FormDialog } from "./FormDialog";
+import { RateFields, readRate } from "./RateFields";
+import { readService, ServiceFields } from "./ServiceFields";
+
+export function AddService() {
+  return (
+    <FormDialog
+      title={texts.add.title}
+      submit={texts.add.submit}
+      done={texts.add.done}
+      save={(read, key) => addService({ service: readService(read), rate: readRate(read) }, key)}
+      trigger={
+        <Button>
+          <Plus aria-hidden className="size-4.5" />
+          {texts.add.open}
+        </Button>
+      }
+    >
+      {(mistake) => (
+        <>
+          <ServiceFields mistake={mistake} />
+          <RateFields mistake={(name) => mistake(`rate.${name}`)} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+export function ChangeService({ service }: { service: Service }) {
+  const { id, name, version, vat_rate } = service;
+  return (
+    <FormDialog
+      title={texts.change.title}
+      text={texts.change.text}
+      submit={texts.change.submit}
+      done={texts.change.done}
+      // why: PUT zapisuje całość, a stawki VAT nie ma w formularzu, więc wraca taka, jaka była.
+      save={(read) => changeService(id, { version, service: { ...readService(read), vat_rate } })}
+      trigger={
+        <Button tone="quiet" aria-label={texts.change.openNamed(name)}>
+          {texts.change.open}
+        </Button>
+      }
+    >
+      {(mistake) => <ServiceFields service={service} mistake={mistake} />}
+    </FormDialog>
+  );
+}
+
+export function NewRate({ service }: { service: Service }) {
+  return (
+    <FormDialog
+      title={texts.rate.title}
+      text={texts.rate.text(service.name)}
+      submit={texts.rate.submit}
+      done={texts.rate.done}
+      save={(read, key) => setRate(service.id, readRate(read), key)}
+      trigger={
+        <Button tone="quiet" aria-label={texts.rate.openNamed(service.name)}>
+          {texts.rate.open}
+        </Button>
+      }
+    >
+      {(mistake) => <RateFields service={service} mistake={mistake} />}
+    </FormDialog>
+  );
+}
