@@ -11,10 +11,12 @@ from apps.cases.application.writing import FIRST_STEP
 from apps.cases.domain.progress import CaseState, Outcome
 from apps.cases.models import Case, OutcomeReason
 from apps.cases.tests.builders import ASKED, CALL, at, closed, led_by, new_case, reason
-from apps.customers.application.commands import edit_customer
-from core.auth.tests.builders import NOW, staff
+from apps.customers.application.commands import edit_customer, merge_customers
+from core.auth.application.accounts import disable_account
+from core.auth.tests.builders import CLOCK, NOW
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
+from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
@@ -42,6 +44,8 @@ def test_second_person_learns_who_was_first() -> None:
         commands.take_case(as_(second), case_id=case.pk)
 
     assert refused.value.details == {"owner": first.full_name}
+    with pytest.raises(errors.CaseUnchangedError):
+        commands.take_case(as_(first), case_id=case.pk)
 
 
 def test_case_of_another_line_is_not_there() -> None:
@@ -81,7 +85,8 @@ def test_new_owner_has_to_see_the_case() -> None:
     case = led_by(owner)
     outsiders = (
         seller(BusinessLine.SHOPS, email="sklep@example.test").pk,
-        staff("czas@example.test", role=Role.TIME_ONLY).pk,
+        # Has the line, but no right to cases.
+        seller(email="lada@example.test", role=Role.SHOP).pk,
         new_id(),
     )
 
@@ -121,6 +126,14 @@ def test_nobody_plans_a_case_that_nobody_has_taken() -> None:
         commands.set_next_step(as_(boss()), case_id=case.pk, version=1, next_step=LATER)
     with pytest.raises(errors.CaseNotTakenError):
         commands.note_answer(as_(boss()), case_id=case.pk)
+    with pytest.raises(errors.CaseNotTakenError):
+        commands.close_case(
+            as_(boss()),
+            case_id=case.pk,
+            version=1,
+            outcome=Outcome.LOST,
+            reason_id=reason().pk,
+        )
 
 
 def test_only_the_first_answer_counts() -> None:
@@ -150,6 +163,10 @@ def test_closing_needs_a_reason_for_this_outcome() -> None:
                 as_(owner), case_id=case.pk, version=1, outcome=Outcome.WON, reason_id=wrong
             )
     why = reason(Outcome.WON)
+    with pytest.raises(errors.CaseChangedError):
+        commands.close_case(
+            as_(owner), case_id=case.pk, version=2, outcome=Outcome.WON, reason_id=why.pk
+        )
     commands.close_case(
         as_(owner), case_id=case.pk, version=1, outcome=Outcome.WON, reason_id=why.pk, why=" Bo. "
     )
@@ -166,11 +183,18 @@ def test_database_keeps_no_open_case_without_a_plan_and_no_closed_one_without_a_
         {"owner": None},
         {"state": CaseState.LOST},
         {"reason": reason()},
+        {"state": CaseState.LOST, "reason": reason()},
+        {"state": CaseState.LOST, "closed_at": NOW},
+        {"answered_at": NOW - timedelta(minutes=1)},
     )
 
     for fields in wrong:
         with pytest.raises(IntegrityError), transaction.atomic():
             Case.objects.filter(pk=case.pk).update(**fields)
+    done = closed(seller(email="ola@example.test"))
+    nobody = {"owner": None, "next_step": "", "next_step_at": None}
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Case.objects.filter(pk=done.pk).update(**nobody)
 
 
 def test_closed_case_does_not_change() -> None:
@@ -200,6 +224,26 @@ def test_reopened_case_has_a_plan_again() -> None:
     case.refresh_from_db()
     assert (case.state, case.reason, case.closed_at) == (CaseState.OPEN, None, None)
     assert (case.owner, case.next_step) == (other, LATER.text)
+    # The previous outcome stays in the log.
+    before = Event.objects.get(type="case.reopened").payload["before"]
+    assert before == {
+        "outcome": "LOST",
+        "reason_id": str(reason().pk),
+        "owner_id": str(owner.pk),
+        "stage_id": str(case.stage_id),
+    }
+
+
+def test_case_does_not_come_back_to_somebody_who_has_left() -> None:
+    owner = seller()
+    case = closed(owner)
+    disable_account(owner, actor=boss(), clock=CLOCK)
+
+    with pytest.raises(errors.CaseOwnerWithoutAccessError):
+        commands.reopen_case(as_(boss()), case_id=case.pk, version=2, next_step=LATER)
+    commands.reopen_case(
+        as_(boss()), case_id=case.pk, version=2, next_step=LATER, owner_id=boss().pk
+    )
 
 
 def test_too_long_texts_are_refused_before_the_database() -> None:
@@ -208,6 +252,10 @@ def test_too_long_texts_are_refused_before_the_database() -> None:
 
     with pytest.raises(errors.CaseTextTooLongError):
         commands.edit_case(as_(owner), case_id=case.pk, version=1, case=CaseData(title="a" * 201))
+    with pytest.raises(errors.CaseTextTooLongError):
+        commands.edit_case(
+            as_(owner), case_id=case.pk, version=1, case=CaseData(title="a", description="a" * 5001)
+        )
     with pytest.raises(errors.CaseTextTooLongError):
         commands.set_next_step(
             as_(owner), case_id=case.pk, version=1, next_step=NextStep("a" * 301, LATER.at)
@@ -236,6 +284,21 @@ def test_editing_says_what_has_changed() -> None:
 
     case.refresh_from_db()
     assert (case.title, case.description) == ("Kamery i sieć", "Cztery kamery")
+
+
+def test_merged_card_is_still_the_same_customer() -> None:
+    owner, old, now = seller(), customer(), customer("Watra (przykład)")
+    case = led_by(owner, customer_id=old.pk)
+    Case.objects.filter(pk=case.pk).update(confirmed=["HAS_DEPOSIT"])
+    merge_customers(as_(boss()), source_id=old.pk, target_id=now.pk)
+
+    commands.edit_case(
+        as_(owner), case_id=case.pk, version=1, case=CaseData(title="Nowy", customer_id=now.pk)
+    )
+
+    case.refresh_from_db()
+    assert (case.title, case.confirmed) == ("Nowy", ["HAS_DEPOSIT"])
+    assert Event.objects.get(type="case.changed").payload["data"] == {"fields": ["title"]}
 
 
 def test_customer_that_the_person_no_longer_sees_stays_on_the_case() -> None:

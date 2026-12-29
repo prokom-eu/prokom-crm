@@ -75,10 +75,10 @@ Każda zmiana danych to jedna funkcja w `application/commands.py`. Tej samej fun
 @command(
     name="cases.assign",
     description="Przypisuje sprawę do osoby",
-    permission="cases.assign",
+    permission="cases.edit",
     emits="case.assigned",
     idempotent=False,
-    human_only=False,
+    human_only=True,
 )
 def assign_case(ctx: Context, *, case_id: UUID, owner_id: UUID) -> None:
     case = repo.get(case_id)

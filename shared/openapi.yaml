@@ -880,7 +880,7 @@ paths:
           description: ''
     put:
       operationId: case_edit
-      description: 'Everything that people write: a field left out is empty.'
+      description: Everything that people write, also what stays the same.
       parameters:
       - in: path
         name: id
@@ -3826,7 +3826,7 @@ components:
           type: integer
           minimum: 1
         case:
-          $ref: '#/components/schemas/CaseData'
+          $ref: '#/components/schemas/WholeCase'
       required:
       - case
       - version
@@ -5557,6 +5557,34 @@ components:
           type: integer
       required:
       - unread
+    WholeCase:
+      type: object
+      description: All of it, because a field left out by mistake would clear what
+        somebody has written.
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        estimated_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        source:
+          $ref: '#/components/schemas/CaseSource'
+      required:
+      - customer_id
+      - description
+      - estimated_net
+      - source
+      - title
     WholeProduct:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

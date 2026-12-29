@@ -41,6 +41,10 @@ class InvalidCaseValueError(DomainError, code="case_invalid_value"):
     """Below zero, or in another currency."""
 
 
+class ReportedTooLongAgoError(DomainError, code="case_reported_too_long_ago"):
+    """More likely a mistyped year than a customer who has waited for so long."""
+
+
 class ReportedInTheFutureError(DomainError, code="case_reported_in_the_future"):
     pass
 

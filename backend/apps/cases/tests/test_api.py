@@ -9,12 +9,15 @@ import time_machine
 
 from apps.cases.domain.progress import Outcome
 from apps.cases.models import Case
+from apps.cases.permissions import CASES_VIEW
 from apps.cases.tests.api import KAMERY, Panel
 from apps.cases.tests.builders import CALL, led_by, new_case, reason, stage, start_data
+from apps.customers.application.commands import merge_customers
 from core.auth.tests.builders import NOW
 from core.domain.lines import BusinessLine
+from core.permissions.application.team import people_who
 from core.permissions.roles import Role
-from tests.company import NIP, boss, customer, seller
+from tests.company import NIP, as_, boss, customer, seller
 
 pytestmark = pytest.mark.django_db
 STEP = {"text": CALL.text, "at": CALL.at.isoformat()}
@@ -24,6 +27,9 @@ STEP = {"text": CALL.text, "at": CALL.at.isoformat()}
 def _on_that_day() -> Iterator[None]:
     with time_machine.travel(NOW, tick=False):
         yield
+
+
+NOTHING = {"description": "", "customer_id": None, "estimated_net": None, "source": "PHONE"}
 
 
 def problem(answer: Any) -> tuple[int, str]:
@@ -142,7 +148,7 @@ def test_case_can_be_given_edited_and_reopened() -> None:
     close = {"version": 3, "outcome": "LOST", "reason_id": str(reason().pk)}
 
     answers = [
-        panel.ask("put", address, {"version": 1, "case": {"title": "Sieć"}}),
+        panel.ask("put", address, {"version": 1, "case": {**NOTHING, "title": "Sieć"}}),
         panel.ask("put", f"{address}/owner", {"owner_id": str(other.pk)}),
         panel.ask("post", f"{address}/close", close),
         panel.ask("post", f"{address}/reopen", {"version": 4, "next_step": STEP}),
@@ -259,3 +265,53 @@ def test_time_of_the_answer_is_the_time_of_the_company() -> None:
     assert noted.status_code == 204
     case.refresh_from_db()
     assert case.answered_at == NOW + timedelta(minutes=5)
+
+
+def test_editing_without_a_field_does_not_clear_it() -> None:
+    owner = seller()
+    case = led_by(owner, description="Cztery kamery")
+
+    refused = Panel(owner).ask("put", f"/{case.pk}", {"version": 1, "case": {"title": "Sieć"}})
+
+    assert refused.status_code == 400
+    case.refresh_from_db()
+    assert case.description == "Cztery kamery"
+
+
+@pytest.mark.parametrize("moment", ["2027-01-15T10:00:00", "2027-01-15", "0001-01-01T00:00:00"])
+def test_moment_without_a_zone_is_refused(moment: str) -> None:
+    owner = seller()
+    case = led_by(owner)
+    panel, step = Panel(owner), {"text": "Zadzwoń", "at": moment}
+
+    answers = [
+        panel.ask("post", data={**KAMERY, "reported_at": moment}),
+        panel.ask("put", f"/{case.pk}/next-step", {"version": 1, "next_step": step}),
+        panel.ask("post", f"/{case.pk}/answer", {"answered_at": moment}),
+    ]
+
+    assert [one.status_code for one in answers] == [400] * 3
+
+
+def test_merged_card_comes_back_from_the_screen_as_the_same_customer() -> None:
+    owner, old, now = seller(), customer(), customer("Watra (przykład)")
+    case = led_by(owner, customer_id=old.pk)
+    merge_customers(as_(boss()), source_id=old.pk, target_id=now.pk)
+    panel, address = Panel(owner), f"/{case.pk}"
+    shown = panel.read(address).json()["row"]["customer"]["id"]
+
+    panel.ask(
+        "put", address, {"version": 1, "case": {**NOTHING, "title": "Nowy", "customer_id": shown}}
+    )
+
+    case.refresh_from_db()
+    assert (shown, case.title, case.customer_id) == (str(now.pk), "Nowy", old.pk)
+    assert found(panel, customer_id=str(now.pk)) == ["Nowy"]
+
+
+def test_owners_take_two_questions(django_assert_num_queries: Any) -> None:
+    for number in range(3):
+        seller(email=f"osoba{number}@example.test")
+
+    with django_assert_num_queries(2):
+        people_who(CASES_VIEW)

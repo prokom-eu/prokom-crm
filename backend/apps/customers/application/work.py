@@ -4,12 +4,16 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from uuid import UUID
 
+from django.db.models import QuerySet
+
 from apps.customers.application.errors import CustomerClosedError
 from apps.customers.application.queries import current_id, family_of, names_of
 from apps.customers.domain.cards import CustomerState
 from apps.customers.models import Customer
+from apps.customers.permissions import CUSTOMERS_VIEW
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
+from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError, visible
 
 
@@ -28,13 +32,17 @@ class NamedCustomer:
 
 def customer_for_work(user: StaffUser | None, customer_id: UUID) -> CustomerForWork:
     """`user` is None for an automation, which has no records of its own."""
-    cards = Customer.objects.filter(pk=current_id(customer_id))
-    card = (visible(user, cards) if user else cards).first()
+    card = _seen(user, customer_id).first()
     if card is None:
         raise RecordDeniedError
     if card.state != CustomerState.ACTIVE:
         raise CustomerClosedError
     return CustomerForWork(card.pk, tuple(map(BusinessLine, card.lines)))
+
+
+def same_customer(first: UUID, second: UUID) -> bool:
+    """Also when one of the cards has been merged into the other."""
+    return current_id(first) == current_id(second)
 
 
 def has_nip(customer_id: UUID) -> bool:
@@ -43,12 +51,20 @@ def has_nip(customer_id: UUID) -> bool:
 
 
 def sees_customer(user: StaffUser | None, customer_id: UUID) -> bool:
+    return user is None or _seen(user, customer_id).exists()
+
+
+def _seen(user: StaffUser | None, customer_id: UUID) -> QuerySet[Customer]:
     cards = Customer.objects.filter(pk=current_id(customer_id))
-    return user is None or visible(user, cards).exists()
+    if user is None:
+        return cards
+    return visible(user, cards) if has_permission(user, CUSTOMERS_VIEW) else cards.none()
 
 
 def named_customers(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCustomer]:
     """Only those that this person may see, under the identifiers that were asked for."""
+    if not has_permission(user, CUSTOMERS_VIEW):
+        return {}
     return {asked: NamedCustomer(one.id, one.name) for asked, one in names_of(user, ids).items()}
 
 

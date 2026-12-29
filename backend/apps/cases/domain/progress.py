@@ -86,6 +86,27 @@ def missing_on_the_way(
     return tuple(missing.values())
 
 
+def furthest_open(steps: Iterable[Step], *, start: int, met: Collection[GateRule]) -> int:
+    """How far back the case has to go when it has lost something that its stages asked for."""
+    way = sorted((step for step in steps if step.position <= start), key=lambda one: one.position)
+    reached = way[0].position
+    for step in way[1:]:
+        if any(gate.rule not in met for gate in step.gates):
+            break
+        reached = step.position
+    return reached
+
+
+def still_confirmed(
+    steps: Iterable[Step], confirmed: Collection[GateRule], *, at: int
+) -> frozenset[GateRule]:
+    """After going back: what a stage left behind asked for, it will ask for again."""
+    steps = tuple(steps)
+    asked = {gate.rule for step in steps if step.position <= at for gate in step.gates}
+    left = {gate.rule for step in steps if step.position > at for gate in step.gates}
+    return frozenset({*confirmed} - (left - asked))
+
+
 def confirmable(said: Set[GateRule]) -> frozenset[GateRule]:
     """What a person may say on their own: not what the system would see."""
     return frozenset(said - SEEN_BY_SYSTEM)

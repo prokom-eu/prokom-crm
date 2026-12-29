@@ -2,28 +2,41 @@
 
 from rest_framework import serializers
 
-from apps.cases.application.writing import LONGEST_STEP, LONGEST_TITLE, LONGEST_WHY
+from apps.cases.application.writing import (
+    LONGEST_DESCRIPTION,
+    LONGEST_STEP,
+    LONGEST_TITLE,
+    LONGEST_WHY,
+)
 from apps.cases.domain.progress import CaseKind, CaseSource, CaseState, GateRule, Outcome
-from core.api.fields import UniqueList, amount, one_of, optional_text
+from core.api.fields import MomentField, UniqueList, amount, one_of, optional_text
 from core.api.serializers import StrictSerializer
 from core.domain.lines import BusinessLine
 
-_LONGEST_DESCRIPTION = 5000
 _LONGEST_SEARCH = 100
 
 
 class CaseDataSerializer(StrictSerializer):
     title = serializers.CharField(max_length=LONGEST_TITLE)
-    description = optional_text(_LONGEST_DESCRIPTION)
+    description = optional_text(LONGEST_DESCRIPTION)
     customer_id = serializers.UUIDField(required=False, allow_null=True)
     # In zlotys, without VAT.
     estimated_net = amount(required=False, allow_null=True, min_value=0)
     source = one_of(CaseSource, required=False)  # type: ignore[assignment]  # why: the name of the field shadows `Field.source`, unused here
 
 
+class WholeCaseSerializer(CaseDataSerializer):
+    """All of it, because a field left out by mistake would clear what somebody has written."""
+
+    description = serializers.CharField(allow_blank=True, max_length=LONGEST_DESCRIPTION)
+    customer_id = serializers.UUIDField(allow_null=True)
+    estimated_net = amount(allow_null=True, min_value=0)
+    source = one_of(CaseSource)
+
+
 class NextStepSerializer(StrictSerializer):
     text = serializers.CharField(max_length=LONGEST_STEP)
-    at = serializers.DateTimeField()
+    at = MomentField()
 
 
 class NewCaseSerializer(StrictSerializer):
@@ -33,13 +46,13 @@ class NewCaseSerializer(StrictSerializer):
     # Both or neither: without them the case waits for somebody to take it.
     owner_id = serializers.UUIDField(required=False, allow_null=True)
     next_step = NextStepSerializer(required=False, allow_null=True)
-    reported_at = serializers.DateTimeField(required=False, allow_null=True)
+    reported_at = MomentField(required=False, allow_null=True)
 
 
 class ChangedCaseSerializer(StrictSerializer):
     # The version that the person had on the screen.
     version = serializers.IntegerField(min_value=1)
-    case = CaseDataSerializer()
+    case = WholeCaseSerializer()
 
 
 class CaseOwnerSerializer(StrictSerializer):
@@ -60,7 +73,7 @@ class ChangedNextStepSerializer(StrictSerializer):
 
 class AnswerSerializer(StrictSerializer):
     # Empty: just now.
-    answered_at = serializers.DateTimeField(required=False, allow_null=True)
+    answered_at = MomentField(required=False, allow_null=True)
 
 
 class ClosingSerializer(StrictSerializer):

@@ -1,6 +1,7 @@
 """A case of another line does not exist for this person, and nobody takes a case of somebody else
 in a roundabout way (docs/21 §2, step 1.4)."""
 
+import inspect
 from collections.abc import Callable
 from dataclasses import replace
 from uuid import UUID
@@ -53,6 +54,15 @@ ON_A_CASE: dict[str, Callable[[Context, UUID], object]] = {
 }
 
 
+QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
+    "case_card": queries.case_card,
+    "case_list": lambda user, _pk: queries.case_list(user, CaseFilters()),
+    "processes": lambda user, _pk: queries.processes(user),
+    "reasons": lambda user, _pk: queries.reasons(user),
+    "possible_owners": lambda user, _pk: queries.possible_owners(user),
+}
+
+
 def agent(user: StaffUser) -> Context:
     return Context(actor=Actor.agent(new_id(), on_behalf_of=user.pk), clock=CLOCK, user=user)
 
@@ -88,16 +98,19 @@ def test_case_of_another_line_cannot_be_read() -> None:
         with pytest.raises(RecordDeniedError):
             queries.case_card(outsider, pk)
     assert queries.case_list(outsider, CaseFilters()).rows == ()
-    asked: list[Callable[[], object]] = [
-        lambda: queries.case_card(without_right, case.pk),
-        lambda: queries.case_list(without_right, CaseFilters()),
-        lambda: queries.processes(without_right),
-        lambda: queries.reasons(without_right),
-        lambda: queries.possible_owners(without_right),
-    ]
-    for ask in asked:
+    for ask in QUERIES.values():
         with pytest.raises(AccessDeniedError):
-            ask()
+            ask(without_right, case.pk)
+
+
+def test_every_query_is_in_the_table() -> None:
+    names = {
+        name
+        for name, one in vars(queries).items()
+        if inspect.isfunction(one) and one.__module__ == queries.__name__ and name[0] != "_"
+    }
+
+    assert names == QUERIES.keys()
 
 
 def test_list_holds_only_the_lines_of_the_person() -> None:
@@ -176,10 +189,47 @@ def test_reopened_case_asks_again() -> None:
     case = closed(owner)
     Case.objects.filter(pk=case.pk).update(confirmed=sorted(ACCEPTED))
 
+    Case.objects.filter(pk=case.pk).update(stage=stage("opieka"))
+
     commands.reopen_case(as_(owner), case_id=case.pk, version=2, next_step=CALL)
 
     case.refresh_from_db()
-    assert case.confirmed == []
+    assert (case.confirmed, case.stage.name) == ([], "kwalifikacja")
+
+
+def test_new_customer_does_not_inherit_the_stage() -> None:
+    owner, first = seller(), customer(nip=NIP)
+    case = led_by(owner, customer_id=first.pk, description="Cztery kamery")
+    commands.change_stage(
+        as_(owner), case_id=case.pk, version=1, stage_id=stage("opieka").pk, confirmed=ACCEPTED
+    )
+    second = customer("Hotel (przykład)")
+
+    commands.edit_case(
+        as_(owner),
+        case_id=case.pk,
+        version=2,
+        case=CaseData(title="Kamery", description="Cztery kamery", customer_id=second.pk),
+    )
+
+    case.refresh_from_db()
+    assert (case.confirmed, case.stage.name) == ([], "kwalifikacja")
+
+
+def test_card_added_to_a_case_without_one_keeps_what_was_said() -> None:
+    owner = seller()
+    case = led_by(owner)
+    Case.objects.filter(pk=case.pk).update(confirmed=["HAS_DEPOSIT"])
+
+    commands.edit_case(
+        as_(owner),
+        case_id=case.pk,
+        version=1,
+        case=CaseData(title="Kamery", customer_id=customer().pk),
+    )
+
+    case.refresh_from_db()
+    assert case.confirmed == ["HAS_DEPOSIT"]
 
 
 def test_agent_only_writes_down_and_plans() -> None:
