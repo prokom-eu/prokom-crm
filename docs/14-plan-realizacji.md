@@ -414,7 +414,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   4. Import pliku jest powtarzalny: drugi import nie tworzy duplikatów.
 
 ### 1.13 Oferty: pieniądze
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #44)
 - **Cel:** jedno miejsce, które liczy sumy, zysk i ostrzeżenia.
 - **Zakres:** `apps/offers/domain/pricing.py`: pozycja, sumy dla obu sposobów liczenia, zysk, marża, narzut, cena z zakupu, ostrzeżenia dla wystawcy.
 - **Poza zakresem:** modele, API, ekrany.
