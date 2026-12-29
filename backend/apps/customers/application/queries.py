@@ -1,3 +1,4 @@
+from dataclasses import replace
 from uuid import UUID
 
 from django.db.models import CharField, Exists, OuterRef, Q, QuerySet, Subquery, Value
@@ -14,7 +15,7 @@ from apps.customers.application.dto import (
     DuplicatePair,
     PersonOnCard,
 )
-from apps.customers.application.events import EVENTS
+from apps.customers.application.events import DUPLICATE_DISMISSED, EVENTS
 from apps.customers.domain.cards import (
     AddressKind,
     ConsentChannel,
@@ -27,9 +28,11 @@ from apps.customers.domain.cards import (
 )
 from apps.customers.domain.identity import name_key
 from apps.customers.models import Address, Consent, Contact, Customer, DuplicateCandidate
+from apps.customers.permissions import CUSTOMERS_VIEW
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.events.application.queries import TimelineEntry, events_of_customers
+from core.permissions.application.access import require_permission
 from core.permissions.application.records import get_visible, visible
 
 PAGE = 50
@@ -50,6 +53,7 @@ def current_id(customer_id: UUID) -> UUID:
 
 
 def customer_card(user: StaffUser, customer_id: UUID) -> CustomerCard:
+    require_permission(user, CUSTOMERS_VIEW)
     cards = Customer.objects.select_related("owner").prefetch_related(
         "contacts__consents", "addresses"
     )
@@ -81,18 +85,24 @@ def customer_timeline(
     user: StaffUser, customer_id: UUID, *, before: UUID | None = None
 ) -> list[TimelineEntry]:
     """What happened to this card and to those that have been merged into it."""
+    require_permission(user, CUSTOMERS_VIEW)
     card = get_visible(user, Customer.objects.all(), current_id(customer_id))
     family = {card.pk}
     joined = family
     while joined := {*Customer.objects.filter(merged_into__in=joined).values_list("pk", flat=True)}:
         family |= joined
     # Events of other apps join the list together with their own rule of who may see them.
-    types = [event_type.name for event_type in EVENTS]
-    return events_of_customers(family, types=types, before=before, limit=PAGE)
+    # A dismissed pair says that a similar card exists, and it may be a card of another line.
+    types = {event_type.name for event_type in EVENTS} - {DUPLICATE_DISMISSED.name}
+    events = events_of_customers(family, types=types, before=before, limit=PAGE)
+    return _without_hidden_cards(user, events)
 
 
 def customer_list(user: StaffUser, filters: CustomerFilters, *, page: int = 1) -> CustomerPage:
-    found = _found(visible(user, Customer.objects.filter(state=filters.state)), filters)
+    require_permission(user, CUSTOMERS_VIEW)
+    # why: a merged card only leads to another one, which this person may not be allowed to see.
+    cards = Customer.objects.filter(state=filters.state).exclude(state=CustomerState.MERGED)
+    found = _found(visible(user, cards), filters)
     start = (page - 1) * PAGE
     rows = found.select_related("owner").annotate(city=_city()).order_by("name", "id")
     # One more than the page says whether there is a next one.
@@ -101,6 +111,7 @@ def customer_list(user: StaffUser, filters: CustomerFilters, *, page: int = 1) -
 
 
 def duplicates_to_decide(user: StaffUser) -> list[DuplicatePair]:
+    require_permission(user, CUSTOMERS_VIEW)
     waiting = DuplicateCandidate.objects.filter(
         decision="", first__state=CustomerState.ACTIVE, second__state=CustomerState.ACTIVE
     )
@@ -114,6 +125,20 @@ def duplicates_to_decide(user: StaffUser) -> list[DuplicatePair]:
         )
         for pair in pairs
     ]
+
+
+def _without_hidden_cards(user: StaffUser, events: list[TimelineEntry]) -> list[TimelineEntry]:
+    """After undoing a merge the other card may belong to a line that this person does not have."""
+    others = {event.id: UUID(other) for event in events if (other := _other_card(event))}
+    cards = visible(user, Customer.objects.filter(pk__in=others.values()))
+    seen = {*cards.values_list("pk", flat=True)}
+    hidden = {event_id for event_id, other in others.items() if other not in seen}
+    return [replace(event, details={}) if event.id in hidden else event for event in events]
+
+
+def _other_card(event: TimelineEntry) -> str | None:
+    data = event.details.get("data")
+    return data.get("from_id") if isinstance(data, dict) else None
 
 
 def _found(customers: QuerySet[Customer], filters: CustomerFilters) -> QuerySet[Customer]:

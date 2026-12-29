@@ -10,7 +10,7 @@ Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych
 - Dane firmy po NIP z GUS: nazwa, REGON, adres. NIP sprawdzamy sumą kontrolną przed zapytaniem.
 - Wykrywanie podwójnych kart po NIP, telefonie, e-mailu i podobnej nazwie. Wynik to lista do decyzji, a nie blokada.
 - Scalanie dwóch kart: sprawy, oferty, osoby i zdarzenia przechodzą na kartę docelową, stara karta zostaje jako scalona i przekierowuje.
-- Zgody na kontakt osobno dla każdej osoby, kanału i celu, z datą, źródłem i wersją treści. Adres podany do wysłania oferty nie jest zgodą na reklamy. Cofnięcie zostawia wpis z datą, a nowa zgoda to nowy wpis. Cofnąć zgodę można także na karcie z archiwum.
+- Zgody na kontakt osobno dla każdej osoby, kanału i celu, z datą, źródłem i wersją treści. Adres podany do wysłania oferty nie jest zgodą na reklamy. Cofnięcie zostawia wpis z datą, a nowa zgoda to nowy wpis. Cofnąć zgodę można także na karcie z archiwum. Zgoda dotyczy jednego numeru albo adresu: gdy osoba go zmieni, zgoda się kończy, a na nowy trzeba zapytać. Zgody starszej niż ostatnie cofnięcie nie da się wpisać. Wysyłka (fala późniejsza) sprawdza cofnięcie po adresie, bo ta sama osoba może być na dwóch kartach.
 - Oś czasu z dziennika zdarzeń.
 - Import z Subiekta przez program w firmie: kontrahenci trafiają do poczekalni, a potem na karty (krok 1.2).
 
@@ -24,13 +24,13 @@ Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych
 | E-mail | małe litery, bez spacji |
 | Opiekun | każda aktywna karta ma jednego opiekuna; karty z importu dostają opiekuna linii |
 | Usunięcie | karty nie usuwamy; archiwizujemy albo scalamy |
-| Widoczność | kartę widzi osoba, która ma włączoną choć jedną linię tego klienta; cudza karta wygląda jak nieistniejąca, także na liście podwójnych i jako „kto polecił” |
+| Widoczność | kartę widzi osoba, która ma włączoną choć jedną linię tego klienta; cudza karta wygląda jak nieistniejąca, także na liście podwójnych, w historii i jako „kto polecił”; zapis karty przez osobę, która nie widzi płatnika, niczego w nim nie zmienia |
 | Linie | karta ma co najmniej jedną; dodać można każdą, zabrać tylko swoją; opiekun musi widzieć kartę |
 | Równoczesna zmiana | karta ma numer wersji; kto zapisuje starą, dostaje odmowę, a praca pierwszej osoby zostaje |
 | Podwójne po nazwie | tylko firmy i instytucje; dwie osoby o tym samym nazwisku to zwykle dwie osoby |
 | Scalanie | karta docelowa zachowuje swoje pola, puste uzupełnia z drugiej, a człowiek może wskazać, które pola wziąć z drugiej; linie się sumują; główną osobą zostaje osoba z karty docelowej |
-| Cofnięcie scalenia | do następnej zmiany karty docelowej; potem nie wiadomo, czyja była ta zmiana |
-| Dziennik zdarzeń | nazwy zmienionych pól, nigdy ich treść, bo dziennika nie da się wyczyścić |
+| Cofnięcie scalenia | do następnej zmiany karty docelowej; potem nie wiadomo, czyja była ta zmiana. Cofa osoba, która widzi obie karty. Kilka scaleń cofa się od ostatniego. Kopia starych danych znika, gdy nie można już cofać |
+| Dziennik zdarzeń | nazwy zmienionych pól, nigdy ich treść, bo dziennika nie da się wyczyścić; wyjątek: linie przed i po, żeby było wiadomo, kto komu otworzył kartę |
 | Dane z Subiekta | pola prowadzone przez Subiekta (nazwa z faktury, NIP, adres siedziby) aktualizują się z importu; pola CRM (opiekun, osoby, notatki) nigdy nie są nadpisywane |
 
 ### Karta klienta (plansza `Klient`)

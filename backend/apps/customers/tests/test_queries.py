@@ -4,9 +4,14 @@ from typing import Any
 
 import pytest
 
-from apps.customers.application.commands import add_address, add_person, archive_customer
+from apps.customers.application.commands import (
+    add_address,
+    add_person,
+    archive_customer,
+    merge_customers,
+)
 from apps.customers.application.dto import AddressData, CustomerFilters, CustomerName, PersonData
-from apps.customers.application.queries import PAGE, customer_card, customer_list
+from apps.customers.application.queries import PAGE, customer_card, customer_list, customer_timeline
 from apps.customers.domain.cards import AddressKind, CustomerKind, CustomerState
 from apps.customers.tests.builders import (
     ANNA,
@@ -19,6 +24,10 @@ from apps.customers.tests.builders import (
     seller,
 )
 from core.auth.tests.builders import staff
+from core.dataclass.classes import DataClass
+from core.domain.ids import new_id
+from core.events.domain.actor import ActorKind
+from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
 
 pytestmark = pytest.mark.django_db
@@ -138,3 +147,31 @@ def test_list_of_fifty_asks_the_database_as_often_as_a_short_one(
     assert (len(page.rows), page.has_more) == (PAGE, True)
     second = customer_list(anna, CustomerFilters(), page=2)
     assert ([row.name for row in second.rows], second.has_more) == ([f"Klient {PAGE}"], False)
+
+
+def test_timeline_shows_the_newest_first_and_the_older_on_demand() -> None:
+    added = customer(person=ANNA)
+    for name in ("Ewa", "Jan"):
+        add_person(as_(boss()), customer_id=added.pk, person=PersonData(first_name=name))
+
+    newest, middle, oldest = customer_timeline(boss(), added.pk)
+
+    assert (newest.type, oldest.type) == ("customer.contact.added", "customer.created")
+    assert (newest.actor_name, newest.actor_kind) == (boss().full_name, ActorKind.HUMAN)
+    assert customer_timeline(boss(), added.pk, before=newest.id) == [middle, oldest]
+
+
+def test_timeline_leaves_out_confidential_events() -> None:
+    added = customer()
+    values = Event.objects.values().get()
+    Event.objects.create(**{**values, "id": new_id(), "data_class": DataClass.CONFIDENTIAL})
+
+    assert len(customer_timeline(boss(), added.pk)) == 1
+
+
+def test_merged_cards_are_not_on_any_list() -> None:
+    source, target = customer("Watra"), customer("Karczma Watra")
+    merge_customers(as_(boss()), source_id=source.pk, target_id=target.pk)
+
+    assert names(boss()) == ["Karczma Watra"]
+    assert names(boss(), state=CustomerState.MERGED) == []

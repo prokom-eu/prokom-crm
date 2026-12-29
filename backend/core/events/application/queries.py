@@ -7,6 +7,7 @@ from uuid import UUID
 
 from core.auth.models import StaffUser
 from core.dataclass.classes import DataClass
+from core.events.domain.actor import ActorKind
 from core.events.models import Event
 
 _FOR_EVERYBODY_IN_THE_TEAM = (DataClass.PUBLIC.value, DataClass.INTERNAL.value)
@@ -19,6 +20,8 @@ class TimelineEntry:
     occurred_at: datetime
     # Empty for a program.
     actor_name: str
+    # An agent works in the name of a person, and it has to be seen.
+    actor_kind: ActorKind
     subject_kind: str
     subject_id: UUID | None
     details: Mapping[str, object]
@@ -50,6 +53,7 @@ def events_of_customers(
             type=event.type,
             occurred_at=event.occurred_at,
             actor_name=names.get(_person_of(event), ""),
+            actor_kind=ActorKind(event.actor_kind),
             subject_kind=event.subject_kind,
             subject_id=event.subject_id,
             details=event.payload,
