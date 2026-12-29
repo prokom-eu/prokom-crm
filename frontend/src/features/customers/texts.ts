@@ -40,6 +40,7 @@ export const texts = {
     INSTITUTION: "Instytucje",
     PERSON: "Osoby prywatne",
     MINE: "Moi klienci",
+    ARCHIVED: "W archiwum",
   },
   columns: { name: "Klient", kind: "Rodzaj", lines: "Linie", owner: "Opiekun" },
   pairs: {
@@ -74,7 +75,7 @@ export const texts = {
     shortName: "Nazwa skrócona",
     regon: "REGON",
     howToTalk: "Jak z nim rozmawiać",
-    howToTalkHint: "Kiedy dzwonić, kto decyduje. Klient nigdy tego nie widzi.",
+    howToTalkHint: "Kiedy dzwonić, kto decyduje. Nie ma tego w Strefie ani w ofercie.",
     firstName: "Imię",
     lastName: "Nazwisko",
     role: "Kim jest",

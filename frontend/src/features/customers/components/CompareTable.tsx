@@ -1,12 +1,12 @@
 import type { Customer, Takeable } from "../api";
 import { duplicateTexts as texts } from "../duplicateTexts";
-import { type Choice, choicesFor, KEPT } from "../lib/duplicates";
+import { type Choice, choicesFor, KEPT, pointedOf } from "../lib/duplicates";
 
 interface Props {
   first: Customer;
   second: Customer;
   taken: Takeable[];
-  onChange: (taken: Takeable[]) => void;
+  onPick: (field: Takeable, card: "first" | "second") => void;
 }
 
 const ROW =
@@ -14,7 +14,7 @@ const ROW =
 const NAME = "col-span-2 text-small text-ink-muted tablet:col-span-1";
 
 /** Każdy wiersz to jeden wybór. Zostaje pierwsza karta, z drugiej bierzemy wskazane pola. */
-export function CompareTable({ first, second, taken, onChange }: Props) {
+export function CompareTable({ first, second, taken, onPick }: Props) {
   return (
     <div className="min-w-0 wrap-anywhere">
       <div aria-hidden className="grid grid-cols-2 gap-2.5 pb-3 tablet:grid-cols-[8rem_1fr_1fr]">
@@ -29,20 +29,36 @@ export function CompareTable({ first, second, taken, onChange }: Props) {
           values={[choice.value(first), choice.value(second)]}
           isSecond={taken.includes(choice.field)}
           onChange={(isSecond) => {
-            const others = taken.filter((field) => field !== choice.field);
-            onChange(isSecond ? [...others, choice.field] : others);
+            onPick(choice.field, isSecond ? "second" : "first");
           }}
         />
       ))}
       {KEPT.map(({ label, value }) => (
-        <div key={label} className={ROW}>
-          <p className={NAME}>
-            {label}, {texts.both}
-          </p>
-          <p className="px-4">{value(first) || texts.empty}</p>
-          <p className="px-4">{value(second) || texts.empty}</p>
-        </div>
+        <Shown
+          key={label}
+          name={`${label}, ${texts.both}`}
+          values={[value(first), value(second)]}
+        />
       ))}
+      {pointedOf(first, second).map((one) => (
+        <Shown
+          key={one.label}
+          name={`${one.label}, ${texts.onlyFirst}`}
+          values={[one.first, one.second]}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** To, czego się nie wybiera. */
+function Shown({ name, values }: { name: string; values: (string | undefined)[] }) {
+  const [first, second] = values;
+  return (
+    <div className={ROW}>
+      <p className={NAME}>{name}</p>
+      <p className="px-4">{first || texts.empty}</p>
+      <p className="px-4">{second || texts.empty}</p>
     </div>
   );
 }

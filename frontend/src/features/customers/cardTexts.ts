@@ -44,6 +44,7 @@ export const cardTexts = {
   owners: {
     open: "Zmień opiekuna",
     title: "Kto się nim zajmie",
+    loading: "Wczytuję listę osób",
     submit: "Zmień",
     done: "Opiekun zmieniony",
   },
@@ -74,6 +75,10 @@ export const cardTexts = {
   consents: {
     title: "Zgody",
     none: "Brak zgód na przypomnienia i reklamy.",
+    proof: (source: string, version: string) => `${source}, treść ${version}`,
+    chooseSource: "Wybierz, jak się zgodził.",
+    choosePurpose: "Wybierz, w jakiej sprawie.",
+    endsWithChange: "Zmiana kończy zgody na ten numer albo adres. Zapytaj o nowe.",
     since: (date: string) => `od ${date}`,
     withdrawn: (date: string) => `cofnięta ${date}`,
     otherAddress: (date: string) => `skończyła się ${date}, bo zmienił się numer albo adres`,

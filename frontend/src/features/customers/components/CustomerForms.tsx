@@ -6,6 +6,7 @@ import { readMany } from "@/features/forms/lib/read";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
+import { Skeleton } from "@/shared/ui/Skeleton";
 import { TextArea } from "@/shared/ui/TextArea";
 
 import { archiveCustomer, type CardData, changeCustomer, changeOwner, type Customer } from "../api";
@@ -127,8 +128,10 @@ export function ChangeOwner({ customer }: { customer: Customer }) {
             options={possible.data.map(({ id, name }) => ({ value: id, label: name }))}
             start={opened.owner_id}
           />
-        ) : (
+        ) : possible.isError ? (
           <LoadProblem question={possible} />
+        ) : (
+          <Skeleton label={owners.loading} lines={2} />
         )
       }
     </FormDialog>

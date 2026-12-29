@@ -18,6 +18,13 @@ export const initialsOf = (name: string) =>
 export const personName = ({ first_name, last_name }: Pick<Person, "first_name" | "last_name">) =>
   `${first_name} ${last_name}`.trim();
 
+/** Adres może mieć znaki, które w linku dopisałyby ukrytego odbiorcę. */
+export function mailtoOf(email: string) {
+  const at = email.lastIndexOf("@");
+  const [name, domain] = [email.slice(0, at), email.slice(at + 1)].map(encodeURIComponent);
+  return `mailto:${name ?? ""}@${domain ?? ""}`;
+}
+
 /** Karta i jej wersja z ekranu: serwer odmawia, gdy ktoś zmienił ją w międzyczasie. */
 export const onScreen = ({ id, version }: Customer) => ({ customer_id: id, version });
 
@@ -40,5 +47,6 @@ export const FILTER_CHOICES = choicesOf<Filter>(texts.filters);
 export function searchOf(filter: Filter, text: string, me: string): Search {
   const asked = text ? { text } : {};
   if (filter === "ALL") return asked;
+  if (filter === "ARCHIVED") return { ...asked, state: filter };
   return filter === "MINE" ? { ...asked, owner_id: me } : { ...asked, kind: filter };
 }

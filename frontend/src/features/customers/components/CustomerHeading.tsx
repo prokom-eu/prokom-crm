@@ -4,7 +4,7 @@ import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import type { Customer } from "../api";
 import { cardTexts } from "../cardTexts";
-import { initialsOf, personName } from "../lib/customers";
+import { initialsOf, mailtoOf, personName } from "../lib/customers";
 import { KINDS } from "../texts";
 
 const ROUND =
@@ -14,7 +14,7 @@ const ROUND =
 export function CustomerHeading({ customer }: { customer: Customer }) {
   const main = customer.people.find(({ is_main }) => is_main);
   const who = main ? personName(main) || customer.name : "";
-  const about = main ? [personName(main), main.role] : [KINDS[customer.kind]];
+  const about = main ? [personName(main), main.role].filter(Boolean).join(", ") : "";
   return (
     <header className="flex flex-wrap items-center gap-4.5">
       <span
@@ -26,7 +26,7 @@ export function CustomerHeading({ customer }: { customer: Customer }) {
       <div className="min-w-0 flex-1 basis-60 wrap-anywhere">
         <h1 className="text-screen leading-none font-bold">{customer.name}</h1>
         <p className="mt-2.5 text-lead text-ink-muted">
-          {about.filter(Boolean).join(", ")}. {cardTexts.owner(customer.owner_name)}
+          {about || KINDS[customer.kind]}. {cardTexts.owner(customer.owner_name)}
         </p>
         {customer.state === "ARCHIVED" && (
           <div className="mt-2">
@@ -42,7 +42,7 @@ export function CustomerHeading({ customer }: { customer: Customer }) {
             </a>
           )}
           {main.email && (
-            <a href={`mailto:${main.email}`} aria-label={cardTexts.write(who)} className={ROUND}>
+            <a href={mailtoOf(main.email)} aria-label={cardTexts.write(who)} className={ROUND}>
               <Mail aria-hidden className="size-5" />
             </a>
           )}

@@ -58,6 +58,8 @@ export function NewCustomerForm({ owners, me }: { owners: Owner[]; me: string })
   const mistake = (name: string) => mistakes[name]?.join(" ");
   return (
     <form
+      // why: dane klientów nie mają zostać w podpowiedziach wspólnego komputera.
+      autoComplete="off"
       onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         mutate(readerOf(event.currentTarget));

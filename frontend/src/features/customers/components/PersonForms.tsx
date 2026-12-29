@@ -11,7 +11,7 @@ import { cardTexts } from "../cardTexts";
 import { onScreen, personName } from "../lib/customers";
 import { texts } from "../texts";
 
-const { people } = cardTexts;
+const { consents, people } = cardTexts;
 const { fields } = texts;
 const MAIN = "main";
 
@@ -25,6 +25,8 @@ const readPerson = (read: Read) => ({
 });
 
 function PersonFields({ person, mistake }: { person?: Person; mistake: Mistake }) {
+  const hasConsent = person?.consents.some(({ withdrawn_at }) => !withdrawn_at);
+  const warning = hasConsent ? consents.endsWithChange : undefined;
   return (
     <>
       <Field
@@ -48,6 +50,7 @@ function PersonFields({ person, mistake }: { person?: Person; mistake: Mistake }
       />
       <Field
         label={fields.phone}
+        hint={warning}
         name="phone"
         type="tel"
         maxLength={40}
@@ -56,6 +59,7 @@ function PersonFields({ person, mistake }: { person?: Person; mistake: Mistake }
       />
       <Field
         label={fields.email}
+        hint={warning}
         name="email"
         type="email"
         maxLength={254}

@@ -4,10 +4,10 @@ import type { Page } from "@playwright/test";
 
 const WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7];
 
-/** Zmyślony NIP z poprawną cyfrą kontrolną. */
+/** Zmyślony NIP z poprawną cyfrą kontrolną. Na „000” nie zaczyna się żaden prawdziwy. */
 export function madeUpNip(): string {
   for (;;) {
-    const digits = `99${String(randomInt(10 ** 7)).padStart(7, "0")}`;
+    const digits = `000${String(randomInt(1, 10 ** 6)).padStart(6, "0")}`;
     const control = WEIGHTS.reduce((sum, weight, at) => sum + weight * Number(digits[at]), 0) % 11;
     if (control < 10) return `${digits}${String(control)}`;
   }

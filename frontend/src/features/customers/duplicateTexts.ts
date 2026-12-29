@@ -18,7 +18,9 @@ export const duplicateTexts = {
   field: "Pole",
   empty: "brak",
   both: "zostaje z obu kart",
+  onlyFirst: "zostaje z pierwszej, a gdy jej brak, z drugiej",
   phones: "Telefony",
+  emails: "E-maile",
   addresses: "Adresy",
   same: "To ta sama, połącz karty",
   separate: "To dwaj różni klienci",
@@ -27,7 +29,7 @@ export const duplicateTexts = {
   dismissed: "Zapisane: to dwaj różni klienci",
   what: {
     title: "Co się połączy",
-    text: "Nic nie zginie. Ludzie, adresy i obie historie trafią na pierwszą kartę. Połączenie cofniesz do następnej zmiany na niej.",
+    text: "Ludzie, adresy i obie historie trafią na pierwszą kartę. Połączenie cofniesz do następnej zmiany na niej.",
   },
   queue: { title: "W kolejce", check: "Sprawdź" },
   doneTitle: "Nie ma podwójnych kart",

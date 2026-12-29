@@ -26,6 +26,8 @@ test("klienci, nowy klient, karta i podwójne karty", async ({ page }) => {
   await dialog.getByLabel("Miejscowość").fill("Rabka-Zdrój");
   await dialog.getByRole("button", { name: "Dodaj" }).click();
   await page.getByRole("button", { name: /^Zapisz zgodę/ }).click();
+  await dialog.getByRole("radio", { name: "Przypomnienia" }).click();
+  await dialog.getByRole("radio", { name: "Osobiście" }).click();
   await dialog.getByLabel("Wersja treści zgody").fill("2027-01");
   await shoot(page, "zgoda", { fullPage: false });
   await dialog.getByRole("button", { name: "Zapisz zgodę" }).click();
@@ -40,7 +42,7 @@ test("klienci, nowy klient, karta i podwójne karty", async ({ page }) => {
   await calm(page);
   await shoot(page, "podwojne");
   await page.getByRole("link", { name: "Wróć do klientów" }).click();
-  await expect(page.getByRole("link", { name: /Hotel Zmyślony Górski/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Hotel Zmyślony Górski/ }).first()).toBeVisible();
   await calm(page);
   await shoot(page, "klienci");
 });

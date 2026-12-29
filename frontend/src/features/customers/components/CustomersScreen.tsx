@@ -51,6 +51,7 @@ export function CustomersScreen() {
           <Field
             label={list.search}
             type="search"
+            autoComplete="off"
             maxLength={100}
             value={typed}
             onChange={(event) => {

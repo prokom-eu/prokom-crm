@@ -1,3 +1,5 @@
+import { formatPhone } from "@/shared/format";
+
 import type { Consent, Person } from "../api";
 import { CHANNELS } from "../cardTexts";
 import { choicesOf } from "./customers";
@@ -10,8 +12,13 @@ export const givenFor = (person: Person, channel: Channel) =>
 
 /** Tylko to, na co osoba ma numer albo adres. Zgodę w Strefie klient daje sam. */
 export const channelsOf = (person: Person) =>
-  choicesOf(CHANNELS).filter(({ value }) => value !== "PORTAL" && givenFor(person, value));
+  choicesOf(CHANNELS)
+    .filter(({ value }) => value !== "PORTAL" && givenFor(person, value))
+    .map(({ value, label }) => ({
+      value,
+      label: `${label}: ${formatPhone(givenFor(person, value))}`,
+    }));
 
 /** Dzień z pola daty jako chwila. Dziś to teraz, bo zgody z przyszłości serwer nie przyjmie. */
-export const momentOf = (day: string, today: string, now = new Date()) =>
-  day === today ? now.toISOString() : new Date(`${day}T12:00:00`).toISOString();
+export const momentOf = (day: string, today: string, now: string) =>
+  day === today ? now : new Date(`${day}T12:00:00`).toISOString();

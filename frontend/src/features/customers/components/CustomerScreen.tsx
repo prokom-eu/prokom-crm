@@ -29,8 +29,7 @@ export function CustomerScreen({ id }: { id: string }) {
   const question = useQuery({ queryKey: queryKeys.customer(id), queryFn: () => fetchCustomer(id) });
   const customer = question.data;
   if (isRefused(question.error)) return <MissingScreen />;
-  const canEdit =
-    (me?.permissions.includes(CUSTOMERS_EDIT) ?? false) && customer?.state === "ACTIVE";
+  const mayEdit = me?.permissions.includes(CUSTOMERS_EDIT) ?? false;
   return (
     <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <div>
@@ -43,12 +42,14 @@ export function CustomerScreen({ id }: { id: string }) {
       </div>
       {question.isPending && <Skeleton label={cardTexts.loading} lines={6} />}
       {question.isError && !customer && <LoadProblem question={question} />}
-      {customer && <CustomerCard customer={customer} canEdit={canEdit} />}
+      {customer && <CustomerCard customer={customer} mayEdit={mayEdit} />}
     </main>
   );
 }
 
-function CustomerCard({ customer, canEdit }: { customer: Customer; canEdit: boolean }) {
+function CustomerCard({ customer, mayEdit }: { customer: Customer; mayEdit: boolean }) {
+  // Karta z archiwum jest do czytania. Zgodę cofa się na niej tak samo.
+  const canEdit = mayEdit && customer.state === "ACTIVE";
   return (
     <>
       <CustomerHeading customer={customer} />
@@ -67,7 +68,7 @@ function CustomerCard({ customer, canEdit }: { customer: Customer; canEdit: bool
           <Addresses customer={customer} canEdit={canEdit} />
         </div>
         <div className="flex min-w-0 flex-col gap-4.5">
-          <People customer={customer} canEdit={canEdit} />
+          <People customer={customer} canEdit={canEdit} canWithdraw={mayEdit} />
           <Timeline customer={customer.id} />
         </div>
       </div>

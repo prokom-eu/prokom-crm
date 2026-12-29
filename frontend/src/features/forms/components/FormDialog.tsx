@@ -10,7 +10,7 @@ import { Dialog } from "@/shared/ui/Dialog";
 import { useToast } from "@/shared/ui/Toast";
 import { useRequestKey } from "@/shared/useRequestKey";
 
-import { adviceFromServer, isConflict } from "../lib/advice";
+import { adviceFromServer, isConflict, isOutdated } from "../lib/advice";
 import { type Read, readerOf } from "../lib/read";
 import { texts } from "../texts";
 
@@ -53,7 +53,7 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
       onSaved?.(read, answer);
       toast.show(typeof done === "string" ? done : done(read));
     },
-    onError: (problem) => (isConflict(problem) ? refresh() : undefined),
+    onError: (problem) => (isOutdated(problem) ? refresh() : undefined),
   });
   const start = () => {
     reset();
@@ -79,7 +79,13 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
       {...(text ? { text } : {})}
       trigger={trigger}
     >
-      <form key={opened.times} onSubmit={send} className="flex flex-col gap-4">
+      <form
+        key={opened.times}
+        onSubmit={send}
+        className="flex flex-col gap-4"
+        // why: dane klientów nie mają zostać w podpowiedziach wspólnego komputera.
+        autoComplete="off"
+      >
         {children((name) => mistakes[name]?.join(" "), opened.item)}
         <ErrorNote error={error} advice={adviceFromServer} />
         {canReload && (

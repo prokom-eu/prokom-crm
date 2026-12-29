@@ -7,6 +7,9 @@ const CONFLICTS = ["catalog_changed", "customer_changed"];
 export const isConflict = (error: unknown) =>
   error instanceof ApiProblem && CONFLICTS.includes(error.code);
 
+/** Ekran pokazuje coś, czego już nie ma: po odświeżeniu nie zaprosi do tego samego błędu. */
+export const isOutdated = (error: unknown) => error instanceof ApiProblem && error.status === 409;
+
 /** Brak prawa i nieistniejący rekord: serwer celowo ich nie rozróżnia. */
 export const isRefused = (error: unknown) =>
   error instanceof ApiProblem && [403, 404].includes(error.status);

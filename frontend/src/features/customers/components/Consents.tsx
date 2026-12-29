@@ -4,14 +4,20 @@ import { formatDate, formatPhone } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 
 import { type Consent, type Person, withdrawConsent } from "../api";
-import { cardTexts, CHANNELS, PURPOSES } from "../cardTexts";
+import { cardTexts, CHANNELS, CONSENT_SOURCES, PURPOSES } from "../cardTexts";
 import { GiveConsent } from "./GiveConsent";
 
 const { consents } = cardTexts;
 const nameOf = ({ channel, purpose }: Consent) => `${CHANNELS[channel]}: ${PURPOSES[purpose]}`;
 
-/** Zgody jednej osoby. Zapisać i cofnąć można tylko na karcie, którą ktoś prowadzi. */
-export function Consents({ person, canEdit }: { person: Person; canEdit: boolean }) {
+interface Props {
+  person: Person;
+  canEdit: boolean;
+  canWithdraw: boolean;
+}
+
+/** Zgody jednej osoby. Cofnąć można każdą, także na karcie z archiwum. */
+export function Consents({ person, canEdit, canWithdraw }: Props) {
   return (
     <div className="mt-1 rounded-field bg-neutral px-4 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
@@ -27,10 +33,11 @@ export function Consents({ person, canEdit }: { person: Person; canEdit: boolean
             <p className="min-w-0 text-small">
               <span className="block font-name">{nameOf(consent)}</span>
               <span className="text-ink-muted">
-                {formatPhone(consent.given_for)} {stateOf(consent)}
+                {formatPhone(consent.given_for)} {stateOf(consent)}.{" "}
+                {consents.proof(CONSENT_SOURCES[consent.source], consent.text_version)}
               </span>
             </p>
-            {canEdit && !consent.withdrawn_at && <Withdraw consent={consent} />}
+            {canWithdraw && !consent.withdrawn_at && <Withdraw consent={consent} />}
           </li>
         ))}
       </ul>
