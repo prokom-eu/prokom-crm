@@ -1,4 +1,4 @@
-"""An error of the database names the rule that was broken, never the refused values (docs/09 §2)."""
+"""An error of the database names the broken rule, never the refused values (docs/09 §2)."""
 
 import io
 import logging
