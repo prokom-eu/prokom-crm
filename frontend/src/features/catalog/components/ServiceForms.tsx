@@ -2,22 +2,31 @@
 
 import { Plus } from "lucide-react";
 
-import { companyToday } from "@/shared/format";
+import { companyToday, formatDate } from "@/shared/format";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 
 import { addService, changeService, type Service, setRate } from "../api";
+import { EVERY_LINE, type LineChoice } from "../lib/priceList";
 import { texts } from "../texts";
-import { FormDialog } from "./FormDialog";
+import { FormDialog, type Read } from "./FormDialog";
 import { RateFields, readRate } from "./RateFields";
 import { readService, ServiceFields } from "./ServiceFields";
 
-export function AddService() {
+/** Po zapisie ekran sprawdza, czy filtr nie chowa usługi, która zmieniła linię. */
+type OnLine = (line: LineChoice) => void;
+const tell = (onLine: OnLine) => (read: Read) => {
+  onLine((read("line") || EVERY_LINE) as LineChoice);
+};
+
+export function AddService({ onLine }: { onLine: OnLine }) {
   return (
     <FormDialog
       title={texts.add.title}
       submit={texts.add.submit}
       done={texts.add.done}
+      item={null}
+      onSaved={tell(onLine)}
       save={(read, key) => addService({ service: readService(read), rate: readRate(read) }, key)}
       trigger={
         <Button>
@@ -36,23 +45,26 @@ export function AddService() {
   );
 }
 
-export function ChangeService({ service }: { service: Service }) {
-  const { id, name, version, vat_rate } = service;
+export function ChangeService({ service, onLine }: { service: Service; onLine: OnLine }) {
   return (
     <FormDialog
       title={texts.change.title}
       text={texts.change.text}
       submit={texts.change.submit}
       done={texts.change.done}
+      item={service}
+      onSaved={tell(onLine)}
       // why: PUT zapisuje całość, a stawki VAT nie ma w formularzu, więc wraca taka, jaka była.
-      save={(read) => changeService(id, { version, service: { ...readService(read), vat_rate } })}
+      save={(read, _key, { id, version, vat_rate }) =>
+        changeService(id, { version, service: { ...readService(read), vat_rate } })
+      }
       trigger={
-        <Button tone="quiet" size="inRow" aria-label={texts.change.openNamed(name)}>
+        <Button tone="quiet" size="inRow" aria-label={texts.change.openNamed(service.name)}>
           {texts.change.open}
         </Button>
       }
     >
-      {(mistake) => <ServiceFields service={service} mistake={mistake} />}
+      {(mistake, opened) => <ServiceFields service={opened} mistake={mistake} />}
     </FormDialog>
   );
 }
@@ -63,9 +75,10 @@ export function NewRate({ service }: { service: Service }) {
       title={texts.rate.title}
       text={texts.rate.text(service.name)}
       submit={texts.rate.submit}
-      done={texts.rate.done}
-      save={(read, key) =>
-        setRate(service.id, { rate: readRate(read), valid_from: read("valid_from") }, key)
+      done={(read) => texts.rate.done(formatDate(read("valid_from")))}
+      item={service}
+      save={(read, key, { id }) =>
+        setRate(id, { rate: readRate(read), valid_from: read("valid_from") }, key)
       }
       trigger={
         <Button tone="quiet" size="inRow" aria-label={texts.rate.openNamed(service.name)}>
@@ -73,9 +86,9 @@ export function NewRate({ service }: { service: Service }) {
         </Button>
       }
     >
-      {(mistake) => (
+      {(mistake, opened) => (
         <>
-          <RateFields service={service} mistake={(name) => mistake(`rate.${name}`)} />
+          <RateFields service={opened} mistake={(name) => mistake(`rate.${name}`)} />
           <Field
             label={texts.fields.from}
             name="valid_from"

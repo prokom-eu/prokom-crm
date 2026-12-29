@@ -48,7 +48,7 @@ describe("zmiany w cenniku", () => {
     fill(dialog, { "Cena netto w zł": "1300" });
     fireEvent.click(dialog.getByRole("button", { name: "Ustal stawkę" }));
 
-    await screen.findByText("Nowa stawka zapisana");
+    await screen.findByText(/Nowa stawka obowiązuje od/);
     expect(api.bodies("POST catalog/services/s2/rates")).toEqual([
       {
         rate: { net: "1300", cost_net: "118.00", minutes: 90 },
@@ -92,7 +92,7 @@ describe("zmiany w cenniku", () => {
     expect(dialog.getByLabelText("Cena netto w zł")).toHaveValue("sto");
 
     fireEvent.click(dialog.getByRole("button", { name: "Ustal stawkę" }));
-    await screen.findByText("Nowa stawka zapisana");
+    await screen.findByText(/Nowa stawka obowiązuje od/);
     const [first, second] = api.keys("POST catalog/services/s2/rates");
     expect(second).toBe(first);
   });

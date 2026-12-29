@@ -13,6 +13,7 @@ export const texts = {
     emptyForOwner: "Dodaj pierwszą usługę. Potem wybierzesz ją w ofercie jednym kliknięciem.",
     emptyForOthers: "Usługi dodaje właściciel systemu. Gdy to zrobi, zobaczysz je tutaj.",
     noneInLine: "W tej linii nie ma jeszcze usług.",
+    shown: (count: number) => `Usługi na liście: ${String(count)}`,
     retry: "Wczytaj jeszcze raz",
   },
   columns: {
@@ -24,6 +25,7 @@ export const texts = {
     line: "Linia",
     change: "Zmiana",
   },
+  form: { reload: "Wczytaj aktualne dane" },
   bundles: {
     title: "Zestawy",
     text: "Zestaw łączy towar z pracą. W ofercie wybierasz jedną pozycję zamiast kilku.",
@@ -52,7 +54,7 @@ export const texts = {
     title: "Nowa stawka",
     text: (name: string) => `${name}. Stare oferty zostają przy swojej cenie.`,
     submit: "Ustal stawkę",
-    done: "Nowa stawka zapisana",
+    done: (day: string) => `Nowa stawka obowiązuje od ${day}`,
   },
   fields: {
     name: "Nazwa",

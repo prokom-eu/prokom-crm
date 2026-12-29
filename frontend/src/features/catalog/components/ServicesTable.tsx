@@ -2,7 +2,7 @@ import { formatMoney } from "@/shared/format";
 import { type Column, DataTable } from "@/shared/ui/DataTable";
 
 import type { Service } from "../api";
-import { formatMinutes, LINES } from "../lib/priceList";
+import { formatMinutes, type LineChoice, LINES } from "../lib/priceList";
 import { texts } from "../texts";
 import { ChangeService, NewRate } from "./ServiceForms";
 
@@ -18,44 +18,51 @@ const NAME: Column<Service> = {
     </>
   ),
 };
-const UNIT: Column<Service> = { key: "unit", header: columns.unit, cell: ({ unit }) => unit };
+const UNIT: Column<Service> = {
+  key: "unit",
+  header: columns.unit,
+  isShort: true,
+  cell: ({ unit }) => unit,
+};
 const COST: Column<Service> = {
   key: "cost",
   header: columns.cost,
-  isNumber: true,
+  isShort: true,
   cell: ({ cost_net }) => cost_net && formatMoney(cost_net),
 };
 const MINUTES: Column<Service> = {
   key: "minutes",
   header: columns.minutes,
-  isNumber: true,
+  isShort: true,
   cell: ({ minutes }) => formatMinutes(minutes),
 };
 const LINE: Column<Service> = {
   key: "line",
   header: columns.line,
+  isShort: true,
   cell: ({ line }) => (
-    <span className="inline-block whitespace-nowrap rounded-pill bg-neutral px-2.5 py-0.5 text-small font-name">
+    <span className="inline-block rounded-pill bg-neutral px-2.5 py-0.5 text-small font-name">
       {line ? LINES[line] : priceList.forEveryLine}
     </span>
   ),
 };
-const CHANGE: Column<Service> = {
+const change = (onLine: (line: LineChoice) => void): Column<Service> => ({
   key: "change",
   header: columns.change,
+  isShort: true,
   cell: (service) => (
-    <span className="flex gap-x-5 whitespace-nowrap">
+    <span className="flex flex-wrap gap-x-5 as-table:flex-nowrap">
       <NewRate service={service} />
-      <ChangeService service={service} />
+      <ChangeService service={service} onLine={onLine} />
     </span>
   ),
-};
+});
 
 /** Gdy przykładowe są tylko niektóre stawki, wiersz mówi, które. */
 const net = (marksExamples: boolean): Column<Service> => ({
   key: "net",
   header: columns.net,
-  isNumber: true,
+  isShort: true,
   cell: (service) => (
     <>
       <span className="font-name">{formatMoney(service.net)}</span>
@@ -70,10 +77,11 @@ interface Props {
   services: Service[];
   marksExamples: boolean;
   showsCost: boolean;
-  canChange: boolean;
+  /** Bez tego nie ma przycisków zmiany. */
+  onLine: ((line: LineChoice) => void) | undefined;
 }
 
-export function ServicesTable({ services, marksExamples, showsCost, canChange }: Props) {
+export function ServicesTable({ services, marksExamples, showsCost, onLine }: Props) {
   const shown = [
     NAME,
     UNIT,
@@ -81,10 +89,11 @@ export function ServicesTable({ services, marksExamples, showsCost, canChange }:
     ...(showsCost ? [COST] : []),
     MINUTES,
     LINE,
-    ...(canChange ? [CHANGE] : []),
+    ...(onLine ? [change(onLine)] : []),
   ];
   return (
     <DataTable
+      isWide
       caption={priceList.title}
       columns={shown}
       rows={services}
