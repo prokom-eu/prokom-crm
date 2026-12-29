@@ -82,4 +82,6 @@ def add(apps, _schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [("cases", "0001_initial")]
+    # why noop: cases may already stand on these stages, so going back leaves them where they are.
+    # Going forward again then stops on the unique names; clear the tables of 0001 first.
     operations = [migrations.RunPython(add, migrations.RunPython.noop)]

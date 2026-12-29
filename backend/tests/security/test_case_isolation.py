@@ -154,10 +154,47 @@ def test_reopened_case_asks_again() -> None:
     case = closed(owner)
     Case.objects.filter(pk=case.pk).update(confirmed=sorted(ACCEPTED))
 
+    Case.objects.filter(pk=case.pk).update(stage=stage("opieka"))
+
     commands.reopen_case(as_(owner), case_id=case.pk, version=2, next_step=CALL)
 
     case.refresh_from_db()
-    assert case.confirmed == []
+    assert (case.confirmed, case.stage.name) == ([], "kwalifikacja")
+
+
+def test_new_customer_does_not_inherit_the_stage() -> None:
+    owner, first = seller(), customer(nip=NIP)
+    case = led_by(owner, customer_id=first.pk, description="Cztery kamery")
+    commands.change_stage(
+        as_(owner), case_id=case.pk, version=1, stage_id=stage("opieka").pk, confirmed=ACCEPTED
+    )
+    second = customer("Hotel (przykład)")
+
+    commands.edit_case(
+        as_(owner),
+        case_id=case.pk,
+        version=2,
+        case=CaseData(title="Kamery", description="Cztery kamery", customer_id=second.pk),
+    )
+
+    case.refresh_from_db()
+    assert (case.confirmed, case.stage.name) == ([], "kwalifikacja")
+
+
+def test_card_added_to_a_case_without_one_keeps_what_was_said() -> None:
+    owner = seller()
+    case = led_by(owner)
+    Case.objects.filter(pk=case.pk).update(confirmed=["HAS_DEPOSIT"])
+
+    commands.edit_case(
+        as_(owner),
+        case_id=case.pk,
+        version=1,
+        case=CaseData(title="Kamery", customer_id=customer().pk),
+    )
+
+    case.refresh_from_db()
+    assert case.confirmed == ["HAS_DEPOSIT"]
 
 
 def test_agent_only_writes_down_and_plans() -> None:

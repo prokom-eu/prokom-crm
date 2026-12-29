@@ -17,20 +17,34 @@ from apps.cases.application.errors import (
     GateClosedError,
     InvalidCaseValueError,
 )
-from apps.cases.domain.progress import CaseState, Gate, GateRule, Step, missing_on_the_way
+from apps.cases.domain.progress import (
+    CaseState,
+    Gate,
+    GateRule,
+    Step,
+    furthest_open,
+    missing_on_the_way,
+    still_confirmed,
+)
 from apps.cases.models import Case, CaseNumber, Stage
 from apps.cases.permissions import CASES_ASSIGN, CASES_VIEW
-from apps.customers.application.work import customer_for_work, has_nip, sees_customer
+from apps.customers.application.work import (
+    customer_for_work,
+    has_nip,
+    same_customer,
+    sees_customer,
+)
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.calendar.business_calendar import company_day
+from core.domain.clock import require_zone
 from core.domain.ids import ObjectRef
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError, visible
 
 # What the person who takes a new case has to do first.
 FIRST_STEP = "Skontaktuj się z klientem"
-LONGEST_TITLE, LONGEST_STEP, LONGEST_WHY = 200, 300, 500
+LONGEST_TITLE, LONGEST_STEP, LONGEST_WHY, LONGEST_DESCRIPTION = 200, 300, 500, 5000
 
 
 def ref(case: Case) -> ObjectRef:
@@ -86,7 +100,7 @@ def write_data(ctx: Context, case: Case, data: CaseData) -> list[str]:
     """Puts the data on the case and returns the names of the fields that differ."""
     wanted = {
         "title": _title(data.title),
-        "description": data.description.strip(),
+        "description": _description(data.description),
         "customer_id": _customer(ctx, case, data.customer_id),
         "estimated_net": _value(data),
         "source": data.source,
@@ -101,6 +115,7 @@ def write_next_step(ctx: Context, case: Case, step: NextStep) -> None:
     text = one_line(step.text, longest=LONGEST_STEP)
     if not text:
         raise CaseNextStepMissingError
+    require_zone(step.at)
     if step.at <= ctx.clock.now():
         raise CaseNextStepInThePastError
     case.next_step, case.next_step_at = text, step.at
@@ -137,10 +152,23 @@ def staff_member(user_id: UUID) -> StaffUser:
     return user
 
 
+def ask_again(ctx: Context, case: Case) -> None:
+    """Nothing that was confirmed counts any more, so the case goes back to where it may be."""
+    case.confirmed = []
+    here = case.stage
+    back = furthest_open(_steps(here), start=here.position, met=_met(ctx, case))
+    if back != here.position:
+        case.stage = Stage.objects.get(pipeline=here.pipeline_id, position=back)
+
+
+def go_back(case: Case, target: Stage) -> None:
+    said = map(GateRule, case.confirmed)
+    case.confirmed = sorted(still_confirmed(_steps(target), {*said}, at=target.position))
+
+
 def require_gates_open(ctx: Context, case: Case, target: Stage) -> None:
-    stages = Stage.objects.filter(pipeline=target.pipeline_id).prefetch_related("gates")
     missing = missing_on_the_way(
-        [_step(stage) for stage in stages],
+        _steps(target),
         start=case.stage.position,
         end=target.position,
         met=_met(ctx, case),
@@ -149,6 +177,12 @@ def require_gates_open(ctx: Context, case: Case, target: Stage) -> None:
         raise GateClosedError(
             missing=[{"rule": gate.rule, "message": gate.message} for gate in missing]
         )
+
+
+def _steps(one: Stage) -> list[Step]:
+    """Of the whole process that this stage belongs to."""
+    stages = Stage.objects.filter(pipeline=one.pipeline_id).prefetch_related("gates")
+    return [_step(stage) for stage in stages]
 
 
 def _step(stage: Stage) -> Step:
@@ -174,6 +208,13 @@ def one_line(text: str, *, longest: int) -> str:
     return line
 
 
+def _description(text: str) -> str:
+    description = text.strip()
+    if len(description) > LONGEST_DESCRIPTION:
+        raise CaseTextTooLongError
+    return description
+
+
 def _title(text: str) -> str:
     title = one_line(text, longest=LONGEST_TITLE)
     if not title:
@@ -190,7 +231,9 @@ def _customer(ctx: Context, case: Case, customer_id: UUID | None) -> UUID | None
         # why: they do not know that they would take somebody away. Naming the hidden one by
         # chance gets the same answer, so it confirms nothing.
         raise CaseCustomerHiddenError
-    if customer_id == old:
+    if old and same_customer(customer_id, old):
+        # why: the screen knows the card that stayed after a merge, and the case may still know
+        # the other one; the merge can be undone, so the case keeps what it has.
         return old
     customer = customer_for_work(ctx.user, customer_id)
     if case.line not in customer.lines:

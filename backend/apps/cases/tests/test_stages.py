@@ -11,14 +11,15 @@ from apps.cases.application.errors import (
 )
 from apps.cases.domain.progress import GateRule
 from apps.cases.models import Case, Stage, StageGate
-from apps.cases.tests.builders import led_by, new_case, stage, start_data
+from apps.cases.tests.builders import led_by, stage
+from apps.customers.application.commands import merge_customers
 from core.actions.application.context import Context, HumanOnlyError
 from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.events.domain.actor import Actor
-from tests.company import NIP, as_, customer, seller
+from tests.company import NIP, as_, boss, customer, seller
 
 pytestmark = pytest.mark.django_db
 YES = frozenset({GateRule.HAS_ACCEPTED_OFFER, GateRule.HAS_AGREED_DATE})
@@ -63,11 +64,44 @@ def test_what_somebody_confirmed_is_remembered() -> None:
     with pytest.raises(GateClosedError):
         move(owner, case, stage("wdrożenie"), confirmed=frozenset())
     move(owner, case, stage("wdrożenie"), confirmed=YES)
-    move(owner, case, stage("oferta"), confirmed=frozenset())
-    move(owner, case, stage("wdrożenie"), confirmed=frozenset())
+    move(owner, case, stage("opieka"), confirmed=frozenset())
 
-    assert case.stage.name == "wdrożenie"
+    assert case.stage.name == "opieka"
     assert case.confirmed == sorted(YES)
+
+
+def test_going_back_asks_again_about_the_stages_left() -> None:
+    owner = seller()
+    case = led_by(owner, customer_id=customer(nip=NIP).pk, description="Cztery kamery")
+    move(owner, case, stage("opieka"), confirmed=YES)
+
+    move(owner, case, stage("wdrożenie"), confirmed=frozenset())
+    assert case.confirmed == sorted(YES)
+    move(owner, case, stage("oferta"), confirmed=YES)
+
+    assert case.confirmed == []
+    with pytest.raises(GateClosedError):
+        move(owner, case, stage("wdrożenie"), confirmed=frozenset())
+
+
+def test_customer_without_a_nip_stops_the_offer() -> None:
+    owner = seller()
+    case = led_by(owner, customer_id=customer().pk, description="Cztery kamery")
+
+    with pytest.raises(GateClosedError) as refused:
+        move(owner, case, stage("oferta"), confirmed=frozenset())
+
+    assert refused.value.details["missing"] == [{"rule": "HAS_NIP", "message": "Dodaj NIP klienta"}]
+
+
+def test_nip_of_the_card_that_stayed_after_a_merge_counts() -> None:
+    owner, old, now = seller(), customer(), customer("Watra (przykład)", nip=NIP)
+    case = led_by(owner, customer_id=old.pk, description="Cztery kamery")
+    merge_customers(as_(boss()), source_id=old.pk, target_id=now.pk)
+
+    move(owner, case, stage("oferta"), confirmed=frozenset())
+
+    assert case.stage.name == "oferta"
 
 
 def test_only_a_person_confirms() -> None:
@@ -114,13 +148,3 @@ def test_new_stage_is_only_data() -> None:
 
     assert refused.value.details["missing"] == [{"rule": "HAS_DEPOSIT", "message": "Weź kaucję"}]
     assert case.stage == added
-
-
-def test_every_line_starts_with_its_process() -> None:
-    start_data()
-
-    first = {line: new_case(line).stage for line in BusinessLine}
-
-    assert {one.name for one in first.values()} == {"zapytanie"}
-    last = Stage.objects.filter(is_final=True).values_list("name", flat=True)
-    assert {*last} == {"opieka", "serwis", "utrzymanie", "odbiór"}

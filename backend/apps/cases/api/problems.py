@@ -19,6 +19,7 @@ _PROBLEMS = {
     ),
     errors.InvalidCaseValueError: ProblemType(400, "Wartość to kwota w złotych, od zera."),
     errors.ReportedInTheFutureError: ProblemType(400, "Zgłoszenie nie może być z przyszłości."),
+    errors.ReportedTooLongAgoError: ProblemType(400, "Ta data jest za dawna. Sprawdź rok."),
     errors.StageOfOtherProcessError: ProblemType(400, "Ten etap należy do innego procesu."),
     errors.InvalidAnswerTimeError: ProblemType(
         400, "Odpowiedź była po zgłoszeniu i nie później niż teraz."

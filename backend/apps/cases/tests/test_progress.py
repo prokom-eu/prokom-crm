@@ -1,6 +1,14 @@
 """Gates on the way (KA 2 of step 1.4)."""
 
-from apps.cases.domain.progress import Gate, GateRule, Step, confirmable, missing_on_the_way
+from apps.cases.domain.progress import (
+    Gate,
+    GateRule,
+    Step,
+    confirmable,
+    furthest_open,
+    missing_on_the_way,
+    still_confirmed,
+)
 
 NIP = Gate(GateRule.HAS_NIP, "Dodaj NIP klienta")
 NEED = Gate(GateRule.HAS_NEED, "Opisz potrzebę")
@@ -26,6 +34,19 @@ def test_stage_already_passed_asks_for_nothing_more() -> None:
     assert missing(3, 4, GateRule.HAS_NIP) == (OFFER,)
     assert missing(4, 1) == ()
     assert missing(1, 2) == ()
+
+
+def test_case_goes_back_only_as_far_as_it_has_to() -> None:
+    assert furthest_open(STEPS, start=4, met=()) == 2
+    assert furthest_open(STEPS, start=4, met=(GateRule.HAS_NIP, GateRule.HAS_NEED)) == 3
+    assert furthest_open(STEPS, start=1, met=()) == 1
+
+
+def test_only_stages_left_behind_ask_again() -> None:
+    said = {GateRule.HAS_ACCEPTED_OFFER, GateRule.HAS_DEPOSIT}
+
+    assert still_confirmed(STEPS, said, at=3) == {GateRule.HAS_DEPOSIT}
+    assert still_confirmed(STEPS, said, at=4) == said
 
 
 def test_person_cannot_confirm_what_the_system_sees() -> None:

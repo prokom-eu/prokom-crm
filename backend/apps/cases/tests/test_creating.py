@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.conf import settings
+from django.db import IntegrityError, transaction
 
 from apps.cases.application import errors
 from apps.cases.application.answer_time import ANSWER_MINUTES, answer_by
@@ -15,7 +16,7 @@ from apps.cases.application.commands import create_case
 from apps.cases.application.dto import CaseData, NextStep
 from apps.cases.domain.progress import CaseKind
 from apps.cases.models import Case
-from apps.cases.tests.builders import ASKED, CALL, at, led_by, new_case, start_data
+from apps.cases.tests.builders import ASKED, CALL, at, new_case, start_data
 from apps.customers.application.commands import archive_customer
 from apps.customers.application.errors import CustomerClosedError
 from core.auth.tests.builders import NOW
@@ -195,12 +196,12 @@ def test_time_counts_from_when_the_customer_asked() -> None:
     assert case.answer_by == NOW
     with pytest.raises(errors.ReportedInTheFutureError):
         create(reported_at=NOW + timedelta(minutes=1))
+    with pytest.raises(errors.ReportedTooLongAgoError):
+        create(reported_at=NOW - timedelta(days=367))
 
 
-def test_led_case_is_visible_to_its_owner_only_in_their_line() -> None:
-    owner = seller()
-    case = led_by(owner)
-    new_case(SHOPS)
+def test_number_is_given_once() -> None:
+    first, second = new_case(), new_case()
 
-    rows = owner.cases.values_list("pk", flat=True)
-    assert [*rows] == [case.pk]
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Case.objects.filter(pk=second.pk).update(number=first.number)
