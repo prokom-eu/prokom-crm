@@ -1,9 +1,14 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import PanelLayout from "@/app/(panel)/layout";
+import PanelLayout from "@/app/(zespol)/(panel)/layout";
 import { Providers } from "@/app/providers";
 
+// Rama ma własne testy w `features/shell`.
+vi.mock("@/features/shell/components/Shell", () => ({
+  Shell: ({ children }: { children: ReactNode }) => children,
+}));
 const incoming = new Headers();
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(incoming) }));
 vi.mock("next/navigation", async (original) => ({

@@ -90,6 +90,8 @@ Dowolny kolor przechodzi przez funkcję, która przyciemnia go albo rozjaśnia, 
 - Szerokość zmienia widoczny uchwyt na krawędzi (mysz, strzałki, dwa kliknięcia przywracają 340 px). Poniżej 1240 px zostaje szyna, a panel wysuwa się po kliknięciu. Poniżej 760 px menu przechodzi na dół ekranu.
 - Skróty: Ctrl K otwiera pasek, Ctrl B zwija menu, Alt i cyfra zmienia obszar.
 - **Pasek u góry:** `22-pasek.md`.
+- Zwinięte menu i okno węższe niż 1240 px działają tak samo: klik w obszar albo Alt z cyfrą wysuwa panel nad treść, a Escape, klik obok, wyjście klawiaturą albo wybór strony go chowa. Rozwija je też przycisk na szynie, bo bez modułów nie ma na niej obszarów. Ctrl B nie działa w polu z tekstem.
+- Gdy osoba nie ma żadnego modułu, menu mówi dlaczego i pokazuje start, „Moje konto” i „Wygląd”. Te trzy ekrany nie zależą od modułów.
 - Pozycję menu daje rejestr modułów (`05-rdzen.md` §6). Pozycja bez modułu albo bez prawa nie istnieje w odpowiedzi API, a nie tylko na ekranie.
 
 Obszary pełnego menu: Dziś, Sprzedaż, Sklep, Realizacja, Pieniądze, Zespół, Firma. Nieużywany obszar się nie pokazuje: w fali 1A widać Dziś i Sprzedaż.
@@ -111,7 +113,7 @@ W fali 1A stanowisko wybiera układ z ekranów, które już istnieją (krok 1.19
 
 ### Telefon
 
-Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` zgodny z trybem.
+Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
 
 ### Strefy i wejście
 
@@ -123,6 +125,7 @@ Baza: shadcn/ui kopiowane do `src/shared/ui` i podpięte pod tokeny. Lista start
 
 Wszystkie stoją na stronie `/podglad` (tylko tryb deweloperski albo `UI_PREVIEW=1` w testach; na serwerze firmy: 404). Strona nie woła API i ma wyłącznie zmyślone dane, bo jej kod i tak jest w plikach aplikacji. Nowy komponent dopisz tam z długą nazwą i kwotą: ta strona jest też celem testów w przeglądarce i `make shots`. Kolumna z numerem, datą albo kwotą w tabeli ma `isNumber`, żeby liczba nie łamała się w środku.
 
+- Rama daje stany wspólne dla wszystkich ekranów: brak internetu (pasek nad treścią), awaria ekranu z ponowieniem, zły adres albo brak prawa (ten sam komunikat, żeby nie zdradzać, że coś istnieje).
 - Każdy ekran ma stany: pusty, ładowanie, błąd, brak sieci, brak prawa (wzór: `Stany`). Każdy mówi, co zrobić.
 - Reakcja do 100 ms: zapis optymistyczny dla czynności odwracalnych. Pieniądze i wysyłka czekają na serwer.
 - Długie nazwy: sprawdzaj na „Gospodarstwo Agroturystyczne i Karczma Watra Wiśniewska-Kowalczyk sp. k.” i na kwocie `1 287 300,50 zł`. Nic nie wychodzi poza kartę.

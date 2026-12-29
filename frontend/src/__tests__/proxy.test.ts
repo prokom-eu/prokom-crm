@@ -14,6 +14,22 @@ function open(path: string, headers: Record<string, string> = {}) {
 const scripts = (policy: string) =>
   policy.split("; ").find((directive) => directive.startsWith("script-src")) ?? "";
 
+describe("Strefa pod adresem przepisanym z kartki", () => {
+  const leadsTo = (path: string) =>
+    proxy(new NextRequest(`https://panel.example.test${path}`)).headers.get("Location");
+
+  it.each([
+    ["/Strefa", "/strefa"],
+    ["/STREFA/oferta/Ab1?k=1", "/strefa/oferta/Ab1?k=1"],
+  ])("%s prowadzi do %s, a nie do logowania pracowników", (path, address) => {
+    expect(leadsTo(path)).toBe(`https://panel.example.test${address}`);
+  });
+
+  it.each(["/strefa", "/strefa/Oferta", "/strefakibica", "/"])("%s zostaje", (path) => {
+    expect(leadsTo(path)).toBeNull();
+  });
+});
+
 describe("polityka skryptów na każdej stronie", () => {
   it("dopuszcza tylko skrypty z kodem jednorazowym", () => {
     const { policy } = open("/");

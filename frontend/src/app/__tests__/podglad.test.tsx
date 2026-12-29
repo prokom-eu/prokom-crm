@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import PreviewPage from "../podglad/page";
+import PreviewPage from "../(zespol)/podglad/page";
 
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
 

@@ -11,7 +11,8 @@ export function createQueryClient(): QueryClient {
     queryCache: new QueryCache({ onError: leaveWhenSessionEnded }),
     mutationCache: new MutationCache({ onError: leaveWhenSessionEnded }),
     defaultOptions: {
-      queries: { retry: mayRetry },
+      // why: powrót sieci to nie praca. Porzucona karta przedłużałaby sesję przy każdym zerwaniu Wi-Fi.
+      queries: { retry: mayRetry, refetchOnReconnect: false },
       // why: bez sieci od razu mówimy o kłopocie, zamiast po cichu czekać z zapisem.
       // `gcTime`: hasło i kody zapasowe znikają z pamięci razem z ekranem, na którym były.
       mutations: { networkMode: "always", gcTime: 0 },

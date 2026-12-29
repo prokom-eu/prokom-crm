@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         )}
         <Radix.Viewport
           label="Powiadomienia ({hotkey})"
-          className="fixed inset-x-3 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-120"
+          className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-120 tablet:bottom-6"
         />
       </Radix.Provider>
     </ToastContext>
