@@ -8,6 +8,8 @@ from apps.customers.application.duplicates import identifiers_of, refresh_duplic
 from apps.customers.application.errors import (
     CityMissingError,
     ConsentExistsError,
+    ConsentForOtherAddressError,
+    ConsentOlderThanWithdrawalError,
     ConsentWithdrawnError,
     CustomerChangedError,
     DuplicateDecidedError,
@@ -36,6 +38,7 @@ from apps.customers.application.writing import (
     ref,
     require_open,
     require_owner_sees,
+    require_version,
     save_change,
     save_person,
     staff_member,
@@ -104,14 +107,13 @@ def create_customer(
 def edit_customer(ctx: Context, *, customer_id: UUID, version: int, card: CardData) -> None:
     """`version` is the one the person had on the screen."""
     customer = open_card(ctx, customer_id)
-    if customer.version != version:
-        raise CustomerChangedError
+    require_version(customer, version)
     known_by, lines = identifiers_of(customer), customer.lines
     changed = write_card(ctx, customer, card)
     if not changed:
         raise NothingChangedError
     save_change(customer)
-    if "lines" in changed:
+    if {*lines} - {*customer.lines}:
         require_owner_sees(customer)
     refresh_duplicates(customer, left=known_by)
     ctx.record(
@@ -194,8 +196,10 @@ def add_person(ctx: Context, *, customer_id: UUID, person: PersonData) -> UUID:
     idempotent=False,
     human_only=False,
 )
-def change_person(ctx: Context, *, contact_id: UUID, person: PersonData) -> None:
+def change_person(ctx: Context, *, contact_id: UUID, version: int, person: PersonData) -> None:
+    """`version` of the card: an old screen would bring an old phone back and end consents."""
     customer, contact = _open_person(ctx, contact_id)
+    require_version(customer, version)
     known_by = identifiers_of(customer)
     changed = write_person(contact, person)
     if not changed:
@@ -262,7 +266,8 @@ def merge_customers(
     source, target = cards[source_id], cards[target_id]
     person, now, lines = ctx.require_person(), ctx.clock.now(), target.lines
     merge = join(source, target, taken, by=person, at=now)
-    require_owner_sees(target)
+    if "owner_id" in taken:
+        require_owner_sees(target)
     # why: an earlier "different customers" stays, so it comes back when the merge is undone.
     _pairs_of(source, target).filter(decision="").update(
         decision=DuplicateDecision.SAME, decided_by=person, decided_at=now
@@ -298,6 +303,9 @@ def undo_merge(ctx: Context, *, merge_id: UUID) -> None:
     # why: read again under the lock, because somebody may have just undone it.
     merge.refresh_from_db()
     part(merge, source=source, target=target, at=ctx.clock.now())
+    for card in (source, target):
+        # why: the merged card had the lines of both, so it might have let in too many people.
+        ctx.require_object(card)
     _pairs_of(source, target).filter(decision=DuplicateDecision.SAME).update(
         decision="", decided_by=None, decided_at=None
     )
@@ -348,19 +356,21 @@ def give_consent(ctx: Context, *, contact_id: UUID, consent: ConsentData) -> UUI
     require_zone(consent.given_at)
     if consent.given_at > ctx.clock.now() or not consent.text_version.strip():
         raise InvalidConsentError
+    address = address_for(consent.channel, contact)
+    if consent.given_for != address:
+        raise ConsentForOtherAddressError
     earlier = Consent.objects.filter(
         contact=contact, channel=consent.channel, purpose=consent.purpose
     )
     if earlier.filter(withdrawn_at=None).exists():
         raise ConsentExistsError
-    if earlier.filter(withdrawn_at__gt=consent.given_at).exists():
-        # why: an old paper found today does not undo what the person has said since then.
-        raise InvalidConsentError
+    if earlier.filter(given_for=address, withdrawn_at__gt=consent.given_at).exists():
+        raise ConsentOlderThanWithdrawalError
     given = Consent.objects.create(
         contact=contact,
         channel=consent.channel,
         purpose=consent.purpose,
-        given_for=address_for(consent.channel, contact),
+        given_for=address,
         source=consent.source,
         text_version=consent.text_version.strip(),
         given_at=consent.given_at,

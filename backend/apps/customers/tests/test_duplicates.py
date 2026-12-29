@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.customers.application.commands import archive_customer, change_person, edit_customer
+from apps.customers.application.commands import archive_customer, edit_customer
 from apps.customers.application.dto import PersonData
 from apps.customers.application.queries import duplicates_to_decide
 from apps.customers.domain.cards import CustomerKind
@@ -16,6 +16,7 @@ from apps.customers.tests.builders import (
     as_,
     boss,
     card,
+    change,
     customer,
     seller,
 )
@@ -89,21 +90,19 @@ def test_pair_is_on_the_list_once_and_leaves_it_when_the_typo_is_gone() -> None:
     )
     assert reasons() == [["PHONE"]]
 
-    change_person(
-        as_(boss()), contact_id=second.contacts.get().pk, person=PersonData(phone="601 000 000")
-    )
+    change(second.contacts.get(), PersonData(phone="601 000 000"))
     assert reasons() == []
 
 
 def test_archived_card_does_not_ask() -> None:
     first = customer("Karczma Watra", nip=NIP)
     customer("Watra Maria W.", nip=NIP)
-    assert len(duplicates_to_decide(boss())) == 1
+    assert len(duplicates_to_decide(boss()).pairs) == 1
 
     archive_customer(as_(boss()), customer_id=first.pk)
     customer("Trzecia Watra", nip=NIP)
 
-    names = [(pair.first.name, pair.second.name) for pair in duplicates_to_decide(boss())]
+    names = [(pair.first.name, pair.second.name) for pair in duplicates_to_decide(boss()).pairs]
     assert names == [("Watra Maria W.", "Trzecia Watra")]
 
 
@@ -112,5 +111,5 @@ def test_list_does_not_give_away_a_customer_of_another_line() -> None:
     customer("Karczma Watra", SHOPS, nip=NIP)
     customer("Watra Maria W.", BUSINESS, nip=NIP)
 
-    assert duplicates_to_decide(anna) == []
-    assert len(duplicates_to_decide(boss())) == 1
+    assert duplicates_to_decide(anna).pairs == ()
+    assert len(duplicates_to_decide(boss()).pairs) == 1

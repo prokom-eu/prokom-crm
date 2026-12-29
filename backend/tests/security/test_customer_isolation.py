@@ -1,5 +1,6 @@
 """A customer of another line does not exist for this person (docs/21 §2 step 1.1, KA 5)."""
 
+import inspect
 from collections.abc import Callable
 from uuid import UUID
 
@@ -43,7 +44,7 @@ ON_A_CARD: dict[str, Callable[[Context, UUID], object]] = {
     "customers.archive": lambda ctx, pk: commands.archive_customer(ctx, customer_id=pk),
     "customers.add_person": lambda ctx, pk: commands.add_person(ctx, customer_id=pk, person=EWA),
     "customers.change_person": lambda ctx, pk: commands.change_person(
-        ctx, contact_id=Contact.objects.get(customer=pk).pk, person=EWA
+        ctx, contact_id=Contact.objects.get(customer=pk).pk, version=1, person=EWA
     ),
     "customers.add_address": lambda ctx, pk: commands.add_address(
         ctx, customer_id=pk, address=DELIVERY
@@ -64,10 +65,11 @@ ON_A_CARD: dict[str, Callable[[Context, UUID], object]] = {
 # Adding a card has no card to look at, and undoing a merge has a test of its own below.
 WITHOUT_A_CARD = {"customers.create", "customers.undo_merge"}
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
-    "card": queries.customer_card,
-    "timeline": queries.customer_timeline,
-    "list": lambda user, _pk: queries.customer_list(user, CustomerFilters()),
-    "duplicates": lambda user, _pk: queries.duplicates_to_decide(user),
+    "customer_card": queries.customer_card,
+    "customer_timeline": queries.customer_timeline,
+    "customer_list": lambda user, _pk: queries.customer_list(user, CustomerFilters()),
+    "duplicates_to_decide": lambda user, _pk: queries.duplicates_to_decide(user),
+    "possible_owners": lambda user, _pk: queries.possible_owners(user),
 }
 
 
@@ -84,6 +86,17 @@ def test_every_action_on_a_card_is_in_the_table() -> None:
     assert names == ON_A_CARD.keys() | WITHOUT_A_CARD
 
 
+def test_every_query_is_in_the_table() -> None:
+    """Steps of other functions, which give numbers and no data, are named here on purpose."""
+    names = {
+        name
+        for name, one in vars(queries).items()
+        if inspect.isfunction(one) and one.__module__ == queries.__name__ and name[0] != "_"
+    }
+
+    assert names == QUERIES.keys() | {"current_id", "family_of"}
+
+
 @pytest.mark.parametrize("action", ON_A_CARD)
 def test_nobody_changes_a_customer_of_another_line(action: str) -> None:
     pk = foreign_card()
@@ -96,7 +109,7 @@ def test_nobody_changes_a_customer_of_another_line(action: str) -> None:
     assert Event.objects.filter(customer_id=pk).count() == before
 
 
-@pytest.mark.parametrize("query", ["card", "timeline"])
+@pytest.mark.parametrize("query", ["customer_card", "customer_timeline"])
 def test_nobody_reads_a_customer_of_another_line(query: str) -> None:
     pk = foreign_card()
 
@@ -110,7 +123,7 @@ def test_customer_of_another_line_is_on_no_list() -> None:
 
     for text in ("", "Sklep", NIP, "600 000", "anna@przy"):
         assert queries.customer_list(anna, CustomerFilters(text=text)).rows == ()
-    assert queries.duplicates_to_decide(anna) == []
+    assert queries.duplicates_to_decide(anna).pairs == ()
 
 
 @pytest.mark.parametrize("role", [Role.SHOP, Role.TIME_ONLY])
@@ -147,6 +160,6 @@ def test_history_does_not_say_that_a_similar_card_exists() -> None:
     customer("Szkoła nr 2", nip=NIP)
     commands.dismiss_duplicate(as_(boss()), pair_id=DuplicateCandidate.objects.get().pk)
 
-    shown = {event.type for event in queries.customer_timeline(boss(), first.pk)}
+    shown = {event.type for event in queries.customer_timeline(boss(), first.pk).events}
 
     assert shown == {"customer.created"}

@@ -11,7 +11,13 @@ from apps.customers.application.commands import (
     merge_customers,
 )
 from apps.customers.application.dto import AddressData, CustomerFilters, CustomerName, PersonData
-from apps.customers.application.queries import PAGE, customer_card, customer_list, customer_timeline
+from apps.customers.application.queries import (
+    PAGE,
+    customer_card,
+    customer_list,
+    customer_timeline,
+    possible_owners,
+)
 from apps.customers.domain.cards import AddressKind, CustomerKind, CustomerState
 from apps.customers.tests.builders import (
     ANNA,
@@ -26,9 +32,11 @@ from apps.customers.tests.builders import (
 from core.auth.tests.builders import staff
 from core.dataclass.classes import DataClass
 from core.domain.ids import new_id
+from core.domain.lines import BusinessLine
 from core.events.domain.actor import ActorKind
 from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
+from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
 
@@ -91,6 +99,8 @@ def test_person_without_any_line_sees_nobody() -> None:
         "HOTEL HA",
         "123-456",
         "1234563218",
+        "PL1234563218",
+        "0048600000000",
         "600 000",
         "+48 600",
         "anna@przy",
@@ -145,7 +155,7 @@ def test_list_of_fifty_asks_the_database_as_often_as_a_short_one(
     with django_assert_num_queries(2):
         page = customer_list(anna, CustomerFilters())
     assert (len(page.rows), page.has_more) == (PAGE, True)
-    second = customer_list(anna, CustomerFilters(), page=2)
+    second = customer_list(anna, CustomerFilters(), after=page.rows[-1].id)
     assert ([row.name for row in second.rows], second.has_more) == ([f"Klient {PAGE}"], False)
 
 
@@ -154,11 +164,12 @@ def test_timeline_shows_the_newest_first_and_the_older_on_demand() -> None:
     for name in ("Ewa", "Jan"):
         add_person(as_(boss()), customer_id=added.pk, person=PersonData(first_name=name))
 
-    newest, middle, oldest = customer_timeline(boss(), added.pk)
+    newest, middle, oldest = customer_timeline(boss(), added.pk).events
 
     assert (newest.type, oldest.type) == ("customer.contact.added", "customer.created")
     assert (newest.actor_name, newest.actor_kind) == (boss().full_name, ActorKind.HUMAN)
-    assert customer_timeline(boss(), added.pk, before=newest.id) == [middle, oldest]
+    older = customer_timeline(boss(), added.pk, before=newest.id)
+    assert (older.events, older.has_more) == ((middle, oldest), False)
 
 
 def test_timeline_leaves_out_confidential_events() -> None:
@@ -166,7 +177,7 @@ def test_timeline_leaves_out_confidential_events() -> None:
     values = Event.objects.values().get()
     Event.objects.create(**{**values, "id": new_id(), "data_class": DataClass.CONFIDENTIAL})
 
-    assert len(customer_timeline(boss(), added.pk)) == 1
+    assert len(customer_timeline(boss(), added.pk).events) == 1
 
 
 def test_merged_cards_are_not_on_any_list() -> None:
@@ -175,3 +186,35 @@ def test_merged_cards_are_not_on_any_list() -> None:
 
     assert names(boss()) == ["Karczma Watra"]
     assert names(boss(), state=CustomerState.MERGED) == []
+
+
+def test_card_added_between_two_pages_does_not_hide_or_repeat_another_one() -> None:
+    for number in range(PAGE + 1):
+        customer(f"Klient {number:02}")
+    first = customer_list(boss(), CustomerFilters())
+    customer("Aaa")
+
+    second = customer_list(boss(), CustomerFilters(), after=first.rows[-1].id)
+
+    assert [row.name for row in second.rows] == [f"Klient {PAGE}"]
+
+
+def test_two_customers_of_one_name_are_on_the_list_one_after_another() -> None:
+    first, second = sorted(customer("Jan Zmyślony", nip="").pk for _ in range(2))
+
+    page = customer_list(boss(), CustomerFilters(), after=first)
+
+    assert [row.id for row in page.rows] == [second]
+
+
+def test_possible_owners_are_those_who_would_see_the_card() -> None:
+    who, anna = boss(), seller(BUSINESS)
+    seller(SHOPS, email="sklep@example.test", role=Role.SHOP)
+    gone = seller(BUSINESS, email="dawna@example.test")
+    gone.is_active = False
+    gone.save()
+    staff("bez-linii@example.test")
+
+    owners = {one.id: one.lines for one in possible_owners(anna)}
+
+    assert owners == {who.pk: tuple(BusinessLine), anna.pk: (BUSINESS,)}

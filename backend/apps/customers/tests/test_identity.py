@@ -132,3 +132,7 @@ def test_different_names_have_different_keys() -> None:
 def test_name_that_says_nothing_has_no_key(text: str) -> None:
     """Otherwise every such card would look like a copy of every other one."""
     assert name_key(text) == ""
+
+
+def test_key_of_a_long_name_fits_the_column() -> None:
+    assert len(name_key("\N{LATIN SMALL LIGATURE FFI}" * 300)) == 300

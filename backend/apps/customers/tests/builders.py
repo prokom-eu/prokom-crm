@@ -1,9 +1,11 @@
 """Customers for tests. Companies, people and numbers are made up."""
 
+from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID
 
 from apps.customers.application.commands import (
+    change_person,
     create_customer,
     give_consent,
     merge_customers,
@@ -15,7 +17,7 @@ from apps.customers.domain.cards import (
     ConsentSource,
     CustomerKind,
 )
-from apps.customers.models import Consent, Customer, CustomerMerge, DuplicateCandidate
+from apps.customers.models import Consent, Contact, Customer, CustomerMerge, DuplicateCandidate
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, NOW, staff
@@ -37,7 +39,9 @@ YES = ConsentData(
     source=ConsentSource.IN_PERSON,
     text_version="2027-01",
     given_at=NOW - timedelta(days=1),
+    given_for="anna@przyklad.pl",
 )
+YES_BY_SMS = replace(YES, channel=ConsentChannel.SMS, given_for="+48600000000")
 
 
 def seller(
@@ -77,6 +81,12 @@ def customer(
         as_(who), card=card(name, *lines, **fields), owner_id=(owner or who).pk, person=person
     )
     return Customer.objects.get(pk=added)
+
+
+def change(contact: Contact, person: PersonData) -> None:
+    """From a fresh screen."""
+    version = Customer.objects.get(contacts=contact).version
+    change_person(as_(boss()), contact_id=contact.pk, version=version, person=person)
 
 
 def duplicates() -> DuplicateCandidate:

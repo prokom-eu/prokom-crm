@@ -5,15 +5,17 @@ from uuid import UUID
 
 from apps.customers.application.dto import CardData, PersonData
 from apps.customers.application.errors import (
+    CustomerChangedError,
     CustomerClosedError,
     LineMissingError,
     NameMissingError,
     NotYourLineError,
     OwnerWithoutAccessError,
     PersonEmptyError,
+    PointerHiddenError,
     PointsAtItselfError,
 )
-from apps.customers.application.queries import current_id
+from apps.customers.application.queries import current_id, family_of
 from apps.customers.domain.cards import CustomerState
 from apps.customers.domain.identity import Email, Nip, Phone, Regon, name_key
 from apps.customers.models import Contact, Customer, CustomerMerge
@@ -52,6 +54,11 @@ def require_open(customer: Customer) -> None:
         raise CustomerClosedError
 
 
+def require_version(customer: Customer, version: int) -> None:
+    if customer.version != version:
+        raise CustomerChangedError
+
+
 def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
     """Puts the data on the card and returns the names of the fields that differ."""
     wanted = {
@@ -77,8 +84,9 @@ def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
 def save_change(customer: Customer) -> None:
     customer.version += 1
     customer.save()
-    # The merge can no longer be undone, so its copy of personal data has nothing to serve.
-    CustomerMerge.objects.filter(target=customer).exclude(target_before={}).update(target_before={})
+    # No earlier merge can be undone any more, so the copies of personal data serve nothing.
+    earlier = CustomerMerge.objects.filter(target__in=family_of(customer.pk))
+    earlier.exclude(target_before={}).update(target_before={})
 
 
 def require_owner_sees(customer: Customer) -> None:
@@ -155,6 +163,8 @@ def _pointer(ctx: Context, customer: Customer, old: UUID | None, new: UUID | Non
     now = current_id(new)
     if old and now == current_id(old):
         return old
+    if old and not _sees(ctx, old):
+        raise PointerHiddenError
     if now == customer.pk:
         raise PointsAtItselfError
     if not _sees(ctx, now):

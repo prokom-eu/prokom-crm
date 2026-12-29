@@ -12,8 +12,12 @@ from apps.customers.application.dto import (
     CustomerName,
     CustomerPage,
     CustomerRow,
+    DuplicatePage,
     DuplicatePair,
+    History,
     PersonOnCard,
+    PossibleOwner,
+    UndoableMerge,
 )
 from apps.customers.application.events import DUPLICATE_DISMISSED, EVENTS
 from apps.customers.domain.cards import (
@@ -27,13 +31,25 @@ from apps.customers.domain.cards import (
     DuplicateReason,
 )
 from apps.customers.domain.identity import name_key
-from apps.customers.models import Address, Consent, Contact, Customer, DuplicateCandidate
+from apps.customers.models import (
+    Address,
+    Consent,
+    Contact,
+    Customer,
+    CustomerMerge,
+    DuplicateCandidate,
+)
 from apps.customers.permissions import CUSTOMERS_VIEW
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.events.application.queries import TimelineEntry, events_of_customers
-from core.permissions.application.access import require_permission
+from core.permissions.application.access import (
+    has_permission,
+    lines_switched_on,
+    require_permission,
+)
 from core.permissions.application.records import get_visible, visible
+from core.permissions.roles import Role
 
 PAGE = 50
 # why: two digits fit half of all numbers.
@@ -50,6 +66,15 @@ def current_id(customer_id: UUID) -> UUID:
     ):
         current = following
     return current
+
+
+def family_of(customer_id: UUID) -> set[UUID]:
+    """The card and all those that have been merged into it, also through another one."""
+    family = {customer_id}
+    joined = family
+    while joined := {*Customer.objects.filter(merged_into__in=joined).values_list("pk", flat=True)}:
+        family |= joined
+    return family
 
 
 def customer_card(user: StaffUser, customer_id: UUID) -> CustomerCard:
@@ -78,62 +103,99 @@ def customer_card(user: StaffUser, customer_id: UUID) -> CustomerCard:
         payer=names.get(card.payer_id) if card.payer_id else None,
         people=tuple(map(_person, sorted(card.contacts.all(), key=_main_first))),
         addresses=tuple(map(_address, sorted(card.addresses.all(), key=lambda one: one.pk))),
+        undoable_merge=_undoable_merge(user, card),
     )
 
 
-def customer_timeline(
-    user: StaffUser, customer_id: UUID, *, before: UUID | None = None
-) -> list[TimelineEntry]:
+def customer_timeline(user: StaffUser, customer_id: UUID, *, before: UUID | None = None) -> History:
     """What happened to this card and to those that have been merged into it."""
     require_permission(user, CUSTOMERS_VIEW)
     card = get_visible(user, Customer.objects.all(), current_id(customer_id))
-    family = {card.pk}
-    joined = family
-    while joined := {*Customer.objects.filter(merged_into__in=joined).values_list("pk", flat=True)}:
-        family |= joined
     # Events of other apps join the list together with their own rule of who may see them.
     # A dismissed pair says that a similar card exists, and it may be a card of another line.
     types = {event_type.name for event_type in EVENTS} - {DUPLICATE_DISMISSED.name}
-    events = events_of_customers(family, types=types, before=before, limit=PAGE)
-    return _without_hidden_cards(user, events)
+    read = events_of_customers(family_of(card.pk), types=types, before=before, limit=PAGE + 1)
+    return History(_without_hidden_cards(user, read[:PAGE]), has_more=len(read) > PAGE)
 
 
-def customer_list(user: StaffUser, filters: CustomerFilters, *, page: int = 1) -> CustomerPage:
+def customer_list(
+    user: StaffUser, filters: CustomerFilters, *, after: UUID | None = None
+) -> CustomerPage:
+    """`after` is the last card that the person already has on the screen."""
     require_permission(user, CUSTOMERS_VIEW)
     # why: a merged card only leads to another one, which this person may not be allowed to see.
     cards = Customer.objects.filter(state=filters.state).exclude(state=CustomerState.MERGED)
     found = _found(visible(user, cards), filters)
-    start = (page - 1) * PAGE
+    if after:
+        # why: a number of a page would skip or repeat a card when somebody adds another one.
+        last = get_visible(user, Customer.objects.all(), after)
+        found = found.filter(Q(name__gt=last.name) | Q(name=last.name, pk__gt=last.pk))
     rows = found.select_related("owner").annotate(city=_city()).order_by("name", "id")
     # One more than the page says whether there is a next one.
-    read = list(rows[start : start + PAGE + 1])
+    read = list(rows[: PAGE + 1])
     return CustomerPage(tuple(map(_row, read[:PAGE])), has_more=len(read) > PAGE)
 
 
-def duplicates_to_decide(user: StaffUser) -> list[DuplicatePair]:
+def duplicates_to_decide(user: StaffUser, *, customer_id: UUID | None = None) -> DuplicatePage:
+    """All that wait, or those of one card."""
     require_permission(user, CUSTOMERS_VIEW)
     waiting = DuplicateCandidate.objects.filter(
         decision="", first__state=CustomerState.ACTIVE, second__state=CustomerState.ACTIVE
     )
-    pairs = visible(user, waiting).select_related("first", "second").order_by("id")[:PAGE]
-    return [
+    if customer_id:
+        waiting = waiting.filter(Q(first=customer_id) | Q(second=customer_id))
+    pairs = visible(user, waiting).select_related("first", "second").order_by("id")
+    read = list(pairs[: PAGE + 1])
+    shown = tuple(
         DuplicatePair(
             id=pair.pk,
             reasons=tuple(map(DuplicateReason, pair.reasons)),
             first=CustomerName(pair.first_id, pair.first.name),
             second=CustomerName(pair.second_id, pair.second.name),
         )
-        for pair in pairs
+        for pair in read[:PAGE]
+    )
+    return DuplicatePage(shown, has_more=len(read) > PAGE)
+
+
+def possible_owners(user: StaffUser) -> list[PossibleOwner]:
+    """Who may take care of a customer, with the lines that decide of which one."""
+    require_permission(user, CUSTOMERS_VIEW)
+    team = StaffUser.objects.filter(is_active=True).order_by("full_name", "pk")
+    owners = [
+        PossibleOwner(one.pk, one.full_name, _lines_of(one))
+        for one in team
+        if has_permission(one, CUSTOMERS_VIEW)
     ]
+    return [one for one in owners if one.lines]
 
 
-def _without_hidden_cards(user: StaffUser, events: list[TimelineEntry]) -> list[TimelineEntry]:
+def _lines_of(user: StaffUser) -> tuple[BusinessLine, ...]:
+    if user.role == Role.OWNER:
+        return tuple(BusinessLine)
+    switched_on = lines_switched_on(user)
+    return tuple(line for line in BusinessLine if line in switched_on)
+
+
+def _undoable_merge(user: StaffUser, card: Customer) -> UndoableMerge | None:
+    merge = CustomerMerge.objects.filter(
+        target=card, undone_at=None, target_version=card.version
+    ).first()
+    if merge is None or card.state != CustomerState.ACTIVE:
+        return None
+    source = visible(user, Customer.objects.filter(pk=merge.source_id)).first()
+    return UndoableMerge(merge.pk, CustomerName(source.pk, source.name)) if source else None
+
+
+def _without_hidden_cards(
+    user: StaffUser, events: list[TimelineEntry]
+) -> tuple[TimelineEntry, ...]:
     """After undoing a merge the other card may belong to a line that this person does not have."""
     others = {event.id: UUID(other) for event in events if (other := _other_card(event))}
     cards = visible(user, Customer.objects.filter(pk__in=others.values()))
     seen = {*cards.values_list("pk", flat=True)}
     hidden = {event_id for event_id, other in others.items() if other not in seen}
-    return [replace(event, details={}) if event.id in hidden else event for event in events]
+    return tuple(replace(one, details={}) if one.id in hidden else one for one in events)
 
 
 def _other_card(event: TimelineEntry) -> str | None:
@@ -158,11 +220,15 @@ def _says(text: str) -> Q:
     people = Contact.objects.filter(customer=OuterRef("pk"))
     if "@" in text:
         return Q(Exists(people.filter(email__contains=text.strip().lower())))
-    digits = "".join(sign for sign in text if sign.isascii() and sign.isdigit())
+    # Ways of writing the country: PL before a NIP, 00 before a phone.
+    number = text.strip().upper().removeprefix("PL")
+    digits = "".join(sign for sign in number if sign.isascii() and sign.isdigit()).removeprefix(
+        "00"
+    )
     key = name_key(text)
     # Text of signs only, or of a legal form only, finds nothing rather than everybody.
     says = Q(name_key__contains=key) if key else Q(pk__in=[])
-    if len(digits) >= _FEWEST_DIGITS and not any(sign.isalpha() for sign in text):
+    if len(digits) >= _FEWEST_DIGITS and not any(sign.isalpha() for sign in number):
         says |= Q(nip__startswith=digits) | Q(Exists(people.filter(phone__contains=digits)))
     return says
 
