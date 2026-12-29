@@ -3,12 +3,14 @@
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from uuid import UUID
 
 import pytest
-from django.db import connection
+from django.db import connection, transaction
 
 from apps.customers.application.commands import create_customer, merge_customers
 from apps.customers.application.errors import CustomerClosedError
+from apps.customers.application.writing import locked_card
 from apps.customers.models import Customer, CustomerMerge, DuplicateCandidate
 from apps.customers.tests.builders import ANNA, NIP, as_, boss, card, customer
 
@@ -64,3 +66,23 @@ def test_two_people_merging_the_same_cards_the_other_way_round_do_it_once() -> N
         assert [type(end) for end in ends].count(CustomerClosedError) == 1
 
     assert CustomerMerge.objects.count() == ROUNDS
+
+
+@pytest.mark.django_db(transaction=True)
+def test_card_open_for_a_change_does_not_stop_others_from_adding_a_similar_one() -> None:
+    """Otherwise the two would wait for each other, and one of them would get an error."""
+    who, first = boss(), customer("Watra A", nip=NIP)
+
+    def add() -> UUID:
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SET lock_timeout = '3s'")
+            return create_customer(as_(who), card=card("Watra B", nip=NIP), owner_id=who.pk)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(1) as pool, transaction.atomic():
+        locked_card(as_(who), first.pk)
+        second = pool.submit(add).result(timeout=10)
+
+    assert DuplicateCandidate.objects.get().second_id == second

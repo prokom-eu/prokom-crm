@@ -16,6 +16,7 @@ from apps.customers.application.errors import (
     CustomerClosedError,
     DuplicateDecidedError,
     MergeCannotBeUndoneError,
+    OwnerWithoutAccessError,
     SameCardError,
 )
 from apps.customers.application.queries import (
@@ -36,6 +37,7 @@ from apps.customers.tests.builders import (
     customer,
     seller,
 )
+from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
 
 pytestmark = pytest.mark.django_db
@@ -68,7 +70,12 @@ def everything() -> list[object]:
 def pair() -> tuple[Customer, Customer]:
     """The one from Subiekt goes into the one from the CRM."""
     source = customer("KARCZMA WATRA MARIA W.", SHOPS, nip=NIP, person=ANNA)
-    target = customer("Karczma Watra", BUSINESS, person=PersonData(first_name="Maria"))
+    target = customer(
+        "Karczma Watra",
+        BUSINESS,
+        person=PersonData(first_name="Maria"),
+        owner=seller(BUSINESS, SHOPS, email="maria@example.test"),
+    )
     add_address(
         as_(boss()),
         customer_id=source.pk,
@@ -131,7 +138,7 @@ def test_person_chooses_what_stays(pair: tuple[Customer, Customer]) -> None:
 
     shown = customer_card(boss(), target.pk)
     assert shown.name == "KARCZMA WATRA MARIA W."
-    with pytest.raises(ValueError, match="state"):
+    with pytest.raises(ValueError, match="unknown field"):
         merge_customers(as_(boss()), source_id=target.pk, target_id=source.pk, taken=("state",))
 
 
@@ -246,3 +253,86 @@ def test_repeated_click_merges_once(pair: tuple[Customer, Customer]) -> None:
     assert first == second
     assert Contact.objects.filter(customer=target).count() == 2
     assert create_customer(as_(boss()), card=card("Nowa"), owner_id=boss().pk)
+
+
+def test_undoing_the_last_merge_opens_the_one_before(pair: tuple[Customer, Customer]) -> None:
+    source, target = pair
+    first = merge(source, target)
+    last = merge(target, customer("Karczma Watra Nowa"))
+    before = everything()
+
+    undo(last)
+    undo(first)
+
+    assert customer_card(boss(), source.pk).id == source.pk
+    assert customer_card(boss(), target.pk).id == target.pk
+    assert everything() != before
+
+
+def test_merge_into_a_card_that_took_another_one_can_be_undone_in_turn() -> None:
+    target = customer("Karczma Watra")
+    first, second = (merge(customer(name), target) for name in ("Watra A", "Watra B"))
+
+    with pytest.raises(MergeCannotBeUndoneError):
+        undo(first)
+    undo(second)
+    undo(first)
+
+    assert not CustomerMerge.objects.filter(undone_at=None).exists()
+
+
+def test_empty_field_of_the_old_card_takes_nothing_away() -> None:
+    source, target = customer("Watra"), customer("Karczma Watra", nip=NIP)
+
+    merge(source, target, "nip")
+
+    assert customer_card(boss(), target.pk).nip == NIP
+
+
+def test_owner_who_left_does_not_get_the_card_by_merging() -> None:
+    gone = seller(BUSINESS, email="dawny@example.test")
+    source, target = customer("Watra", owner=gone), customer("Karczma Watra")
+    gone.is_active = False
+    gone.save()
+
+    with pytest.raises(OwnerWithoutAccessError):
+        merge(source, target, "owner_id")
+
+    target.refresh_from_db()
+    assert target.owner == boss()
+
+
+def test_undoing_brings_back_the_earlier_decision_about_the_pair() -> None:
+    first, second = customer("Szkoła nr 1", nip=NIP), customer("Szkoła nr 2", nip=NIP)
+    dismiss_duplicate(as_(boss()), pair_id=DuplicateCandidate.objects.get().pk)
+
+    undo(merge(first, second))
+
+    pair = DuplicateCandidate.objects.get()
+    assert (pair.decision, pair.decided_by) == ("SEPARATE", boss())
+
+
+@pytest.mark.parametrize("ends_with", ["undoing", "a change"])
+def test_copy_of_the_old_card_goes_away_when_it_has_nothing_to_serve(
+    pair: tuple[Customer, Customer], ends_with: str
+) -> None:
+    merged = merge(*pair, "name")
+    assert merged.target_before["name"] == "Karczma Watra"
+
+    if ends_with == "undoing":
+        undo(merged)
+    else:
+        add_person(as_(boss()), customer_id=pair[1].pk, person=ANNA)
+
+    merged.refresh_from_db()
+    assert merged.target_before == {}
+
+
+def test_history_says_who_could_see_the_card_after_merging(
+    pair: tuple[Customer, Customer],
+) -> None:
+    merge(*pair)
+
+    payload = Event.objects.get(type="customer.merged").payload
+    assert payload["before"] == {"lines": ["BIZNES"]}
+    assert payload["after"] == {"lines": ["BIZNES", "SKLEPY"]}

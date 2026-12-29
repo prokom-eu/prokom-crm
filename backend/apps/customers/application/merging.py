@@ -64,18 +64,28 @@ def part(merge: CustomerMerge, *, source: Customer, target: Customer, at: dateti
     if main := merge.moved.get("main_contact"):
         Contact.objects.filter(pk=main).update(is_main=True)
     _put_on(target, merge.target_before)
-    target.version += 1
-    target.save()
     source.state, source.merged_into = CustomerState.ACTIVE, None
-    source.version += 1
-    source.save()
-    merge.undone_at = at
-    merge.save(update_fields=["undone_at"])
+    for card in (source, target):
+        _give_new_version(card)
+    # The copy of personal data has nothing more to serve.
+    merge.undone_at, merge.target_before = at, {}
+    merge.save(update_fields=["undone_at", "target_before"])
+
+
+def _give_new_version(card: Customer) -> None:
+    """Both are again as they were before merging, so what could be undone then still can."""
+    before_merging = card.version - 1
+    card.version += 1
+    card.save()
+    CustomerMerge.objects.filter(target=card, undone_at=None, target_version=before_merging).update(
+        target_version=card.version
+    )
 
 
 def _wanted(source: Customer, target: Customer, taken: Collection[str]) -> dict[str, Any]:
     empty = {name for name in _FILLED if not getattr(target, name)}
-    wanted = {name: getattr(source, name) for name in empty | {*taken}}
+    # An empty field of the source takes nothing away.
+    wanted = {name: value for name in empty | {*taken} if (value := getattr(source, name))}
     # Whoever worked with either of them still sees the card.
     wanted["lines"] = sorted({*source.lines, *target.lines})
     for name in ("referred_by_id", "payer_id"):

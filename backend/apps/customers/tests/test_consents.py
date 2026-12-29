@@ -7,9 +7,11 @@ import pytest
 
 from apps.customers.application.commands import (
     archive_customer,
+    change_person,
     give_consent,
     withdraw_consent,
 )
+from apps.customers.application.dto import PersonData
 from apps.customers.application.errors import (
     ConsentExistsError,
     ConsentWithdrawnError,
@@ -21,6 +23,7 @@ from apps.customers.domain.cards import ConsentChannel
 from apps.customers.models import Consent, Contact
 from apps.customers.tests.builders import ANNA, SHOPS, YES, as_, boss, customer, seller
 from core.auth.tests.builders import NOW
+from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
 
 pytestmark = pytest.mark.django_db
@@ -88,3 +91,30 @@ def test_consents_of_a_foreign_customer_are_closed() -> None:
         give_consent(as_(stranger), contact_id=contact.pk, consent=YES)
     with pytest.raises(RecordDeniedError):
         withdraw_consent(as_(stranger), consent_id=given)
+
+
+def test_old_paper_does_not_undo_a_later_no(anna: Contact) -> None:
+    given = give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
+    withdraw_consent(as_(boss()), consent_id=given)
+
+    with pytest.raises(InvalidConsentError):
+        give_consent(as_(boss()), contact_id=anna.pk, consent=YES)
+
+
+def test_consent_is_for_one_address_and_ends_with_it(anna: Contact) -> None:
+    for channel in ConsentChannel:
+        give_consent(as_(boss()), contact_id=anna.pk, consent=replace(YES, channel=channel))
+
+    change_person(as_(boss()), contact_id=anna.pk, person=replace(ANNA, email="jan@przyklad.pl"))
+
+    ended = Consent.objects.exclude(withdrawn_at=None).get()
+    assert (ended.channel, ended.given_for) == ("EMAIL", "anna@przyklad.pl")
+    event = Event.objects.get(type="customer.contact.changed")
+    assert event.payload["data"]["ended_consents"] == [str(ended.pk)]
+
+
+def test_consent_for_a_channel_without_an_address_is_refused() -> None:
+    contact = customer(person=PersonData(first_name="Jan")).contacts.get()
+
+    with pytest.raises(InvalidConsentError):
+        give_consent(as_(boss()), contact_id=contact.pk, consent=YES)

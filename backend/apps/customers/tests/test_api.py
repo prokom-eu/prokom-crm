@@ -81,6 +81,7 @@ def test_from_a_new_customer_to_the_whole_card() -> None:
                         "id": given.json()["id"],
                         **consent,
                         "given_at": "2027-01-14T10:00:00+01:00",
+                        "given_for": "+48600000000",
                         "withdrawn_at": None,
                     }
                 ],
@@ -136,7 +137,11 @@ def test_two_cards_become_one_and_two_again() -> None:
     assert panel.read(f"/{first}").json()["id"] == second
     happened = panel.read(f"/{second}/timeline").json()["events"]
     assert happened[0]["type"] == "customer.merged"
-    assert happened[0]["details"] == {"data": {"from_id": first}}
+    assert happened[0]["details"] == {
+        "before": {"lines": ["BIZNES"]},
+        "after": {"lines": ["BIZNES"]},
+        "data": {"from_id": first},
+    }
     older = panel.read(f"/{second}/timeline?before={happened[0]['id']}").json()["events"]
     assert older == happened[1:]
 

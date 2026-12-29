@@ -1887,6 +1887,20 @@ paths:
           description: ''
 components:
   schemas:
+    ActorKindEnum:
+      enum:
+      - human
+      - automation
+      - agent
+      - customer
+      - anonymous
+      type: string
+      description: |-
+        * `human` - HUMAN
+        * `automation` - AUTOMATION
+        * `agent` - AGENT
+        * `customer` - CUSTOMER
+        * `anonymous` - ANONYMOUS
     Added:
       type: object
       properties:
@@ -2161,6 +2175,8 @@ components:
           $ref: '#/components/schemas/ConsentSource'
         text_version:
           type: string
+        given_for:
+          type: string
         given_at:
           type: string
           format: date-time
@@ -2171,6 +2187,7 @@ components:
       required:
       - channel
       - given_at
+      - given_for
       - id
       - purpose
       - source
@@ -2417,6 +2434,8 @@ components:
           format: date-time
         actor_name:
           type: string
+        actor_kind:
+          $ref: '#/components/schemas/ActorKindEnum'
         subject_kind:
           type: string
         subject_id:
@@ -2427,6 +2446,7 @@ components:
           type: object
           additionalProperties: {}
       required:
+      - actor_kind
       - actor_name
       - details
       - id
@@ -2915,12 +2935,20 @@ components:
           type: string
           format: uuid
         state:
-          $ref: '#/components/schemas/CustomerState'
+          $ref: '#/components/schemas/SearchStateEnum'
         page:
           type: integer
           maximum: 1000
           minimum: 1
           default: 1
+    SearchStateEnum:
+      enum:
+      - ACTIVE
+      - ARCHIVED
+      type: string
+      description: |-
+        * `ACTIVE` - ACTIVE
+        * `ARCHIVED` - ARCHIVED
     SentFeedback:
       type: object
       properties:

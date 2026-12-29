@@ -13,15 +13,16 @@ from apps.customers.application.errors import (
     PersonEmptyError,
     PointsAtItselfError,
 )
+from apps.customers.application.queries import current_id
 from apps.customers.domain.cards import CustomerState
 from apps.customers.domain.identity import Email, Nip, Phone, Regon, name_key
-from apps.customers.models import Contact, Customer
+from apps.customers.models import Contact, Customer, CustomerMerge
 from apps.customers.permissions import CUSTOMERS_VIEW
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.ids import ObjectRef
 from core.permissions.application.access import has_line, has_permission
-from core.permissions.application.records import RecordDeniedError, get_visible, visible
+from core.permissions.application.records import RecordDeniedError, visible
 
 
 def ref(customer: Customer) -> ObjectRef:
@@ -30,7 +31,9 @@ def ref(customer: Customer) -> ObjectRef:
 
 def locked_card(ctx: Context, customer_id: UUID) -> Customer:
     """Nobody else changes it until the end of the action."""
-    customer = Customer.objects.select_for_update().filter(pk=customer_id).first()
+    # why: `no_key`, because a full lock would also stop others from saving a row that only points
+    # at this card, and two people adding the same customer would wait for each other.
+    customer = Customer.objects.select_for_update(no_key=True).filter(pk=customer_id).first()
     if customer is None:
         raise RecordDeniedError
     ctx.require_object(customer)
@@ -40,9 +43,13 @@ def locked_card(ctx: Context, customer_id: UUID) -> Customer:
 def open_card(ctx: Context, customer_id: UUID) -> Customer:
     """As above, and refuses a card that nobody works on any more."""
     customer = locked_card(ctx, customer_id)
+    require_open(customer)
+    return customer
+
+
+def require_open(customer: Customer) -> None:
     if customer.state != CustomerState.ACTIVE:
         raise CustomerClosedError
-    return customer
 
 
 def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
@@ -56,14 +63,11 @@ def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
         "lines": sorted({*card.lines}),
         "source": card.source,
         "how_to_talk": card.how_to_talk.strip(),
-        "referred_by_id": card.referred_by,
-        "payer_id": card.payer,
+        "referred_by_id": _pointer(ctx, customer, customer.referred_by_id, card.referred_by),
+        "payer_id": _pointer(ctx, customer, customer.payer_id, card.payer),
     }
     _require_own_lines(ctx.user, before=customer.lines or [], after=card.lines)
     changed = [name for name, value in wanted.items() if getattr(customer, name) != value]
-    for name, pointed in (("referred_by_id", card.referred_by), ("payer_id", card.payer)):
-        if pointed and name in changed:
-            _require_pointed(ctx, customer, pointed)
     for name in changed:
         setattr(customer, name, wanted[name])
     customer.name_key = name_key(customer.name)
@@ -73,6 +77,8 @@ def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
 def save_change(customer: Customer) -> None:
     customer.version += 1
     customer.save()
+    # The merge can no longer be undone, so its copy of personal data has nothing to serve.
+    CustomerMerge.objects.filter(target=customer).exclude(target_before={}).update(target_before={})
 
 
 def require_owner_sees(customer: Customer) -> None:
@@ -91,13 +97,15 @@ def staff_member(user_id: UUID) -> StaffUser:
 
 
 def write_person(contact: Contact, person: PersonData) -> list[str]:
+    """Without another main person this one is the main one, whatever the screen says."""
+    others = Contact.objects.filter(customer=contact.customer).exclude(pk=contact.pk)
     wanted = {
         "first_name": person.first_name.strip(),
         "last_name": person.last_name.strip(),
         "role": person.role.strip(),
         "phone": Phone(person.phone).value if person.phone.strip() else "",
         "email": Email(person.email).value if person.email.strip() else "",
-        "is_main": person.is_main,
+        "is_main": person.is_main or not others.filter(is_main=True).exists(),
     }
     if not any(wanted[name] for name in ("first_name", "last_name", "phone", "email")):
         raise PersonEmptyError
@@ -108,12 +116,10 @@ def write_person(contact: Contact, person: PersonData) -> list[str]:
 
 
 def save_person(contact: Contact) -> None:
-    """The first person is the main one; a new main one takes the place of the previous."""
+    """A new main person takes the place of the previous one."""
     others = Contact.objects.filter(customer=contact.customer).exclude(pk=contact.pk)
     if contact.is_main:
         others.filter(is_main=True).update(is_main=False)
-    elif not others.filter(is_main=True).exists():
-        contact.is_main = True
     contact.save()
 
 
@@ -140,10 +146,22 @@ def _require_own_lines(
         raise NotYourLineError
 
 
-def _require_pointed(ctx: Context, customer: Customer, pointed: UUID) -> None:
-    if pointed == customer.pk:
+def _pointer(ctx: Context, customer: Customer, old: UUID | None, new: UUID | None) -> UUID | None:
+    """The other card that this one will point at, as its payer or as who recommended it."""
+    if new is None:
+        # why: a hidden card shows as none, so an empty field from somebody who does not see it
+        # says nothing. Taking it away silently would lose what nobody can recreate.
+        return old if old and not _sees(ctx, old) else None
+    now = current_id(new)
+    if old and now == current_id(old):
+        return old
+    if now == customer.pk:
         raise PointsAtItselfError
-    if ctx.user:
-        get_visible(ctx.user, Customer.objects.all(), pointed)
-    elif not Customer.objects.filter(pk=pointed).exists():
+    if not _sees(ctx, now):
         raise RecordDeniedError
+    return now
+
+
+def _sees(ctx: Context, customer_id: UUID) -> bool:
+    cards = Customer.objects.filter(pk=current_id(customer_id))
+    return (visible(ctx.user, cards) if ctx.user else cards).exists()

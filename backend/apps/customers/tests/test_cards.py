@@ -14,6 +14,7 @@ from apps.customers.application.commands import (
     create_customer,
     dismiss_duplicate,
     edit_customer,
+    merge_customers,
     undo_merge,
     withdraw_consent,
 )
@@ -249,7 +250,7 @@ def test_person_can_be_corrected() -> None:
     person.refresh_from_db()
     assert person.phone == "+48601000000"
     assert Event.objects.get(type="customer.contact.changed").payload == {
-        "data": {"fields": ["phone"]}
+        "data": {"fields": ["phone"], "ended_consents": []}
     }
     with pytest.raises(NothingChangedError):
         change_person(
@@ -323,3 +324,54 @@ def test_automation_adds_a_card_for_a_customer_of_any_line() -> None:
     assert Customer.objects.get(pk=added).payer == commune
     with pytest.raises(RecordDeniedError):
         edit_customer(ctx, customer_id=added, version=1, card=card("Szkoła", payer=new_id()))
+
+
+def test_saving_a_card_does_not_lose_the_payer_that_the_person_cannot_see() -> None:
+    """The card shows a hidden customer as none, and the screen sends back what it shows."""
+    anna = seller(BUSINESS)
+    commune = customer("Gmina", SHOPS)
+    school = customer("Szkoła", payer=commune.pk, referred_by=commune.pk)
+
+    edit_customer(as_(anna), customer_id=school.pk, version=1, card=card("Szkoła nr 1"))
+
+    school.refresh_from_db()
+    assert (school.payer, school.referred_by) == (commune, commune)
+    assert Event.objects.get(type="customer.changed").payload == {"data": {"fields": ["name"]}}
+
+    edit_customer(as_(boss()), customer_id=school.pk, version=2, card=card("Szkoła nr 1"))
+    school.refresh_from_db()
+    assert (school.payer, school.referred_by) == (None, None)
+
+
+def test_payer_that_has_been_merged_does_not_change_by_itself() -> None:
+    commune, copy = customer("Gmina"), customer("GMINA")
+    school = customer("Szkoła", payer=copy.pk)
+    merge_customers(as_(boss()), source_id=copy.pk, target_id=commune.pk)
+
+    with pytest.raises(NothingChangedError):
+        edit_customer(
+            as_(boss()), customer_id=school.pk, version=1, card=card("Szkoła", payer=commune.pk)
+        )
+    with pytest.raises(PointsAtItselfError):
+        edit_customer(
+            as_(boss()), customer_id=commune.pk, version=2, card=card("Gmina", payer=copy.pk)
+        )
+
+
+def test_history_says_who_opened_the_card_to_another_line() -> None:
+    added = customer("Hotel")
+
+    edit_customer(as_(boss()), customer_id=added.pk, version=1, card=card("Hotel", BUSINESS, SHOPS))
+
+    assert Event.objects.get(type="customer.changed").payload == {
+        "before": {"lines": ["BIZNES"]},
+        "after": {"lines": ["BIZNES", "SKLEPY"]},
+        "data": {"fields": ["lines"]},
+    }
+
+
+def test_only_main_person_stays_the_main_one_without_a_false_trace() -> None:
+    person = customer(person=ANNA).contacts.get()
+
+    with pytest.raises(NothingChangedError):
+        change_person(as_(boss()), contact_id=person.pk, person=ANNA)

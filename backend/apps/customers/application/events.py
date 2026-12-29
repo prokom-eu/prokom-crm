@@ -14,13 +14,13 @@ def _event(name: str, *fields: str) -> EventType:
 
 
 CUSTOMER_CREATED = _event("customer.created", "kind", "lines", "source", "owner_id")
-CUSTOMER_CHANGED = _event("customer.changed", "fields")
+CUSTOMER_CHANGED = _event("customer.changed", "fields", "lines")
 CUSTOMER_ASSIGNED = _event("customer.assigned", "owner_id")
 CUSTOMER_ARCHIVED = _event("customer.archived")
 CONTACT_ADDED = _event("customer.contact.added")
-CONTACT_CHANGED = _event("customer.contact.changed", "fields")
+CONTACT_CHANGED = _event("customer.contact.changed", "fields", "ended_consents")
 ADDRESS_ADDED = _event("customer.address.added", "kind")
-CUSTOMER_MERGED = _event("customer.merged", "from_id")
+CUSTOMER_MERGED = _event("customer.merged", "from_id", "lines")
 MERGE_UNDONE = _event("customer.merge.undone", "from_id")
 # Without the other card: whoever sees this one may have no right to know that it exists.
 DUPLICATE_DISMISSED = _event("customer.duplicate.dismissed")

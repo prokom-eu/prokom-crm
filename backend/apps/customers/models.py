@@ -146,9 +146,12 @@ class Consent(models.Model):
     channel = internal(models.CharField(max_length=20, choices=_choices(ConsentChannel)))
     purpose = internal(models.CharField(max_length=20, choices=_choices(ConsentPurpose)))
     source = internal(models.CharField(max_length=20, choices=_choices(ConsentSource)))
+    # The phone or the e-mail that the consent is for; empty for the portal.
+    given_for = confidential(models.CharField(max_length=254, blank=True))
     # Which text the person agreed to.
     text_version = internal(models.CharField(max_length=40))
     given_at = internal(models.DateTimeField())
+    # Also when the person has changed the phone or the e-mail that the consent was for.
     withdrawn_at = internal(models.DateTimeField(null=True))
 
     class Meta:
@@ -173,7 +176,8 @@ class ExternalRef(models.Model):
         models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="external_refs")
     )
     system = internal(models.CharField(max_length=20, choices=_choices(ExternalSystem)))
-    external_id = internal(models.CharField(max_length=100))
+    # Confidential, because a symbol in another program may be made of a name.
+    external_id = confidential(models.CharField(max_length=100))
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

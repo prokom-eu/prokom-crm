@@ -2,8 +2,9 @@ from uuid import UUID
 
 from django.db.models import Q, QuerySet
 
+from apps.customers.application.consents import address_for, end_consents_for_old_address
 from apps.customers.application.dto import AddressData, CardData, ConsentData, PersonData
-from apps.customers.application.duplicates import refresh_duplicates
+from apps.customers.application.duplicates import identifiers_of, refresh_duplicates
 from apps.customers.application.errors import (
     CityMissingError,
     ConsentExistsError,
@@ -33,6 +34,7 @@ from apps.customers.application.writing import (
     locked_card,
     open_card,
     ref,
+    require_open,
     require_owner_sees,
     save_change,
     save_person,
@@ -104,17 +106,21 @@ def edit_customer(ctx: Context, *, customer_id: UUID, version: int, card: CardDa
     customer = open_card(ctx, customer_id)
     if customer.version != version:
         raise CustomerChangedError
+    known_by, lines = identifiers_of(customer), customer.lines
     changed = write_card(ctx, customer, card)
     if not changed:
         raise NothingChangedError
     save_change(customer)
     if "lines" in changed:
         require_owner_sees(customer)
-    refresh_duplicates(customer)
+    refresh_duplicates(customer, left=known_by)
     ctx.record(
         CUSTOMER_CHANGED.name,
         subject=ref(customer),
         customer_id=customer.pk,
+        # Lines say who can see the card, so it must be known later who opened it to whom.
+        before={"lines": lines} if "lines" in changed else None,
+        after={"lines": customer.lines} if "lines" in changed else None,
         data={"fields": changed},
     )
 
@@ -190,17 +196,19 @@ def add_person(ctx: Context, *, customer_id: UUID, person: PersonData) -> UUID:
 )
 def change_person(ctx: Context, *, contact_id: UUID, person: PersonData) -> None:
     customer, contact = _open_person(ctx, contact_id)
+    known_by = identifiers_of(customer)
     changed = write_person(contact, person)
     if not changed:
         raise NothingChangedError
     save_person(contact)
+    ended = end_consents_for_old_address(contact, changed, at=ctx.clock.now())
     save_change(customer)
-    refresh_duplicates(customer)
+    refresh_duplicates(customer, left=known_by)
     ctx.record(
         CONTACT_CHANGED.name,
         subject=ObjectRef("contact", contact.pk),
         customer_id=customer.pk,
-        data={"fields": changed},
+        data={"fields": changed, "ended_consents": ended},
     )
 
 
@@ -247,14 +255,16 @@ def merge_customers(
     """The target stays. `taken` names the fields that it takes from the other card."""
     if source_id == target_id:
         raise SameCardError
-    if unknown := {*taken} - TAKEABLE:
-        raise ValueError(unknown)
+    if {*taken} - TAKEABLE:
+        raise ValueError("unknown field to take")  # noqa: TRY003 why: a mistake in code
     # why: always in the same order, so two people merging the same cards do not block each other.
     cards = {pk: open_card(ctx, pk) for pk in sorted((source_id, target_id))}
     source, target = cards[source_id], cards[target_id]
-    person, now = ctx.require_person(), ctx.clock.now()
+    person, now, lines = ctx.require_person(), ctx.clock.now(), target.lines
     merge = join(source, target, taken, by=person, at=now)
-    _pairs_of(source, target).update(
+    require_owner_sees(target)
+    # why: an earlier "different customers" stays, so it comes back when the merge is undone.
+    _pairs_of(source, target).filter(decision="").update(
         decision=DuplicateDecision.SAME, decided_by=person, decided_at=now
     )
     refresh_duplicates(target)
@@ -262,6 +272,8 @@ def merge_customers(
         CUSTOMER_MERGED.name,
         subject=ref(target),
         customer_id=target.pk,
+        before={"lines": lines},
+        after={"lines": target.lines},
         data={"from_id": str(source.pk)},
     )
     return merge.pk
@@ -280,15 +292,16 @@ def undo_merge(ctx: Context, *, merge_id: UUID) -> None:
     if merge is None:
         raise RecordDeniedError
     # why: both at once in one order, as in merging.
-    pair = Customer.objects.select_for_update().filter(pk__in=(merge.source_id, merge.target_id))
-    cards = {card.pk: card for card in pair.order_by("pk")}
-    source, target = cards[merge.source_id], open_card(ctx, merge.target_id)
+    cards = {pk: locked_card(ctx, pk) for pk in sorted((merge.source_id, merge.target_id))}
+    source, target = cards[merge.source_id], cards[merge.target_id]
+    require_open(target)
     # why: read again under the lock, because somebody may have just undone it.
     merge.refresh_from_db()
     part(merge, source=source, target=target, at=ctx.clock.now())
-    _pairs_of(source, target).update(decision="", decided_by=None, decided_at=None)
-    refresh_duplicates(source)
-    refresh_duplicates(target)
+    _pairs_of(source, target).filter(decision=DuplicateDecision.SAME).update(
+        decision="", decided_by=None, decided_at=None
+    )
+    refresh_duplicates(source, target)
     ctx.record(
         MERGE_UNDONE.name,
         subject=ref(target),
@@ -335,13 +348,19 @@ def give_consent(ctx: Context, *, contact_id: UUID, consent: ConsentData) -> UUI
     require_zone(consent.given_at)
     if consent.given_at > ctx.clock.now() or not consent.text_version.strip():
         raise InvalidConsentError
-    valid = Consent.objects.filter(contact=contact, withdrawn_at=None)
-    if valid.filter(channel=consent.channel, purpose=consent.purpose).exists():
+    earlier = Consent.objects.filter(
+        contact=contact, channel=consent.channel, purpose=consent.purpose
+    )
+    if earlier.filter(withdrawn_at=None).exists():
         raise ConsentExistsError
+    if earlier.filter(withdrawn_at__gt=consent.given_at).exists():
+        # why: an old paper found today does not undo what the person has said since then.
+        raise InvalidConsentError
     given = Consent.objects.create(
         contact=contact,
         channel=consent.channel,
         purpose=consent.purpose,
+        given_for=address_for(consent.channel, contact),
         source=consent.source,
         text_version=consent.text_version.strip(),
         given_at=consent.given_at,
@@ -374,7 +393,9 @@ def withdraw_consent(ctx: Context, *, consent_id: UUID) -> None:
         raise RecordDeniedError
     # why: also from the archive, because a person may say no at any time.
     customer = locked_card(ctx, seen.contact.customer_id)
-    consent = Consent.objects.get(pk=consent_id)
+    consent = Consent.objects.filter(pk=consent_id, contact__customer=customer).first()
+    if consent is None:
+        raise CustomerChangedError
     if consent.withdrawn_at:
         raise ConsentWithdrawnError
     consent.withdrawn_at = ctx.clock.now()

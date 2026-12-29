@@ -58,7 +58,7 @@ class ConsentWithdrawnError(DomainError, code="consent_already_withdrawn"):
 
 
 class InvalidConsentError(DomainError, code="invalid_consent"):
-    """From the future, or without the version of the text."""
+    """From the future, older than taking the last one back, without a text or an address."""
 
 
 class PointsAtItselfError(DomainError, code="customer_points_at_itself"):

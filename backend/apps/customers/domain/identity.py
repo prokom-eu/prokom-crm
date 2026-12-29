@@ -91,7 +91,8 @@ class Email:
 
     def __post_init__(self) -> None:
         text = self.value.strip().lower()
-        if len(text) > _LONGEST_EMAIL or not _EMAIL.fullmatch(text):
+        is_text = text.isprintable() and len(text) <= _LONGEST_EMAIL
+        if not is_text or not _EMAIL.fullmatch(text):
             raise InvalidEmailError
         object.__setattr__(self, "value", text)
 

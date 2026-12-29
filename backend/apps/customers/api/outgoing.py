@@ -16,6 +16,7 @@ from apps.customers.domain.cards import (
     DuplicateReason,
 )
 from core.domain.lines import BusinessLine
+from core.events.domain.actor import ActorKind
 
 
 class AddedSerializer(serializers.Serializer[dict[str, Any]]):
@@ -33,6 +34,7 @@ class ConsentSerializer(serializers.Serializer[Any]):
     purpose = one_of(ConsentPurpose)
     source = one_of(ConsentSource)  # type: ignore[assignment]  # why: the name of the field shadows `Field.source`, unused here
     text_version = serializers.CharField()
+    given_for = serializers.CharField()
     given_at = serializers.DateTimeField()
     withdrawn_at = serializers.DateTimeField(allow_null=True)
 
@@ -96,6 +98,7 @@ class HappenedSerializer(serializers.Serializer[Any]):
     type = serializers.CharField()
     occurred_at = serializers.DateTimeField()
     actor_name = serializers.CharField()
+    actor_kind = one_of(ActorKind)
     subject_kind = serializers.CharField()
     subject_id = serializers.UUIDField(allow_null=True)
     details = serializers.DictField()

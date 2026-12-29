@@ -87,7 +87,8 @@ class SearchSerializer(StrictSerializer):
     kind = one_of(CustomerKind, required=False)
     line = one_of(BusinessLine, required=False)
     owner_id = serializers.UUIDField(required=False)
-    state = one_of(CustomerState, required=False)
+    # A merged card only leads to another one, so it is on no list.
+    state = serializers.ChoiceField([CustomerState.ACTIVE, CustomerState.ARCHIVED], required=False)
     page = serializers.IntegerField(min_value=1, max_value=_LAST_PAGE, default=1)
 
 
