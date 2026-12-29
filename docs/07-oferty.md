@@ -38,7 +38,7 @@ Dane wejściowe: ilość (do 3 miejsc), stawka VAT, cena jednostkowa wpisana jak
 2. Cena w postaci oferty (netto albo brutto), zaokrąglona do grosza.
 3. Wartość pozycji: `cena × ilość`, zaokrąglona do grosza.
 
-Każde działanie zaokrągla się raz, na końcu. Rabat liczymy od ceny, którą ktoś wpisał. Ujemna cena, ilość zero i rabat powyżej 100% są odrzucane. Stawki „0”, „zw” i „np” to osobne wiersze podsumowania.
+Każda pozycja ma cenę netto i brutto za sztukę po rabacie. Sumy liczymy z ceny w postaci oferty; druga służy tylko do czytania. Każde działanie zaokrągla się raz, na końcu. Rabat liczymy od ceny, którą ktoś wpisał. Ujemna cena, ilość zero i rabat powyżej 100% są odrzucane. Stawki „0”, „zw” i „np” to osobne wiersze podsumowania.
 
 ### Sumy: dwa sposoby liczenia
 
@@ -58,11 +58,11 @@ Do potwierdzenia w próbie Sfery (krok 0.9): sposób liczenia dokumentów w Subi
 ### Zysk, marża, narzut
 
 - Zysk pozycji = wartość netto pozycji − `zakup netto × ilość`. Dla usługi kosztem jest koszt firmy z cennika.
-- W ofercie liczonej od brutto wartość netto pozycji to jej wartość brutto podzielona przez `1 + stawka`. Suma takich wartości może się różnić o grosz od netto w podsumowaniu; klient widzi tylko podsumowanie.
+- W ofercie liczonej od brutto wartość netto pozycji to jej wartość brutto podzielona przez `1 + stawka`. Suma takich wartości może się różnić o kilka groszy od netto w podsumowaniu, dlatego na ekranie właściciela nazywa się „sprzedaż pozycji ze znanym kosztem”; klient widzi tylko podsumowanie.
 - Zysk oferty = suma zysków pozycji.
 - **Marża** = zysk / sprzedaż netto. **Narzut** = zysk / zakup netto. Na ekranie zawsze z nazwą.
 - Cena z zakupu: narzut `m` daje `zakup × (1 + m/100)`, marża `m` daje `zakup / (1 − m/100)`. Zakup 100 zł: narzut 10% to 110,00 zł, marża 10% to 111,11 zł.
-- Pozycja towarowa bez ceny zakupu ma zysk nieznany. Oferta pokazuje wtedy „zysk niepełny” i liczbę takich pozycji. Marża liczy się wtedy z pozycji, które mają koszt.
+- Pozycja towarowa bez ceny zakupu ma zysk nieznany. Oferta pokazuje wtedy „zysk niepełny” i liczbę takich pozycji, a gdy żadna pozycja nie ma kosztu, zysk całej oferty jest nieznany, a nie zerowy. Zakup w innej walucie przeliczamy na walutę oferty przed liczeniem. Marża liczy się wtedy z pozycji, które mają koszt.
 - Zysk pokazujemy netto. To odejście od panelu telefonów, gdzie był brutto (`16-otwarte-kwestie.md`).
 
 ### Oferta z biura przechodzi przez właściciela
@@ -105,7 +105,7 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 - Wartości 15 i 5 minut są w Ustawieniach.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
 
 ### Dwie osoby nad jedną ofertą
 

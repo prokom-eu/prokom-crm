@@ -3,12 +3,13 @@
 import ast
 import json
 import sys
+from dataclasses import replace
 from datetime import date
 from decimal import ROUND_DOWN, Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
 from random import Random
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -79,7 +80,7 @@ def test_totals(case: dict[str, Any]) -> None:
     totals = totals_of(lines, basis)
 
     assert {
-        "lines": [{f"line_{basis.lower()}": as_text(value)} for value in totals.lines],
+        "lines": [{f"line_{basis.lower()}": as_text(line.value)} for line in totals.lines],
         "by_rate": [
             {
                 "vat_rate": rate.vat_rate.code,
@@ -106,6 +107,7 @@ def test_profit(case: dict[str, Any]) -> None:
     profit = profit_of([sold], Basis.NET)
 
     margin, markup = profit.margin_percent, profit.markup_percent
+    assert profit.profit is not None
     assert {
         "sale_net": as_text(profit.sale_net),
         "cost_net": as_text(profit.cost_net),
@@ -146,9 +148,6 @@ def test_totals_always_add_up_and_order_changes_nothing(basis: Basis) -> None:
         totals = totals_of(lines, basis)
         assert all(rate.net + rate.vat == rate.gross for rate in totals.by_rate)
         assert totals.net + totals.vat == totals.gross
-        assert profit_of(lines, basis).profit == (
-            profit_of(lines, basis).sale_net - profit_of(lines, basis).cost_net
-        )
 
         shuffled = dice.sample(lines, len(lines))
 
@@ -176,10 +175,12 @@ def test_tax_inside_a_gross_sum_is_the_one_from_the_law(rate: Any) -> None:
 
 
 def test_discount_is_taken_from_the_price_that_the_person_typed() -> None:
-    sold = line("99.99", entered_as=Basis.GROSS, discount_percent=Decimal(10))
+    """Counted the other way round, both prices would be higher by a grosz."""
+    gross = line("11.99", entered_as=Basis.GROSS, discount_percent=Decimal(15))
+    net = line("10.99", discount_percent=Decimal(10))
 
-    assert as_text(totals_of([sold], Basis.GROSS).gross) == "89.99"
-    assert as_text(totals_of([sold], Basis.NET).net) == "73.16"
+    assert as_text(totals_of([gross], Basis.NET).net) == "8.28"
+    assert as_text(totals_of([net], Basis.GROSS).gross) == "12.16"
 
 
 def test_exempt_and_zero_rate_are_two_rows() -> None:
@@ -268,7 +269,13 @@ def test_negative_price_is_refused() -> None:
 
 @pytest.mark.parametrize(
     ("method", "percent"),
-    [("MARKUP", "-1"), ("MARGIN", "-1"), ("MARGIN", "100"), ("MARKUP", "NaN")],
+    [
+        ("MARKUP", "-1"),
+        ("MARGIN", "-1"),
+        ("MARGIN", "100"),
+        ("MARKUP", "NaN"),
+        ("MARKUP", "1E+999999"),
+    ],
 )
 def test_wrong_markup_or_margin(method: str, percent: str) -> None:
     with pytest.raises(InvalidPercentError):
@@ -311,3 +318,74 @@ def test_result_does_not_depend_on_the_settings_of_decimal() -> None:
 
     with localcontext(prec=4, rounding=ROUND_DOWN):
         assert (totals_of(sold, Basis.GROSS), profit_of(sold, Basis.GROSS)) == expected
+
+
+def test_text_from_a_form_counts_like_the_value_and_a_typo_is_an_error() -> None:
+    """A wrong branch here would take a markup for a margin without a word."""
+    text: Any = "NET"
+    sold = line(entered_as=text, purchase="50.00")
+
+    assert price_from_purchase(pln("100"), cast("Any", "MARKUP"), Decimal(10)) == pln("110")
+    assert totals_of([sold], text) == totals_of([line()], Basis.NET)
+    assert profit_of([sold], text).profit == pln("50")
+    for wrong in ("net", "BRUTTO"):
+        with pytest.raises(ValueError, match="is not a valid"):
+            totals_of([sold], cast("Any", wrong))
+        with pytest.raises(ValueError, match="is not a valid"):
+            line(entered_as=wrong)
+
+
+def test_line_shows_both_prices_of_one_piece_after_the_discount() -> None:
+    sold = line("200.00", quantity=Decimal(2), discount_percent=Decimal("12.5"))
+
+    (by_net,), (by_gross,) = (totals_of([sold], basis).lines for basis in Basis)
+
+    assert (by_net.unit_net, by_net.unit_gross, by_net.value) == (
+        pln("175.00"),
+        pln("215.25"),
+        pln("350.00"),
+    )
+    assert (by_gross.unit_net, by_gross.unit_gross, by_gross.value) == (
+        pln("175.00"),
+        pln("215.25"),
+        pln("430.50"),
+    )
+
+
+def test_unknown_profit_is_not_zero() -> None:
+    profit = profit_of([line(), line()], Basis.NET)
+
+    assert (profit.profit, profit.margin_percent, profit.unknown_lines) == (None, None, 2)
+
+
+def test_profit_of_a_gross_line_comes_from_its_whole_value() -> None:
+    sold = line("49.99", entered_as=Basis.GROSS, quantity=Decimal(3), purchase="40.00")
+
+    assert profit_of([sold], Basis.GROSS).sale_net == pln("121.93")
+
+
+def test_cost_counts_a_part_of_a_piece() -> None:
+    sold = line("100.00", quantity=Decimal("1.5"), purchase="60.00")
+
+    profit = profit_of([sold], Basis.NET)
+
+    assert (profit.cost_net, profit.profit) == (pln("90"), pln("60"))
+
+
+def test_tiny_loss_is_not_shown_as_minus_zero() -> None:
+    profit = profit_of([line("99999.99", purchase="100000.00")], Basis.NET)
+
+    assert (str(profit.margin_percent), str(profit.markup_percent)) == ("0.00", "0.00")
+
+
+def test_cost_from_the_price_list_does_not_get_old() -> None:
+    service = replace(line(), purchase=Purchase(pln("50.00")))
+
+    assert warnings_of(service, Basis.NET, fresh_since=date.max) == set()
+
+
+def test_purchase_price_stays_out_of_logs() -> None:
+    assert "50.00" not in repr(line(purchase="50.00"))
+    with pytest.raises(InvalidPriceError) as caught:
+        line(purchase="-50.00")
+    assert caught.value.details == {}

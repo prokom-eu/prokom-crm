@@ -5,7 +5,7 @@ Margin is a share of the sale, markup is a share of the purchase. They are never
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from enum import StrEnum
@@ -17,6 +17,7 @@ from core.domain.money import CurrencyMismatchError, Money, VatRate
 _WHOLE = Decimal(100)
 _HUNDREDTH = Decimal("0.01")
 _MAX_QUANTITY = Decimal("999999.999")
+_MAX_MARKUP = Decimal(10_000)
 _QUANTITY_PLACES = 3
 _PERCENT_PLACES = 2
 # why: an amount has 12 digits, so nothing is lost before the only rounding, at the end.
@@ -62,7 +63,8 @@ class Purchase:
     """What one piece costs the company, net. For a service it is the cost from the price list."""
 
     unit_net: Money
-    known_since: date
+    # None for a cost that stays in force until somebody changes it, so it never gets old.
+    known_since: date | None = None
 
     def __post_init__(self) -> None:
         _require_price(self.unit_net)
@@ -76,9 +78,12 @@ class Line:
     quantity: Decimal = Decimal(1)
     discount_percent: Decimal = Decimal(0)
     # None means that nobody knows it, which is not the same as a cost of zero.
-    purchase: Purchase | None = None
+    # Left out of `repr`, because a line may end up in a log.
+    purchase: Purchase | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
+        # why: a plain "NET" is not `Basis.NET`, and the difference would be a wrong price.
+        object.__setattr__(self, "entered_as", Basis(self.entered_as))
         _require_price(self.unit_price)
         if self.purchase and self.purchase.unit_net.currency != self.unit_price.currency:
             raise CurrencyMismatchError(
@@ -99,9 +104,18 @@ class RateTotal:
 
 
 @dataclass(frozen=True, slots=True)
+class LineTotal:
+    """`value` is in the basis of the offer. The unit price in the other form is only to be read."""
+
+    unit_net: Money
+    unit_gross: Money
+    value: Money
+
+
+@dataclass(frozen=True, slots=True)
 class Totals:
-    # Values of the lines in the basis of the offer, in the order of the lines.
-    lines: tuple[Money, ...]
+    # In the order of the lines.
+    lines: tuple[LineTotal, ...]
     by_rate: tuple[RateTotal, ...]
     net: Money
     vat: Money
@@ -110,28 +124,32 @@ class Totals:
 
 @dataclass(frozen=True, slots=True)
 class Profit:
-    """Counted from the lines with a known purchase price; `unknown_lines` says how many lack it."""
+    """Counted from the lines with a known purchase price; `unknown_lines` says how many lack it.
+
+    `sale_net` is the sale of those lines, so it is not the net sum of the offer.
+    """
 
     sale_net: Money
     cost_net: Money
-    profit: Money
+    # None when no line has a purchase price: unknown is not zero.
+    profit: Money | None
     margin_percent: Decimal | None
     markup_percent: Decimal | None
     unknown_lines: int
 
 
 def totals_of(lines: Sequence[Line], basis: Basis) -> Totals:
-    currency = _currency_of(lines)
-    values = tuple(_line_value(line, basis) for line in lines)
+    basis, currency = Basis(basis), _currency_of(lines)
+    shown = tuple(_line_total(line, basis) for line in lines)
     groups: defaultdict[VatRate, list[Money]] = defaultdict(list)
-    for line, value in zip(lines, values, strict=True):
-        groups[line.vat_rate].append(value)
+    for line, total in zip(lines, shown, strict=True):
+        groups[line.vat_rate].append(total.value)
     by_rate = tuple(
         _rate_total(rate, _sum(groups[rate], currency), basis)
         for rate in sorted(groups, key=lambda rate: (-rate.percent, rate.code))
     )
     return Totals(
-        lines=values,
+        lines=shown,
         by_rate=by_rate,
         net=_sum((one.net for one in by_rate), currency),
         vat=_sum((one.vat for one in by_rate), currency),
@@ -140,7 +158,7 @@ def totals_of(lines: Sequence[Line], basis: Basis) -> Totals:
 
 
 def profit_of(lines: Sequence[Line], basis: Basis) -> Profit:
-    currency = _currency_of(lines)
+    basis, currency = Basis(basis), _currency_of(lines)
     known = [(line, line.purchase) for line in lines if line.purchase]
     sale = _sum((_line_net(line, basis) for line, _ in known), currency)
     cost = _sum((purchase.unit_net * line.quantity for line, purchase in known), currency)
@@ -148,7 +166,7 @@ def profit_of(lines: Sequence[Line], basis: Basis) -> Profit:
     return Profit(
         sale_net=sale,
         cost_net=cost,
-        profit=profit,
+        profit=profit if known or not lines else None,
         margin_percent=_percent_of(profit, sale),
         markup_percent=_percent_of(profit, cost),
         unknown_lines=len(lines) - len(known),
@@ -158,8 +176,8 @@ def profit_of(lines: Sequence[Line], basis: Basis) -> Profit:
 def price_from_purchase(unit_net: Money, method: PriceMethod, percent: Decimal) -> Money:
     """Net price of one piece. Purchase 100: markup 10% gives 110.00, margin 10% gives 111.11."""
     _require_price(unit_net)
-    _require_decimal(percent)
-    if not percent.is_finite() or percent < 0:
+    method = PriceMethod(method)
+    if not _is_within(percent, _MAX_MARKUP, _PERCENT_PLACES):
         raise InvalidPercentError(percent=str(percent))
     if method is PriceMethod.MARKUP:
         return _scaled(unit_net, _WHOLE + percent, _WHOLE)
@@ -173,9 +191,9 @@ def warnings_of(line: Line, basis: Basis, *, fresh_since: date) -> set[LineWarni
     if line.purchase is None:
         return {LineWarning.NO_PURCHASE_PRICE}
     warnings = set()
-    if _as_net(_unit_price(line, basis), line, basis).amount < line.purchase.unit_net.amount:
+    if _line_total(line, Basis(basis)).unit_net.amount < line.purchase.unit_net.amount:
         warnings.add(LineWarning.BELOW_PURCHASE)
-    if line.purchase.known_since < fresh_since:
+    if line.purchase.known_since and line.purchase.known_since < fresh_since:
         warnings.add(LineWarning.OLD_PURCHASE_PRICE)
     return warnings
 
@@ -187,21 +205,32 @@ def _unit_price(line: Line, basis: Basis) -> Money:
         return price
     if basis is Basis.NET:
         return _as_net(price, line, Basis.GROSS)
-    return _scaled(price, _WHOLE + line.vat_rate.percent, _WHOLE)
+    return _as_gross(price, line, Basis.NET)
 
 
-def _line_value(line: Line, basis: Basis) -> Money:
-    return _unit_price(line, basis) * line.quantity
+def _line_total(line: Line, basis: Basis) -> LineTotal:
+    price = _unit_price(line, basis)
+    return LineTotal(
+        unit_net=_as_net(price, line, basis),
+        unit_gross=_as_gross(price, line, basis),
+        value=price * line.quantity,
+    )
 
 
 def _line_net(line: Line, basis: Basis) -> Money:
-    return _as_net(_line_value(line, basis), line, basis)
+    return _as_net(_line_total(line, basis).value, line, basis)
 
 
 def _as_net(value: Money, line: Line, basis: Basis) -> Money:
     if basis is Basis.NET:
         return value
     return _scaled(value, _WHOLE, _WHOLE + line.vat_rate.percent)
+
+
+def _as_gross(value: Money, line: Line, basis: Basis) -> Money:
+    if basis is Basis.GROSS:
+        return value
+    return _scaled(value, _WHOLE + line.vat_rate.percent, _WHOLE)
 
 
 def _rate_total(rate: VatRate, value: Money, basis: Basis) -> RateTotal:
@@ -222,7 +251,8 @@ def _percent_of(part: Money, whole: Money) -> Decimal | None:
     if not whole.amount:
         return None
     with localcontext(prec=_PRECISION):
-        return (part.amount * _WHOLE / whole.amount).quantize(_HUNDREDTH, ROUND_HALF_UP)
+        # Adding zero turns "-0.00" into "0.00", as in `Money`.
+        return (part.amount * _WHOLE / whole.amount).quantize(_HUNDREDTH, ROUND_HALF_UP) + 0
 
 
 def _sum(values: Iterable[Money], currency: str) -> Money:
@@ -248,4 +278,5 @@ def _require_decimal(value: object) -> None:
 
 def _require_price(price: Money) -> None:
     if price.amount < 0:
-        raise InvalidPriceError(price=str(price.amount))
+        # why: no amount in the error, because it may be the purchase price.
+        raise InvalidPriceError
