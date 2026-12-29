@@ -1,8 +1,13 @@
 """What the program hears (docs/08 §2)."""
 
+import json
+from pathlib import Path
+from typing import Any
+
 import pytest
 
 from apps.bridge.api import machine_views
+from apps.bridge.domain import batches
 from apps.bridge.models import Batch, BridgeClient, StagedRecord
 from apps.bridge.tests.api import letter, send
 from apps.bridge.tests.builders import HOTEL, computer
@@ -10,6 +15,11 @@ from core.domain.ids import new_id
 from core.events.models import Event
 
 pytestmark = pytest.mark.django_db
+CONTRACT: dict[str, Any] = json.loads(
+    (Path(__file__).resolve().parents[4] / "shared/test-vectors/bridge-batch.json").read_text(
+        "utf8"
+    )
+)
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +64,7 @@ def test_number_used_for_other_data_is_409() -> None:
 
     response = send({**sent, "records": []})
 
-    assert (response.status_code, response.json()["code"]) == (409, "idempotency_key_reused")
+    assert (response.status_code, response.json()["code"]) == (409, "batch_number_reused")
 
 
 def test_unknown_format_is_named_and_the_next_batch_goes_in() -> None:
@@ -69,28 +79,55 @@ def test_unknown_format_is_named_and_the_next_batch_goes_in() -> None:
 
 
 @pytest.mark.parametrize(
-    ("changes", "code"),
+    "changes",
     [
-        ({"records": [{"source_id": "1", "content": {"price": 1.1}}]}, "invalid_batch"),
-        ({"records": [{"source_id": "", "content": {}}]}, "invalid_batch"),
-        ({"records": [{"source_id": "1", "content": {"name": "a\x00b"}}]}, "invalid_batch"),
-        ({"records": [{"source_id": "1"}]}, "invalid"),
-        ({"records": [{"source_id": "1", "content": {}, "more": 1}]}, "invalid"),
-        ({"id": "7"}, "invalid"),
-        ({"kind": "Customers; drop"}, "invalid"),
-        ({"read_at": "wczoraj"}, "invalid"),
-        ({"read_at": None}, "invalid"),
-        ({"more": 1}, "invalid"),
+        {"records": [{"source_id": "1", "content": {"price": 1.1}}]},
+        {"records": [{"source_id": "", "content": {}}]},
+        {"records": [{"source_id": "1", "content": {"name": "a\x00b"}}]},
+        {"records": [{"source_id": "1"}]},
+        {"records": [{"source_id": "1", "content": {}, "more": 1}]},
+        {"records": ["1"]},
+        {"records": None},
+        {"id": "7"},
+        {"kind": "Customers; drop"},
+        {"kind": " customers"},
+        {"read_at": "wczoraj"},
+        {"read_at": None},
+        {"read_at": "2027-01-04T09:00:00"},
+        {"read_at": "0001-01-01T00:00:00+00:00"},
+        {"more": 1},
     ],
 )
-def test_batch_that_cannot_be_read_is_400_with_a_code(
-    changes: dict[str, object], code: str
-) -> None:
+def test_batch_that_cannot_be_read_is_400_with_a_code(changes: dict[str, object]) -> None:
     """The program sets such a batch aside; any other answer would stop its queue."""
     response = send(letter(**changes))
 
-    assert (response.status_code, response.json()["code"]) == (400, code)
+    assert (response.status_code, response.json()["code"]) == (400, "invalid_batch")
     assert not StagedRecord.objects.exists()
+
+
+@pytest.mark.parametrize("broken", [{"source_id": "1" * 200, "content": {}}, "1"])
+def test_refusal_is_short_enough_for_the_program(broken: object) -> None:
+    """It takes a longer answer for one of a server on the way, and would repeat for ever."""
+    response = send(letter(records=[broken] * 500))
+
+    assert response.status_code == 400
+    assert len(response.content) <= CONTRACT["longest_answer"]
+
+
+def test_example_from_the_contract_goes_in() -> None:
+    response = send(CONTRACT["batch"])
+
+    assert (response.status_code, response.json()) == (201, {"id": CONTRACT["batch"]["id"]})
+    assert StagedRecord.objects.count() == len(CONTRACT["batch"]["records"])
+
+
+def test_limits_of_the_server_are_not_lower_than_those_of_the_program() -> None:
+    limits = CONTRACT["limits"]
+
+    assert limits["most_records"] <= batches.MOST_RECORDS
+    assert limits["most_bytes"] < machine_views.LARGEST_BODY
+    assert limits["longest_source_id"] == batches.LONGEST_SOURCE_ID
 
 
 def test_answer_never_repeats_the_records() -> None:

@@ -6,6 +6,8 @@ from django.db.models import Q
 from core.dataclass.fields import internal, never_for_ai
 from core.domain.ids import new_id
 
+# Foreign keys here have no index of their own: each starts a wider one from `Meta`.
+
 
 class BridgeClient(models.Model):
     """One computer in the company with the program installed."""
@@ -31,12 +33,16 @@ class Batch(models.Model):
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     client = internal(
-        models.ForeignKey(BridgeClient, on_delete=models.PROTECT, related_name="batches")
+        models.ForeignKey(
+            BridgeClient, on_delete=models.PROTECT, related_name="batches", db_index=False
+        )
     )
     number = internal(models.UUIDField())
     kind = internal(models.CharField(max_length=40))
     format_version = internal(models.PositiveIntegerField())
     size = internal(models.PositiveIntegerField())
+    # why: the program repeats a batch whose answer got lost, and we must know it is the same one.
+    content_digest = never_for_ai(models.CharField(max_length=64))
     state = internal(models.CharField(max_length=10, choices=BatchState))
     # Code of the error; empty for an accepted one.
     problem = internal(models.CharField(max_length=60, blank=True, default=""))
@@ -62,7 +68,9 @@ class StagedRecord(models.Model):
     """A record that waits for the app that will decide what to do with it."""
 
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
-    batch = internal(models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="records"))
+    batch = internal(
+        models.ForeignKey(Batch, on_delete=models.CASCADE, related_name="records", db_index=False)
+    )
     kind = internal(models.CharField(max_length=40))
     # Number of the row in Subiekt or SeKaFi.
     source_id = internal(models.CharField(max_length=100))
@@ -85,7 +93,9 @@ class TokenRefusal(models.Model):
     id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
     # None: a token that we have never issued or that has been replaced.
     client = internal(
-        models.ForeignKey(BridgeClient, null=True, on_delete=models.CASCADE, related_name="+")
+        models.ForeignKey(
+            BridgeClient, null=True, on_delete=models.CASCADE, related_name="+", db_index=False
+        )
     )
     refused_at = internal(models.DateTimeField())
 

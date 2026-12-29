@@ -55,7 +55,7 @@ EXAMPLES = {
     "bridge.refuse_batch": Example(
         lambda: {
             "client_id": computer().pk,
-            "label": batch(format_version=2).label,
+            "label": batch().label,
             "size": 1,
             "program_version": "0.1.0",
             "problem": "unknown_batch_format",

@@ -11,7 +11,7 @@ from apps.bridge.application.events import (
     TOKEN_REFUSED,
     TOKEN_WITHDRAWN,
 )
-from apps.bridge.domain.batches import IncomingRecord, require_readable
+from apps.bridge.domain.batches import IncomingRecord
 from apps.bridge.models import Batch, BatchState, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.permissions import BRIDGE_DELIVER, BRIDGE_MANAGE
 from core.actions.application.command import command
@@ -33,6 +33,10 @@ class ClientExistsError(DomainError, code="bridge_client_exists"):
 
 class UnknownClientError(DomainError, code="unknown_bridge_client"):
     pass
+
+
+class BatchNumberReusedError(DomainError, code="batch_number_reused"):
+    """The number belongs to other data; saving these would hide them or lose the first ones."""
 
 
 @command(
@@ -99,7 +103,6 @@ def accept_batch(
 ) -> UUID:
     client = _seen(ctx, client_id, program_version)
     label = batch.label
-    require_readable(label.kind, label.format_version, batch.records)
     accepted = _save_batch(ctx, client, label, size=len(batch.records), problem="")
     StagedRecord.objects.bulk_create(
         StagedRecord(
@@ -191,6 +194,9 @@ def _save_batch(
 ) -> Batch:
     """A batch refused by an older version of the server may be accepted by a newer one."""
     now = ctx.clock.now()
+    # why: the row of the computer is locked, so nobody saves this batch in the meantime.
+    if Batch.objects.filter(client=client, number=label.number, state=BatchState.ACCEPTED).exists():
+        raise BatchNumberReusedError
     saved, _ = Batch.objects.update_or_create(
         client=client,
         number=label.number,
@@ -198,6 +204,7 @@ def _save_batch(
             "kind": label.kind,
             "format_version": label.format_version,
             "size": size,
+            "content_digest": label.digest,
             "state": BatchState.REFUSED if problem else BatchState.ACCEPTED,
             "problem": problem,
             "read_at": min(label.read_at, now),

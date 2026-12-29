@@ -1134,7 +1134,8 @@ components:
         records:
           type: array
           items:
-            $ref: '#/components/schemas/Record'
+            type: object
+            additionalProperties: {}
       required:
       - format_version
       - id
@@ -1562,20 +1563,6 @@ components:
           format: uuid
       required:
       - id
-    Record:
-      type: object
-      description: 'For everything that comes in: a field nobody expects is an error
-        (docs/21 §3).'
-      properties:
-        source_id:
-          type: string
-          maxLength: 100
-        content:
-          type: object
-          additionalProperties: {}
-      required:
-      - content
-      - source_id
     RecoveryCodes:
       type: object
       properties:

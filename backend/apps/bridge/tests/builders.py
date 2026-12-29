@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from apps.bridge.application.dto import BatchLabel, IncomingBatch
+from apps.bridge.application.dto import BatchLabel, IncomingBatch, SentBatch
 from apps.bridge.application.tokens import digest_of
 from apps.bridge.domain.batches import IncomingRecord
 from apps.bridge.models import BridgeClient
@@ -22,17 +22,31 @@ def computer(name: str = "Serwer w biurze", *, token: str | None = TOKEN) -> Bri
     return BridgeClient.objects.create(name=name, token_digest=digest, created_at=NOW)
 
 
-def batch(
-    *records: dict[str, object],
+def sent(
+    *contents: dict[str, object],
     number: UUID | None = None,
     kind: str = "customers",
     format_version: int = 1,
     read_at: datetime = NOW,
-) -> IncomingBatch:
-    listed = [IncomingRecord(str(n), row) for n, row in enumerate(records or (HOTEL,), start=1)]
-    return IncomingBatch(
-        BatchLabel(number or new_id(), kind, format_version, read_at), tuple(listed)
+) -> SentBatch:
+    return SentBatch(
+        number=number or new_id(),
+        kind=kind,
+        format_version=format_version,
+        read_at=read_at,
+        rows=[
+            {"source_id": str(n), "content": content}
+            for n, content in enumerate(contents or (HOTEL,), start=1)
+        ],
     )
+
+
+def batch() -> IncomingBatch:
+    """Already read, for a test that calls the action itself."""
+    label = BatchLabel(
+        number=new_id(), kind="customers", format_version=1, read_at=NOW, digest="ab" * 32
+    )
+    return IncomingBatch(label, (IncomingRecord("1", HOTEL),))
 
 
 def program(key: str = "k1", *, clock: Clock = CLOCK) -> Context:

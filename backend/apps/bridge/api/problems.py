@@ -1,4 +1,5 @@
 from apps.bridge.application.commands import (
+    BatchNumberReusedError,
     ClientExistsError,
     InvalidClientNameError,
     UnknownClientError,
@@ -18,6 +19,7 @@ def register_problems() -> None:
         ClientExistsError: ProblemType(409, "Komputer o tej nazwie już jest."),
         UnknownClientError: ProblemType(404, "Nie ma takiego komputera."),
         UnknownBatchFormatError: ProblemType(400, "Nieznany rodzaj danych albo wersja formatu."),
+        BatchNumberReusedError: ProblemType(409, "Ten numer ma już paczka z inną treścią."),
         InvalidBatchError: ProblemType(400, "Paczki nie da się odczytać."),
         BatchTooLargeError: ProblemType(413, "Paczka jest za duża."),
     }.items():

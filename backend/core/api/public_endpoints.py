@@ -39,5 +39,5 @@ OWN_ACCOUNT_ENDPOINTS = frozenset(
 )
 
 # Endpoints for programs. Only the token of a program opens them, never a person
-# (core/api/machines.py).
+# (core/api/machines.py). The addresses of apps are here on purpose: one short list to review.
 MACHINE_ENDPOINTS = frozenset({"api/bridge/v1/batches"})

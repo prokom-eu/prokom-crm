@@ -1,17 +1,17 @@
 """The door for the program in the company (docs/08 §2). It lets batches in and nothing out."""
 
 import re
-from uuid import UUID
 
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.bridge.api.problems import BatchTooLargeError
 from apps.bridge.api.serializers import BatchSerializer, ReceivedBatchSerializer
-from apps.bridge.application.dto import BatchLabel, IncomingBatch
+from apps.bridge.application.dto import SentBatch
 from apps.bridge.application.receiving import client_with, note_refusal, receive
-from apps.bridge.domain.batches import IncomingRecord
+from apps.bridge.domain.batches import InvalidBatchError
 from apps.bridge.permissions import BRIDGE_DELIVER
 from core.actions.application.context import Context
 from core.api.machines import Machine, MachineOnly, MachineToken, machine_of
@@ -44,19 +44,19 @@ class BatchesView(APIView):
     )
     def post(self, request: Request) -> Response:
         # why: before `request.data`, which reads the whole body into memory.
-        if int(request.META.get("CONTENT_LENGTH") or 0) > LARGEST_BODY:
+        length = request.META.get("CONTENT_LENGTH") or ""
+        if length.isdecimal() and int(length) > LARGEST_BODY:
             raise BatchTooLargeError
         client_id = machine_of(request).id
-        batch = _batch_from(request)
-        number = batch.label.number
+        sent = _batch_from(request)
         receive(
             # why: with the computer, because the number is given outside and may repeat elsewhere.
-            _program(f"{client_id}:{number}"),
+            _program(f"{client_id}:{sent.number}"),
             client_id=client_id,
-            batch=batch,
+            sent=sent,
             program_version=_version_of(request),
         )
-        return Response(ReceivedBatchSerializer({"id": number}).data, status=201)
+        return Response(ReceivedBatchSerializer({"id": sent.number}).data, status=201)
 
 
 def _program(key: str = "") -> Context:
@@ -65,13 +65,18 @@ def _program(key: str = "") -> Context:
     )
 
 
-def _batch_from(request: Request) -> IncomingBatch:
-    given = data_of(request, BatchSerializer)
-    number: UUID = given["id"]
-    records = (IncomingRecord(row["source_id"], row["content"]) for row in given["records"])
-    return IncomingBatch(
-        BatchLabel(number, given["kind"], given["format_version"], given["read_at"]),
-        tuple(records),
+def _batch_from(request: Request) -> SentBatch:
+    try:
+        given = data_of(request, BatchSerializer)
+    except ValidationError as error:
+        # why: the program reads only a short answer, and a list of mistakes has no end.
+        raise InvalidBatchError from error
+    return SentBatch(
+        number=given["id"],
+        kind=given["kind"],
+        format_version=given["format_version"],
+        read_at=given["read_at"],
+        rows=given["records"],
     )
 
 

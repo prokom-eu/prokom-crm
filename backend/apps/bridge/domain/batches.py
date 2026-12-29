@@ -1,7 +1,7 @@
 """What a batch from the company may look like (docs/08 §2)."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from core.domain.errors import DomainError
@@ -13,8 +13,6 @@ FORMATS: Mapping[str, int] = {"customers": 1}
 MOST_RECORDS = 500
 LONGEST_SOURCE_ID = 100
 KIND = re.compile(r"[a-z][a-z_]{0,39}")
-
-type Value = str | int | bool | None
 
 
 class UnknownBatchFormatError(DomainError, code="unknown_batch_format"):
@@ -32,15 +30,27 @@ class IncomingRecord:
     content: Mapping[str, object] = field(repr=False)
 
 
-def require_readable(kind: str, format_version: int, records: tuple[IncomingRecord, ...]) -> None:
+def read_records(
+    kind: str, format_version: int, rows: Sequence[Mapping[str, object]]
+) -> tuple[IncomingRecord, ...]:
+    """All of them or none: a batch without some of its records would look complete."""
     known = FORMATS.get(kind)
     if known != format_version:
         raise UnknownBatchFormatError(kind=kind, format_version=format_version, known_version=known)
-    names = {record.source_id for record in records}
-    if len(records) > MOST_RECORDS or len(names) != len(records) or "" in names:
+    records = tuple(_read(row) for row in rows)
+    names = {record.source_id for record in records if record}
+    if len(rows) > MOST_RECORDS or len(names) != len(rows):
         raise InvalidBatchError(kind=kind)
-    if not all(_is_flat(record.content) for record in records):
-        raise InvalidBatchError(kind=kind)
+    return tuple(filter(None, records))
+
+
+def _read(row: Mapping[str, object]) -> IncomingRecord | None:
+    match dict(row):
+        case {"source_id": str(name), "content": dict(content), **rest} if not rest:
+            is_named = 0 < len(name) <= LONGEST_SOURCE_ID and _can_be_kept(name)
+            return IncomingRecord(name, content) if is_named and _is_flat(content) else None
+        case _:
+            return None
 
 
 def _is_flat(content: Mapping[str, object]) -> bool:
