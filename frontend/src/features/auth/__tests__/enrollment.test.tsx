@@ -31,7 +31,9 @@ describe("pierwsze logowanie", () => {
     press("Włącz telefon");
 
     expect(await screen.findByText("AAAA-BBBB-CCCC")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Kody zapasowe" })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Kody zapasowe" })).toHaveFocus();
+    });
     expect(leaveTo).not.toHaveBeenCalled();
     press("Mam je zapisane, wejdź do systemu");
     expect(leaveTo).toHaveBeenCalledWith("/wyglad");

@@ -1,4 +1,4 @@
-"""Phone numbers and e-mail addresses never reach the logs (docs/09 §2)."""
+"""Phone numbers, e-mail addresses and rows of the database never reach the logs (docs/09 §2)."""
 
 import re
 from collections.abc import Mapping, MutableMapping
@@ -28,6 +28,30 @@ PHONE = re.compile(
     re.VERBOSE | re.IGNORECASE,
 )
 
+# Postgres adds the whole refused row, or a piece of the query with its values, to the message.
+# why: to the end of the text, because a value may have many lines and look like anything. Only the
+# whole sentence of Python ends it: it is longer than a value that Postgres shows in a row.
+DATABASE_VALUES = re.compile(
+    r"""
+    (?P<start> (?:^|\n|\\n)[ |]*(?:DETAIL|CONTEXT|QUERY|LINE\ \d+): | Failing\ row\ contains )
+    .*?
+    (?=
+        \n[ |]*\n[ |]*
+        (?: The\ above\ exception\ was\ the\ direct\ cause\ of\ the\ following\ exception:
+          | During\ handling\ of\ the\ above\ exception,\ another\ exception\ occurred:
+        )
+      | \Z
+    )
+    """,
+    re.VERBOSE | re.DOTALL,
+)
+# `invalid input syntax for type numeric: "12,50 zł"`. Other quotes hold names of constraints.
+WRONG_VALUE = re.compile(
+    r"(?P<start>invalid input (?:syntax|value) for [\w ]{1,60}: |value )"
+    r"\".*?\"(?=\n|\\n|\Z| is out of)",
+    re.DOTALL,
+)
+
 
 def mask_personal_data(
     _logger: object, _method: str, event_dict: MutableMapping[str, Any]
@@ -54,4 +78,7 @@ def _mask(value: object) -> object:
 
 
 def _mask_text(text: str) -> str:
-    return PHONE.sub("[telefon]", EMAIL.sub("[e-mail]", text))
+    without_values = WRONG_VALUE.sub(
+        r"\g<start>[dane z bazy]", DATABASE_VALUES.sub(r"\g<start> [dane z bazy]", text)
+    )
+    return PHONE.sub("[telefon]", EMAIL.sub("[e-mail]", without_values))
