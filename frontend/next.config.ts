@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders({ development }),
       },
+      {
+        // why: proxy omija gotowe pliki, a zły adres wśród nich oddaje stronę „nie ma takiego ekranu”.
+        source: "/_next/static/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'" }],
+      },
     ]),
   // Przeglądarka woła zawsze ten sam adres co strona, więc nie ma CORS (docs/03 §7).
   rewrites: () => Promise.resolve(apiRewrites({ development, apiOrigin: process.env.API_ORIGIN })),

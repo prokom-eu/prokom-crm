@@ -11,7 +11,7 @@ Strefa startuje po tym, jak zespół pracuje w systemie: klient widzi tylko to, 
 | Zgody na wiadomości | zgoda osobno dla każdego kanału, z datą | 1A (krok 1.1) |
 | Kto polecił | powiązanie nowego klienta z polecającym | 1A (krok 1.1) |
 | Podgląd oferty z linku | losowy token z terminem, publiczny serializer, kod QR | 1A (krok 1.16) |
-| Wejście `(strefa)` w aplikacji | osobne drzewo ekranów, zakaz importu funkcji panelu | fala 0 (krok 0.6) |
+| Wejście `(strefa)` w aplikacji | osobne drzewo ekranów z własnym układem głównym, zakaz importu panelu, pusta strona `/strefa` | fala 0 (krok 0.6) |
 | Dziennik zdarzeń Strefy | kto i kiedy otworzył, zapytał, zaakceptował | 1B |
 | Oferta z linku z „Akceptuję”, pytaniem i dodatkami | zmiana etapu, proforma z kodem QR | 2 |
 | Automatyczne potwierdzenie zgłoszenia | numer sprawy, opiekun, termin odpowiedzi | 2 |

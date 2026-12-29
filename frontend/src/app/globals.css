@@ -2,6 +2,9 @@
 @import "../shared/ui/tokens.css";
 @import "../shared/ui/surfaces.css";
 
+/* Menu rozwinięte na stałe. Atrybut wpisuje serwer, więc układ nie skacze przy wejściu. */
+@custom-variant menu-open (&:where(html[data-menu="open"] *));
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

@@ -92,7 +92,7 @@ test("następna osoba w tej samej karcie nie widzi niczego po poprzedniej", asyn
   await page.getByLabel("Sześć cyfr z telefonu").fill(currentCode(second.secret));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "Moje konto" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Moje konto" }).click();
   await expect(page.getByText(second.email)).toBeVisible();
   await expect(page.getByText(first.email)).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-palette", "forest");

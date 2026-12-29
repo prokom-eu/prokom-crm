@@ -6,8 +6,8 @@ paths:
 # Reguły frontendu (Next.js / TypeScript)
 
 - TypeScript strict, `noUncheckedIndexedAccess`. Zakaz `any` (użyj `unknown` i zawężania).
-- Struktura: `src/app/(panel)/…` i `src/app/(strefa)/…` to cienkie strony → `src/features/<funkcja>/{components,hooks,lib,api.ts,__tests__}` → `src/shared/`.
-- Kod `(strefa)` nie importuje niczego z funkcji panelu, które dotykają danych wewnętrznych. Pilnuje tego reguła ESLint `no-restricted-imports`.
+- Struktura: `src/app/(zespol)/(panel)/…` i `src/app/(strefa)/…` to cienkie strony → `src/features/<funkcja>/{components,hooks,lib,api.ts,__tests__}` → `src/shared/`.
+- Kod `(strefa)` nie importuje niczego z funkcji panelu, które dotykają danych wewnętrznych. Pilnuje tego reguła ESLint `zones/only-from`.
 - Frontend **nie liczy pieniędzy**. Sumy, VAT, zysk i progi przychodzą z API. Dozwolone jest tylko formatowanie przez `src/shared/format.ts` (`Intl`, `pl-PL`: „1 849,00 zł”, „pt 10.10.2026”).
 - Dane z API wyłącznie przez wygenerowanego klienta (`pnpm gen:api`) i TanStack Query. Klucze w `queryKeys.ts`. Wygenerowanych plików nie commitujemy.
 - Zapis optymistyczny tylko dla czynności odwracalnych (status, przypisanie, notatka). Pieniądze i wysyłka czekają na odpowiedź serwera.

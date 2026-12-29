@@ -4,6 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
 
+import { panelPages, portalZone, sharedZone } from "./eslint/zones.mjs";
 import noRawDesignValues from "./eslint/no-raw-design-values.mjs";
 
 export default defineConfig([
@@ -31,6 +32,9 @@ export default defineConfig([
     plugins: { design: { rules: { "no-raw-values": noRawDesignValues } } },
     rules: { "design/no-raw-values": "error" },
   },
+  portalZone,
+  sharedZone,
+  panelPages,
   {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [tseslint.configs.disableTypeChecked],

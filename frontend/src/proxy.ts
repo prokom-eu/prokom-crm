@@ -7,6 +7,8 @@ const CSP = "Content-Security-Policy";
 
 /** Kod jednorazowy dla skryptów strony. Next bierze go z polityki w nagłówkach żądania. */
 export function proxy(request: NextRequest) {
+  const portal = portalAddress(request.nextUrl.pathname);
+  if (portal) return NextResponse.redirect(new URL(portal + request.nextUrl.search, request.url));
   const policy = contentSecurityPolicy({
     nonce: btoa(crypto.randomUUID()),
     development: process.env.NODE_ENV === "development",
@@ -18,6 +20,13 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   response.headers.set(CSP, policy);
   return response;
+}
+
+/** Adres przepisany z kartki wielką literą nie może prowadzić klienta do logowania pracowników. */
+function portalAddress(pathname: string) {
+  const [, first = "", ...rest] = pathname.split("/");
+  const isMistyped = first !== "strefa" && first.toLowerCase() === "strefa";
+  return isMistyped ? ["/strefa", ...rest].join("/") : null;
 }
 
 // API ma własną politykę z Django, a gotowe pliki nie są stronami.

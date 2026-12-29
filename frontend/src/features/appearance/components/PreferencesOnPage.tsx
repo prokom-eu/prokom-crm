@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { usePreferences } from "../hooks/usePreferences";
-import { applyToPage } from "../lib/htmlAttributes";
+import { applyToPage, colorBrowserBar } from "../lib/htmlAttributes";
 
 /** Trzyma znacznik strony w zgodzie z ustawieniami. Pierwszy raz wpisuje je serwer. */
 export function PreferencesOnPage() {
@@ -11,6 +11,14 @@ export function PreferencesOnPage() {
   // why: bez listy zależności; ustawienia składają się na nowo przy każdym odmalowaniu.
   useEffect(() => {
     applyToPage(document.documentElement, preferences);
+    colorBrowserBar();
   });
+  useEffect(() => {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    dark.addEventListener("change", colorBrowserBar);
+    return () => {
+      dark.removeEventListener("change", colorBrowserBar);
+    };
+  }, []);
   return null;
 }

@@ -4,11 +4,15 @@ type Answer = object | (() => Response);
 
 /** API z gotowymi odpowiedziami. Nieznane pytanie wywraca test, zamiast przejść po cichu. */
 export function fakeApi(answers: Record<string, Answer | Answer[]>) {
-  const sent: { call: string; body: unknown }[] = [];
+  const sent: { call: string; body: unknown; key: string | null }[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     const call = `${request.method} ${new URL(request.url).pathname.replace("/api/v1/", "")}`;
     const text = await request.text();
-    sent.push({ call, body: text ? (JSON.parse(text) as unknown) : undefined });
+    sent.push({
+      call,
+      body: text ? (JSON.parse(text) as unknown) : undefined,
+      key: request.headers.get("Idempotency-Key"),
+    });
     const planned = answers[call];
     const answer = Array.isArray(planned) ? (planned.shift() as Answer | undefined) : planned;
     if (answer === undefined) throw new Error(`Unexpected call: ${call}`);
@@ -16,6 +20,7 @@ export function fakeApi(answers: Record<string, Answer | Answer[]>) {
   });
   return {
     sent,
+    keys: (call: string) => sent.filter((one) => one.call === call).map((one) => one.key),
     bodies: (call: string) => sent.filter((one) => one.call === call).map((one) => one.body),
   };
 }
