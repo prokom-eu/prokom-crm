@@ -27,7 +27,7 @@ export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
   const toast = useToast();
   const [draft, setDraft] = useState("");
   const current = useRef("");
-  const keyOf = useRequestKey();
+  const { keyOf, forget } = useRequestKey();
   const write = (text: string) => {
     current.current = text;
     setDraft(text);
@@ -35,6 +35,7 @@ export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
   const { mutate, isPending, error } = useMutation({
     mutationFn: sendFeedback,
     onSuccess: (_answer, { text }) => {
+      forget();
       toast.show(texts.thanks);
       // why: ktoś mógł zacząć pisać następną uwagę, zanim przyszła odpowiedź.
       if (current.current.trim() !== text) return;

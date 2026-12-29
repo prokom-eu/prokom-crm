@@ -45,7 +45,7 @@ function overflowing(page: Page) {
 }
 
 // why: łamanie tekstu i szerokość kart liczy dopiero przeglądarka, jsdom ich nie zna (KA10).
-for (const width of [390, 1024, 1600]) {
+for (const width of [390, 768, 900, 1024, 1280, 1600]) {
   for (const text of ["normal", "largest"]) {
     test(`długie nazwy i kwoty mieszczą się w kartach: ${String(width)} px, ${text}`, async ({
       page,
@@ -56,7 +56,7 @@ for (const width of [390, 1024, 1600]) {
         document.documentElement.dataset.text = size;
       }, text);
 
-      await expect(page.getByRole("cell", { name: LONG_NAME })).toBeVisible();
+      await expect(page.getByRole("cell", { name: LONG_NAME })).toHaveCount(2);
       expect(await overflowing(page)).toEqual([]);
       expect(await brokenNumbers(page)).toEqual([]);
     });
