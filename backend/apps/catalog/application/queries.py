@@ -78,8 +78,8 @@ def service_list(
 ) -> list[ServiceOnDay]:
     """The price list on that day. A line also gets the services of every line."""
     require_permission(user, CATALOG_VIEW)
-    rates = ServiceRate.objects.filter(valid_from__lte=day).order_by("-valid_from", "-pk")
-    services = Service.objects.prefetch_related(Prefetch("rates", rates, to_attr="until_day"))
+    known = ServiceRate.objects.filter(valid_from__lte=day).order_by("-valid_from", "-pk")
+    services = Service.objects.prefetch_related(Prefetch("rates", known, to_attr="until_day"))
     if line:
         services = services.filter(line__in=(line, ""))
     shows_cost = has_permission(user, CATALOG_VIEW_COST)
@@ -104,12 +104,13 @@ def _found(text: str) -> QuerySet[Product]:
     """Every word of the text, in any order, or the number under the bar code."""
     if not text.strip():
         return Product.objects.all()
-    ean = Ean.read(text)
     words = plain_text(text).split()
-    by_words = Q(pk__in=[]) if not words else Q()
+    if not words:
+        return Product.objects.none()
+    by_words = Q()
     for word in words:
         by_words &= Q(search_text__contains=word)
-    return Product.objects.filter(by_words | Q(ean=ean.value))
+    return Product.objects.filter(by_words | Q(ean=Ean.read(text).value))
 
 
 def _newest_first(prices: QuerySet[PurchasePrice]) -> QuerySet[PurchasePrice]:

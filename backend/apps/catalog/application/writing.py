@@ -14,13 +14,13 @@ from apps.catalog.application.errors import (
 )
 from apps.catalog.models import Bundle, Product, Service
 from core.actions.application.context import Context
-from core.domain.clock import WARSAW
+from core.calendar.business_calendar import COMPANY_ZONE
 from core.domain.money import Money, vat_rate_on
 from core.permissions.application.records import RecordDeniedError
 
 
 def today(ctx: Context) -> date:
-    return ctx.clock.now().astimezone(WARSAW).date()
+    return ctx.clock.now().astimezone(COMPANY_ZONE).date()
 
 
 def locked[M: (Product, Service, Bundle)](

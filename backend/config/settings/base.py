@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "core.search",
     "apps.bridge",
     "apps.customers",
+    "apps.catalog",
 ]
 
 MIDDLEWARE = [

@@ -105,7 +105,6 @@ def name_key(name: str) -> str:
     return " ".join(_LEGAL_FORMS.sub(" ", plain).split())[:_LONGEST_KEY]
 
 
-
 def _is_number(digits: str, length: int) -> bool:
     # why: `isdigit` alone accepts digits of other alphabets. Zeros pass every control sum.
     return len(digits) == length and digits.isascii() and digits.isdigit() and set(digits) != {"0"}

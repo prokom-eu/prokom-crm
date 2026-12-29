@@ -76,10 +76,7 @@ def _write(bundle: Bundle, name: str, items: Sequence[ItemData]) -> None:
 def _require_one_known_thing(item: ItemData) -> None:
     if (item.product_id is None) == (item.service_id is None) or item.quantity <= 0:
         raise BundleItemError
-    known = (
-        Product.objects.filter(pk=item.product_id)
-        if item.product_id
-        else Service.objects.filter(pk=item.service_id)
-    )
-    if not known.exists():
+    products = Product.objects.filter(pk=item.product_id) if item.product_id else None
+    services = Service.objects.filter(pk=item.service_id) if item.service_id else None
+    if not (products or services):
         raise BundleItemError

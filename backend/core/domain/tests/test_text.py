@@ -6,7 +6,7 @@ from core.domain.text import plain_text
 @pytest.mark.parametrize(
     ("written", "plain"),
     [
-        ("  Łódź–Śródmieście  ", "lodz srodmiescie"),
+        ("  Łódź\u2013Śródmieście  ", "lodz srodmiescie"),
         ("Router AX-3000 (Wi-Fi 6)", "router ax 3000 wi fi 6"),
         ("---", ""),
     ],
