@@ -10,6 +10,7 @@ import { Card } from "@/shared/ui/Card";
 import { ListItem } from "@/shared/ui/ListItem";
 
 import { texts } from "../texts";
+import { MenuFailed } from "./MenuFailed";
 import { ScreenHeading } from "./ScreenHeading";
 
 /** Na telefonie: wszystkie ekrany osoby w jednym miejscu. */
@@ -19,6 +20,7 @@ export function MoreScreen() {
   return (
     <main className="flex flex-col gap-4 px-4 py-5 tablet:px-5">
       <ScreenHeading title={texts.more.title} lead={texts.more.lead} />
+      <MenuFailed />
       <ScreenTiles screens={screensOf(menu).filter(({ path }) => path !== START.path)} />
       {me && (
         <Card aria-label={texts.account} className="py-2">

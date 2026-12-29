@@ -11,9 +11,10 @@ import { Button } from "@/shared/ui/Button";
 import { StateMessage } from "@/shared/ui/StateMessage";
 
 import { texts } from "../texts";
+import { MenuFailed } from "./MenuFailed";
 import { ScreenHeading } from "./ScreenHeading";
 
-/** Ekran „Dziś” zastąpi go w kroku 1.8. Do tego czasu prowadzi do tego, co osoba już ma. */
+/** Ekran „Dziś” zastąpi go w kroku 1.9. Do tego czasu prowadzi do tego, co osoba już ma. */
 export function StartScreen() {
   const { data: me } = useMe();
   const { data: menu } = useMenu();
@@ -24,6 +25,7 @@ export function StartScreen() {
         title={texts.start.title(me?.full_name.split(" ")[0])}
         lead={screens.length > 0 ? texts.start.lead : undefined}
       />
+      <MenuFailed />
       {screens.length > 0 && <ScreenTiles screens={screens} />}
       {menu && screens.length === 0 && (
         <StateMessage

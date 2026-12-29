@@ -51,6 +51,26 @@ describe("przycisk „Uwaga”", () => {
     },
   );
 
+  it("samych spacji nie wysyła", () => {
+    const api = openShell();
+    openDialog();
+    write("   ");
+    send();
+
+    expect(api.bodies("POST feedback")).toEqual([]);
+  });
+
+  it("zamknięcie przez pomyłkę nie kasuje tekstu", () => {
+    openShell();
+    openDialog();
+    write("Za małe litery");
+    fireEvent.keyDown(dialog(), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    openDialog();
+
+    expect(within(dialog()).getByRole("textbox")).toHaveValue("Za małe litery");
+  });
+
   it("po kłopocie zostawia tekst, a ponowienie ma ten sam klucz", async () => {
     const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });
     openDialog();

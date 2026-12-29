@@ -90,7 +90,7 @@ Dowolny kolor przechodzi przez funkcję, która przyciemnia go albo rozjaśnia, 
 - Szerokość zmienia widoczny uchwyt na krawędzi (mysz, strzałki, dwa kliknięcia przywracają 340 px). Poniżej 1240 px zostaje szyna, a panel wysuwa się po kliknięciu. Poniżej 760 px menu przechodzi na dół ekranu.
 - Skróty: Ctrl K otwiera pasek, Ctrl B zwija menu, Alt i cyfra zmienia obszar.
 - **Pasek u góry:** `22-pasek.md`.
-- Zwinięte menu i okno węższe niż 1240 px działają tak samo: klik w obszar albo Alt z cyfrą wysuwa panel nad treść, a Escape, klik obok albo wybór strony go chowa. Ctrl B nie działa w polu z tekstem.
+- Zwinięte menu i okno węższe niż 1240 px działają tak samo: klik w obszar albo Alt z cyfrą wysuwa panel nad treść, a Escape, klik obok, wyjście klawiaturą albo wybór strony go chowa. Rozwija je też przycisk na szynie, bo bez modułów nie ma na niej obszarów. Ctrl B nie działa w polu z tekstem.
 - Gdy osoba nie ma żadnego modułu, menu mówi dlaczego i pokazuje start, „Moje konto” i „Wygląd”. Te trzy ekrany nie zależą od modułów.
 - Pozycję menu daje rejestr modułów (`05-rdzen.md` §6). Pozycja bez modułu albo bez prawa nie istnieje w odpowiedzi API, a nie tylko na ekranie.
 

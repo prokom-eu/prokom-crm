@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { type SubmitEvent, useRef } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 
 import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { Button } from "@/shared/ui/Button";
@@ -22,11 +22,16 @@ interface Props {
 }
 
 export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
+  // why: zamknięcie okna przez pomyłkę nie kasuje tego, co ktoś napisał.
+  const [draft, setDraft] = useState("");
   return (
     <Dialog title={texts.title} text={texts.text} open={open} onOpenChange={onOpenChange}>
       <FeedbackForm
         screen={screen}
+        draft={draft}
+        onWrite={setDraft}
         onSent={() => {
+          setDraft("");
           onOpenChange(false);
         }}
       />
@@ -34,10 +39,16 @@ export function FeedbackDialog({ screen, open, onOpenChange }: Props) {
   );
 }
 
-function FeedbackForm({ screen, onSent }: { screen: string; onSent: () => void }) {
+interface FormProps {
+  screen: string;
+  draft: string;
+  onWrite: (text: string) => void;
+  onSent: () => void;
+}
+
+function FeedbackForm({ screen, draft, onWrite, onSent }: FormProps) {
   const toast = useToast();
-  const field = useRef<HTMLTextAreaElement>(null);
-  const last = useRef({ text: "", key: "" });
+  const last = useRef({ content: "", key: "" });
   const { mutate, isPending, error } = useMutation({
     mutationFn: sendFeedback,
     onSuccess: () => {
@@ -47,14 +58,25 @@ function FeedbackForm({ screen, onSent }: { screen: string; onSent: () => void }
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const text = field.current?.value.trim() ?? "";
+    const text = draft.trim();
+    if (!text) return;
     // why: ponowienie tej samej uwagi ma ten sam klucz, więc serwer nie zapisze jej dwa razy.
-    if (text !== last.current.text) last.current = { text, key: crypto.randomUUID() };
+    const content = `${screen} ${text}`;
+    if (content !== last.current.content) last.current = { content, key: crypto.randomUUID() };
     mutate({ screen, text, key: last.current.key });
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <TextArea ref={field} label={texts.label} hint={texts.hint} maxLength={LONGEST} required />
+      <TextArea
+        label={texts.label}
+        hint={texts.hint}
+        maxLength={LONGEST}
+        required
+        value={draft}
+        onChange={(event) => {
+          onWrite(event.target.value);
+        }}
+      />
       <ErrorNote error={error} />
       <Button type="submit" busy={isPending}>
         {texts.submit}

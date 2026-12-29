@@ -13,8 +13,8 @@ import { WidthHandle } from "./WidthHandle";
 /** Menu na pełną wysokość okna. Na telefonie zastępuje je pasek na dole. */
 export function Menu({ personName }: { personName: string | undefined }) {
   const element = useRef<HTMLElement>(null);
-  const { data: menu, isError, refetch } = useMenu();
-  const { pathname, area, isPeeking, choose, toggle } = useMenuWindow(menu, element);
+  const { data: menu, isError } = useMenu();
+  const { pathname, area, isPeeking, choose, toggle, leave } = useMenuWindow(menu, element);
   const state = menu ? "ready" : isError ? "failed" : "loading";
   return (
     <nav
@@ -27,17 +27,10 @@ export function Menu({ personName }: { personName: string | undefined }) {
         areas={menu?.areas ?? []}
         current={area?.code}
         onChoose={choose}
+        onExpand={toggle}
         personName={personName}
       />
-      <MenuPanel
-        area={area}
-        pathname={pathname}
-        state={state}
-        onRetry={() => {
-          void refetch();
-        }}
-        onToggle={toggle}
-      />
+      <MenuPanel area={area} pathname={pathname} state={state} onToggle={toggle} onLeave={leave} />
       <WidthHandle />
     </nav>
   );

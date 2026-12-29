@@ -50,7 +50,12 @@ export function useMenuWindow(menu: Menu | undefined, element: RefObject<HTMLEle
 
   useWindowKey((event) => {
     const { key, code, ctrlKey, metaKey, altKey, shiftKey } = event;
-    if (key === "Escape" && isPeeking) peek(false);
+    if (key === "Escape" && isPeeking) {
+      peek(false);
+      // why: panel znika razem z tym, co miało fokus.
+      const area = element.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+      if (element.current?.contains(document.activeElement)) area?.focus();
+    }
     if ((ctrlKey || metaKey) && !altKey && !shiftKey && key.toLowerCase() === "b") {
       // why: w polu z tekstem Ctrl B pogrubia.
       if (isTyping(event.target)) return;
@@ -67,15 +72,22 @@ export function useMenuWindow(menu: Menu | undefined, element: RefObject<HTMLEle
 
   useEffect(() => {
     if (!isPeeking) return;
-    const closeOutside = ({ target }: PointerEvent) => {
+    const closeOutside = ({ target }: Event) => {
       if (target instanceof Node && element.current?.contains(target)) return;
       setLast(undefined);
     };
     document.addEventListener("pointerdown", closeOutside);
+    // Wyjście klawiaturą, także skrótem do paska, którego panel by zasłaniał.
+    document.addEventListener("focusin", closeOutside);
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
     };
   }, [isPeeking, element]);
 
-  return { pathname, area, isPeeking, choose, toggle };
+  /** Wybrana strona mogła być już otwarta, więc adres się nie zmieni. */
+  const leave = () => {
+    setLast(undefined);
+  };
+  return { pathname, area, isPeeking, choose, toggle, leave };
 }

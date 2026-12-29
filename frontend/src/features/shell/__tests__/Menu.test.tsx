@@ -56,7 +56,7 @@ describe("menu", () => {
   it("po kłopocie z API pozwala spróbować jeszcze raz", async () => {
     openShell({ "GET menu": [refuse(404, "error"), MENU] });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Wczytaj menu ponownie" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Wczytaj ponownie" }));
 
     expect(await inMenu().findByRole("link", { name: "Klienci" })).toBeInTheDocument();
   });

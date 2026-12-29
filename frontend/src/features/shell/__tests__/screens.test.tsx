@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import PanelError from "@/app/(zespol)/(panel)/error";
 import PanelNotFound from "@/app/(zespol)/(panel)/not-found";
 import { Providers } from "@/app/providers";
-import { fakeApi } from "@/features/auth/__tests__/fakeApi";
+import { fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
 import { MENU } from "@/features/menu/__tests__/menuSample";
 
 import { MoreScreen } from "../components/MoreScreen";
@@ -22,6 +22,22 @@ describe("ekrany ramy", () => {
     await screen.findByRole("link", { name: "Klienci" });
     expect(paths()).toEqual(["/sprawy", "/klienci", "/oferty"]);
   });
+
+  it.each([
+    ["Start", StartScreen],
+    ["Więcej", MoreScreen],
+  ])(
+    "%s mówi o awarii menu i pozwala ponowić, bo na telefonie innego miejsca nie ma",
+    async (_name, Screen) => {
+      fakeApi({ "GET menu": [refuse(404, "error"), MENU], "GET auth/me": ME });
+      render(<Screen />, { wrapper: Providers });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Wczytaj ponownie" }));
+
+      expect(await screen.findByRole("link", { name: "Klienci" })).toBeVisible();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
 
   it("start bez modułów mówi, co dalej, zamiast świecić pustką", async () => {
     fakeApi({ "GET menu": { areas: [] }, "GET auth/me": ME });
@@ -48,11 +64,11 @@ describe("ekrany ramy", () => {
   });
 
   it("awarię ekranu da się ponowić", () => {
-    const reset = vi.fn();
-    render(<PanelError reset={reset} />);
+    const retry = vi.fn();
+    render(<PanelError retry={retry} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
 
-    expect(reset).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

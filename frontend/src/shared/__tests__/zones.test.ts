@@ -1,4 +1,4 @@
-import { Linter } from "eslint";
+import { ESLint, Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 
 import { panelPages, portalZone, sharedZone } from "../../../eslint/zones.mjs";
@@ -67,4 +67,13 @@ describe("Strefa klientów nie sięga do panelu", () => {
   it("reszty panelu nie ogranicza", () => {
     expect(isAllowed("@/features/auth/api", "src/app/(zespol)/(panel)/layout.tsx")).toBe(true);
   });
+
+  it.each([PAGE, COMPONENT, "src/shared/ui/Button.tsx", "src/app/(zespol)/(panel)/konto/page.tsx"])(
+    "obowiązuje w prawdziwej konfiguracji: %s",
+    async (file) => {
+      const config = (await new ESLint().calculateConfigForFile(file)) as Linter.Config;
+
+      expect(config.rules?.["zones/only-from"]).toEqual([2, expect.anything()]);
+    },
+  );
 });

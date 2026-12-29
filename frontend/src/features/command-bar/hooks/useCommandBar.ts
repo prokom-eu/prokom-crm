@@ -32,13 +32,13 @@ export function useCommandBar(all: Entry[]) {
     input.current?.focus();
   };
   const forget = () => {
+    cameFrom.current = null;
     setIsOpen(false);
     setText("");
     setPosition(0);
   };
   const close = () => {
     const back = cameFrom.current;
-    cameFrom.current = null;
     if (back?.isConnected) back.focus();
     else input.current?.blur();
     forget();

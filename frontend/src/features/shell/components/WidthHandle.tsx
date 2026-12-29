@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 
 import { useChangePreferences, usePreferences } from "@/features/appearance/hooks/usePreferences";
 import { USUAL_LOOK } from "@/features/appearance/lib/preferences";
@@ -17,15 +17,20 @@ export function WidthHandle() {
   const { menu_width: saved } = usePreferences();
   const change = useChangePreferences();
   const [moved, setMoved] = useState<number | null>(null);
+  // why: puszczenie myszy bywa szybsze niż odmalowanie po ostatnim ruchu.
+  const latest = useRef<number | null>(null);
   const width = moved ?? saved;
 
   const show = (next: number) => {
+    latest.current = within(next);
     setMoved(within(next));
     document.documentElement.style.setProperty("--menu-width", `${String(within(next))}px`);
   };
   const keep = () => {
-    if (moved === null) return;
-    if (moved !== saved) change({ menu_width: moved });
+    const chosen = latest.current;
+    if (chosen === null) return;
+    latest.current = null;
+    if (chosen !== saved) change({ menu_width: chosen });
     setMoved(null);
   };
   const onKeyDown = (event: KeyboardEvent) => {

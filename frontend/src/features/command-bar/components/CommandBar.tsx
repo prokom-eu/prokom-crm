@@ -39,7 +39,17 @@ export function CommandBar({ actions, children }: Props) {
 
   return (
     <>
-      {isOpen && <div aria-hidden onPointerDown={close} className="fixed inset-0 bg-scrim" />}
+      {isOpen && (
+        // why: zamyka dopiero kliknięcie. Gdyby tło znikało wcześniej, dotknięcie trafiłoby w to, co pod nim.
+        <div
+          aria-hidden
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={close}
+          className="fixed inset-0 bg-scrim"
+        />
+      )}
       <Button
         tone="neutral"
         size="icon"

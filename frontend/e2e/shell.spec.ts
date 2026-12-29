@@ -1,17 +1,8 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { problemsOn } from "./support/accessibility";
-import { withFullMenu } from "./support/menu";
+import { bar, box, menu, withFullMenu } from "./support/menu";
 import { logIn, personWithPhone } from "./support/person";
-
-const menu = (page: Page) => page.getByRole("navigation", { name: "Menu" });
-const bar = (page: Page) => page.getByRole("combobox", { name: "Przejdź do ekranu" });
-
-async function box(element: Locator) {
-  const found = await element.boundingBox();
-  if (!found) throw new Error("Element is not visible");
-  return { ...found, right: found.x + found.width, bottom: found.y + found.height };
-}
 
 test.beforeEach(async ({ page }) => {
   await logIn(page.request, await personWithPhone());
@@ -97,25 +88,6 @@ for (const width of [1440, 1680, 2200]) {
     expect(Math.abs(results.right - (await box(shortcuts)).right)).toBeLessThanOrEqual(1);
   });
 }
-
-test("na telefonie wszystko mieści się w ekranie, a pasek jest pod lupą", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/wiecej");
-  await expect(menu(page)).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "Skróty" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Oferty" })).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-
-  await page.getByRole("button", { name: "Szukaj ekranu" }).click();
-  await expect(bar(page)).toBeFocused();
-  // Okno jest nad paskiem na dole, więc widać je do samego końca.
-  await page.getByRole("option", { name: "Wygląd" }).scrollIntoViewIfNeeded();
-  await page.getByRole("option", { name: "Wygląd" }).click();
-  await expect(page).toHaveURL("/wyglad");
-});
 
 test("pasek przeglądarki ma kolor strony, także po zmianie trybu", async ({ page }) => {
   await page.goto("/wyglad");

@@ -1,4 +1,13 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+export const menu = (page: Page) => page.getByRole("navigation", { name: "Menu" });
+export const bar = (page: Page) => page.getByRole("combobox", { name: "Przejdź do ekranu" });
+
+export async function box(element: Locator) {
+  const found = await element.boundingBox();
+  if (!found) throw new Error("Element is not visible");
+  return { ...found, right: found.x + found.width, bottom: found.y + found.height };
+}
 
 const area = (code: string, name: string, items: [string, string][]) => ({
   code,
