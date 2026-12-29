@@ -17,7 +17,7 @@ _TIMEOUT = httpx.Timeout(30)
 _REFUSED = frozenset({400, 409, 413, 422})
 _CODE = re.compile(r"[a-z][a-z0-9_]{0,59}")
 # An answer of the CRM is one short object; anything longer comes from somebody else.
-_LONGEST_ANSWER = 4096
+LONGEST_ANSWER = 4096
 
 
 class CrmUnavailableError(Exception):
@@ -101,6 +101,7 @@ def _trust() -> ssl.SSLContext:
     the network reads the token.
     """
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_verify_locations(certifi.where())
     return context
 
@@ -112,7 +113,7 @@ def _code_of(answer: httpx.Response) -> str | None:
 
 
 def _field(answer: httpx.Response, name: str) -> object:
-    if len(answer.content) > _LONGEST_ANSWER:
+    if len(answer.content) > LONGEST_ANSWER:
         return None
     try:
         content = answer.json()

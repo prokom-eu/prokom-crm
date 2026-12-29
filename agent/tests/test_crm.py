@@ -176,6 +176,7 @@ def server_with_own_certificate(tmp_path: Path) -> Iterator[HTTPServer]:
         + certificate.public_bytes(serialization.Encoding.PEM)
     )
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(pem)
     server = HTTPServer(("127.0.0.1", 0), Accepting)
     server.reached = False  # type: ignore[attr-defined]  # why: as above

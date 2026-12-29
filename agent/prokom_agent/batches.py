@@ -13,6 +13,7 @@ type Content = Mapping[str, str | int | bool | None]
 # Limits of one batch. A server in front of the CRM usually stops a request above 1 MB.
 MOST_RECORDS = 200
 MOST_BYTES = 900_000
+LONGEST_SOURCE_ID = 100
 _BROKEN = re.compile(r"[\x00\ud800-\udfff]")
 
 
@@ -81,6 +82,9 @@ class Packer:
     def _rows(self, records: Iterable[Record]) -> Iterator[bytes]:
         """One broken record must not hold back the others for ever."""
         for record in records:
+            if not 0 < len(record.source_id) <= LONGEST_SOURCE_ID:
+                self.skip(repr(record.source_id[:LONGEST_SOURCE_ID]), "wrong_source_id")
+                continue
             if _has_broken_text(record):
                 self.skip(repr(record.source_id), "broken_text")
                 continue

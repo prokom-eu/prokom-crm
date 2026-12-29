@@ -1,0 +1,15 @@
+{
+  "comment": "Umowa programu w firmie i CRM (docs/08 §2). Czytają ją testy obu stron. Dane są zmyślone.",
+  "limits": { "most_records": 200, "most_bytes": 900000, "longest_source_id": 100 },
+  "longest_answer": 4096,
+  "batch": {
+    "id": "01a30a00-0000-7000-8000-000000000001",
+    "kind": "customers",
+    "format_version": 1,
+    "read_at": "2027-01-04T08:00:00+00:00",
+    "records": [
+      { "source_id": "17", "content": { "name": "Hotel Halny (przykład)", "nip": "1111111111", "active": true } },
+      { "source_id": "18", "content": { "name": "Karczma Watra (przykład)", "nip": null, "active": false } }
+    ]
+  }
+}
