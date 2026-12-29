@@ -21,6 +21,11 @@ def _sendable(name: str) -> str:
     return name.encode("utf-8", "replace").decode()
 
 
+class MissingSerializer(serializers.Serializer[dict[str, Any]]):
+    rule = serializers.CharField()
+    message = serializers.CharField()
+
+
 class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
     """Problem Details, the only format of errors (docs/03 §6)."""
 
@@ -33,6 +38,9 @@ class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
     )
     reasons = serializers.ListField(child=serializers.CharField(), required=False)
     retry_after = serializers.IntegerField(required=False)
+    # What is missing to go further, and who was first.
+    missing = serializers.ListField(child=MissingSerializer(), required=False)
+    owner = serializers.CharField(required=False)
 
 
 class AddedSerializer(serializers.Serializer[dict[str, Any]]):

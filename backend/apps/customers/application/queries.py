@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import replace
 from uuid import UUID
 
@@ -16,7 +17,6 @@ from apps.customers.application.dto import (
     DuplicatePair,
     History,
     PersonOnCard,
-    PossibleOwner,
     UndoableMerge,
 )
 from apps.customers.application.events import DUPLICATE_DISMISSED, EVENTS
@@ -45,12 +45,10 @@ from core.domain.lines import BusinessLine
 from core.events.application.queries import TimelineEntry, events_of_customers
 from core.permissions.application.access import (
     has_line,
-    has_permission,
-    lines_switched_on,
     require_permission,
 )
 from core.permissions.application.records import get_visible, visible
-from core.permissions.roles import Role
+from core.permissions.application.team import PossibleOwner, people_who
 
 PAGE = 50
 # why: two digits fit half of all numbers.
@@ -85,7 +83,7 @@ def customer_card(user: StaffUser, customer_id: UUID) -> CustomerCard:
     )
     card = get_visible(user, cards, current_id(customer_id))
     pointed = {pk for pk in (card.referred_by_id, card.payer_id) if pk}
-    names = _names(user, pointed)
+    names = names_of(user, pointed)
     return CustomerCard(
         id=card.pk,
         version=card.version,
@@ -161,20 +159,7 @@ def duplicates_to_decide(user: StaffUser, *, customer_id: UUID | None = None) ->
 def possible_owners(user: StaffUser) -> list[PossibleOwner]:
     """Who may take care of a customer, with the lines that decide of which one."""
     require_permission(user, CUSTOMERS_VIEW)
-    team = StaffUser.objects.filter(is_active=True).order_by("full_name", "pk")
-    owners = [
-        PossibleOwner(one.pk, one.full_name, _lines_of(one))
-        for one in team
-        if has_permission(one, CUSTOMERS_VIEW)
-    ]
-    return [one for one in owners if one.lines]
-
-
-def _lines_of(user: StaffUser) -> tuple[BusinessLine, ...]:
-    if user.role == Role.OWNER:
-        return tuple(BusinessLine)
-    switched_on = lines_switched_on(user)
-    return tuple(line for line in BusinessLine if line in switched_on)
+    return people_who(CUSTOMERS_VIEW)
 
 
 def _sees_lines(user: StaffUser, lines: list[str]) -> bool:
@@ -251,9 +236,12 @@ def _city() -> Coalesce:
     )
 
 
-def _names(user: StaffUser, ids: set[UUID]) -> dict[UUID, CustomerName]:
+def names_of(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, CustomerName]:
     """Under the identifiers that were asked for, with those of the cards as they are now."""
-    now = {asked: current_id(asked) for asked in ids}
+    now = {asked: asked for asked in ids}
+    cards = Customer.objects.filter(merged_into__isnull=False)
+    while moved := dict(cards.filter(pk__in=now.values()).values_list("pk", "merged_into")):
+        now = {asked: moved.get(current) or current for asked, current in now.items()}
     seen = visible(user, Customer.objects.filter(pk__in=now.values()))
     names = dict(seen.values_list("pk", "name"))
     return {

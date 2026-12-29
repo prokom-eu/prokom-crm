@@ -7,8 +7,8 @@ from uuid import UUID
 
 import pytest
 
-from apps.cases.application import commands, errors
-from apps.cases.application.dto import CaseData
+from apps.cases.application import commands, errors, queries
+from apps.cases.application.dto import CaseData, CaseFilters
 from apps.cases.domain.progress import CaseKind, GateRule, Outcome
 from apps.cases.models import Case
 from apps.cases.tests.builders import ASKED, CALL, closed, led_by, new_case, reason, stage
@@ -24,6 +24,7 @@ from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError, visible
+from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
 OTHER = replace(ASKED, title="Zmieniona")
@@ -76,6 +77,27 @@ def test_person_of_another_line_changes_nothing(name: str) -> None:
 
     assert Case.objects.values().get(pk=case.pk) == before
     assert Event.objects.count() == events
+
+
+def test_case_of_another_line_cannot_be_read() -> None:
+    case = new_case()
+    outsider = seller(SHOPS, email="sklep@example.test")
+    without_right = seller(email="lada@example.test", role=Role.SHOP)
+
+    for pk in (case.pk, new_id()):
+        with pytest.raises(RecordDeniedError):
+            queries.case_card(outsider, pk)
+    assert queries.case_list(outsider, CaseFilters()).rows == ()
+    asked: list[Callable[[], object]] = [
+        lambda: queries.case_card(without_right, case.pk),
+        lambda: queries.case_list(without_right, CaseFilters()),
+        lambda: queries.processes(without_right),
+        lambda: queries.reasons(without_right),
+        lambda: queries.possible_owners(without_right),
+    ]
+    for ask in asked:
+        with pytest.raises(AccessDeniedError):
+            ask()
 
 
 def test_list_holds_only_the_lines_of_the_person() -> None:

@@ -96,7 +96,7 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 
 ### Tablica i lista
 
-Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny.
+Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
 
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
 

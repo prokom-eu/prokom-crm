@@ -8,6 +8,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.bridge.models import BridgeClient
 from apps.bridge.permissions import MODULE as BRIDGE
+from apps.cases.permissions import MODULE as CASES
+from apps.cases.tests.builders import case_with_everything
 from apps.catalog.permissions import MODULE as CATALOG
 from apps.catalog.tests.builders import catalog_with_everything
 from apps.customers.tests.builders import customer_with_everything
@@ -42,6 +44,19 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/bridge/clients"): {Role.OWNER.value},
     ("POST", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
     ("DELETE", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
+    ("POST", "api/v1/cases"): SELLERS,
+    ("POST", "api/v1/cases/search"): SELLERS,
+    ("GET", "api/v1/cases/choices"): SELLERS,
+    ("GET", "api/v1/cases/owners"): SELLERS,
+    ("GET", "api/v1/cases/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/cases/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/cases/<uuid:pk>/take"): SELLERS,
+    ("PUT", "api/v1/cases/<uuid:pk>/owner"): SELLERS,
+    ("PUT", "api/v1/cases/<uuid:pk>/stage"): SELLERS,
+    ("PUT", "api/v1/cases/<uuid:pk>/next-step"): SELLERS,
+    ("POST", "api/v1/cases/<uuid:pk>/answer"): SELLERS,
+    ("POST", "api/v1/cases/<uuid:pk>/close"): SELLERS,
+    ("POST", "api/v1/cases/<uuid:pk>/reopen"): SELLERS,
     ("GET", "api/v1/catalog/products"): AT_THE_DESK,
     ("POST", "api/v1/catalog/products"): SELLERS,
     ("GET", "api/v1/catalog/products/<uuid:pk>"): AT_THE_DESK,
@@ -144,6 +159,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     register_file_owner(monkeypatch, view=FILES_USE)
     modules.register(BRIDGE)
     modules.register(CATALOG)
+    modules.register(CASES)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -169,6 +185,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         BridgeClient.objects.create(pk=passkey.pk, name="Serwer", created_at=NOW)
         customer_with_everything(user, passkey.pk)
         catalog_with_everything(passkey.pk)
+        case_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value
