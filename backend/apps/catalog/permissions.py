@@ -11,7 +11,10 @@ MODULE = Module(
     "catalog",
     "Katalog i Cennik usług",
     on_from_start=True,
-    menu=(MenuItem("Cennik usług", "/cennik", Area.SALES, CATALOG_VIEW),),
+    menu=(
+        MenuItem("Katalog produktów", "/katalog", Area.SALES, CATALOG_VIEW),
+        MenuItem("Cennik usług", "/cennik", Area.SALES, CATALOG_VIEW),
+    ),
 )
 PERMISSIONS = (
     Permission(CATALOG_VIEW, "Katalog i Cennik usług", {Role.SALES, Role.SHOP}),

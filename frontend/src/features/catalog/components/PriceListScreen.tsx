@@ -5,10 +5,8 @@ import { Tag } from "lucide-react";
 import { useState } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
-import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { ScreenHeading } from "@/features/shell/components/ScreenHeading";
 import { queryKeys } from "@/shared/api/queryKeys";
-import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { ChoiceGroup } from "@/shared/ui/ChoiceGroup";
 import { Skeleton } from "@/shared/ui/Skeleton";
@@ -20,6 +18,7 @@ import { EVERY_LINE, inLine, type LineChoice, lineChoices } from "../lib/priceLi
 import { CATALOG_SET_RATES, CATALOG_VIEW_COST } from "../permissions";
 import { texts } from "../texts";
 import { Bundles } from "./Bundles";
+import { LoadProblem } from "./LoadProblem";
 import { AddService } from "./ServiceForms";
 import { ServicesTable } from "./ServicesTable";
 
@@ -37,20 +36,7 @@ export function PriceListScreen() {
         {canChange && <AddService />}
       </div>
       {services.isPending && <Skeleton label={priceList.loading} lines={6} />}
-      {services.isError && !services.data && (
-        <div className="flex flex-col items-start gap-3">
-          <ErrorNote error={services.error} />
-          <Button
-            tone="neutral"
-            busy={services.isFetching}
-            onClick={() => {
-              void services.refetch();
-            }}
-          >
-            {priceList.retry}
-          </Button>
-        </div>
-      )}
+      {services.isError && !services.data && <LoadProblem question={services} />}
       {services.data?.length === 0 && (
         <StateMessage
           icon={Tag}

@@ -4,12 +4,14 @@
  */
 const COMPANY_ZONE = "Europe/Warsaw";
 
-const money = new Intl.NumberFormat("pl-PL", {
-  style: "currency",
-  currency: "PLN",
-  // why: polskie ustawienia domyślne piszą 1849,00 bez odstępu.
-  useGrouping: "always",
-});
+const moneyIn = (currency: string) =>
+  new Intl.NumberFormat("pl-PL", {
+    style: "currency",
+    currency,
+    // why: polskie ustawienia domyślne piszą 1849,00 bez odstępu.
+    useGrouping: "always",
+  });
+const zloty = moneyIn("PLN");
 
 const date = new Intl.DateTimeFormat("pl-PL", {
   timeZone: COMPANY_ZONE,
@@ -26,9 +28,9 @@ const time = new Intl.DateTimeFormat("pl-PL", {
 });
 
 /** „1 849,00 zł”. Tekst zamiast liczby, bo liczba zaokrągliłaby duże kwoty. */
-export function formatMoney(amount: string): string {
+export function formatMoney(amount: string, currency = "PLN"): string {
   // why: Intl czyta tekst dziesiętny dokładnie, ale typy TypeScript dopuszczają tylko wzór liczby.
-  return money.format(amount as `${number}`);
+  return (currency === "PLN" ? zloty : moneyIn(currency)).format(amount as `${number}`);
 }
 
 /** „pt 09.10.2026”, według zegara firmy. */
