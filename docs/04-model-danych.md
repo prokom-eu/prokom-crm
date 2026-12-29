@@ -45,6 +45,7 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | `Consent` | osoba, kanał (e-mail, SMS, telefon, Strefa), cel, kiedy udzielona, kiedy cofnięta, skąd pochodzi, wersja treści | zgoda osobno dla każdego kanału |
 | `ExternalRef` | klient, system (Subiekt, SeKaFi, prokomserwis), identyfikator w tym systemie | łączy kartę z rekordami w innych programach |
 | `DuplicateCandidate` | dwie karty, powód (NIP, telefon, e-mail, nazwa), decyzja (ta sama, osobna), kto zdecydował | lista podwójnych do decyzji |
+| `CustomerMerge` | która karta w którą, wersja karty docelowej, co przeszło, pola sprzed scalenia, kto i kiedy, kiedy cofnięto | pozwala cofnąć scalenie |
 
 Uwagi projektowe:
 

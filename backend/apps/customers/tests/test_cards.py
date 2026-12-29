@@ -1,5 +1,6 @@
 """One card of a customer: adding it and changing it (step 1.1, KA 1 and 4)."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
@@ -11,7 +12,10 @@ from apps.customers.application.commands import (
     assign_owner,
     change_person,
     create_customer,
+    dismiss_duplicate,
     edit_customer,
+    undo_merge,
+    withdraw_consent,
 )
 from apps.customers.application.dto import AddressData, CustomerFilters, PersonData
 from apps.customers.application.errors import (
@@ -30,6 +34,7 @@ from apps.customers.application.queries import customer_card, customer_list
 from apps.customers.domain.cards import AddressKind
 from apps.customers.domain.identity import InvalidNipError
 from apps.customers.models import Address, Contact, Customer
+from apps.customers.permissions import CUSTOMERS_EDIT
 from apps.customers.tests.builders import (
     ANNA,
     BUSINESS,
@@ -41,6 +46,8 @@ from apps.customers.tests.builders import (
     customer,
     seller,
 )
+from core.actions.application.context import Context
+from core.auth.tests.builders import CLOCK
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.events.models import Event
@@ -286,3 +293,33 @@ def test_personal_data_never_shows_in_texts_that_reach_the_logs() -> None:
 
     for secret in ("Zmyślon", "600", "przyklad.pl", NIP):
         assert secret not in texts
+
+
+@pytest.mark.parametrize(
+    "act",
+    [
+        lambda ctx: archive_customer(ctx, customer_id=new_id()),
+        lambda ctx: change_person(ctx, contact_id=new_id(), person=ANNA),
+        lambda ctx: withdraw_consent(ctx, consent_id=new_id()),
+        lambda ctx: undo_merge(ctx, merge_id=new_id()),
+        lambda ctx: dismiss_duplicate(ctx, pair_id=new_id()),
+    ],
+    ids=["card", "person", "consent", "merge", "pair"],
+)
+def test_what_does_not_exist_looks_like_what_is_not_yours(act: Callable[[Context], None]) -> None:
+    with pytest.raises(RecordDeniedError):
+        act(as_(boss()))
+
+
+def test_automation_adds_a_card_for_a_customer_of_any_line() -> None:
+    """The import has no lines of its own, but what it points at has to exist."""
+    commune = customer("Gmina")
+    ctx = Context.for_service(
+        "customers.import", granted={CUSTOMERS_EDIT}, clock=CLOCK, idempotency_key="k1"
+    )
+
+    added = create_customer(ctx, card=card("Szkoła", SHOPS, payer=commune.pk), owner_id=boss().pk)
+
+    assert Customer.objects.get(pk=added).payer == commune
+    with pytest.raises(RecordDeniedError):
+        edit_customer(ctx, customer_id=added, version=1, card=card("Szkoła", payer=new_id()))

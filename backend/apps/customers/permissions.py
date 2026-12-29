@@ -2,7 +2,7 @@ from typing import Any
 
 from django.db.models import Model, QuerySet
 
-from apps.customers.models import Address, Consent, Contact, Customer, DuplicateCandidate
+from apps.customers.models import Customer, DuplicateCandidate
 from core.auth.models import StaffUser
 from core.modules.registry import Module
 from core.permissions.application.access import lines_switched_on
@@ -25,18 +25,6 @@ def customers_of(user: StaffUser, customers: QuerySet[Customer]) -> QuerySet[Cus
     return customers.filter(lines__overlap=_lines(user))
 
 
-def contacts_of(user: StaffUser, contacts: QuerySet[Contact]) -> QuerySet[Contact]:
-    return contacts.filter(customer__lines__overlap=_lines(user))
-
-
-def addresses_of(user: StaffUser, addresses: QuerySet[Address]) -> QuerySet[Address]:
-    return addresses.filter(customer__lines__overlap=_lines(user))
-
-
-def consents_of(user: StaffUser, consents: QuerySet[Consent]) -> QuerySet[Consent]:
-    return consents.filter(contact__customer__lines__overlap=_lines(user))
-
-
 def duplicates_of(
     user: StaffUser, pairs: QuerySet[DuplicateCandidate]
 ) -> QuerySet[DuplicateCandidate]:
@@ -45,11 +33,10 @@ def duplicates_of(
     return pairs.filter(first__lines__overlap=lines, second__lines__overlap=lines)
 
 
+# People, addresses and consents are read only through their card, so they have no rule and a direct
+# question about them is refused.
 RECORD_RULES: tuple[tuple[type[Model], RecordRule[Any]], ...] = (
     (Customer, customers_of),
-    (Contact, contacts_of),
-    (Address, addresses_of),
-    (Consent, consents_of),
     (DuplicateCandidate, duplicates_of),
 )
 

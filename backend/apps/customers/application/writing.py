@@ -61,8 +61,9 @@ def write_card(ctx: Context, customer: Customer, card: CardData) -> list[str]:
     }
     _require_own_lines(ctx.user, before=customer.lines or [], after=card.lines)
     changed = [name for name, value in wanted.items() if getattr(customer, name) != value]
-    for name in {"referred_by_id", "payer_id"} & {*changed}:
-        _require_pointed(ctx, customer, wanted[name])
+    for name, pointed in (("referred_by_id", card.referred_by), ("payer_id", card.payer)):
+        if pointed and name in changed:
+            _require_pointed(ctx, customer, pointed)
     for name in changed:
         setattr(customer, name, wanted[name])
     customer.name_key = name_key(customer.name)
@@ -139,13 +140,9 @@ def _require_own_lines(
         raise NotYourLineError
 
 
-def _require_pointed(ctx: Context, customer: Customer, pointed: object) -> None:
-    if pointed is None:
-        return
+def _require_pointed(ctx: Context, customer: Customer, pointed: UUID) -> None:
     if pointed == customer.pk:
         raise PointsAtItselfError
-    if not isinstance(pointed, UUID):
-        raise TypeError(type(pointed))
     if ctx.user:
         get_visible(ctx.user, Customer.objects.all(), pointed)
     elif not Customer.objects.filter(pk=pointed).exists():
