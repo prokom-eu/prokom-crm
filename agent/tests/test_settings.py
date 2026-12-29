@@ -28,13 +28,20 @@ def test_settings_come_from_a_file(settings_file: Write) -> None:
         "crm.example.test",
         "https://",
         "https://user:secret@crm.example.test",  # pragma: allowlist secret
+        f"https://crm.example.test:{TOKEN}",
+        "https://:secret@crm.example.test",  # pragma: allowlist secret
+        "https://[abc",
+        "https://crm.example.test\\n",
         "https://crm.example.test/other",
         "https://crm.example.test/?a=b",
     ],
 )
 def test_only_the_address_of_a_server_with_https(settings_file: Write, address: str) -> None:
-    with pytest.raises(InvalidSettingsError, match="crm"):
+    with pytest.raises(InvalidSettingsError, match="crm") as refused:
         read_settings(settings_file(f'crm = "{address}"\ntoken = "{TOKEN}"'))
+
+    assert TOKEN not in str(refused.value)
+    assert "secret" not in str(refused.value)
 
 
 @pytest.mark.parametrize(

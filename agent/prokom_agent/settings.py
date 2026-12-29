@@ -4,10 +4,11 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from prokom_agent.crm import CrmAddress
 
+# A name or a number of the server, perhaps with a port, and nothing more.
+_ADDRESS = re.compile(r"(https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?)/?")
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{20,200}")
 
 
@@ -35,12 +36,10 @@ def read_settings(path: Path) -> Settings:
 
 def _address(given: dict[str, object]) -> str:
     url = given.get("crm")
-    parts = urlsplit(url) if isinstance(url, str) else None
-    if parts is None or parts.scheme != "https" or not parts.hostname:
-        raise InvalidSettingsError("crm: an address that starts with https://")
-    if parts.username or parts.path.strip("/") or parts.query or parts.fragment:
-        raise InvalidSettingsError("crm: only the address of the server")
-    return f"https://{parts.netloc}"
+    address = _ADDRESS.fullmatch(url) if isinstance(url, str) else None
+    if address is None:
+        raise InvalidSettingsError("crm: only https:// and the name of the server")
+    return address[1]
 
 
 def _token(given: dict[str, object]) -> str:

@@ -14,6 +14,8 @@ from prokom_agent.outbox import Outbox, Position
 log = logging.getLogger("prokom_agent")
 
 READ_EVERY = timedelta(days=1)
+# Time to update the CRM or the program; personal data must not lie here for ever (docs/08 §2).
+KEEP_REFUSED = timedelta(days=30)
 _SHORTEST_BREAK = timedelta(minutes=1)
 _LONGEST_BREAK = timedelta(minutes=30)
 BETWEEN_ROUNDS = timedelta(minutes=5)
@@ -33,6 +35,12 @@ class Agent:
 
     def work(self) -> bool:
         """One round. False: the CRM could not be reached, so the next one has to wait longer."""
+        if dropped := self.outbox.drop_refused(before=self.now() - KEEP_REFUSED):
+            log.error("refused_too_long_ago dropped=%d", dropped)
+        # why: what waits goes first. Without the CRM nothing new is read, so customers' data does
+        # not pile up on this computer; the source is read later from the same place.
+        if not self._send():
+            return False
         for source in self.sources:
             self._read(source)
         return self._send()
@@ -58,13 +66,15 @@ class Agent:
             log.info("read kind=%s records=%d", source.kind, records)
 
     def _send(self) -> bool:
+        if self.outbox.next_waiting() is None:
+            return True
         sent = records = 0
         reached = True
         while (batch := self.outbox.next_waiting()) is not None:
             try:
                 self.crm.send(batch)
             except BatchRefusedError as error:
-                self.outbox.set_aside(batch, reason=error.code)
+                self.outbox.set_aside(batch, reason=error.code, at=self.now())
                 log.error("batch_refused id=%s kind=%s code=%s", batch.id, batch.kind, error.code)  # noqa: TRY400
                 continue
             except TokenRefusedError:

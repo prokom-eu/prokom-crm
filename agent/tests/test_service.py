@@ -8,7 +8,7 @@ import pytest
 from prokom_agent.batches import LARGEST_BATCH, Batch, Page
 from prokom_agent.crm import BatchRefusedError, CrmUnavailableError, TokenRefusedError
 from prokom_agent.fake_subiekt import FakeSubiekt
-from prokom_agent.service import BETWEEN_ROUNDS, break_after
+from prokom_agent.service import BETWEEN_ROUNDS, KEEP_REFUSED, break_after
 
 NO_NETWORK = CrmUnavailableError("ConnectError")
 
@@ -112,6 +112,31 @@ def test_refused_batch_returns_when_somebody_asks_for_it(world: Any) -> None:
     world.agent().work()
 
     assert len(world.crm.accepted) == 1
+
+
+def test_refused_batch_does_not_lie_on_the_computer_for_ever(
+    world: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    world.crm.answers = [BatchRefusedError("unknown_batch_format")]
+    world.agent().work()
+    world.time += KEEP_REFUSED
+    world.agent().work()
+    assert world.outbox.counts() == (0, 1)
+
+    world.time += timedelta(seconds=1)
+    world.agent().work()
+
+    assert world.outbox.counts() == (0, 0)
+    assert "refused_too_long_ago dropped=1" in caplog.text
+
+
+def test_without_the_crm_nothing_new_is_read(world: Any) -> None:
+    for _day in range(5):
+        world.crm.answers = [NO_NETWORK]
+        world.agent().work()
+        world.next_day()
+
+    assert world.outbox.counts() == (1, 0)
 
 
 def test_refused_token_keeps_everything_for_later(world: Any) -> None:

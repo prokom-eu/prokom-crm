@@ -1,10 +1,12 @@
 """The only way out of the company: batches sent to the CRM over HTTPS."""
 
-import json
+import re
+import ssl
 from dataclasses import dataclass, field
 from types import TracebackType
 from typing import Self
 
+import certifi
 import httpx
 
 from prokom_agent import VERSION
@@ -13,7 +15,9 @@ from prokom_agent.batches import Batch
 _TIMEOUT = httpx.Timeout(30)
 # The batch itself is wrong. Sent again, it would get the same answer.
 _REFUSED = frozenset({400, 409, 413, 422})
-_LONGEST_CODE = 60
+_CODE = re.compile(r"[a-z][a-z0-9_]{0,59}")
+# An answer of the CRM is one short object; anything longer comes from somebody else.
+_LONGEST_ANSWER = 4096
 
 
 class CrmUnavailableError(Exception):
@@ -53,6 +57,7 @@ class Crm:
                 "User-Agent": f"prokom-agent/{VERSION}",
             },
             timeout=_TIMEOUT,
+            verify=_trust(),
             transport=transport,
             trust_env=False,
         )
@@ -75,6 +80,10 @@ class Crm:
             # why: `from None`, because the message of the library may quote the request.
             raise CrmUnavailableError(type(error).__name__) from None
         if answer.is_success:
+            # why: a proxy on the way may say 200 to everything, and what we take for delivered
+            # is deleted here.
+            if _field(answer, "id") != str(batch.id):
+                raise CrmUnavailableError("unexpected answer")
             return
         if answer.status_code == httpx.codes.UNAUTHORIZED:
             raise TokenRefusedError
@@ -83,11 +92,29 @@ class Crm:
         raise CrmUnavailableError(f"HTTP {answer.status_code}")
 
 
+def _trust() -> ssl.SSLContext:
+    """Requires a certificate from a known authority, for this very address.
+
+    why: `ssl.create_default_context` reads `SSLKEYLOGFILE`, and with that file whoever listens to
+    the network reads the token.
+    """
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(certifi.where())
+    return context
+
+
 def _code_of(answer: httpx.Response) -> str:
     """Only the short code goes further: the rest of the answer may repeat what was sent."""
+    code = _field(answer, "code")
+    is_a_code = isinstance(code, str) and _CODE.fullmatch(code)
+    return str(code) if is_a_code else f"http_{answer.status_code}"
+
+
+def _field(answer: httpx.Response, name: str) -> object:
+    if len(answer.content) > _LONGEST_ANSWER:
+        return None
     try:
-        code = answer.json().get("code")
-    except json.JSONDecodeError, UnicodeDecodeError, AttributeError:
-        code = None
-    is_a_code = isinstance(code, str) and code.isidentifier() and len(code) <= _LONGEST_CODE
-    return code if is_a_code else f"http_{answer.status_code}"
+        content = answer.json()
+    except ValueError, RecursionError:
+        return None
+    return content.get(name) if isinstance(content, dict) else None

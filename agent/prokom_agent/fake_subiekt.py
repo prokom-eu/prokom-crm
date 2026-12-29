@@ -1,4 +1,4 @@
-"""A stand-in for Subiekt: invented customers, kept in memory (the real reading: step 0.8)."""
+"""A stand-in for Subiekt: invented customers, sent only with `--practice` (docs/08 §2)."""
 
 from collections.abc import Sequence
 

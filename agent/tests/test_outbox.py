@@ -18,7 +18,7 @@ def test_memory_survives_a_restart(tmp_path: Path) -> None:
     assert after_restart.position("customers") == Position("7", None)
 
 
-def test_sent_batch_leaves_no_trace_on_the_disk(tmp_path: Path) -> None:
+def test_sent_batch_leaves_no_trace_in_the_files(tmp_path: Path) -> None:
     path = tmp_path / "agent.sqlite3"
     outbox = Outbox(path)
     batch = Batch(uuid7(), "customers", 1, SECRET.encode())

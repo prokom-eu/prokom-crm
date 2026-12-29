@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS batch (
     kind TEXT NOT NULL,
     size INTEGER NOT NULL,
     body BLOB NOT NULL,
-    refused_with TEXT
+    refused_with TEXT,
+    refused_at TEXT
 );
 CREATE TABLE IF NOT EXISTS source (
     kind TEXT PRIMARY KEY,
@@ -84,13 +85,24 @@ class Outbox:
         """The CRM has it, so the company computer no longer needs a copy."""
         self._change("DELETE FROM batch WHERE id = ?", str(batch.id))
 
-    def set_aside(self, batch: Batch, *, reason: str) -> None:
+    def set_aside(self, batch: Batch, *, reason: str, at: datetime) -> None:
         """The CRM will never accept it as it is; the next batches must not wait for it."""
-        self._change("UPDATE batch SET refused_with = ? WHERE id = ?", reason, str(batch.id))
+        self._change(
+            "UPDATE batch SET refused_with = ?, refused_at = ? WHERE id = ?",
+            reason,
+            at.isoformat(),
+            str(batch.id),
+        )
+
+    def drop_refused(self, *, before: datetime) -> int:
+        """`before` in the same time zone as `at` above: UTC."""
+        return self._change("DELETE FROM batch WHERE refused_at < ?", before.isoformat())
 
     def put_back(self) -> int:
         """After an update of the CRM or of the program. Batches return to their old places."""
-        return self._change("UPDATE batch SET refused_with = NULL WHERE refused_with IS NOT NULL")
+        return self._change(
+            "UPDATE batch SET refused_with = NULL, refused_at = NULL WHERE refused_with IS NOT NULL"
+        )
 
     def counts(self) -> tuple[int, int]:
         """How many batches wait and how many have been set aside."""

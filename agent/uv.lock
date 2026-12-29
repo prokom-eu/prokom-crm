@@ -411,6 +411,7 @@ name = "prokom-crm-agent"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "httpx" },
 ]
 
@@ -425,7 +426,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.29.0" }]
+requires-dist = [
+    { name = "certifi", specifier = ">=2026.1.4" },
+    { name = "httpx", specifier = ">=0.29.0" },
+]
 
 [package.metadata.requires-dev]
 dev = [

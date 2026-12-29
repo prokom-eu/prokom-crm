@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Program w firmie: czyta Subiekta i SeKaFi, wysyła paczki do CRM (docs/08 §2)"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "certifi>=2026.1.4",
     "httpx>=0.29.0",
 ]
 

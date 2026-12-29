@@ -40,7 +40,7 @@ def crm_that_answers(answer: httpx.Response, seen: list[httpx.Request] | None = 
 def test_batch_goes_to_the_crm_with_the_token_in_the_header() -> None:
     seen: list[httpx.Request] = []
 
-    crm_that_answers(httpx.Response(201), seen).send(BATCH)
+    crm_that_answers(httpx.Response(201, json={"id": str(BATCH.id)}), seen).send(BATCH)
 
     [request] = seen
     assert str(request.url) == "https://crm.example.test/api/bridge/v1/batches"
@@ -71,6 +71,11 @@ def test_refused_batch_gives_the_code_of_the_crm(status: int) -> None:
         httpx.Response(400, json=["Hotel"]),
         httpx.Response(400, json={"code": "Hotel Halny, 1111111111"}),
         httpx.Response(400, json={"code": "x" * 100}),
+        httpx.Response(400, json={"code": "Kowalski"}),
+        httpx.Response(400, json={"code": "too_long", "detail": "x" * 5000}),
+        httpx.Response(400, text="[" * 4000),
+        httpx.Response(400, text="1" * 4096 + "0"),
+        httpx.Response(400, content=b"\xff"),
     ],
 )
 def test_answer_that_is_not_a_code_never_goes_further(answer: httpx.Response) -> None:
@@ -78,6 +83,36 @@ def test_answer_that_is_not_a_code_never_goes_further(answer: httpx.Response) ->
         crm_that_answers(answer).send(BATCH)
 
     assert refused.value.code == "http_400"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(200, text="<html>Zaloguj się</html>"),
+        httpx.Response(201, json={"id": str(uuid7())}),
+        httpx.Response(204),
+    ],
+)
+def test_success_that_does_not_name_the_batch_does_not_count(answer: httpx.Response) -> None:
+    with pytest.raises(CrmUnavailableError):
+        crm_that_answers(answer).send(BATCH)
+
+
+def test_keys_of_the_connection_are_never_written_down(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    keys = tmp_path / "keys.log"
+    monkeypatch.setenv("SSLKEYLOGFILE", str(keys))
+    given: dict[str, ssl.SSLContext] = {}
+    monkeypatch.setattr(httpx, "Client", lambda **options: given.update(options))
+
+    Crm(ADDRESS)
+
+    context = given["verify"]
+    assert context.keylog_filename is None
+    assert not keys.exists()
+    assert (context.check_hostname, context.verify_mode) == (True, ssl.CERT_REQUIRED)
+    assert context.minimum_version >= ssl.TLSVersion.TLSv1_2
 
 
 @pytest.mark.parametrize("status", [302, 403, 404, 429, 500, 503])

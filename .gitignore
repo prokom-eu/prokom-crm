@@ -62,6 +62,10 @@ ksiega-prokom-crm.md
 backend/.audit-requirements.txt
 
 # Program w firmie: ustawienia z tokenem i pamięć programu.
-agent/*.toml
+agent.toml
+*.sqlite3
+*.sqlite3-*
+agent/**/*.toml
 !agent/pyproject.toml
 agent/data/
+agent/.audit-requirements.txt

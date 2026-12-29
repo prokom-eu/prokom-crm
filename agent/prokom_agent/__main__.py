@@ -29,14 +29,17 @@ def main(arguments: Sequence[str], *, sleep: Callable[[float], None] = time.slee
     except InvalidSettingsError as error:
         log.error("invalid_settings %s", error)  # noqa: TRY400
         return 2
+    if not given.practice:
+        log.error("no_source only --practice until step 0.8")
+        return 2
     settings.data.mkdir(parents=True, exist_ok=True)
-    outbox = Outbox(settings.data / "agent.sqlite3")
+    # why: a separate memory, so the real source will not start where the invented one ended.
+    outbox = Outbox(settings.data / "practice.sqlite3")
     if given.put_back:
         log.info("put_back batches=%d", outbox.put_back())
     log.info("start version=%s", VERSION)
     with Crm(settings.crm) as crm:
         agent = Agent(
-            # Until step 0.8 there is no real reading, so the program sends invented customers.
             sources=[FakeSubiekt()],
             outbox=outbox,
             crm=crm,
@@ -44,7 +47,7 @@ def main(arguments: Sequence[str], *, sleep: Callable[[float], None] = time.slee
             new_id=uuid7,
         )
         if given.once:
-            return 0 if agent.work() else 1
+            return 0 if _round(agent) else 1
         _work_until_stopped(agent, sleep)
     return 0
 
@@ -53,10 +56,20 @@ def _work_until_stopped(agent: Agent, sleep: Callable[[float], None]) -> None:
     failures = 0
     try:
         while True:
-            failures = 0 if agent.work() else failures + 1
+            failures = 0 if _round(agent) else failures + 1
             sleep(break_after(failures).total_seconds())
     except KeyboardInterrupt:
         log.info("stop")
+
+
+def _round(agent: Agent) -> bool:
+    """A failure nobody expected, e.g. a full disk, ends the round and not the program."""
+    try:
+        return agent.work()
+    except Exception as error:  # noqa: BLE001 why: the next round starts from what was saved
+        # why: only the name of the error; its message may quote a record.
+        log.error("round_failed error=%s", type(error).__name__)  # noqa: TRY400
+        return False
 
 
 def _options() -> argparse.ArgumentParser:
@@ -65,6 +78,9 @@ def _options() -> argparse.ArgumentParser:
     options.add_argument("--once", action="store_true", help="jedna runda i koniec")
     options.add_argument(
         "--put-back", action="store_true", help="wyślij jeszcze raz paczki odrzucone przez CRM"
+    )
+    options.add_argument(
+        "--practice", action="store_true", help="wyślij zmyślonych klientów zamiast prawdziwych"
     )
     return options
 
