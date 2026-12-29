@@ -65,7 +65,6 @@ class RateData:
     net: Money
     cost_net: Money = field(repr=False)
     minutes: int
-    valid_from: date
     is_example: bool = False
 
 
@@ -95,6 +94,8 @@ class ProductCard(ProductData):
     ean_is_valid: bool
     # None for a person who may not see costs; empty when nobody knows the price.
     prices: tuple[PriceOnDay, ...] | None = field(repr=False)
+    # The one that counts on the day of asking.
+    current_price_id: UUID | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

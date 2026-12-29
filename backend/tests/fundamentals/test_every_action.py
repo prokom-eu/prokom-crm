@@ -114,7 +114,11 @@ EXAMPLES = {
         lambda: {"products": [ImportedProduct(key="101", name="Router")]}, Product.objects.count
     ),
     "catalog.set_rate": Example(
-        lambda: {"service_id": catalog.service().pk, "rate": catalog.rate("170.00")},
+        lambda: {
+            "service_id": catalog.service().pk,
+            "rate": catalog.rate(),
+            "valid_from": catalog.TODAY,
+        },
         ServiceRate.objects.count,
     ),
     "customers.add_address": Example(

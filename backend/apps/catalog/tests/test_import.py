@@ -10,7 +10,7 @@ from django.test import override_settings
 from apps.catalog.application.commands import import_products
 from apps.catalog.application.dto import ImportedProduct, ImportResult
 from apps.catalog.application.errors import InvalidImportError
-from apps.catalog.models import Product, ServiceItem, ServiceRate
+from apps.catalog.models import BundleItem, Product, ServiceItem, ServiceRate
 from apps.catalog.tests.builders import EAN, as_, boss
 from core.auth.management.commands import seed_demo
 from core.auth.tests.builders import staff
@@ -72,6 +72,8 @@ def test_practice_price_list_is_marked_as_made_up(monkeypatch: pytest.MonkeyPatc
 
     assert ServiceItem.objects.count() == 7
     assert ServiceRate.objects.filter(is_example=True).count() == 7
+    assert Product.objects.filter(ean_is_valid=False).count() == 1
+    assert BundleItem.objects.count() == 2
 
 
 @override_settings(DEBUG=False)

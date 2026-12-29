@@ -41,12 +41,14 @@ def product_list(user: StaffUser, *, text: str = "", after: UUID | None = None) 
     return ProductPage(tuple(map(_row, read[:PAGE])), has_more=len(read) > PAGE)
 
 
-def product_card(user: StaffUser, product_id: UUID) -> ProductCard:
+def product_card(user: StaffUser, product_id: UUID, *, day: date) -> ProductCard:
     require_permission(user, CATALOG_VIEW)
     product = Product.objects.filter(pk=product_id).first()
     if product is None:
         raise RecordDeniedError
-    prices = _newest_first(product.prices.all())
+    sees_costs = has_permission(user, CATALOG_VIEW_COST)
+    prices = _newest_first(product.prices.all()) if sees_costs else None
+    current = _on_day(product.pk, day) if sees_costs else None
     return ProductCard(
         id=product.pk,
         version=product.version,
@@ -59,17 +61,15 @@ def product_card(user: StaffUser, product_id: UUID) -> ProductCard:
         parameters=tuple(Parameter(name, value) for name, value in product.parameters),
         vat_rate=product.vat_rate,
         unit=product.unit,
-        prices=tuple(map(_price, prices)) if has_permission(user, CATALOG_VIEW_COST) else None,
+        prices=None if prices is None else tuple(map(_price, prices)),
+        current_price_id=current.pk if current else None,
     )
 
 
 def purchase_price_on(user: StaffUser, product_id: UUID, day: date) -> PriceOnDay | None:
     """The newest one in force on that day, or None when nobody knows it."""
     require_permission(user, CATALOG_VIEW_COST)
-    in_force = PurchasePrice.objects.filter(product=product_id, valid_from__lte=day).filter(
-        Q(valid_to=None) | Q(valid_to__gte=day)
-    )
-    price = _newest_first(in_force).first()
+    price = _on_day(product_id, day)
     return _price(price) if price else None
 
 
@@ -111,6 +111,13 @@ def _found(text: str) -> QuerySet[Product]:
     for word in words:
         by_words &= Q(search_text__contains=word)
     return Product.objects.filter(by_words | Q(ean=Ean.read(text).value))
+
+
+def _on_day(product_id: UUID, day: date) -> PurchasePrice | None:
+    in_force = PurchasePrice.objects.filter(product=product_id, valid_from__lte=day).filter(
+        Q(valid_to=None) | Q(valid_to__gte=day)
+    )
+    return _newest_first(in_force).first()
 
 
 def _newest_first(prices: QuerySet[PurchasePrice]) -> QuerySet[PurchasePrice]:

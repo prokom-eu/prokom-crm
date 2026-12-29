@@ -37,7 +37,8 @@ from apps.catalog.application.queries import product_card, product_list
 from apps.catalog.permissions import CATALOG_EDIT, CATALOG_VIEW, CATALOG_VIEW_COST
 from core.actions.api.context import context_of
 from core.api.serializers import AddedSerializer
-from core.auth.api.base import data_of, documented, own_account
+from core.auth.api.base import clock, data_of, documented, own_account
+from core.calendar.business_calendar import company_day
 from core.permissions.api.permissions import RequirePermission
 from core.permissions.application.access import require_permission
 
@@ -75,7 +76,8 @@ class ProductView(APIView):
 
     @documented("catalog_product", ProductWithPricesSerializer, problems=(401, 403, 404))
     def get(self, request: Request, pk: UUID) -> Response:
-        return Response(product_answer(product_card(own_account(request), pk)))
+        card = product_card(own_account(request), pk, day=company_day(clock.now()))
+        return Response(product_answer(card))
 
     @documented(
         "catalog_product_change",
@@ -85,7 +87,7 @@ class ProductView(APIView):
         status=204,
     )
     def put(self, request: Request, pk: UUID) -> Response:
-        """The whole product: a field left out is empty."""
+        """The whole product: a text left out is empty."""
         require_permission(own_account(request), CATALOG_EDIT)
         given = data_of(request, ChangedProductSerializer)
         change_product(

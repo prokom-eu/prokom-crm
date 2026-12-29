@@ -25,11 +25,12 @@ class Ean:
             return cls("", is_valid=True)
         # Shorter numbers and the fourteen-digit one with a zero mean the same with zeros in front.
         number = text.lstrip("0").rjust(_LENGTH, "0")
-        if not _DIGITS.fullmatch(text) or len(number) != _LENGTH or not _adds_up(number):
+        if not _DIGITS.fullmatch(text) or len(number) != _LENGTH or not _is_ean(number):
             return cls(typed.strip(), is_valid=False)
         return cls(number, is_valid=True)
 
 
-def _adds_up(number: str) -> bool:
+def _is_ean(number: str) -> bool:
     digits = [int(sign) for sign in number]
-    return (sum(digits[::2]) + 3 * sum(digits[1::2])) % 10 == 0
+    # Zeros pass every control sum, and programs write them where a number is missing.
+    return any(digits) and (sum(digits[::2]) + 3 * sum(digits[1::2])) % 10 == 0

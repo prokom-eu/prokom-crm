@@ -1115,7 +1115,7 @@ paths:
           description: ''
     put:
       operationId: catalog_product_change
-      description: 'The whole product: a field left out is empty.'
+      description: 'The whole product: a text left out is empty.'
       parameters:
       - in: path
         name: id
@@ -1420,7 +1420,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Rate'
+              $ref: '#/components/schemas/NewRate'
         required: true
       security:
       - staffSession: []
@@ -2961,7 +2961,7 @@ components:
           type: integer
           minimum: 1
         product:
-          $ref: '#/components/schemas/ProductData'
+          $ref: '#/components/schemas/WholeProduct'
       required:
       - product
       - version
@@ -2974,7 +2974,7 @@ components:
           type: integer
           minimum: 1
         service:
-          $ref: '#/components/schemas/ServiceData'
+          $ref: '#/components/schemas/WholeService'
       required:
       - service
       - version
@@ -3634,6 +3634,19 @@ components:
       required:
       - credential
       - name
+    NewRate:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        valid_from:
+          type: string
+          format: date
+        rate:
+          $ref: '#/components/schemas/Rate'
+      required:
+      - rate
+      - valid_from
     NewService:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4054,6 +4067,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PurchasePrice'
+        current_price_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - brand
       - category
@@ -4122,16 +4139,12 @@ components:
           type: integer
           maximum: 43200
           minimum: 0
-        valid_from:
-          type: string
-          format: date
         is_example:
           type: boolean
       required:
       - cost_net
       - minutes
       - net
-      - valid_from
     Read:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4415,6 +4428,67 @@ components:
           type: integer
       required:
       - unread
+    WholeProduct:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        vat_rate:
+          type: string
+          maxLength: 4
+        unit:
+          type: string
+          maxLength: 20
+        ean:
+          type: string
+          maxLength: 40
+        maker_symbol:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        category:
+          type: string
+          maxLength: 100
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+          maxItems: 100
+      required:
+      - name
+      - unit
+      - vat_rate
+    WholeService:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        unit:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+          maxLength: 300
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        vat_rate:
+          type: string
+          maxLength: 4
+      required:
+      - name
+      - unit
+      - vat_rate
   securitySchemes:
     machineToken:
       type: http

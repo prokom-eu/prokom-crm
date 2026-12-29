@@ -54,7 +54,7 @@ def test_product_keeps_everything_that_was_typed() -> None:
         unit="kpl.",
     )
 
-    shown = product_card(boss(), add_product(as_(boss()), product=data))
+    shown = product_card(boss(), add_product(as_(boss()), product=data), day=TODAY)
 
     assert (shown.name, shown.ean, shown.ean_is_valid) == ("Router Alfa", EAN, True)
     assert (shown.vat_rate, shown.unit, shown.version) == ("8", "kpl.", 1)
@@ -190,11 +190,11 @@ def test_purchase_price_is_only_for_those_who_may_see_costs() -> None:
     limited = with_costs(staff("b@example.test", role=Role.SALES), enabled=False)
 
     for user in (sales, trusted):
-        prices = product_card(user, added.pk).prices
+        prices = product_card(user, added.pk, day=TODAY).prices
         assert prices
         assert purchase_price_on(user, added.pk, TODAY) == prices[0]
     for user in (shop, limited):
-        assert product_card(user, added.pk).prices is None
+        assert product_card(user, added.pk, day=TODAY).prices is None
         with pytest.raises(AccessDeniedError):
             purchase_price_on(user, added.pk, TODAY)
     with pytest.raises(AccessDeniedError):
@@ -205,7 +205,7 @@ def test_amounts_stay_out_of_the_log_and_of_texts() -> None:
     added = priced("123.45", supplier="Hurtownia Ćwiczebna")
 
     logged = str([*Event.objects.values_list("payload", flat=True)])
-    card = repr(product_card(boss(), added.pk))
+    card = repr(product_card(boss(), added.pk, day=TODAY))
 
     for hidden in ("123.45", "Hurtownia"):
         assert hidden not in logged
@@ -230,6 +230,29 @@ def test_person_without_the_right_sees_no_catalog() -> None:
     with pytest.raises(AccessDeniedError):
         product_list(nobody)
     with pytest.raises(AccessDeniedError):
-        product_card(nobody, added.pk)
+        product_card(nobody, added.pk, day=TODAY)
     with pytest.raises(RecordDeniedError):
-        product_card(boss(), new_id())
+        product_card(boss(), new_id(), day=TODAY)
+
+
+def test_card_says_which_price_counts_today() -> None:
+    added = priced("100.00", TODAY - WEEK)
+    ended = price("80.00", TODAY - WEEK, valid_to=TODAY - timedelta(days=1))
+    for other in (ended, price("70.00", TODAY + WEEK)):
+        add_purchase_price(as_(boss()), product_id=added.pk, price=other)
+
+    card = product_card(boss(), added.pk, day=TODAY)
+
+    assert card.prices
+    amounts = {one.id: str(one.net.amount) for one in card.prices}
+    assert card.current_price_id
+    assert (len(amounts), amounts[card.current_price_id]) == (3, "100.00")
+
+
+def test_list_of_products_takes_one_query(django_assert_num_queries: Any) -> None:
+    user = boss()
+    for number in range(3):
+        product(f"Produkt {number}")
+
+    with django_assert_num_queries(1):
+        product_list(user, text="produkt")

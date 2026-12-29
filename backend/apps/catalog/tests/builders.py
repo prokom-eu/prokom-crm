@@ -44,9 +44,9 @@ def price(net: str = "100.00", valid_from: date = TODAY, **fields: Any) -> Price
     return PriceData(net=pln(net), source=PriceSource.MANUAL, valid_from=valid_from, **fields)
 
 
-def rate(net: str = "150.00", valid_from: date = TODAY, **fields: Any) -> RateData:
+def rate(net: str = "150.00", **fields: Any) -> RateData:
     wanted = {"cost_net": pln("62.00"), "minutes": 60, **fields}
-    return RateData(net=pln(net), valid_from=valid_from, **wanted)
+    return RateData(net=pln(net), **wanted)
 
 
 def product(name: str = "Router ćwiczebny", **fields: Any) -> Product:
