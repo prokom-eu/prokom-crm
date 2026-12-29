@@ -25,6 +25,14 @@ class CaseCustomerOfOtherLineError(DomainError, code="case_customer_of_other_lin
     """People of the line of this case would not see the customer."""
 
 
+class CaseCustomerHiddenError(DomainError, code="case_customer_hidden"):
+    """The case has a customer that this person does not see, so they cannot change it."""
+
+
+class CaseTextTooLongError(DomainError, code="case_text_too_long"):
+    pass
+
+
 class ProcessMissingError(DomainError, code="case_process_missing"):
     """Nobody has said what stages this kind of cases has in this line."""
 

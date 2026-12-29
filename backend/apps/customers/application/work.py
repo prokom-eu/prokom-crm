@@ -31,7 +31,7 @@ def customer_for_work(user: StaffUser | None, customer_id: UUID) -> CustomerForW
 
 
 def has_nip(customer_id: UUID) -> bool:
-    """For the system alone: says nothing about who may see the card."""
+    """Ask `sees_customer` first: the answer says something about the card."""
     return Customer.objects.filter(pk=current_id(customer_id)).exclude(nip="").exists()
 
 

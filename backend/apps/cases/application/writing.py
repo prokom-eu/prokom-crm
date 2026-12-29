@@ -6,18 +6,20 @@ from apps.cases.application.dto import CaseData, NextStep
 from apps.cases.application.errors import (
     CaseChangedError,
     CaseClosedError,
+    CaseCustomerHiddenError,
     CaseCustomerOfOtherLineError,
     CaseNextStepInThePastError,
     CaseNextStepMissingError,
     CaseNotTakenError,
     CaseOwnerWithoutAccessError,
+    CaseTextTooLongError,
     CaseTitleMissingError,
     GateClosedError,
     InvalidCaseValueError,
 )
 from apps.cases.domain.progress import CaseState, Gate, GateRule, Step, missing_on_the_way
 from apps.cases.models import Case, CaseNumber, Stage
-from apps.cases.permissions import CASES_VIEW
+from apps.cases.permissions import CASES_ASSIGN, CASES_VIEW
 from apps.customers.application.work import customer_for_work, has_nip, sees_customer
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
@@ -28,6 +30,7 @@ from core.permissions.application.records import RecordDeniedError, visible
 
 # What the person who takes a new case has to do first.
 FIRST_STEP = "Skontaktuj się z klientem"
+LONGEST_TITLE, LONGEST_STEP, LONGEST_WHY = 200, 300, 500
 
 
 def ref(case: Case) -> ObjectRef:
@@ -95,7 +98,7 @@ def write_data(ctx: Context, case: Case, data: CaseData) -> list[str]:
 
 
 def write_next_step(ctx: Context, case: Case, step: NextStep) -> None:
-    text = " ".join(step.text.split())
+    text = one_line(step.text, longest=LONGEST_STEP)
     if not text:
         raise CaseNextStepMissingError
     if step.at <= ctx.clock.now():
@@ -109,6 +112,12 @@ def give_to(case: Case, owner: StaffUser) -> None:
     if case.next_step_at is None:
         # why: also when that moment has passed; then it is late from the start, as it should be.
         case.next_step, case.next_step_at = FIRST_STEP, case.answer_by
+
+
+def require_may_give(ctx: Context, case: Case) -> None:
+    """A person gives away what they lead; the cases of others need a separate right."""
+    if ctx.user is None or case.owner_id != ctx.user.pk:
+        ctx.require_right(CASES_ASSIGN)
 
 
 def require_owner_sees(case: Case) -> None:
@@ -128,13 +137,13 @@ def staff_member(user_id: UUID) -> StaffUser:
     return user
 
 
-def require_gates_open(case: Case, target: Stage) -> None:
+def require_gates_open(ctx: Context, case: Case, target: Stage) -> None:
     stages = Stage.objects.filter(pipeline=target.pipeline_id).prefetch_related("gates")
     missing = missing_on_the_way(
         [_step(stage) for stage in stages],
         start=case.stage.position,
         end=target.position,
-        met=_met(case),
+        met=_met(ctx, case),
     )
     if missing:
         raise GateClosedError(
@@ -147,17 +156,26 @@ def _step(stage: Stage) -> Step:
     return Step(stage.position, tuple(Gate(GateRule(one.rule), one.message) for one in gates))
 
 
-def _met(case: Case) -> set[GateRule]:
+def _met(ctx: Context, case: Case) -> set[GateRule]:
     met = {GateRule(rule) for rule in case.confirmed}
     if case.description:
         met.add(GateRule.HAS_NEED)
-    if case.customer_id and has_nip(case.customer_id):
+    # why: a customer they may not see counts as none, or the answer would tell about the card.
+    customer = case.customer_id
+    if customer and sees_customer(ctx.user, customer) and has_nip(customer):
         met.add(GateRule.HAS_NIP)
     return met
 
 
+def one_line(text: str, *, longest: int) -> str:
+    line = " ".join(text.split())
+    if len(line) > longest:
+        raise CaseTextTooLongError
+    return line
+
+
 def _title(text: str) -> str:
-    title = " ".join(text.split())
+    title = one_line(text, longest=LONGEST_TITLE)
     if not title:
         raise CaseTitleMissingError
     return title
@@ -168,6 +186,10 @@ def _customer(ctx: Context, case: Case, customer_id: UUID | None) -> UUID | None
     if customer_id is None:
         # why: a customer they may not see shows as none, so an empty field says nothing.
         return old if old and not sees_customer(ctx.user, old) else None
+    if old and not sees_customer(ctx.user, old):
+        # why: they do not know that they would take somebody away. Naming the hidden one by
+        # chance gets the same answer, so it confirms nothing.
+        raise CaseCustomerHiddenError
     if customer_id == old:
         return old
     customer = customer_for_work(ctx.user, customer_id)

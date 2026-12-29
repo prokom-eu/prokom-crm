@@ -10,6 +10,10 @@ _PROBLEMS = {
     errors.CaseCustomerOfOtherLineError: ProblemType(
         400, "Klient nie ma tej linii na karcie. Najpierw ją dopisz."
     ),
+    errors.CaseCustomerHiddenError: ProblemType(
+        409, "Sprawa ma klienta, którego nie widzisz. Zmieni go osoba, która go widzi."
+    ),
+    errors.CaseTextTooLongError: ProblemType(400, "Ten tekst jest za długi. Skróć go."),
     errors.ProcessMissingError: ProblemType(
         400, "Ta linia nie ma jeszcze etapów dla takiej sprawy."
     ),

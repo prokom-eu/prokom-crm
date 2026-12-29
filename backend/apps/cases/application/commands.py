@@ -29,13 +29,16 @@ from apps.cases.application.events import (
     STAGE_CHANGED,
 )
 from apps.cases.application.writing import (
+    LONGEST_WHY,
     give_to,
     led_case,
     locked_case,
     next_number,
+    one_line,
     open_case,
     ref,
     require_gates_open,
+    require_may_give,
     require_owner_sees,
     require_version,
     save_change,
@@ -45,7 +48,7 @@ from apps.cases.application.writing import (
 )
 from apps.cases.domain.progress import CaseKind, CaseState, GateRule, Outcome, confirmable
 from apps.cases.models import Case, OutcomeReason, Stage
-from apps.cases.permissions import CASES_ASSIGN, CASES_EDIT
+from apps.cases.permissions import CASES_EDIT
 from core.actions.application.command import command
 from core.actions.application.context import Context, HumanOnlyError
 from core.domain.clock import require_zone
@@ -135,8 +138,11 @@ def edit_case(ctx: Context, *, case_id: UUID, version: int, case: CaseData) -> N
     changed = write_data(ctx, changing, case)
     if not changed:
         raise CaseUnchangedError
-    save_change(changing)
     moved = "customer_id" in changed
+    if moved:
+        # why: what the previous customer has accepted says nothing about this one.
+        changing.confirmed = []
+    save_change(changing)
     ctx.record(
         CASE_CHANGED.name,
         subject=ref(changing),
@@ -170,13 +176,12 @@ def take_case(ctx: Context, *, case_id: UUID) -> None:
     permission=CASES_EDIT,
     emits=CASE_ASSIGNED.name,
     idempotent=False,
-    human_only=False,
+    human_only=True,
 )
 def assign_case(ctx: Context, *, case_id: UUID, owner_id: UUID) -> None:
     case = open_case(ctx, case_id)
     previous = case.owner_id
-    if ctx.user is None or previous != ctx.user.pk:
-        ctx.require_right(CASES_ASSIGN)
+    require_may_give(ctx, case)
     if previous == owner_id:
         raise CaseUnchangedError
     give_to(case, staff_member(owner_id))
@@ -233,7 +238,7 @@ def change_stage(
         raise CaseUnchangedError
     said = confirmable(confirmed) - {*case.confirmed}
     case.confirmed = sorted({*case.confirmed, *said})
-    require_gates_open(case, target)
+    require_gates_open(ctx, case, target)
     case.stage = target
     save_change(case)
     ctx.record(
@@ -256,6 +261,8 @@ def change_stage(
     human_only=False,
 )
 def note_answer(ctx: Context, *, case_id: UUID, answered_at: datetime | None = None) -> None:
+    if ctx.actor.kind is ActorKind.AGENT:
+        raise HumanOnlyError(permission=CASES_EDIT)
     case = open_case(ctx, case_id)
     if case.owner_id is None:
         raise CaseNotTakenError
@@ -273,7 +280,7 @@ def note_answer(ctx: Context, *, case_id: UUID, answered_at: datetime | None = N
         subject=ref(case),
         customer_id=case.customer_id,
         case_id=case.pk,
-        data={"answered_at": at.isoformat(), "in_time": at <= case.answer_by},
+        data={"answered_at": at.isoformat()},
     )
 
 
@@ -293,7 +300,7 @@ def close_case(  # noqa: PLR0913 why: the outcome, the reason and the sentence a
     if reason is None:
         raise InvalidOutcomeReasonError
     case.state = CaseState(outcome)
-    case.reason, case.why = reason, " ".join(why.split())
+    case.reason, case.why = reason, one_line(why, longest=LONGEST_WHY)
     case.closed_at = ctx.clock.now()
     save_change(case)
     ctx.record(
@@ -328,8 +335,11 @@ def reopen_case(
     }
     case.state, case.reason, case.why, case.closed_at = CaseState.OPEN, None, "", None
     write_next_step(ctx, case, next_step)
-    if owner_id:
+    if owner_id and owner_id != case.owner_id:
+        # why: otherwise closing and reopening would take a case away from anybody.
+        require_may_give(ctx, case)
         case.owner = staff_member(owner_id)
+    case.confirmed = []
     save_change(case)
     require_owner_sees(case)
     ctx.record(

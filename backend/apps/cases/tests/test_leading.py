@@ -202,6 +202,27 @@ def test_reopened_case_has_a_plan_again() -> None:
     assert (case.owner, case.next_step) == (other, LATER.text)
 
 
+def test_too_long_texts_are_refused_before_the_database() -> None:
+    owner = seller()
+    case = led_by(owner)
+
+    with pytest.raises(errors.CaseTextTooLongError):
+        commands.edit_case(as_(owner), case_id=case.pk, version=1, case=CaseData(title="a" * 201))
+    with pytest.raises(errors.CaseTextTooLongError):
+        commands.set_next_step(
+            as_(owner), case_id=case.pk, version=1, next_step=NextStep("a" * 301, LATER.at)
+        )
+    with pytest.raises(errors.CaseTextTooLongError):
+        commands.close_case(
+            as_(owner),
+            case_id=case.pk,
+            version=1,
+            outcome=Outcome.LOST,
+            reason_id=reason().pk,
+            why="a" * 501,
+        )
+
+
 def test_editing_says_what_has_changed() -> None:
     owner = seller()
     case = led_by(owner)
