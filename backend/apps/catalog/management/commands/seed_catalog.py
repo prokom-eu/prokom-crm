@@ -24,15 +24,47 @@ from core.domain.lines import BusinessLine
 from core.domain.text import plain_text
 from core.permissions.roles import Role
 
-# Name, unit, line, price, cost, minutes.
+# Name, description, unit, line, price, cost, minutes.
 SERVICES = (
-    ("Dojazd do klienta", "wyjazd", None, "60.00", "24.00", 30),
-    ("Godzina pracy", "godzina", None, "150.00", "62.00", 60),
-    ("Fiskalizacja kasy", "szt.", BusinessLine.BUSINESS, "250.00", "70.00", 90),
-    ("Szkolenie z obsługi", "godzina", BusinessLine.BUSINESS, "180.00", "62.00", 60),
-    ("Montaż kamery", "punkt", BusinessLine.INSTALLATIONS, "290.00", "118.00", 120),
-    ("Konfiguracja sieci Wi-Fi", "usługa", BusinessLine.INSTALLATIONS, "320.00", "95.00", 120),
-    ("Przeniesienie danych", "komputer", BusinessLine.SHOPS, "149.00", "50.00", 60),
+    ("Dojazd do klienta", "do 20 km", "wyjazd", None, "60.00", "24.00", 30),
+    ("Godzina pracy", "u klienta albo zdalnie", "godzina", None, "150.00", "62.00", 60),
+    (
+        "Fiskalizacja kasy",
+        "z wpisem do książki",
+        "sztuka",
+        BusinessLine.BUSINESS,
+        "250.00",
+        "70.00",
+        90,
+    ),
+    ("Szkolenie z obsługi", "", "godzina", BusinessLine.BUSINESS, "180.00", "62.00", 60),
+    (
+        "Montaż kamery",
+        "przewód do 30 m i złącza",
+        "punkt",
+        BusinessLine.INSTALLATIONS,
+        "290.00",
+        "118.00",
+        120,
+    ),
+    (
+        "Konfiguracja sieci Wi-Fi",
+        "do 4 punktów dostępowych",
+        "usługa",
+        BusinessLine.INSTALLATIONS,
+        "320.00",
+        "95.00",
+        120,
+    ),
+    (
+        "Przeniesienie danych",
+        "na nowy komputer",
+        "komputer",
+        BusinessLine.SHOPS,
+        "149.00",
+        "50.00",
+        60,
+    ),
 )
 # Name, brand, symbol, category, EAN (the last one has a mistake on purpose), purchase price.
 PRODUCTS = (
@@ -51,11 +83,16 @@ class Command(BaseCommand):
         if not is_local_work() or owner is None:
             raise CommandError("Zmyślony cennik jest tylko do pracy lokalnej, po seed_demo.")  # noqa: TRY003 why: one use
         now = SystemClock().now()
-        for name, unit, line, net, cost, minutes in SERVICES:
+        for name, description, unit, line, net, cost, minutes in SERVICES:
             if ServiceItem.objects.filter(name=name).exists():
                 continue
             service = ServiceItem.objects.create(
-                name=name, unit=unit, line=line or "", vat_rate="23", created_at=now
+                name=name,
+                description=description,
+                unit=unit,
+                line=line or "",
+                vat_rate="23",
+                created_at=now,
             )
             ServiceRate.objects.create(
                 service=service,

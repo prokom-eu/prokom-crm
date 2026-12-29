@@ -39,7 +39,7 @@ export const texts = {
     done: "Usługa jest w cenniku",
   },
   change: {
-    open: "Popraw opis",
+    open: "Popraw",
     openNamed: (name: string) => `Popraw opis: ${name}`,
     title: "Popraw opis usługi",
     text: "Cenę i czas zmienia nowa stawka.",

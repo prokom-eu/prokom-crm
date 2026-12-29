@@ -35,7 +35,7 @@ const LINE: Column<Service> = {
   key: "line",
   header: columns.line,
   cell: ({ line }) => (
-    <span className="inline-block rounded-pill bg-neutral px-2.5 py-0.5 text-small font-name">
+    <span className="inline-block whitespace-nowrap rounded-pill bg-neutral px-2.5 py-0.5 text-small font-name">
       {line ? LINES[line] : priceList.forEveryLine}
     </span>
   ),
@@ -44,7 +44,7 @@ const CHANGE: Column<Service> = {
   key: "change",
   header: columns.change,
   cell: (service) => (
-    <span className="flex flex-wrap gap-x-4">
+    <span className="flex gap-x-5 whitespace-nowrap">
       <NewRate service={service} />
       <ChangeService service={service} />
     </span>

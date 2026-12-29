@@ -47,7 +47,7 @@ export function ChangeService({ service }: { service: Service }) {
       // why: PUT zapisuje całość, a stawki VAT nie ma w formularzu, więc wraca taka, jaka była.
       save={(read) => changeService(id, { version, service: { ...readService(read), vat_rate } })}
       trigger={
-        <Button tone="quiet" aria-label={texts.change.openNamed(name)}>
+        <Button tone="quiet" size="inRow" aria-label={texts.change.openNamed(name)}>
           {texts.change.open}
         </Button>
       }
@@ -68,7 +68,7 @@ export function NewRate({ service }: { service: Service }) {
         setRate(service.id, { rate: readRate(read), valid_from: read("valid_from") }, key)
       }
       trigger={
-        <Button tone="quiet" aria-label={texts.rate.openNamed(service.name)}>
+        <Button tone="quiet" size="inRow" aria-label={texts.rate.openNamed(service.name)}>
           {texts.rate.open}
         </Button>
       }

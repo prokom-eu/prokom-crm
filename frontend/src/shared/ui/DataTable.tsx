@@ -34,7 +34,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
                 key={column.key}
                 role="columnheader"
                 scope="col"
-                className="border-b border-hairline pr-4 pb-3 text-small font-name text-ink-muted"
+                className="border-b border-hairline pr-4 pb-3 text-small wrap-normal font-name text-ink-muted"
               >
                 {column.header}
               </th>
@@ -52,12 +52,13 @@ export function DataTable<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
                 <td
                   key={column.key}
                   role="cell"
-                  className="flex gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:group-last:border-0 @2xl:pr-4"
+                  // why: w środku słowa łamie się tylko pierwsza kolumna, bo inaczej tabela ściska krótkie.
+                  className="flex items-baseline gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:group-last:border-0 @2xl:pr-4 @2xl:not-first:wrap-break-word"
                 >
                   <span
                     // why: czytnik ekranu bierze nazwę kolumny z nagłówka, więc tu byłaby drugi raz.
                     aria-hidden
-                    className="w-24 shrink-0 text-small text-ink-muted @2xl:hidden"
+                    className="w-28 shrink-0 text-small text-ink-muted @2xl:hidden"
                   >
                     {column.header}
                   </span>
