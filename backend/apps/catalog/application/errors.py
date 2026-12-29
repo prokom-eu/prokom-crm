@@ -45,6 +45,10 @@ class BundleItemError(DomainError, code="bundle_item_invalid"):
     """Not one thing, an unknown one, or without a quantity."""
 
 
+class InternalParameterError(DomainError, code="internal_parameter"):
+    """A purchase price or a supplier among the parameters, which everybody sees."""
+
+
 class InvalidImportError(DomainError, code="catalog_import_invalid"):
     """Carries `reasons`: the row, counted from one, and the code of what is wrong with it.
 

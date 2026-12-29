@@ -17,6 +17,7 @@ from apps.catalog.application.errors import (
     BundleEmptyError,
     BundleItemError,
     BundleNameTakenError,
+    InternalParameterError,
     InvalidImportError,
     PriceEndsTooEarlyError,
     RateInThePastError,
@@ -45,6 +46,7 @@ from apps.catalog.application.writing import (
 )
 from apps.catalog.domain.ean import Ean
 from apps.catalog.domain.kinds import ProductSource
+from apps.catalog.domain.parameters import says_what_is_ours
 from apps.catalog.models import Bundle, BundleItem, Product, PurchasePrice, ServiceItem, ServiceRate
 from apps.catalog.permissions import CATALOG_EDIT, CATALOG_SET_RATES, CATALOG_VIEW_COST
 from core.actions.application.command import command
@@ -96,7 +98,7 @@ def change_product(ctx: Context, *, product_id: UUID, version: int, product: Pro
 @command(
     name="catalog.add_purchase_price",
     description="Zapisuje nową cenę zakupu produktu",
-    permission=CATALOG_EDIT,
+    permission=CATALOG_VIEW_COST,
     emits=PRICE_ADDED.name,
     idempotent=True,
     # The profit of an offer comes from it (docs/05 §4).
@@ -104,8 +106,8 @@ def change_product(ctx: Context, *, product_id: UUID, version: int, product: Pro
 )
 def add_purchase_price(ctx: Context, *, product_id: UUID, price: PriceData) -> UUID:
     """The earlier prices stay: an old offer has to say what we knew then."""
-    # why: whoever may not see costs could otherwise change them without knowing.
-    ctx.require_right(CATALOG_VIEW_COST)
+    # why: the right to costs is the declared one, because it also guards a repeated answer.
+    ctx.require_right(CATALOG_EDIT)
     product = locked(Product, product_id)
     if price.valid_to and price.valid_to < price.valid_from:
         raise PriceEndsTooEarlyError
@@ -176,6 +178,9 @@ def import_products(ctx: Context, *, products: Sequence[ImportedProduct]) -> Imp
 def _imported(ctx: Context, key: str, product: ImportedProduct, now: datetime) -> Product:
     added = Product(source=ProductSource.IMPORT, import_key=key, created_at=now)
     set_fields(added, _product_fields(ctx, product))
+    if any(says_what_is_ours(one.name) for one in product.parameters):
+        # why: everybody sees parameters, also the customer in an offer.
+        raise InternalParameterError
     return added
 
 

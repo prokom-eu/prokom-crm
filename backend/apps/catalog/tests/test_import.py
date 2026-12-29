@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 from django.test import override_settings
 
 from apps.catalog.application.commands import import_products
-from apps.catalog.application.dto import ImportedProduct, ImportResult
+from apps.catalog.application.dto import ImportedProduct, ImportResult, Parameter
 from apps.catalog.application.errors import InvalidImportError
 from apps.catalog.models import BundleItem, Product, ServiceItem, ServiceRate
 from apps.catalog.tests.builders import EAN, as_, boss
@@ -50,6 +50,8 @@ def test_file_with_mistakes_adds_nothing_and_names_every_row() -> None:
             replace(CAMERA, key=" "),
             replace(CAMERA, name=" "),
             ROUTER,
+            replace(CAMERA, parameters=(Parameter("Cena zakupu netto", "100"),)),
+            replace(CAMERA, parameters=(Parameter("Hurtownia", "x"),)),
         )
 
     assert caught.value.details == {
@@ -58,6 +60,8 @@ def test_file_with_mistakes_adds_nothing_and_names_every_row() -> None:
             "3:key_missing",
             "4:catalog_name_missing",
             "5:repeated_key",
+            "6:internal_parameter",
+            "7:internal_parameter",
         ]
     }
     assert not Product.objects.exists()

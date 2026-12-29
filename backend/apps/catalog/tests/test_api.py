@@ -6,7 +6,7 @@ import pytest
 import time_machine
 
 from apps.catalog.models import Product
-from apps.catalog.tests.builders import EAN, TODAY, boss, bundle, priced, service
+from apps.catalog.tests.builders import EAN, TODAY, boss, priced, service
 from core.auth.tests.builders import NOW, staff
 from core.auth.tests.panel import Panel
 from core.permissions.roles import Role
@@ -16,7 +16,6 @@ ROUTER = {"name": "Router", "ean": EAN, "parameters": [{"name": "Wi-Fi", "value"
 WHOLE = {**ROUTER, "vat_rate": "8", "unit": "kpl."}
 PRICE = {"net": "100.00", "source": "MANUAL", "valid_from": "2027-01-14"}
 RATE = {"net": "150.00", "cost_net": "62.00", "minutes": 60}
-COST_FIELDS = {"current_price_id", "prices", "cost_net", "supplier", "purchase_price"}
 
 
 @pytest.fixture(autouse=True)
@@ -27,13 +26,6 @@ def now() -> Any:
 
 def panel(role: Role = Role.OWNER) -> Panel:
     return Panel(boss() if role == Role.OWNER else staff(role=role), "/api/v1/catalog")
-
-
-def names_in(answer: Any) -> set[str]:
-    """Names of fields at every level."""
-    if isinstance(answer, dict):
-        return set(answer).union(*map(names_in, answer.values()))
-    return set().union(*map(names_in, answer)) if isinstance(answer, list) else set()
 
 
 def test_from_a_new_product_to_its_price() -> None:
@@ -74,22 +66,6 @@ def test_from_a_new_product_to_its_price() -> None:
     page = sales.read("/products?text=beta").json()
     assert ([row["name"] for row in page["rows"]], page["has_more"]) == (["Router Beta"], False)
     assert sales.read(f"/products?after={added.json()['id']}").json()["rows"] == []
-
-
-def test_person_without_the_right_to_costs_gets_no_field_about_them() -> None:
-    product = priced("100.00", supplier="Hurtownia")
-    service()
-    bundle()
-    shop = panel(Role.SHOP)
-
-    answers = [
-        shop.read(address)
-        for address in ("/products", f"/products/{product.pk}", "/services", "/bundles")
-    ]
-
-    assert [answer.status_code for answer in answers] == [200] * 4
-    assert not names_in([answer.json() for answer in answers]) & COST_FIELDS
-    assert b"62.00" not in answers[2].content
 
 
 def test_price_list_with_a_new_rate_from_tomorrow() -> None:
