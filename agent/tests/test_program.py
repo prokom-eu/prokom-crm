@@ -1,6 +1,7 @@
 """The program as Windows starts it, up to the network."""
 
 import json
+import logging
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -9,7 +10,7 @@ import httpx
 import pytest
 
 from prokom_agent.__main__ import main
-from prokom_agent.outbox import Outbox
+from prokom_agent.outbox import Outbox, only_copy
 
 TOKEN = "example-token-of-one-computer"
 SETTINGS = f'crm = "https://crm.example.test"\ntoken = "{TOKEN}"'
@@ -53,7 +54,9 @@ def test_refused_batches_can_be_sent_again(settings_file: Write, answers: Answer
     assert outbox.counts() == (0, 1)
 
     answers[:] = [201]
-    main([str(path), "--practice", "--once", "--put-back"])
+    assert main([str(path), "--practice", "--put-back"]) == 0
+    assert outbox.counts() == (1, 0)
+    main([str(path), "--practice", "--once"])
 
     assert outbox.counts() == (0, 0)
 
@@ -105,3 +108,31 @@ def test_failure_nobody_expected_ends_the_round_and_not_the_program(
     assert main([str(settings_file(SETTINGS)), "--practice", "--once"]) == 1
     assert "round_failed error=OperationalError" in caplog.text
     assert "Halny" not in caplog.text
+
+
+def test_wrong_token_ends_in_the_log_as_a_word_and_not_as_the_token(
+    settings_file: Write, answers: Answers, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    answers[:] = [401]
+
+    assert main([str(settings_file(SETTINGS)), "--practice", "--once"]) == 1
+
+    assert "token_refused" in caplog.text
+    assert TOKEN not in caplog.text
+    assert "HTTP Request" not in caplog.text
+
+
+@pytest.mark.usefixtures("answers")
+def test_second_copy_and_a_wrong_folder_stop_with_a_clear_word(
+    settings_file: Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = settings_file(SETTINGS)
+    (path.parent / "data").mkdir()
+    with only_copy(path.parent / "data"):
+        assert main([str(path), "--practice", "--once"]) == 2
+    assert "already_running" in caplog.text
+
+    path = settings_file(f'data = "agent.toml"\n{SETTINGS}')
+    assert main([str(path), "--practice", "--once"]) == 2
+    assert "data_folder error=FileExistsError" in caplog.text

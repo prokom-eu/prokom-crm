@@ -11,10 +11,12 @@ Na razie nie ma prawdziwego źródła. Opcja `--practice` wysyła trzech zmyślo
    ```toml
    crm = "https://adres-crm"
    token = "token tego komputera"
-   data = "data"
+   data = 'C:\ścieżka\dane'
    ```
 
-2. `uv run python -m prokom_agent --practice C:\ścieżka\agent.toml` działa, aż ktoś go zatrzyma. Opcja `--once` robi jedną rundę, a `--put-back` wysyła jeszcze raz paczki odrzucone wcześniej przez CRM.
+   Ścieżka w apostrofach: w cudzysłowie `\` ma w tym formacie inne znaczenie.
+
+2. `uv run python -m prokom_agent --practice C:\ścieżka\agent.toml` działa, aż ktoś go zatrzyma. Opcja `--once` robi jedną rundę. `--put-back` przywraca paczki odrzucone wcześniej przez CRM i kończy; można jej użyć, gdy program działa. Druga kopia programu na tym samym folderze nie wystartuje.
 
 Folder `data` trzyma paczki, które jeszcze nie doszły, więc komputer musi mieć szyfrowany dysk (BitLocker).
 

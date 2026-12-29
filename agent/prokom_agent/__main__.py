@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import sqlite3
 import sys
 import time
 from collections.abc import Callable, Sequence
@@ -12,7 +13,7 @@ from uuid import uuid7
 from prokom_agent import VERSION
 from prokom_agent.crm import Crm
 from prokom_agent.fake_subiekt import FakeSubiekt
-from prokom_agent.outbox import Outbox
+from prokom_agent.outbox import AlreadyRunningError, Outbox, only_copy
 from prokom_agent.service import Agent, break_after
 from prokom_agent.settings import InvalidSettingsError, read_settings
 
@@ -32,23 +33,35 @@ def main(arguments: Sequence[str], *, sleep: Callable[[float], None] = time.slee
     if not given.practice:
         log.error("no_source only --practice until step 0.8")
         return 2
-    settings.data.mkdir(parents=True, exist_ok=True)
-    # why: a separate memory, so the real source will not start where the invented one ended.
-    outbox = Outbox(settings.data / "practice.sqlite3")
-    if given.put_back:
-        log.info("put_back batches=%d", outbox.put_back())
+    try:
+        settings.data.mkdir(parents=True, exist_ok=True)
+        # why: a separate memory, so the real source will not start where the invented one ended.
+        outbox = Outbox(settings.data / "practice.sqlite3")
+        if given.put_back:
+            # Also while the program works: it will send them in its next round.
+            log.info("put_back batches=%d", outbox.put_back())
+            return 0
+        with only_copy(settings.data), Crm(settings.crm) as crm:
+            return _work(outbox, crm, sleep=None if given.once else sleep)
+    except AlreadyRunningError:
+        log.error("already_running")  # noqa: TRY400
+    except (OSError, sqlite3.Error) as error:
+        log.error("data_folder error=%s", type(error).__name__)  # noqa: TRY400
+    return 2
+
+
+def _work(outbox: Outbox, crm: Crm, *, sleep: Callable[[float], None] | None) -> int:
     log.info("start version=%s", VERSION)
-    with Crm(settings.crm) as crm:
-        agent = Agent(
-            sources=[FakeSubiekt()],
-            outbox=outbox,
-            crm=crm,
-            now=lambda: datetime.now(UTC),
-            new_id=uuid7,
-        )
-        if given.once:
-            return 0 if _round(agent) else 1
-        _work_until_stopped(agent, sleep)
+    agent = Agent(
+        sources=[FakeSubiekt()],
+        outbox=outbox,
+        crm=crm,
+        now=lambda: datetime.now(UTC),
+        new_id=uuid7,
+    )
+    if sleep is None:
+        return 0 if _round(agent) else 1
+    _work_until_stopped(agent, sleep)
     return 0
 
 
@@ -77,7 +90,7 @@ def _options() -> argparse.ArgumentParser:
     options.add_argument("settings", type=Path, help="plik z ustawieniami (.toml)")
     options.add_argument("--once", action="store_true", help="jedna runda i koniec")
     options.add_argument(
-        "--put-back", action="store_true", help="wyślij jeszcze raz paczki odrzucone przez CRM"
+        "--put-back", action="store_true", help="przywróć do wysłania paczki odrzucone przez CRM"
     )
     options.add_argument(
         "--practice", action="store_true", help="wyślij zmyślonych klientów zamiast prawdziwych"

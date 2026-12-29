@@ -1,8 +1,12 @@
+import sqlite3
 from pathlib import Path
+from typing import Any
 from uuid import uuid7
 
+import pytest
+
 from prokom_agent.batches import Batch
-from prokom_agent.outbox import Outbox, Position
+from prokom_agent.outbox import AlreadyRunningError, Outbox, Position, only_copy
 
 SECRET = "Hotel Halny (przykład)"
 
@@ -10,7 +14,7 @@ SECRET = "Hotel Halny (przykład)"
 def test_memory_survives_a_restart(tmp_path: Path) -> None:
     path = tmp_path / "agent.sqlite3"
     batch = Batch(uuid7(), "customers", 1, b"{}")
-    Outbox(path).add(batch, Position("7", None))
+    Outbox(path).add("customers", [batch], Position("7", None))
 
     after_restart = Outbox(path)
 
@@ -22,7 +26,7 @@ def test_sent_batch_leaves_no_trace_in_the_files(tmp_path: Path) -> None:
     path = tmp_path / "agent.sqlite3"
     outbox = Outbox(path)
     batch = Batch(uuid7(), "customers", 1, SECRET.encode())
-    outbox.add(batch, Position("1", None))
+    outbox.add("customers", [batch], Position("1", None))
     assert SECRET.encode() in path.read_bytes()
 
     outbox.forget(batch)
@@ -32,12 +36,17 @@ def test_sent_batch_leaves_no_trace_in_the_files(tmp_path: Path) -> None:
 
 def test_batch_and_position_are_saved_together(tmp_path: Path) -> None:
     outbox = Outbox(tmp_path / "agent.sqlite3")
-    batch = Batch(uuid7(), "customers", 1, b"{}")
-    outbox.add(batch, Position("1", None))
+    broken: Any = Position(None, None)  # type: ignore[arg-type]  # why: the second write must fail
 
-    try:
-        outbox.add(batch, Position("2", None))
-    except Exception as error:  # noqa: BLE001 why: any failure of the database will do
-        assert type(error).__name__ == "IntegrityError"
+    with pytest.raises(sqlite3.IntegrityError):
+        outbox.add("customers", [Batch(uuid7(), "customers", 1, b"{}")], broken)
 
-    assert outbox.position("customers") == Position("1", None)
+    assert outbox.counts() == (0, 0)
+
+
+def test_second_copy_of_the_program_is_told_to_go(tmp_path: Path) -> None:
+    with only_copy(tmp_path), pytest.raises(AlreadyRunningError), only_copy(tmp_path):
+        pass
+
+    with only_copy(tmp_path):
+        """The first one has ended."""

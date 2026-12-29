@@ -5,7 +5,8 @@ program neither skips a record nor sends one that the CRM has not been promised.
 """
 
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator, Sequence
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -38,6 +39,21 @@ class Position:
     read_at: datetime | None
 
 
+class AlreadyRunningError(Exception):
+    """A second copy would read the same records and send them under other identifiers."""
+
+
+@contextmanager
+def only_copy(folder: Path) -> Iterator[None]:
+    """Held as long as the program works. The system frees it also when the program is killed."""
+    with closing(sqlite3.connect(folder / "lock.sqlite3", timeout=0)) as lock:
+        try:
+            lock.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError:
+            raise AlreadyRunningError from None
+        yield
+
+
 class Outbox:
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -59,18 +75,18 @@ class Outbox:
             return None
         return Position(row[0], datetime.fromisoformat(row[1]) if row[1] else None)
 
-    def add(self, batch: Batch, position: Position) -> None:
+    def add(self, kind: str, batches: Sequence[Batch], position: Position) -> None:
         read_at = position.read_at.isoformat() if position.read_at else None
         with closing(self._open()) as connection, connection:
-            connection.execute(
+            connection.executemany(
                 "INSERT INTO batch (id, kind, size, body) VALUES (?, ?, ?, ?)",
-                (str(batch.id), batch.kind, batch.size, batch.body),
+                [(str(batch.id), batch.kind, batch.size, batch.body) for batch in batches],
             )
             connection.execute(
                 "INSERT INTO source (kind, cursor, read_at) VALUES (?, ?, ?) "
                 "ON CONFLICT (kind) DO UPDATE SET cursor = excluded.cursor, "
                 "read_at = excluded.read_at",
-                (batch.kind, position.cursor, read_at),
+                (kind, position.cursor, read_at),
             )
 
     def next_waiting(self) -> Batch | None:

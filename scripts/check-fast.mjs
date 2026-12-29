@@ -43,8 +43,10 @@ if (areas.backend && existsSync(join(ROOT, "backend/pyproject.toml"))) {
 }
 
 if (files.some((f) => f.startsWith("agent/"))) {
-  run("ruff (agent)", "uv", ["run", "ruff", "check", "."], "agent");
-  run("testy (agent)", "uv", ["run", "pytest", "-q", "-x", "--no-cov"], "agent");
+  run("ruff (agent)", "uv", ["run", "--locked", "ruff", "check", "."], "agent");
+  run("format (agent)", "uv", ["run", "--locked", "ruff", "format", "--check", "."], "agent");
+  run("mypy (agent)", "uv", ["run", "--locked", "mypy", "."], "agent");
+  run("testy (agent)", "uv", ["run", "--locked", "pytest", "-q", "-x", "--no-cov"], "agent");
 }
 
 if (areas.frontend && existsSync(join(ROOT, "frontend/package.json"))) {

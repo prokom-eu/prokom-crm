@@ -57,7 +57,10 @@ Jak działa program (`agent/`):
 - Źródło jest czytane raz na dobę, od ostatniego miejsca. Pusta paczka też idzie: mówi, że źródło odczytano i nie ma nic nowego.
 - Za dostarczoną program uznaje tylko paczkę, której numer CRM powtórzył w odpowiedzi. Samo „200” mogłoby pochodzić od pośrednika w sieci.
 - Zaległe paczki idą od najstarszej, a dopóki nie dojdą, źródło nie jest czytane dalej. Dane klientów nie zbierają się więc na komputerze w firmie. Brak sieci, awaria CRM i odrzucony token zatrzymują wysyłkę; przerwy rosną od 1 do 30 minut.
-- Paczka, której CRM nie umie odczytać, jest odkładana, a następne idą dalej. Po aktualizacji wraca opcją `--put-back`. Po 30 dniach jest usuwana, a dziennik podaje ile ich było.
+- Na jednym folderze działa jedna kopia programu. Dwie wysłałyby te same rekordy pod różnymi numerami.
+- Paczka ma najwyżej 200 rekordów i 900 kB. Mówi też, kiedy odczytano źródło: po przerwie albo po `--put-back` starsza kopia rekordu może przyjść po nowszej, więc klocek porównuje czas odczytu, a nie kolejność przyjścia.
+- Rekord, którego nie da się wysłać (uszkodzony tekst, za duży), jest pomijany z wpisem w dzienniku: rodzaj, numer w źródle i powód.
+- Paczka, której CRM nie umie odczytać, jest odkładana, a następne idą dalej. Odmowa liczy się tylko z kodem błędu CRM: źle ustawiony serwer odpowiada tak samo na wszystko i odłożyłby całą kolejkę. Po aktualizacji wraca opcją `--put-back`. Po 30 dniach jest usuwana, a dziennik podaje ile ich było.
 - Adres CRM musi zaczynać się od `https://`, certyfikat musi być poprawny, a przekierowania są odrzucane. Program nie czyta ustawień połączenia ze zmiennych komputera, bo mogłyby zmienić miejsce, do którego idzie token.
 - Plik ustawień i plik z zaległymi paczkami mają być czytelne tylko dla konta usługi, a dysk tego komputera zaszyfrowany (BitLocker): skasowane dane mogą zostać w wolnych sektorach. Do czasu instalatora ustawia to osoba, która uruchamia program (`docs/16`, S54).
 - Zmyślonych klientów program wysyła tylko z opcją `--practice` i pamięta ich w osobnym pliku.

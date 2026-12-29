@@ -25,7 +25,8 @@ class Settings:
 
 def read_settings(path: Path) -> Settings:
     try:
-        given = tomllib.loads(path.read_text(encoding="utf-8"))
+        # why: `sig`, because Notepad may put a mark at the start of the file.
+        given = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except OSError, UnicodeDecodeError, tomllib.TOMLDecodeError:
         # why: `from None`, because the parser quotes the broken line.
         raise InvalidSettingsError("the file cannot be read") from None

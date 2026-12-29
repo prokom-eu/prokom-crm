@@ -64,6 +64,10 @@ def test_wrong_settings_are_refused_without_repeating_the_token(
     assert TOKEN not in str(refused.value)
 
 
+def test_file_saved_by_notepad_is_fine(settings_file: Write) -> None:
+    assert read_settings(settings_file("\ufeff" + GOOD)).crm.token == TOKEN
+
+
 def test_missing_file_is_refused(tmp_path: Path) -> None:
     with pytest.raises(InvalidSettingsError):
         read_settings(tmp_path / "nothing.toml")

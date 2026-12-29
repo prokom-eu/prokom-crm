@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from ipaddress import ip_address
 from pathlib import Path
+from typing import Any
 from uuid import uuid7
 
 import httpx
@@ -54,7 +55,7 @@ def test_wrong_token_is_told_apart() -> None:
         crm_that_answers(httpx.Response(401)).send(BATCH)
 
 
-@pytest.mark.parametrize("status", [400, 409, 413, 422])
+@pytest.mark.parametrize("status", [400, 409, 422])
 def test_refused_batch_gives_the_code_of_the_crm(status: int) -> None:
     answer = httpx.Response(status, json={"code": "unknown_batch_format", "detail": "Hotel"})
 
@@ -78,11 +79,17 @@ def test_refused_batch_gives_the_code_of_the_crm(status: int) -> None:
         httpx.Response(400, content=b"\xff"),
     ],
 )
-def test_answer_that_is_not_a_code_never_goes_further(answer: httpx.Response) -> None:
-    with pytest.raises(BatchRefusedError) as refused:
+def test_refusal_without_our_code_says_nothing_about_the_batch(answer: httpx.Response) -> None:
+    """A wrongly set server answers so to everything; the whole queue would be set aside."""
+    with pytest.raises(CrmUnavailableError) as later:
         crm_that_answers(answer).send(BATCH)
 
-    assert refused.value.code == "http_400"
+    assert str(later.value) == "HTTP 400"
+
+
+def test_too_large_batch_does_not_hold_back_the_others() -> None:
+    with pytest.raises(BatchRefusedError, match="too_large"):
+        crm_that_answers(httpx.Response(413, text="<html>")).send(BATCH)
 
 
 @pytest.mark.parametrize(
@@ -98,16 +105,17 @@ def test_success_that_does_not_name_the_batch_does_not_count(answer: httpx.Respo
         crm_that_answers(answer).send(BATCH)
 
 
-def test_keys_of_the_connection_are_never_written_down(
+def test_connection_checks_the_server_keeps_no_keys_and_does_not_wait_for_ever(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     keys = tmp_path / "keys.log"
     monkeypatch.setenv("SSLKEYLOGFILE", str(keys))
-    given: dict[str, ssl.SSLContext] = {}
+    given: dict[str, Any] = {}
     monkeypatch.setattr(httpx, "Client", lambda **options: given.update(options))
 
     Crm(ADDRESS)
 
+    assert given["timeout"].read == 30
     context = given["verify"]
     assert context.keylog_filename is None
     assert not keys.exists()
@@ -115,7 +123,7 @@ def test_keys_of_the_connection_are_never_written_down(
     assert context.minimum_version >= ssl.TLSVersion.TLSv1_2
 
 
-@pytest.mark.parametrize("status", [302, 403, 404, 429, 500, 503])
+@pytest.mark.parametrize("status", [302, 403, 404, 408, 429, 500, 503])
 def test_other_answers_mean_later(status: int) -> None:
     """A redirect too: the token goes to no other address."""
     seen: list[httpx.Request] = []

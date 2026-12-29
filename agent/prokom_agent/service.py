@@ -4,10 +4,11 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Protocol
 from uuid import UUID
 
-from prokom_agent.batches import LARGEST_BATCH, Batch, Source, pack
+from prokom_agent.batches import MOST_RECORDS, Batch, Packer, Page, Source
 from prokom_agent.crm import BatchRefusedError, CrmUnavailableError, TokenRefusedError
 from prokom_agent.outbox import Outbox, Position
 
@@ -19,6 +20,10 @@ KEEP_REFUSED = timedelta(days=30)
 _SHORTEST_BREAK = timedelta(minutes=1)
 _LONGEST_BREAK = timedelta(minutes=30)
 BETWEEN_ROUNDS = timedelta(minutes=5)
+
+
+class StuckSourceError(Exception):
+    """The source says there is more but stays in one place; reading it would never end."""
 
 
 class Channel(Protocol):
@@ -47,23 +52,39 @@ class Agent:
 
     def _read(self, source: Source) -> None:
         position = self.outbox.position(source.kind)
-        if position and position.read_at and self.now() - position.read_at < READ_EVERY:
+        if position and not self._is_due(source, position.read_at):
             return
         cursor, records, is_last = position.cursor if position else None, 0, False
         try:
             while not is_last:
-                page = source.read(cursor, LARGEST_BATCH)
+                packer = Packer(
+                    source=source,
+                    read_at=self.now(),
+                    new_id=self.new_id,
+                    skip=partial(_skipped, source.kind),
+                )
+                page = _next_page(source, cursor)
                 cursor, is_last = page.cursor, page.is_last
-                records += len(page.records)
+                batches = packer.pack(page.records)
+                records += sum(batch.size for batch in batches)
                 self.outbox.add(
-                    pack(self.new_id(), source, page.records),
-                    Position(cursor, self.now() if is_last else None),
+                    source.kind, batches, Position(cursor, self.now() if is_last else None)
                 )
         except Exception as error:  # noqa: BLE001 why: one broken source must not stop the others
             # why: only the name of the error; its message may quote a record.
             log.error("read_failed kind=%s error=%s", source.kind, type(error).__name__)  # noqa: TRY400
         else:
             log.info("read kind=%s records=%d", source.kind, records)
+
+    def _is_due(self, source: Source, read_at: datetime | None) -> bool:
+        if read_at is None:
+            return True
+        age = self.now() - read_at
+        if age < timedelta(0):
+            # why: the clock of the computer was ahead; waiting for that date could take years.
+            log.warning("clock_went_back kind=%s", source.kind)
+            return True
+        return age >= READ_EVERY
 
     def _send(self) -> bool:
         if self.outbox.next_waiting() is None:
@@ -93,6 +114,17 @@ class Agent:
             "sent batches=%d records=%d waiting=%d refused=%d", sent, records, waiting, refused
         )
         return reached
+
+
+def _next_page(source: Source, cursor: str | None) -> Page:
+    page = source.read(cursor, MOST_RECORDS)
+    if page.cursor == cursor and not page.is_last:
+        raise StuckSourceError
+    return page
+
+
+def _skipped(kind: str, source_id: str, reason: str) -> None:
+    log.error("record_skipped kind=%s source_id=%s reason=%s", kind, source_id, reason)
 
 
 def break_after(failures: int) -> timedelta:

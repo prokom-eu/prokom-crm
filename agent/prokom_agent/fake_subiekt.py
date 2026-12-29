@@ -23,4 +23,4 @@ class FakeSubiekt:
         chosen = self.customers[start : start + limit]
         records = tuple(Record(str(start + n), row) for n, row in enumerate(chosen, start=1))
         end = start + len(records)
-        return Page(records, str(end), is_last=end == len(self.customers))
+        return Page(records, str(end), is_last=end >= len(self.customers))

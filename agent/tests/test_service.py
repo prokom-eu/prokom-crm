@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from prokom_agent.batches import LARGEST_BATCH, Batch, Page
+from prokom_agent.batches import MOST_BYTES, MOST_RECORDS, Batch, Page, Record
 from prokom_agent.crm import BatchRefusedError, CrmUnavailableError, TokenRefusedError
 from prokom_agent.fake_subiekt import FakeSubiekt
 from prokom_agent.service import BETWEEN_ROUNDS, KEEP_REFUSED, break_after
@@ -44,6 +44,8 @@ def test_source_is_read_once_a_day_and_only_new_records_travel(world: Any) -> No
     world.agent().work()
     world.subiekt.customers.append({"name": "Nowy klient"})
     world.agent().work()
+    world.time += timedelta(hours=23)
+    world.agent().work()
     assert len(world.crm.accepted) == 1
 
     world.next_day()
@@ -61,15 +63,15 @@ def test_day_without_changes_still_tells_the_crm_that_the_source_was_read(world:
 
 
 def test_long_list_travels_in_many_batches(world: Any) -> None:
-    source = customers(2 * LARGEST_BATCH + 1)
+    source = customers(2 * MOST_RECORDS + 1)
     world.agent(source).work()
 
-    assert [batch.size for batch in world.crm.accepted] == [LARGEST_BATCH, LARGEST_BATCH, 1]
+    assert [batch.size for batch in world.crm.accepted] == [MOST_RECORDS, MOST_RECORDS, 1]
     assert names(world.crm.accepted) == [row["name"] for row in source.customers]
 
 
 def test_after_a_break_in_the_network_waiting_batches_go_in_order(world: Any) -> None:
-    source = customers(LARGEST_BATCH + 1)
+    source = customers(MOST_RECORDS + 1)
     for _day in range(3):
         world.crm.answers = [NO_NETWORK]
         assert not world.agent(source).work()
@@ -93,12 +95,12 @@ def test_batch_without_an_answer_is_sent_again_under_the_same_identifier(world: 
 
 
 def test_refused_batch_does_not_stop_the_next_ones(world: Any) -> None:
-    source = customers(LARGEST_BATCH + 1)
+    source = customers(MOST_RECORDS + 1)
     world.crm.answers = [BatchRefusedError("unknown_batch_format")]
 
     assert world.agent(source).work()
 
-    assert names(world.crm.accepted) == [f"Klient {LARGEST_BATCH}"]
+    assert names(world.crm.accepted) == [f"Klient {MOST_RECORDS}"]
     assert world.outbox.counts() == (0, 1)
 
 
@@ -191,6 +193,97 @@ def test_logs_hold_numbers_and_never_the_records(
     for customer in world.subiekt.customers:
         for value in filter(None, customer.values()):
             assert str(value) not in caplog.text
+
+
+def test_batch_says_when_the_source_was_read_and_not_when_it_arrived(world: Any) -> None:
+    morning = world.time.isoformat()
+    world.crm.answers = [NO_NETWORK]
+    world.agent().work()
+    world.next_day()
+    world.agent().work()
+
+    assert [read(batch)["read_at"] for batch in world.crm.accepted] == [
+        morning,
+        world.time.isoformat(),
+    ]
+
+
+def test_large_records_travel_in_smaller_batches(world: Any) -> None:
+    note = "ż" * (MOST_BYTES // 5)
+    source = FakeSubiekt([{"name": str(number), "note": note} for number in range(5)])
+
+    world.agent(source).work()
+
+    assert [batch.size for batch in world.crm.accepted] == [2, 2, 1]
+    assert all(len(batch.body) < 1_000_000 for batch in world.crm.accepted)
+    assert names(world.crm.accepted) == ["0", "1", "2", "3", "4"]
+
+
+def test_record_that_cannot_travel_does_not_hold_back_the_others(
+    world: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    source = FakeSubiekt([{"name": "\ud800"}, {"name": "x" * MOST_BYTES}, {"name": "Dobry"}])
+
+    world.agent(source).work()
+
+    assert names(world.crm.accepted) == ["Dobry"]
+    assert "record_skipped kind=customers source_id=1 reason=broken_text" in caplog.text
+    assert "record_skipped kind=customers source_id=2 reason=too_large" in caplog.text
+
+
+def test_clock_that_went_back_does_not_stop_the_reading(
+    world: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    world.time += timedelta(days=3000)
+    world.agent().work()
+    world.time -= timedelta(days=3000)
+
+    world.agent().work()
+
+    assert len(world.crm.accepted) == 2
+    assert "clock_went_back kind=customers" in caplog.text
+
+
+def test_source_that_stands_still_is_not_read_for_ever(
+    world: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    class Stuck(FakeSubiekt):
+        def read(self, after: str | None, limit: int) -> Page:  # noqa: ARG002 why: the port
+            return Page((), "1", is_last=False)
+
+    world.agent(Stuck()).work()
+
+    assert "read_failed kind=customers error=StuckSourceError" in caplog.text
+    assert len(world.crm.accepted) == 1
+
+
+def test_broken_reading_continues_in_the_next_round_and_not_the_next_day(world: Any) -> None:
+    class BreaksOnce(FakeSubiekt):
+        def read(self, after: str | None, limit: int) -> Page:
+            if after and not world.crm.accepted:
+                raise ConnectionError
+            return super().read(after, limit)
+
+    source = BreaksOnce(customers(MOST_RECORDS + 1).customers)
+    world.agent(source).work()
+    assert [batch.size for batch in world.crm.accepted] == [MOST_RECORDS]
+
+    world.agent(source).work()
+
+    assert names(world.crm.accepted) == [row["name"] for row in source.customers]
+
+
+def test_shorter_list_ends_the_reading(world: Any) -> None:
+    world.agent().work()
+    world.subiekt.customers.pop()
+    world.next_day()
+    world.agent().work()
+
+    assert read(world.crm.accepted[1])["records"] == []
+
+
+def test_record_never_shows_when_something_is_printed() -> None:
+    assert "Halny" not in repr(Record("1", {"name": "Hotel Halny (przykład)"}))
 
 
 def test_break_grows_with_failures_but_has_an_end() -> None:
