@@ -26,6 +26,7 @@ APPROVED_PERMISSIONS = (DenyUnlessPublic, LoggedIn, RequirePermission)
 ACCESS_METHODS = (
     "setup",
     "dispatch",
+    "initialize_request",
     "initial",
     "perform_authentication",
     "get_authenticators",

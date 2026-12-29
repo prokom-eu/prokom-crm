@@ -4,7 +4,8 @@ import { setTimeout } from "node:timers/promises";
 // why: zwykły alfabet Base32, a nie sekret.
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; // pragma: allowlist secret
 const STEP = 30_000;
-const ROOM_TO_ACT = 3_000;
+// why: pierwsze żądanie do świeżego serwera w CI trwało 3,4 s, a wtedy kod był już o dwa okna za stary.
+const ROOM_TO_ACT = 10_000;
 
 function decodeBase32(text: string): Buffer {
   const bits = Array.from(text)

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import time_machine
 from django.test import override_settings
-from django.urls import path
+from django.urls import path, re_path
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.test import APIClient
@@ -22,7 +22,10 @@ from core.api.machines import MachineOnly, MachineToken
 from core.auth.api.authentication import StaffSessionAuthentication
 from core.auth.tests.browser import logged_in
 from core.auth.tests.builders import NOW, staff
+from core.dataclass.classes import DataClass
+from core.dataclass.fields import class_of
 from core.events.models import Event
+from core.events.registry import event_types
 from core.modules.tests.builders import turn
 from core.permissions.api.permissions import LoggedIn, RequirePermission
 from core.permissions.roles import Role
@@ -166,6 +169,7 @@ def test_door_is_closed_also_when_the_view_does_not_ask_who_came() -> None:
         {"authentication_classes": [OwnWayIn]},
         {"authentication_classes": [OwnHeader]},
         {"get_permissions": list},
+        {"initialize_request": lambda request: request},
     ],
 )
 def test_system_check_stops_an_address_for_programs_opened_another_way(
@@ -181,6 +185,19 @@ def test_system_check_stops_an_address_for_programs_opened_another_way(
     route = "api/bridge/v1/batches"
 
     assert undeclared_public_views(resolver_of(path(route, view))) == [route]
+
+
+def test_system_check_stops_an_address_for_programs_that_is_only_similar() -> None:
+    """A regular expression answers also at addresses that nobody has listed."""
+    route = "api/bridge/v1/batches"
+
+    assert undeclared_public_views(resolver_of(re_path(route, BatchesView.as_view()))) == [route]
+
+
+def test_ai_never_reads_raw_records_nor_who_tried_to_get_in() -> None:
+    assert class_of(StagedRecord._meta.get_field("content")) == DataClass.NEVER_FOR_AI
+    for name in ("bridge.token_issued", "bridge.token_withdrawn", "bridge.token_refused"):
+        assert event_types.get(name).data_class == DataClass.NEVER_FOR_AI
 
 
 def test_system_check_stops_a_door_for_programs_outside_the_list() -> None:

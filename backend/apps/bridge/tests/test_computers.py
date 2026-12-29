@@ -22,7 +22,9 @@ from core.actions.application.context import Context
 from core.auth.tests.builders import CLOCK, NOW, staff
 from core.calendar.clock import FixedClock
 from core.domain.ids import new_id
+from core.events.application.deliveries import deliver_due
 from core.events.models import Event
+from core.notifications.models import Notification
 from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
@@ -118,3 +120,23 @@ def test_flood_of_wrong_tokens_does_not_flood_the_log() -> None:
     note_refusal(program(clock=later), client_id=None)
 
     assert refusals.count() == 3
+
+
+def test_every_owner_hears_about_a_new_computer_and_its_token() -> None:
+    """Also somebody who has taken over the account of one owner cannot connect in silence."""
+    other = staff("drugi@example.test", role=Role.OWNER)
+    ctx = owner()
+    client_id = add_client(ctx, name="Serwer w biurze")
+    issue_token(ctx, client_id=client_id, token_digest=digest_of(TOKEN))
+    withdraw_token(ctx, client_id=client_id)
+
+    deliver_due(CLOCK)
+
+    who = f"Kto: {ctx.require_person().full_name}."
+    texts = Notification.objects.filter(recipient=other).order_by("id")
+    assert sorted(one.text for one in texts) == [
+        f"Dodano komputer „Serwer w biurze”. {who}",
+        f"Wycofano token komputera „Serwer w biurze”. {who}",
+        f"Wydano token komputerowi „Serwer w biurze”. {who}",
+    ]
+    assert Notification.objects.count() == 6
