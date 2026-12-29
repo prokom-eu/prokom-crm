@@ -141,7 +141,7 @@ Zasady:
 - Next.js (App Router), TypeScript strict, Tailwind, komponenty własne w `src/shared/ui` na bazie shadcn/ui.
 - Przeglądarka woła zawsze ten sam adres co strona (`/api/…`). W pracy lokalnej Next przekazuje te żądania do Django, na serwerze robi to Nginx. Nie ma CORS, a ciasteczko sesji jest `HttpOnly` i `SameSite=Lax`.
 - Każda strona dostaje w `src/proxy.ts` politykę CSP z nowym kodem jednorazowym: działa tylko skrypt z naszego adresu albo z tym kodem. Style w treści strony są dozwolone, bo wpisują je okna Radix i paski postępu.
-- Zespół i Strefa mają osobne układy główne, więc klient nie dostaje kodu panelu ani ustawień pracownika. Reguła lint `zones/only-from` (`frontend/eslint/zones.mjs`) sprawdza cel importu, a nie jego zapis.
+- Zespół i Strefa mają osobne układy główne, więc klient nie dostaje kodu panelu ani ustawień pracownika. Reguła lint `zones/only-from` (`frontend/eslint/zones.mjs`) sprawdza cel importu, a nie jego zapis. Ta sama reguła nie pozwala stronie panelu czytać danych na serwerze, bo układ z logowaniem da się pominąć w żądaniu.
 - Panel to aplikacja za logowaniem: strony w `(panel)` są cienkie, dane pobiera TanStack Query. Strony klienta z linku renderuje serwer, bo mają działać szybko na telefonie.
 - Frontend nie liczy pieniędzy (ADR 0003). Podgląd sum w edytorze oferty to odpowiedź serwera na próbne przeliczenie.
 - Na telefonie panel działa jako strona instalowana jak aplikacja (PWA). Szybki zapis ma kolejkę na czas braku zasięgu. Osobna aplikacja mobilna (Expo) to decyzja po próbie po fali 1A.
