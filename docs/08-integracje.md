@@ -50,6 +50,16 @@ Zasady:
 | sprzedaż dnia | obrót w raporcie (fala 2) | wieczorem |
 | urządzenia i przeglądy z SeKaFi | sprzęt klienta i terminy (fala 3) | codziennie albo z pliku |
 
+Jak działa program (`agent/`):
+
+- Źródło to port z jedną czynnością: „podaj rekordy po tym miejscu, najstarsze pierwsze”. Program nie wie, czym jest to miejsce, tylko je pamięta.
+- Paczka i nowe miejsce w źródle zapisują się razem, w pliku na komputerze w firmie. Po zaniku prądu nic nie ginie i nic się nie powtarza pod innym numerem. Wysłana paczka znika z dysku.
+- Źródło jest czytane raz na dobę, od ostatniego miejsca. Pusta paczka też idzie: mówi, że źródło odczytano i nie ma nic nowego.
+- Zaległe paczki idą od najstarszej. Brak sieci, awaria CRM i odrzucony token zatrzymują wysyłkę; przerwy rosną od 1 do 30 minut.
+- Paczka, której CRM nie umie odczytać, jest odkładana, a następne idą dalej. Po aktualizacji wraca opcją `--put-back`.
+- Adres CRM musi zaczynać się od `https://`, certyfikat musi być poprawny, a przekierowania są odrzucane. Program nie czyta ustawień połączenia ze zmiennych komputera, bo mogłyby zmienić miejsce, do którego idzie token.
+- Plik ustawień i plik z zaległymi paczkami mają być czytelne tylko dla konta usługi. Pilnuje tego instalator (próba 0.8).
+
 W fali 0 powstaje szkielet: usługa, kanał, paczki i atrapa źródła (`FakeSubiekt`). Prawdziwy odczyt dochodzi po próbie 0.8.
 
 ## 3. Próby: pytania, na które muszą odpowiedzieć

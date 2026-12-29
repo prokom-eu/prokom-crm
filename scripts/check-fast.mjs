@@ -42,6 +42,11 @@ if (areas.backend && existsSync(join(ROOT, "backend/pyproject.toml"))) {
   if (wide || targets.length) run(`testy (${wide ? "wszystkie szybkie" : targets.join(", ")})`, "uv", ["run", "pytest", "-q", "-x", "-n", "auto", "-m", "not slow and not e2e", ...targets], "backend");
 }
 
+if (files.some((f) => f.startsWith("agent/"))) {
+  run("ruff (agent)", "uv", ["run", "ruff", "check", "."], "agent");
+  run("testy (agent)", "uv", ["run", "pytest", "-q", "-x", "--no-cov"], "agent");
+}
+
 if (areas.frontend && existsSync(join(ROOT, "frontend/package.json"))) {
   run("eslint", "pnpm", ["lint"], "frontend");
   run("typy", "pnpm", ["typecheck"], "frontend");
