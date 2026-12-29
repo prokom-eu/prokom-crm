@@ -11,6 +11,7 @@ Pliki w tym katalogu to jedno źródło prawdy dla reguł, które łatwo zepsuć
 | `workdays-working-minutes.jsonl` | dodawanie minut pracy firmy | testy `core/calendar` |
 | `commands.jsonl` | rozpoznawanie zdań z paska u góry (`docs/22-pasek.md`); nazwy firm są zmyślone, poniedziałek 28.12.2026 | testy `core/command` (krok 1.10) |
 | `holidays-2027.json` | święta ustawowe w 2027 roku | porównanie z biblioteką świąt |
+| `bridge-batch.json` | paczka z programu w firmie i limity, na które umówiły się obie strony (`docs/08` §2); dane są zmyślone | testy `agent/` i `apps/bridge` |
 
 Zasady pieniędzy w tych plikach (`docs/07-oferty.md` §3):
 
