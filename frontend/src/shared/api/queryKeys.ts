@@ -1,6 +1,11 @@
 /** Jedno miejsce na klucze TanStack Query, żeby odświeżanie danych trafiało we właściwe zapytania. */
 export const queryKeys = {
   bundles: ["catalog", "bundles"],
+  /** Etapy i powody nie zmieniają się razem ze sprawami. */
+  caseChoices: ["case-choices"],
+  /** Wszystko o sprawach naraz. */
+  cases: ["cases"],
+  caseSearch: (asked: object) => ["cases", "search", asked],
   /** Wszystko z katalogu naraz. */
   catalog: ["catalog"],
   customer: (id: string) => ["customers", "card", id],

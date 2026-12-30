@@ -1,0 +1,111 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { done } from "@/features/auth/__tests__/fakeApi";
+
+import { goTo } from "./address";
+import {
+  button,
+  column,
+  drag,
+  dragText,
+  HOTEL,
+  idle,
+  MOVE,
+  openCases,
+  page,
+  press,
+  SEARCH,
+} from "./openCases";
+
+vi.mock("next/navigation", () => import("./address"));
+beforeEach(() => {
+  goTo("/sprawy");
+});
+const inColumn = async (name: string) => within(await column(name)).queryByText(HOTEL.title);
+const moved = { ...HOTEL, version: 4, stage_id: "b2" };
+
+describe("zmiana etapu", () => {
+  it("przeciągnięta karta jest od razu w nowej kolumnie i zostaje tam po zapisie", async () => {
+    let finish: (answer: Response) => void = () => undefined;
+    const waiting = () => new Promise<Response>((resolve) => (finish = resolve));
+    const api = openCases({ [SEARCH]: [page([HOTEL]), page([moved])], [MOVE]: waiting });
+    await column("zapytanie");
+
+    drag(HOTEL.title, await column("oferta"));
+
+    await waitFor(async () => {
+      expect(await inColumn("oferta")).toBeVisible();
+    });
+    finish(done());
+    await waitFor(() => {
+      expect(api.bodies(SEARCH)).toHaveLength(2);
+    });
+    expect(await inColumn("oferta")).toBeVisible();
+    expect(api.bodies(MOVE)).toEqual([{ version: 3, stage_id: "b2", confirmed: [] }]);
+  });
+
+  it("to samo da się zrobić bez myszy: przyciskiem i wyborem etapu", async () => {
+    const api = openCases({ [SEARCH]: [page([HOTEL]), page([moved])], [MOVE]: done });
+    // jsdom nie daje fokusu klikniętemu przyciskowi, a klawiatura zawsze na nim stoi.
+    (await button(`Przenieś: ${HOTEL.title}`)).focus();
+    const dialog = await press(`Przenieś: ${HOTEL.title}`);
+    expect(dialog.queryByRole("radio", { name: "zapytanie" })).not.toBeInTheDocument();
+
+    fireEvent.click(dialog.getByRole("radio", { name: "oferta" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Przenieś" }));
+
+    expect(await screen.findByText("Etap zmieniony: oferta")).toBeVisible();
+    expect(api.bodies(MOVE)).toEqual([{ version: 3, stage_id: "b2", confirmed: [] }]);
+    // Fokus zostaje przy tej samej sprawie, choć karta jest w innej kolumnie.
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: `Przenieś: ${HOTEL.title}` })).toHaveFocus();
+    });
+  });
+
+  it("karta z innego procesu nie wchodzi do tej kolumny", async () => {
+    const other = { ...HOTEL, id: "c5", title: "Program", line: "SOFTWARE", stage_id: "s1" };
+    const api = openCases({ [SEARCH]: page([HOTEL, other as typeof HOTEL]) });
+    await column("wycena");
+
+    drag(HOTEL.title, await column("wycena"));
+    await idle();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.bodies(MOVE)).toEqual([]);
+  });
+
+  it.each([
+    ["zamkniętej", { ...HOTEL, state: "WON" } as const],
+    ["nieprowadzonej", { ...HOTEL, owner_id: null }],
+  ])("sprawy %s nie da się przenieść, także zaznaczonym tekstem", async (_which, row) => {
+    const api = openCases({ [SEARCH]: page([row]) });
+    await column("zapytanie");
+    expect(screen.queryByRole("button", { name: /Przenieś/ })).not.toBeInTheDocument();
+
+    drag(HOTEL.title, await column("oferta"));
+    dragText(HOTEL.title, await column("oferta"));
+    await idle();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.bodies(MOVE)).toEqual([]);
+  });
+
+  it("karty w trakcie zapisu nie da się ruszyć drugi raz ze starą wersją", async () => {
+    const api = openCases({
+      [SEARCH]: page([HOTEL]),
+      [MOVE]: () => new Promise<Response>(() => undefined),
+    });
+    await column("zapytanie");
+    drag(HOTEL.title, await column("oferta"));
+    await waitFor(async () => {
+      expect(await inColumn("oferta")).toBeVisible();
+    });
+
+    drag(HOTEL.title, await column("wdrożenie"));
+    await idle();
+
+    expect(api.bodies(MOVE)).toHaveLength(1);
+    expect(await button(`Przenieś: ${HOTEL.title}`)).toHaveAttribute("aria-busy", "true");
+  });
+});

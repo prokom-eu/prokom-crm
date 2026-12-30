@@ -29,9 +29,11 @@ export function Dialog({ title, text, trigger, children, ...state }: Props) {
             const element = opener.current;
             opener.current = null;
             if (!(element instanceof HTMLElement) || element === document.body) return;
-            if (!element.isConnected) return;
+            // why: przycisk narysowany od nowa w innym miejscu ma to samo `id`.
+            const back = element.isConnected ? element : document.getElementById(element.id);
+            if (!back) return;
             event.preventDefault();
-            element.focus();
+            back.focus();
           }}
           {...(text ? {} : { "aria-describedby": undefined })}
           className="surface-window appear fixed inset-x-3 top-1/2 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-120 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-card p-6 text-ink wrap-anywhere"

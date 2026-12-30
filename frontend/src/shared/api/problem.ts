@@ -8,6 +8,10 @@ export class ApiProblem extends Error {
   readonly code: string;
   readonly errors: Record<string, string[]>;
   readonly retryAfter: number | undefined;
+  /** Czego brakuje, żeby przejść dalej. */
+  readonly missing: NonNullable<Problem["missing"]>;
+  /** Kto był pierwszy. */
+  readonly owner: string | undefined;
 
   constructor(status: number, problem: Partial<Problem>) {
     super(problem.title ?? `Request failed with status ${String(status)}`);
@@ -15,6 +19,8 @@ export class ApiProblem extends Error {
     this.code = problem.code ?? "unknown";
     this.errors = problem.errors ?? {};
     this.retryAfter = problem.retry_after;
+    this.missing = problem.missing ?? [];
+    this.owner = problem.owner;
   }
 }
 

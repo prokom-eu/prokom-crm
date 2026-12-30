@@ -32,6 +32,15 @@ describe("odpowiedź API", () => {
     });
   });
 
+  it("mówi, czego brakuje i kto był pierwszy", async () => {
+    const missing = [{ rule: "HAS_NIP", message: "Dodaj NIP klienta" }];
+    const refused = answerOf(
+      Promise.resolve({ error: { missing, owner: "Jan" }, response: response(409) }),
+    );
+
+    await expect(refused).rejects.toMatchObject({ missing, owner: "Jan" });
+  });
+
   it("znosi odpowiedź, która nie jest opisem błędu, np. stronę serwera pośredniego", async () => {
     const refused = answerOf(Promise.resolve({ error: "<html>", response: response(502) }));
 

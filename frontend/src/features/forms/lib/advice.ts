@@ -1,7 +1,7 @@
 import { adviceFor } from "@/features/auth/lib/advice";
 import { ApiProblem } from "@/shared/api/problem";
 
-const CONFLICTS = ["catalog_changed", "customer_changed"];
+const CONFLICTS = ["case_changed", "catalog_changed", "customer_changed"];
 
 /** Ktoś zmienił to wcześniej. */
 export const isConflict = (error: unknown) =>

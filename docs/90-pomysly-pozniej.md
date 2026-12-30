@@ -76,3 +76,5 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | wynik szukania w katalogu zostaje po powrocie z karty produktu (tekst w adresie) | gdy handlowcy zgłoszą, że wpisują drugi raz to samo |
 | nowa stawka usługi ostrzega, gdy ktoś zmienił ją w tym samym czasie (`version` w API stawki) | gdy stawki zacznie ustalać więcej niż jedna osoba |
 | limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | razem z kolejką bez zasięgu (krok 1.8) |
+| suma kwot przy etapie na tablicy spraw (liczy serwer, nie ekran) | gdy sprawy mają wpisane wartości i ktoś o nią zapyta |
+| wybór kolumn na liście spraw | gdy ktoś powie, której kolumny nie potrzebuje |
