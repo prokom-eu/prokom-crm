@@ -77,7 +77,7 @@ test("zapisany widok wraca po ponownym wejściu, a po usunięciu znika", async (
   await page.goto("/sprawy");
   await expect(saved).not.toBeChecked();
   await saved.click();
-  await expect(page.getByRole("radio", { name: "Lista" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Lista", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Moje", exact: true })).toBeChecked();
 
   await page.getByRole("button", { name: "Usuń ten widok" }).click();

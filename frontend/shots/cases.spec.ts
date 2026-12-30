@@ -39,7 +39,6 @@ test("sprawy: tablica, lista, nowa sprawa i brakujący warunek", async ({ page }
   await page.getByRole("radio", { name: "Lista" }).click();
   await shoot(page, "sprawy-lista");
 
-  
   for (const [address, name] of [
     ["?stan=WON", "Wygrane"],
     ["?widok=list&czyje=MINE", "Moja lista"],
