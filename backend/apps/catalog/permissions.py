@@ -1,15 +1,21 @@
-from core.modules.registry import Module
+from core.modules.registry import Area, MenuItem, Module
 from core.permissions.registry import Permission
 from core.permissions.roles import Role
 from core.permissions.switches import SwitchKind
-
-# The menu gets its entry together with the screen.
-MODULE = Module("catalog", "Katalog i Cennik usług", on_from_start=True)
 
 CATALOG_VIEW = "catalog.view"
 CATALOG_EDIT = "catalog.edit"
 CATALOG_VIEW_COST = "catalog.view_cost"
 CATALOG_SET_RATES = "catalog.set_rates"
+MODULE = Module(
+    "catalog",
+    "Katalog i Cennik usług",
+    on_from_start=True,
+    menu=(
+        MenuItem("Katalog", "/katalog", Area.SALES, CATALOG_VIEW),
+        MenuItem("Cennik usług", "/cennik", Area.SALES, CATALOG_VIEW),
+    ),
+)
 PERMISSIONS = (
     Permission(CATALOG_VIEW, "Katalog i Cennik usług", {Role.SALES, Role.SHOP}),
     Permission(CATALOG_EDIT, "Dodawanie i zmiana produktów i zestawów", {Role.SALES}),

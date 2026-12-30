@@ -8,7 +8,8 @@ export interface Choice<Value extends string> {
 interface Props<Value extends string> {
   label: string;
   options: readonly Choice<Value>[];
-  value: Value;
+  /** Pusta, dopóki nikt nie wybrał. */
+  value: Value | "";
   onChange: (value: Value) => void;
 }
 

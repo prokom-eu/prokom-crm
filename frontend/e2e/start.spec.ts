@@ -15,7 +15,7 @@ test("strona startowa panelu rozmawia z API", async ({ page }) => {
   const response = await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Dzień dobry, Paulina" })).toBeVisible();
-  await expect(page.getByText("Twoje miejsce jest gotowe")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Cennik usług" })).toBeVisible();
   expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(response?.headers()).not.toHaveProperty("x-powered-by");
   expect(problems).toEqual([]);

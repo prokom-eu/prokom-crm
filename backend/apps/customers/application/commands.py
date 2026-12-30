@@ -6,7 +6,6 @@ from apps.customers.application.consents import address_for, end_consents_for_ol
 from apps.customers.application.dto import AddressData, CardData, ConsentData, PersonData
 from apps.customers.application.duplicates import identifiers_of, refresh_duplicates
 from apps.customers.application.errors import (
-    CityMissingError,
     ConsentExistsError,
     ConsentForOtherAddressError,
     ConsentOlderThanWithdrawalError,
@@ -19,6 +18,8 @@ from apps.customers.application.errors import (
 )
 from apps.customers.application.events import (
     ADDRESS_ADDED,
+    ADDRESS_CHANGED,
+    ADDRESS_REMOVED,
     CONSENT_GIVEN,
     CONSENT_WITHDRAWN,
     CONTACT_ADDED,
@@ -42,6 +43,7 @@ from apps.customers.application.writing import (
     save_change,
     save_person,
     staff_member,
+    write_address,
     write_card,
     write_person,
 )
@@ -231,15 +233,9 @@ def change_person(
 )
 def add_address(ctx: Context, *, customer_id: UUID, address: AddressData) -> UUID:
     customer = open_card(ctx, customer_id)
-    if not address.city.strip():
-        raise CityMissingError
-    added = Address.objects.create(
-        customer=customer,
-        kind=address.kind,
-        street=address.street.strip(),
-        postal_code=address.postal_code.strip(),
-        city=address.city.strip(),
-    )
+    added = Address(customer=customer)
+    write_address(added, address)
+    added.save()
     save_change(customer)
     ctx.record(
         ADDRESS_ADDED.name,
@@ -248,6 +244,51 @@ def add_address(ctx: Context, *, customer_id: UUID, address: AddressData) -> UUI
         data={"kind": address.kind},
     )
     return added.pk
+
+
+@command(
+    name="customers.change_address",
+    description="Zmienia adres klienta",
+    permission=CUSTOMERS_EDIT,
+    emits=ADDRESS_CHANGED.name,
+    idempotent=False,
+    human_only=False,
+)
+def change_address(
+    ctx: Context, *, address_id: UUID, customer_id: UUID, version: int, address: AddressData
+) -> None:
+    customer, known = _open_address(ctx, address_id, customer_id, version)
+    changed = write_address(known, address)
+    if not changed:
+        raise NothingChangedError
+    known.save()
+    save_change(customer)
+    ctx.record(
+        ADDRESS_CHANGED.name,
+        subject=ObjectRef("address", known.pk),
+        customer_id=customer.pk,
+        data={"fields": changed},
+    )
+
+
+@command(
+    name="customers.remove_address",
+    description="Usuwa adres klienta",
+    permission=CUSTOMERS_EDIT,
+    emits=ADDRESS_REMOVED.name,
+    idempotent=False,
+    human_only=True,
+)
+def remove_address(ctx: Context, *, address_id: UUID, customer_id: UUID, version: int) -> None:
+    customer, known = _open_address(ctx, address_id, customer_id, version)
+    known.delete()
+    save_change(customer)
+    ctx.record(
+        ADDRESS_REMOVED.name,
+        subject=ObjectRef("address", address_id),
+        customer_id=customer.pk,
+        data={"kind": known.kind},
+    )
 
 
 @command(
@@ -441,3 +482,21 @@ def _pairs_of(one: Customer, other: Customer) -> QuerySet[DuplicateCandidate]:
     return DuplicateCandidate.objects.filter(
         Q(first=one, second=other) | Q(first=other, second=one)
     )
+
+
+def _open_address(
+    ctx: Context, address_id: UUID, customer_id: UUID, version: int
+) -> tuple[Customer, Address]:
+    """The card and its version from the screen, as with a person."""
+    seen = Address.objects.filter(pk=address_id).first()
+    if seen is None:
+        raise RecordDeniedError
+    customer = open_card(ctx, seen.customer_id)
+    if customer.pk != customer_id:
+        raise CustomerChangedError
+    require_version(customer, version)
+    # why: read again under the lock, because merging moves addresses to another card.
+    known = Address.objects.filter(pk=address_id, customer=customer).first()
+    if known is None:
+        raise CustomerChangedError
+    return customer, known

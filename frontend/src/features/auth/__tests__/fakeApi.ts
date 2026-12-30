@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-type Answer = object | (() => Response);
+type Answer = object | (() => Response | Promise<Response>);
 
 /** API z gotowymi odpowiedziami. Nieznane pytanie wywraca test, zamiast przejść po cichu. */
 export function fakeApi(answers: Record<string, Answer | Answer[]>) {
@@ -16,7 +16,9 @@ export function fakeApi(answers: Record<string, Answer | Answer[]>) {
     const planned = answers[call];
     const answer = Array.isArray(planned) ? (planned.shift() as Answer | undefined) : planned;
     if (answer === undefined) throw new Error(`Unexpected call: ${call}`);
-    return typeof answer === "function" ? (answer as () => Response)() : Response.json(answer);
+    return typeof answer === "function"
+      ? (answer as () => Response | Promise<Response>)()
+      : Response.json(answer);
   });
   return {
     sent,

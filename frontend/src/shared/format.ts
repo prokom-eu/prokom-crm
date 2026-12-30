@@ -4,12 +4,14 @@
  */
 const COMPANY_ZONE = "Europe/Warsaw";
 
-const money = new Intl.NumberFormat("pl-PL", {
-  style: "currency",
-  currency: "PLN",
-  // why: polskie ustawienia domyślne piszą 1849,00 bez odstępu.
-  useGrouping: "always",
-});
+const moneyIn = (currency: string) =>
+  new Intl.NumberFormat("pl-PL", {
+    style: "currency",
+    currency,
+    // why: polskie ustawienia domyślne piszą 1849,00 bez odstępu.
+    useGrouping: "always",
+  });
+const zloty = moneyIn("PLN");
 
 const date = new Intl.DateTimeFormat("pl-PL", {
   timeZone: COMPANY_ZONE,
@@ -26,10 +28,17 @@ const time = new Intl.DateTimeFormat("pl-PL", {
 });
 
 /** „1 849,00 zł”. Tekst zamiast liczby, bo liczba zaokrągliłaby duże kwoty. */
-export function formatMoney(amount: string): string {
+export function formatMoney(amount: string, currency = "PLN"): string {
   // why: Intl czyta tekst dziesiętny dokładnie, ale typy TypeScript dopuszczają tylko wzór liczby.
-  return money.format(amount as `${number}`);
+  return (currency === "PLN" ? zloty : moneyIn(currency)).format(amount as `${number}`);
 }
+
+const POLISH_NUMBER = /^\+48(\d{3})(\d{3})(\d{3})$/;
+
+/** „600 000 000”. Numer z zagranicy zostaje z kierunkowym. */
+export const formatPhone = (phone: string) =>
+  // why: twarde spacje, żeby numer nie łamał się w połowie.
+  phone.replace(POLISH_NUMBER, "$1\u00a0$2\u00a0$3");
 
 /** „pt 09.10.2026”, według zegara firmy. */
 export function formatDate(moment: string): string {
@@ -38,6 +47,12 @@ export function formatDate(moment: string): string {
     parts.find((found) => found.type === type)?.value ?? "";
   const weekday = part("weekday").replace(".", "");
   return `${weekday} ${part("day")}.${part("month")}.${part("year")}`;
+}
+
+/** Dzisiejszy dzień firmy w zapisie API i pola daty: „2026-10-09”. */
+export function companyToday(): string {
+  // why: szwedzki zapis daty to dokładnie rok-miesiąc-dzień.
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: COMPANY_ZONE }).format(new Date());
 }
 
 /** „09:05”, według zegara firmy. */

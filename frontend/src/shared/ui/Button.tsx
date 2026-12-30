@@ -23,6 +23,8 @@ const button = cva(
         regular: "rounded-pill min-h-11.5 px-5 py-2 text-label",
         large: "rounded-pill min-h-14 px-7 py-2.5 text-lead",
         icon: "rounded-pill size-11.5 shrink-0",
+        /** Czynność w wierszu tabeli: sam napis, bez miejsca po bokach. */
+        inRow: "min-h-11.5 min-w-11.5 py-2 text-label",
         /** Obok pola formularza, tej samej wysokości. */
         field: "size-13 shrink-0 rounded-field",
       },

@@ -9,13 +9,21 @@ import pytest
 from apps.customers.application import commands, queries, work
 from apps.customers.application.dto import AddressData, CustomerFilters, PersonData
 from apps.customers.domain.cards import AddressKind
-from apps.customers.models import Consent, Contact, Customer, CustomerMerge, DuplicateCandidate
+from apps.customers.models import (
+    Address,
+    Consent,
+    Contact,
+    Customer,
+    CustomerMerge,
+    DuplicateCandidate,
+)
 from apps.customers.tests.builders import (
     ANNA,
     BUSINESS,
     NIP,
     SHOPS,
     YES,
+    address_of,
     as_,
     boss,
     card,
@@ -50,6 +58,12 @@ ON_A_CARD: dict[str, Callable[[Context, UUID], object]] = {
     "customers.add_address": lambda ctx, pk: commands.add_address(
         ctx, customer_id=pk, address=DELIVERY
     ),
+    "customers.change_address": lambda ctx, pk: commands.change_address(
+        ctx, address_id=address_on(pk).pk, customer_id=pk, version=1, address=DELIVERY
+    ),
+    "customers.remove_address": lambda ctx, pk: commands.remove_address(
+        ctx, address_id=address_on(pk).pk, customer_id=pk, version=1
+    ),
     "customers.give_consent": lambda ctx, pk: commands.give_consent(
         ctx, contact_id=Contact.objects.get(customer=pk).pk, consent=YES
     ),
@@ -72,6 +86,10 @@ QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "duplicates_to_decide": lambda user, _pk: queries.duplicates_to_decide(user),
     "possible_owners": lambda user, _pk: queries.possible_owners(user),
 }
+
+
+def address_on(pk: UUID) -> Address:
+    return address_of(Customer.objects.get(pk=pk))
 
 
 def foreign_card() -> UUID:
