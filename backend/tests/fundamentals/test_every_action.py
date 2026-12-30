@@ -4,12 +4,15 @@ A new action without an example here stops CI. Made-up actions show that the che
 """
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.cases.domain.progress import CaseKind, CaseState, Outcome
+from apps.cases.models import Case
+from apps.cases.tests import builders as cases
 from apps.catalog.application.dto import ImportedProduct, ItemData, ProductData, ServiceData
 from apps.catalog.models import Bundle, Product, PurchasePrice, ServiceItem, ServiceRate
 from apps.catalog.tests import builders as catalog
@@ -24,6 +27,7 @@ from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
 from core.auth.tests.builders import CLOCK, staff
 from core.domain.ids import ObjectRef, new_id
+from core.domain.lines import BusinessLine
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.events.registry import event_types
@@ -48,6 +52,11 @@ class Example:
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
     count_records: Callable[[], int]
+
+
+def _new_case() -> dict[str, object]:
+    cases.start_data()
+    return {"line": BusinessLine.BUSINESS, "kind": CaseKind.SALE, "case": cases.ASKED}
 
 
 EXAMPLES = {
@@ -120,6 +129,63 @@ EXAMPLES = {
             "valid_from": catalog.TODAY,
         },
         ServiceRate.objects.count,
+    ),
+    "cases.assign": Example(
+        lambda: {
+            "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
+            "owner_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Case.objects.filter(owner__email="nowa@example.test").count,
+    ),
+    "cases.change_stage": Example(
+        lambda: {
+            "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
+            "version": 1,
+            "stage_id": cases.stage("kwalifikacja").pk,
+        },
+        Case.objects.filter(stage__name="kwalifikacja").count,
+    ),
+    "cases.close": Example(
+        lambda: {
+            "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
+            "version": 1,
+            "outcome": Outcome.WON,
+            "reason_id": cases.reason(Outcome.WON).pk,
+        },
+        Case.objects.filter(state=CaseState.WON).count,
+    ),
+    "cases.create": Example(_new_case, Case.objects.count),
+    "cases.edit": Example(
+        lambda: {
+            "case_id": cases.new_case().pk,
+            "version": 1,
+            "case": replace(cases.ASKED, title="Zmieniona"),
+        },
+        Case.objects.filter(title="Zmieniona").count,
+    ),
+    "cases.note_answer": Example(
+        lambda: {"case_id": cases.led_by(customers.seller(email="ola@example.test")).pk},
+        Case.objects.filter(answered_at__isnull=False).count,
+    ),
+    "cases.reopen": Example(
+        lambda: {
+            "case_id": cases.closed(customers.seller(email="ola@example.test")).pk,
+            "version": 2,
+            "next_step": cases.CALL,
+        },
+        Case.objects.filter(state=CaseState.OPEN).count,
+    ),
+    "cases.set_next_step": Example(
+        lambda: {
+            "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
+            "version": 1,
+            "next_step": replace(cases.CALL, text="Wyślij ofertę"),
+        },
+        Case.objects.filter(next_step="Wyślij ofertę").count,
+    ),
+    "cases.take": Example(
+        lambda: {"case_id": cases.new_case().pk},
+        Case.objects.filter(owner__isnull=False).count,
     ),
     "customers.add_address": Example(
         lambda: {

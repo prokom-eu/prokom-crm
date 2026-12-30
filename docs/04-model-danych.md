@@ -62,14 +62,14 @@ Uwagi projektowe:
 | `Stage` | nazwa, kolejność, czy końcowy | należy do procesu |
 | `StageGate` | etap, warunek (kod reguły), komunikat dla człowieka | „bez czego nie przejdzie dalej” |
 | `Case` | numer, klient (może być pusty przy szybkiej ofercie przy ladzie), rodzaj, linia, etap, tytuł, opis, szacowana wartość netto, opiekun, następny krok (tekst i termin), termin obiecanej odpowiedzi, pierwsza odpowiedź, stan (otwarta, wygrana, przegrana, anulowana), powód i zdanie „dlaczego”, źródło, `version` | łączy oferty, zadania, obietnice, komentarze; później maile i zlecenia |
-| `OutcomeReason` | rodzaj (wygrana, przegrana), nazwa, aktywny | krótka lista do wyboru |
+| `OutcomeReason` | wynik (wygrana, przegrana, anulowana), nazwa, aktywny | krótka lista do wyboru |
 | `Task` | tytuł, wykonawca, termin, wykonane (kiedy, kto), przedmiot (`ObjectRef`), pochodzenie (ręczne, reguła, obietnica) | przy dowolnym obiekcie |
 | `Promise` | treść, kto obiecał, komu (osoba kontaktowa), termin, dotrzymane (kiedy), przedmiot | Słowo |
 | `Comment` | przedmiot, autor, treść, wzmianki | komentarze z @osobą |
 
 Uwagi projektowe:
 
-- Sprawa otwarta zawsze ma opiekuna i następny krok z terminem. To warunek zapisu, nie zalecenie.
+- Sprawa otwarta zawsze ma opiekuna i następny krok z terminem, poza nową sprawą „do wzięcia” (`06-klienci-sprawy.md` §2). To warunek zapisu, także w bazie, nie zalecenie.
 - Zamknięcie sprawy wymaga wyniku i powodu z listy. Cel jakości: 90% zamkniętych spraw ma klienta, wynik i powód.
 - Czas od zgłoszenia do pierwszej odpowiedzi zapisujemy od pierwszego dnia, w godzinach pracy firmy.
 - Etapy procesów z planu są danymi startowymi (`06-klienci-sprawy.md` §2). Edycja na ekranie Ustawień wchodzi w fali 1B.

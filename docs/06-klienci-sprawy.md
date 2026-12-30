@@ -57,7 +57,12 @@ Jedno słowo: sprawa. Zapytanie to pierwszy etap sprawy, a „szansa” to spraw
 | Software | zapytanie → rozmowa → wycena → projekt → wdrożenie → utrzymanie | do wyceny: zakres na piśmie; do projektu: akceptacja i zaliczka |
 | Sklepy | zapytanie → oferta → zamówienie → odbiór | do zamówienia: akceptacja oferty |
 
-Etapy sprawdzamy przed startem na ostatniej wygranej sprawie każdej linii (`16-otwarte-kwestie.md`). Dlatego są danymi: zmiana etapu to zmiana rekordu, nie kodu. Warunki przejścia to nazwane reguły w domenie (`has_nip`, `has_need`, `has_site_photos`…), które proces włącza przy etapie.
+Etapy sprawdzamy przed startem na ostatniej wygranej sprawie każdej linii (`16-otwarte-kwestie.md`). Dlatego są danymi: zmiana etapu to zmiana rekordu, nie kodu. Warunki przejścia to nazwane reguły w domenie (`HAS_NIP`, `HAS_NEED`, `HAS_SITE_PHOTOS`…), które proces włącza przy etapie.
+
+- NIP i potrzebę (opis sprawy) system widzi sam. Resztę potwierdza osoba w chwili zmiany etapu („klient zaakceptował”, „zaliczka wpłynęła”), a sprawa to pamięta. Gdy oferta, plik albo protokół powstają już w systemie, reguła zaczyna sprawdzać je sama. Agent i automat niczego nie potwierdzają. Zmiana klienta na innego i ponowne otwarcie sprawy kasują wcześniejsze potwierdzenia, a sprawa wraca do ostatniego etapu, na który bez nich mogłaby wejść. Dodanie klienta do sprawy bez klienta niczego nie kasuje.
+- Przeskok o kilka etapów wymaga wszystkiego po drodze. Cofnięcie nie wymaga niczego, ale kasuje potwierdzenia, o które pytały opuszczone etapy: przy następnym przejściu system pyta o nie od nowa.
+- Etapy startowe są tylko dla sprzedaży. Zgłoszenie, przetarg i reklamacja dostaną własne po decyzji (`16-otwarte-kwestie.md`); do tego czasu taka sprawa nie zapisze się.
+- Etap końcowy znaczy: dalej jest już tylko zamknięcie.
 
 ### Kto dostaje nową sprawę (dane, nie kod)
 
@@ -74,6 +79,8 @@ Ustalone 28.12.2026:
 
 - Nowa sprawa trafia do obu osób linii. Opiekunem zostaje ta, która pierwsza kliknie „Biorę”. Otwarta sprawa ma potem dokładnie jednego opiekuna.
 - Dopóki nikt jej nie weźmie, sprawa jest „do wzięcia” i widać ją u obu na ekranie Dziś z czasem do obiecanej odpowiedzi. To jedyny wyjątek od reguły „sprawa otwarta ma opiekuna”.
+- „Biorę” ustawia od razu następny krok „Skontaktuj się z klientem” z terminem obiecanej odpowiedzi. Gdy dwie osoby klikną naraz, druga widzi, kto był pierwszy.
+- Sprawa ma klienta, który ma jej linię na karcie. Inaczej osoba prowadząca sprawę nie widziałaby klienta. Klienta, którego osoba nie widzi (stracił linię), nie może ona podmienić ani usunąć ze sprawy. Po scaleniu kart sprawa dalej wskazuje swoją starą kartę, a system czyta kartę, która została: dzięki temu cofnięcie scalenia oddaje sprawę właściwej firmie.
 - Karty z importu dostają osobę wpisaną w tabeli jako pierwsza.
 
 Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17:00. Godziny sklepów do pokazania klientowi: Rabka poniedziałek–piątek 9:00–17:00 i sobota 9:00–14:00; Zakopane poniedziałek–piątek 10:00–16:30, sobota nieczynne.
@@ -83,9 +90,11 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 - Sprawa otwarta ma zawsze opiekuna oraz następny krok z terminem (wyjątek: nowa sprawa „do wzięcia”). Zapis bez nich jest odrzucany z komunikatem, co uzupełnić.
 - Zmiana etapu sprawdza warunki. Komunikat mówi, czego brakuje: „Dodaj NIP, żeby przejść do oferty”.
 - Zamknięcie wymaga wyniku i powodu z krótkiej listy oraz, opcjonalnie, jednego zdania.
-- Czas obiecanej odpowiedzi liczy się od chwili zgłoszenia, w godzinach pracy firmy: Biznes 60 minut pracy, Instalacje 24 godziny, Software 1 dzień roboczy. Wartości są w `Setting`. Pierwsza odpowiedź zapisuje się, gdy opiekun zaznaczy kontakt albo wyśle ofertę.
-- Sprawę widzi osoba z dostępem do jej linii. Opiekuna zmienia opiekun, właściciel systemu albo osoba z prawem `cases.assign`.
-- Numer sprawy nadaje baza. Wzór: `S/2027/00123`.
+- Czas obiecanej odpowiedzi liczy się od chwili zgłoszenia, w godzinach pracy firmy: Biznes 60 minut pracy, Instalacje 24 godziny, Software 1 dzień roboczy. Wartości są w `Setting` (`cases.answer_minutes_…`), w minutach pracy. Dzień to 480 minut, czyli następny dzień roboczy o tej samej porze; tak liczymy też Instalacje i, do czasu decyzji, Sklepy. Pierwsza odpowiedź zapisuje się, gdy opiekun zaznaczy kontakt albo wyśle ofertę.
+- Sprawę widzi osoba z dostępem do jej linii. Opiekuna zmienia opiekun, właściciel systemu albo osoba z prawem `cases.assign` (na start nikt poza właścicielem). Inne zmiany może zrobić każdy, kto widzi sprawę i ma prawo `cases.edit`: kolega na zastępstwie nie czeka na opiekuna.
+- Zgłoszenie można wpisać najwyżej rok wstecz, a opis ma najwyżej 5000 znaków.
+- Numer sprawy nadaje baza. Wzór: `S/2027/00123`, od 1 w każdym roku.
+- Zamknięcie, ponowne otwarcie, „Biorę” i przekazanie robi tylko człowiek, a agent nie zapisuje też pierwszej odpowiedzi. Ponowne otwarcie z nowym opiekunem podlega tej samej regule co przekazanie. Otwarta ponownie sprawa dostaje nowy następny krok, a poprzedni wynik zostaje w dzienniku.
 
 ### Tablica i lista
 
