@@ -3,7 +3,11 @@ export const queryKeys = {
   bundles: ["catalog", "bundles"],
   /** Etapy i powody nie zmieniają się razem ze sprawami. */
   caseChoices: ["case-choices"],
-  /** Wszystko o sprawach naraz. */
+  caseComments: (id: string) => ["cases", "comments", id],
+  caseOwners: ["case-owners"],
+  caseWork: (id: string) => ["cases", "work", id],
+  caseOne: (id: string) => ["cases", "card", id],
+  /** Wszystko o sprawach naraz, razem z zadaniami i komentarzami przy nich. */
   cases: ["cases"],
   caseSearch: (asked: object) => ["cases", "search", asked],
   /** Wszystko z katalogu naraz. */

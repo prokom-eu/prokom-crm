@@ -880,7 +880,8 @@ paths:
           description: ''
     put:
       operationId: case_edit
-      description: Everything that people write, also what stays the same.
+      description: Everything that people write, also what stays the same, except
+        the customer.
       parameters:
       - in: path
         name: id
@@ -6461,7 +6462,6 @@ components:
         source:
           $ref: '#/components/schemas/CaseSource'
       required:
-      - customer_id
       - description
       - estimated_net
       - source

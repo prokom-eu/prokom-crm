@@ -309,6 +309,21 @@ def test_merged_card_comes_back_from_the_screen_as_the_same_customer() -> None:
     assert found(panel, customer_id=str(now.pk)) == ["Nowy"]
 
 
+@pytest.mark.parametrize(("sent", "stays"), [({}, True), ({"customer_id": None}, False)])
+def test_customer_leaves_the_case_only_when_the_screen_says_so(
+    sent: dict[str, None], stays: bool
+) -> None:
+    owner, known = seller(), customer()
+    case = led_by(owner, customer_id=known.pk)
+    data = {"title": "Nowy", "description": "", "estimated_net": None, "source": "PHONE", **sent}
+
+    answer = Panel(owner).ask("put", f"/{case.pk}", {"version": 1, "case": data})
+
+    case.refresh_from_db()
+    assert (answer.status_code, case.title) == (204, "Nowy")
+    assert case.customer_id == (known.pk if stays else None)
+
+
 def test_owners_take_two_questions(django_assert_num_queries: Any) -> None:
     for number in range(3):
         seller(email=f"osoba{number}@example.test")

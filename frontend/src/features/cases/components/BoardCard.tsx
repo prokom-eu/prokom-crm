@@ -1,11 +1,13 @@
 import { clsx } from "clsx";
 
+import Link from "next/link";
+
 import { initialsOf } from "@/features/customers/lib/customers";
 import { formatMoney } from "@/shared/format";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import type { CaseRow } from "../api";
-import { dueOf, nameOf } from "../lib/cases";
+import { caseAddress, dueOf, nameOf } from "../lib/cases";
 import { texts } from "../texts";
 import { CaseActions } from "./CaseActions";
 
@@ -39,7 +41,14 @@ export function BoardCard({ row, canEdit, isMoving, onMove, onDrag }: Props) {
         canMove && "cursor-grab",
       )}
     >
-      <p className="font-name">{nameOf(row)}</p>
+      {/* why: łącze ma własne przeciąganie, które zabrałoby myszy całą kartę. */}
+      <Link
+        href={caseAddress(row.id)}
+        draggable={false}
+        className="flex min-h-11 w-full items-center rounded-field font-name"
+      >
+        {nameOf(row)}
+      </Link>
       {row.customer && <p className="text-small text-ink-muted">{row.title}</p>}
       {row.state === "OPEN" && row.next_step && <p className="text-small">{row.next_step}</p>}
       <div className="flex w-full flex-wrap items-center justify-between gap-2">

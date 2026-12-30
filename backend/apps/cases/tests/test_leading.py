@@ -315,3 +315,19 @@ def test_customer_that_the_person_no_longer_sees_stays_on_the_case() -> None:
     commands.edit_case(as_(boss()), case_id=case.pk, version=2, case=CaseData(title="Bez klienta"))
     case.refresh_from_db()
     assert case.customer_id is None
+
+
+def test_customer_who_was_not_named_stays_also_when_the_person_sees_them() -> None:
+    owner, known = seller(), customer()
+    case = led_by(owner, customer_id=known.pk)
+    Case.objects.filter(pk=case.pk).update(confirmed=["HAS_DEPOSIT"])
+
+    commands.edit_case(
+        as_(owner),
+        case_id=case.pk,
+        version=1,
+        case=CaseData(title="Nowy tytuł", keeps_customer=True),
+    )
+
+    case.refresh_from_db()
+    assert (case.customer_id, case.confirmed) == (known.pk, ["HAS_DEPOSIT"])

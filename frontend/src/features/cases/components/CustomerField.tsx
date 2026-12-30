@@ -18,10 +18,15 @@ interface Known {
   name: string;
 }
 
-/** Klient znaleziony po nazwie, numerze albo telefonie. W formularzu to jego identyfikator. */
-export function CustomerField({ error }: { error?: string | undefined }) {
+interface Props {
+  /** Obecny klient. Zostaje, dopóki nikt nie wybierze innego. */
+  start?: Known | null;
+  error?: string | undefined;
+}
+
+export function CustomerField({ start = null, error }: Props) {
   const [typed, setTyped] = useState("");
-  const [chosen, setChosen] = useState<Known | null>(null);
+  const [chosen, setChosen] = useState<Known | null>(start);
   const [isChanging, setIsChanging] = useState(false);
   if (chosen)
     return (
@@ -30,7 +35,7 @@ export function CustomerField({ error }: { error?: string | undefined }) {
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0">{chosen.name}</span>
           <Button
-            ref={focusIt}
+            ref={chosen === start ? undefined : focusIt}
             tone="quiet"
             size="inRow"
             onClick={() => {
@@ -42,7 +47,7 @@ export function CustomerField({ error }: { error?: string | undefined }) {
           </Button>
         </div>
         {error && <p className="text-small text-danger-text">{error}</p>}
-        <input type="hidden" name="customer_id" value={chosen.id} />
+        {chosen !== start && <input type="hidden" name="customer_id" value={chosen.id} />}
       </div>
     );
   return (
@@ -50,7 +55,7 @@ export function CustomerField({ error }: { error?: string | undefined }) {
       <Field
         ref={isChanging ? focusIt : undefined}
         label={add.customer}
-        hint={add.customerHint}
+        hint={start ? add.customerStays(start.name) : add.customerHint}
         type="search"
         maxLength={100}
         value={typed}

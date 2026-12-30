@@ -1,12 +1,13 @@
 "use client";
 
-import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 
 import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { ApiProblem } from "@/shared/api/problem";
 import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
+import { Skeleton } from "@/shared/ui/Skeleton";
 import { useToast } from "@/shared/ui/Toast";
 import { useRequestKey } from "@/shared/useRequestKey";
 
@@ -42,6 +43,14 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
   // why: lista odświeża się pod otwartym oknem. Nowa wersja ze starym tekstem skasowałaby
   // cudzą zmianę, więc świeże dane wchodzą tylko przy otwarciu albo na życzenie.
   const [opened, setOpened] = useState({ item, times: 0 });
+  // why: zapis kliknięty przed chwilą podnosi wersję. Formularz wzięty przed jego końcem
+  // dostałby konflikt z samym sobą, więc czeka na świeże dane.
+  const isSaving = useIsMutating({ mutationKey: refreshes }) > 0;
+  const [isWaiting, setIsWaiting] = useState(false);
+  if (isWaiting && !isSaving) {
+    setIsWaiting(false);
+    setOpened(({ times }) => ({ item, times: times + 1 }));
+  }
   const refresh = () => client.invalidateQueries({ queryKey: refreshes });
   const { mutate, reset, isPending, error } = useMutation({
     mutationFn: (read: Read & { content: string }) => save(read, keyOf(read.content), opened.item),
@@ -73,30 +82,35 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
         // why: zamknięcie w trakcie zapisu ukryłoby, że się nie udał.
         if (isPending) return;
         start();
+        setIsWaiting(open && isSaving);
         setIsOpen(open);
       }}
       title={title}
       {...(text ? { text } : {})}
       trigger={trigger}
     >
-      <form
-        key={opened.times}
-        onSubmit={send}
-        className="flex flex-col gap-4"
-        // why: dane klientów nie mają zostać w podpowiedziach wspólnego komputera.
-        autoComplete="off"
-      >
-        {children((name) => mistakes[name]?.join(" "), opened.item)}
-        <ErrorNote error={error} advice={adviceFromServer} />
-        {canReload && (
-          <Button tone="neutral" onClick={start}>
-            {texts.reload}
+      {isWaiting ? (
+        <Skeleton label={texts.waiting} lines={4} />
+      ) : (
+        <form
+          key={opened.times}
+          onSubmit={send}
+          className="flex flex-col gap-4"
+          // why: dane klientów nie mają zostać w podpowiedziach wspólnego komputera.
+          autoComplete="off"
+        >
+          {children((name) => mistakes[name]?.join(" "), opened.item)}
+          <ErrorNote error={error} advice={adviceFromServer} />
+          {canReload && (
+            <Button tone="neutral" onClick={start}>
+              {texts.reload}
+            </Button>
+          )}
+          <Button type="submit" busy={isPending}>
+            {submit}
           </Button>
-        )}
-        <Button type="submit" busy={isPending}>
-          {submit}
-        </Button>
-      </form>
+        </form>
+      )}
     </Dialog>
   );
 }

@@ -1,6 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { formatDate, formatMoney, formatPhone, formatTime, formatWhen } from "../format";
+import {
+  formatDate,
+  formatMoney,
+  formatPhone,
+  formatTime,
+  formatWhen,
+  momentToApi,
+  momentToField,
+} from "../format";
+
+// why: na komputerze w Polsce błąd ze strefą przeszedłby niezauważony.
+vi.stubEnv("TZ", "America/New_York");
 
 // why: Intl wstawia twarde spacje, żeby kwota nie łamała się w połowie. W teście czytamy zwykłe.
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, " ");
@@ -53,6 +64,23 @@ describe("kiedy", () => {
   });
 });
 
+describe("chwila z pola formularza", () => {
+  it.each([
+    ["2027-01-08T10:00", "2027-01-08T09:00:00.000Z"],
+    ["2027-07-08T10:00", "2027-07-08T08:00:00.000Z"],
+    // Zaraz po zmianie czasu na letni i na zimowy.
+    ["2027-03-28T03:30", "2027-03-28T01:30:00.000Z"],
+    ["2027-10-31T03:30", "2027-10-31T02:30:00.000Z"],
+  ])("%s na zegarze firmy to %s", (typed, moment) => {
+    expect(momentToApi(typed)).toBe(moment);
+    expect(momentToField(moment)).toBe(typed);
+  });
+
+  it("puste pole zostaje puste, żeby odmówił serwer", () => {
+    expect(momentToApi("")).toBe("");
+  });
+});
+
 describe("telefon", () => {
   it.each([
     ["+48600000000", "600 000 000"],
@@ -62,3 +90,10 @@ describe("telefon", () => {
     expect(plain(formatPhone(phone))).toBe(expected);
   });
 });
+
+it.each(["20277-01-08T10:00", "0202-01-08T10:00", "0002-01-08T10:00"])(
+  "literówkę w roku %s ocenia serwer",
+  (typed) => {
+    expect(momentToApi(typed)).toBe(typed);
+  },
+);
