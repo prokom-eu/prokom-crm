@@ -13,6 +13,7 @@ from apps.customers.application.commands import (
 )
 from apps.customers.application.dto import CardData, ConsentData, PersonData
 from apps.customers.domain.cards import (
+    AddressKind,
     ConsentChannel,
     ConsentPurpose,
     ConsentSource,
@@ -20,7 +21,14 @@ from apps.customers.domain.cards import (
     CustomerSource,
     CustomerState,
 )
-from apps.customers.models import Consent, Contact, Customer, CustomerMerge, DuplicateCandidate
+from apps.customers.models import (
+    Address,
+    Consent,
+    Contact,
+    Customer,
+    CustomerMerge,
+    DuplicateCandidate,
+)
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, NOW, staff
@@ -91,6 +99,12 @@ def change(contact: Contact, person: PersonData) -> None:
     on = Customer.objects.get(contacts=contact)
     change_person(
         as_(boss()), contact_id=contact.pk, customer_id=on.pk, version=on.version, person=person
+    )
+
+
+def address_of(owner: Customer) -> Address:
+    return Address.objects.create(
+        customer=owner, kind=AddressKind.DELIVERY, street="Zmyślona 1", city="Rabka-Zdrój"
     )
 
 

@@ -8,15 +8,19 @@ from rest_framework.views import APIView
 
 from apps.customers.api.incoming import (
     AddressDataSerializer,
+    ChangedAddressSerializer,
     ChangedPersonSerializer,
     ConsentDataSerializer,
     PersonDataSerializer,
+    RemovedAddressSerializer,
 )
 from apps.customers.application.commands import (
     add_address,
     add_person,
+    change_address,
     change_person,
     give_consent,
+    remove_address,
     withdraw_consent,
 )
 from apps.customers.application.dto import AddressData, ConsentData, PersonData
@@ -112,3 +116,40 @@ class CustomerAddressesView(APIView):
         address = AddressData(**data_of(request, AddressDataSerializer))
         added = add_address(context_of(request), customer_id=pk, address=address)
         return Response(AddedSerializer({"id": added}).data, status=201)
+
+
+class AddressView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = CUSTOMERS_EDIT
+
+    @documented(
+        "customer_address_change",
+        None,
+        body=ChangedAddressSerializer,
+        problems=(400, 401, 404, 409),
+        status=204,
+    )
+    def put(self, request: Request, pk: UUID) -> Response:
+        given = data_of(request, ChangedAddressSerializer)
+        given["address"] = AddressData(**given["address"])
+        change_address(context_of(request), address_id=pk, **given)
+        return Response(status=204)
+
+
+class RemovedAddressView(APIView):
+    """Not DELETE: it has to carry the card and its version from the screen."""
+
+    permission_classes = (RequirePermission,)
+    required_permission = CUSTOMERS_EDIT
+
+    @documented(
+        "customer_address_remove",
+        None,
+        body=RemovedAddressSerializer,
+        problems=(400, 401, 404, 409),
+        status=204,
+    )
+    def post(self, request: Request, pk: UUID) -> Response:
+        given = data_of(request, RemovedAddressSerializer)
+        remove_address(context_of(request), address_id=pk, **given)
+        return Response(status=204)

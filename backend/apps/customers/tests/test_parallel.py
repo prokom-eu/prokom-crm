@@ -2,16 +2,35 @@
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from time import monotonic, sleep
 from uuid import UUID
 
 import pytest
 from django.db import connection, transaction
 
-from apps.customers.application.commands import create_customer, merge_customers
-from apps.customers.application.errors import CustomerClosedError
+from apps.customers.application.commands import (
+    change_address,
+    create_customer,
+    merge_customers,
+    remove_address,
+    undo_merge,
+)
+from apps.customers.application.dto import AddressData
+from apps.customers.application.errors import CustomerChangedError, CustomerClosedError
 from apps.customers.application.writing import locked_card
-from apps.customers.models import Customer, CustomerMerge, DuplicateCandidate
-from apps.customers.tests.builders import ANNA, NIP, as_, boss, card, customer
+from apps.customers.domain.cards import AddressKind
+from apps.customers.models import Address, Customer, CustomerMerge, DuplicateCandidate
+from apps.customers.tests.builders import (
+    ANNA,
+    NIP,
+    SHOPS,
+    address_of,
+    as_,
+    boss,
+    card,
+    customer,
+    seller,
+)
 from tests.parallel import at_the_same_moment
 
 ROUNDS = 5
@@ -68,3 +87,65 @@ def test_card_open_for_a_change_does_not_stop_others_from_adding_a_similar_one()
         second = pool.submit(add).result(timeout=10)
 
     assert DuplicateCandidate.objects.get().second_id == second
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("act", [change_address, remove_address])
+def test_address_that_goes_back_to_another_card_is_out_of_reach(act: Callable[..., None]) -> None:
+    """The person sees one of the two cards, and guesses the version from after the undoing."""
+    who, shop = boss(), seller(SHOPS)
+    hotel, kiosk = customer("Hotel"), customer("Kiosk", SHOPS)
+    place = address_of(hotel)
+    merge = merge_customers(as_(who), source_id=hotel.pk, target_id=kiosk.pk)
+    kiosk.refresh_from_db()
+    wanted = AddressData(kind=AddressKind.DELIVERY, city="Zakopane")
+    more = {"address": wanted} if act is change_address else {}
+
+    end = _while_it_lasts(
+        lambda: undo_merge(as_(who), merge_id=merge),
+        lambda: act(
+            as_(shop),
+            address_id=place.pk,
+            customer_id=kiosk.pk,
+            version=kiosk.version + 1,
+            **more,
+        ),
+    )
+
+    assert isinstance(end, CustomerChangedError)
+    kept = Address.objects.get()
+    assert (kept.customer, kept.city) == (hotel, "Rabka-Zdrój")
+
+
+def _while_it_lasts(first: Callable[[], object], second: Callable[[], object]) -> object:
+    """The second one starts before the first one ends, and has to wait for it."""
+
+    def run() -> object:
+        try:
+            return second()
+        except Exception as error:  # noqa: BLE001 why: the test looks at every error
+            return error
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(1) as pool:
+        with transaction.atomic():
+            first()
+            waiting = pool.submit(run)
+            _wait_for_a_lock()
+        return waiting.result(timeout=5)
+
+
+def _wait_for_a_lock() -> None:
+    end = monotonic() + 3
+    while monotonic() < end:
+        with connection.cursor() as cursor:
+            # why: pg_stat_activity would show the same picture for the whole transaction.
+            cursor.execute(
+                "SELECT count(*) FROM pg_locks"
+                " WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+            )
+            if cursor.fetchone()[0]:
+                return
+        sleep(0.01)
+    raise AssertionError("nobody waits")  # noqa: TRY003 why: only for the reader of a failed test

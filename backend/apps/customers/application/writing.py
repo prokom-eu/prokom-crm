@@ -3,8 +3,9 @@
 from collections.abc import Iterable
 from uuid import UUID
 
-from apps.customers.application.dto import CardData, PersonData
+from apps.customers.application.dto import AddressData, CardData, PersonData
 from apps.customers.application.errors import (
+    CityMissingError,
     CustomerChangedError,
     CustomerClosedError,
     LineMissingError,
@@ -18,7 +19,7 @@ from apps.customers.application.errors import (
 from apps.customers.application.queries import current_id, family_of
 from apps.customers.domain.cards import CustomerState
 from apps.customers.domain.identity import Email, Nip, Phone, Regon, name_key
-from apps.customers.models import Contact, Customer, CustomerMerge
+from apps.customers.models import Address, Contact, Customer, CustomerMerge
 from apps.customers.permissions import CUSTOMERS_VIEW
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
@@ -175,3 +176,19 @@ def _pointer(ctx: Context, customer: Customer, old: UUID | None, new: UUID | Non
 def _sees(ctx: Context, customer_id: UUID) -> bool:
     cards = Customer.objects.filter(pk=current_id(customer_id))
     return (visible(ctx.user, cards) if ctx.user else cards).exists()
+
+
+def write_address(known: Address, address: AddressData) -> list[str]:
+    """Returns the names of the fields that differ."""
+    wanted = {
+        "kind": address.kind,
+        "street": address.street.strip(),
+        "postal_code": address.postal_code.strip(),
+        "city": address.city.strip(),
+    }
+    if not wanted["city"]:
+        raise CityMissingError
+    changed = [name for name, value in wanted.items() if getattr(known, name) != value]
+    for name in changed:
+        setattr(known, name, wanted[name])
+    return changed

@@ -58,6 +58,17 @@ class AddressDataSerializer(StrictSerializer):
     postal_code = optional_text(12)
 
 
+class ChangedAddressSerializer(StrictSerializer):
+    customer_id = serializers.UUIDField()
+    version = serializers.IntegerField(min_value=1)
+    address = AddressDataSerializer()
+
+
+class RemovedAddressSerializer(StrictSerializer):
+    customer_id = serializers.UUIDField()
+    version = serializers.IntegerField(min_value=1)
+
+
 class NewCustomerSerializer(StrictSerializer):
     card = CardDataSerializer()
     owner_id = serializers.UUIDField()
