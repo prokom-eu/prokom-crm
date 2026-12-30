@@ -33,6 +33,13 @@ export function formatMoney(amount: string, currency = "PLN"): string {
   return (currency === "PLN" ? zloty : moneyIn(currency)).format(amount as `${number}`);
 }
 
+const POLISH_NUMBER = /^\+48(\d{3})(\d{3})(\d{3})$/;
+
+/** „600 000 000”. Numer z zagranicy zostaje z kierunkowym. */
+export const formatPhone = (phone: string) =>
+  // why: twarde spacje, żeby numer nie łamał się w połowie.
+  phone.replace(POLISH_NUMBER, "$1\u00a0$2\u00a0$3");
+
 /** „pt 09.10.2026”, według zegara firmy. */
 export function formatDate(moment: string): string {
   const parts = date.formatToParts(new Date(moment));

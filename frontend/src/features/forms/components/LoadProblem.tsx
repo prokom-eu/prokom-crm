@@ -19,7 +19,7 @@ export function LoadProblem({ question }: { question: Question }) {
           void question.refetch();
         }}
       >
-        {texts.priceList.retry}
+        {texts.retry}
       </Button>
     </div>
   );

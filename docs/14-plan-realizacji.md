@@ -268,7 +268,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Raport importu podaje liczby: nowe, zaktualizowane, bez zmian, do decyzji, odrzucone z powodem.
 
 ### 1.3 Klienci: lista i karta (ekran)
-- **Status:** do zrobienia
+- **Status:** w toku (PR #55, #57; ekrany gotowe, KA 1 zamknie krok 1.2, bo nazwa z samego NIP wymaga danych z GUS)
 - **Cel:** karta, z której każdy pracownik rozmawia z klientem, jakby znał go od lat.
 - **Zakres:** lista z wyszukiwaniem i filtrami według planszy `Klienci`, karta według `Klient` (telefon: `T-Klienci`, `T-Klient`), nowy klient według `NowyKlient` (NIP, dane z GUS, osoba, opiekun, linie, źródło), osoby, zgody, podwójne karty według `Duplikaty`.
 - **Poza zakresem:** sprzęt, zakupy, zaległości, zaproszenie do Strefy (pól nie ma na ekranie).

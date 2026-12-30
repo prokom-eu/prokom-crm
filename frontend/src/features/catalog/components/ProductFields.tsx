@@ -1,10 +1,11 @@
+import { ChoiceField } from "@/features/forms/components/ChoiceField";
+import type { Mistake } from "@/features/forms/components/FormDialog";
+import type { Read } from "@/features/forms/lib/read";
 import { Field } from "@/shared/ui/Field";
 
 import type { Product } from "../api";
 import { VAT_CODES, vatLabel } from "../lib/products";
 import { productTexts } from "../productTexts";
-import { ChoiceField } from "./ChoiceField";
-import type { Mistake, Read } from "./FormDialog";
 
 const { fields } = productTexts;
 

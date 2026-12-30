@@ -28,7 +28,11 @@ export function overflowing(page: Page) {
       if (edge.right > window.innerWidth + tolerance) found.push(`karta: ${card.textContent}`);
       for (const element of card.querySelectorAll("*")) {
         const box = element.getBoundingClientRect();
-        const isHidden = box.width <= 1 || element.closest(".sr-only") !== null;
+        const isHidden =
+          box.width <= 1 ||
+          element.closest(".sr-only") !== null ||
+          // Pole, które biblioteka dokłada formularzowi. Nikt go nie widzi.
+          element.matches('input[aria-hidden="true"]');
         const isOutside = box.right > edge.right + tolerance || box.left < edge.left - tolerance;
         const isCut =
           element.scrollWidth > element.clientWidth + tolerance &&
