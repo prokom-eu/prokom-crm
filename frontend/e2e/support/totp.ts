@@ -34,7 +34,11 @@ export function currentCode(secret: string): string {
  * bieżący na logowanie, bo każdy działa tylko raz.
  */
 export async function previousCode(secret: string): Promise<string> {
-  const left = STEP - (Date.now() % STEP);
-  if (left < ROOM_TO_ACT) await setTimeout(left);
-  return codeAt(secret, Date.now() - STEP);
+  const now = Date.now();
+  const left = STEP - (now % STEP);
+  if (left >= ROOM_TO_ACT) return codeAt(secret, now - STEP);
+  await setTimeout(left);
+  // why: budzik bywa o ułamek milisekundy za wczesny, a zegar odczytany wtedy jeszcze raz
+  // dałby kod sprzed dwóch okien. Dlatego liczy się okno, na które czekaliśmy.
+  return codeAt(secret, now + left - STEP);
 }
