@@ -19,11 +19,33 @@ const STATES = {
 };
 
 const columns: Column<SampleOffer>[] = [
-  { key: "number", header: "Numer", isNumber: true, cell: (offer) => offer.number },
+  { key: "number", header: "Numer", isShort: true, cell: (offer) => offer.number },
   { key: "client", header: "Klient", cell: (offer) => offer.client },
-  { key: "sentAt", header: "Wysłana", isNumber: true, cell: (offer) => formatDate(offer.sentAt) },
-  { key: "gross", header: "Brutto", isNumber: true, cell: (offer) => formatMoney(offer.gross) },
+  { key: "sentAt", header: "Wysłana", isShort: true, cell: (offer) => formatDate(offer.sentAt) },
+  { key: "gross", header: "Brutto", isShort: true, cell: (offer) => formatMoney(offer.gross) },
   { key: "state", header: "Stan", cell: (offer) => STATES[offer.state] },
+];
+
+/** Tyle, ile mieści najszersza tabela panelu, razem z czynnościami w wierszu. */
+const wideColumns: Column<SampleOffer>[] = [
+  { key: "client", header: "Klient", cell: (offer) => offer.client },
+  ...columns.filter(({ key }) => key !== "client"),
+  { key: "time", header: "Przewidywany czas", isShort: true, cell: () => "1 godz. 20 min" },
+  {
+    key: "change",
+    header: "Zmiana",
+    isShort: true,
+    cell: () => (
+      <span className="flex flex-wrap gap-x-5 as-table:flex-nowrap">
+        <Button tone="quiet" size="inRow">
+          Nowa stawka
+        </Button>
+        <Button tone="quiet" size="inRow">
+          Popraw
+        </Button>
+      </span>
+    ),
+  },
 ];
 
 export function ContentSection() {
@@ -43,7 +65,7 @@ export function ContentSection() {
           </>
         }
       />
-      <div className="grid gap-5 tablet:grid-cols-2">
+      <div className="grid gap-5 desktop:grid-cols-2">
         <Card aria-label="Liczby">
           <div className="flex flex-wrap gap-x-10 gap-y-5">
             <Stat value="11" label="U klienta" hint="najstarsza od 9 dni" />
@@ -64,6 +86,15 @@ export function ContentSection() {
           </ul>
         </Card>
       </div>
+      <Card aria-label="Tabela z przyciskami">
+        <DataTable
+          isWide
+          caption="Oferty z przyciskami"
+          columns={wideColumns}
+          rows={offers}
+          rowKey={(offer) => offer.id}
+        />
+      </Card>
       <Card aria-label="Tabela">
         <DataTable caption="Oferty" columns={columns} rows={offers} rowKey={(offer) => offer.id} />
       </Card>

@@ -70,3 +70,5 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | dwa okna, dwie osoby na jednym komputerze: zapis bez przejścia do innego ekranu trafia na konto tej, która zalogowała się później (wiadomość między oknami albo identyfikator osoby sprawdzany przez API) | przed pierwszym zapisem pieniędzy, najpóźniej w kroku 1.17 |
 | ekran komputerów z programem w firmie: lista, token, od kiedy nie ma danych (dziś tylko API) | przed instalacją programu w firmie, razem z krokiem instalatora (`docs/16`, S54) |
 | przywracanie karty klienta z archiwum | gdy ktoś pierwszy raz zarchiwizuje kartę przez pomyłkę |
+| ekran do układania zestawów (dziś tylko API) | razem z kreatorem ofert, krok 1.17 |
+| zaplanowana stawka widoczna w cenniku przed dniem, od którego obowiązuje | gdy właściciel pierwszy raz ustali stawkę na później i zapyta, gdzie ona jest |
