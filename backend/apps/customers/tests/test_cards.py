@@ -289,7 +289,8 @@ def test_personal_data_never_shows_in_texts_that_reach_the_logs() -> None:
         f"{added!r} {added.contacts.get()!r} {card('Jan Zmyślony', nip=NIP)!r} {shown!r} {rows!r}"
     )
 
-    for secret in ("Zmyślon", "600", "przyklad.pl", NIP):
+    # why: the whole number, because a random id may contain a few of its digits.
+    for secret in ("Zmyślon", "600000000", ANNA.phone, "przyklad.pl", NIP):
         assert secret not in texts
 
 
