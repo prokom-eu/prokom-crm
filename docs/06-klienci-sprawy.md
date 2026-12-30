@@ -127,6 +127,14 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 - **Komentarz** przy sprawie z @osobą. Wzmianka tworzy powiadomienie tylko dla osoby, która widzi sprawę; treść komentarza w nim się nie pojawia. Najwyżej 20 osób naraz. Komentarz pisze człowiek, nigdy agent. Komentarze czyta się po 50, od najnowszych; zadania i Słowa na jednej liście to najwyżej 200, najpierw otwarte. Agent może tylko dodać zadanie i widać, że dodał je agent; Słowa w niczyim imieniu nie daje.
 - Zadania, Słowa i komentarze przy sprawie widzi każdy, kto widzi sprawę. Zadanie bez sprawy widzą tylko wykonawca i ten, kto je dodał, a Słowo bez sprawy ta osoba, która obiecała, i ta, która je zapisała. Gdy dotyczy klienta, muszą go nadal widzieć. Wykonawcą może zostać ktoś, kto widzi to, czego zadanie dotyczy.
 
+### Lista zadań
+
+- Ekran „Zadania” pokazuje tylko otwarte zadania tej osoby: „Na dziś” razem ze spóźnionymi, potem „Później”. Dzień kończy się o północy na zegarze firmy.
+- Osobno są niedotrzymane obietnice tej osoby, dopóki ich nie oznaczy.
+- Każdy wiersz prowadzi do sprawy albo klienta. „Popraw” zmienia treść, termin i osobę, także na karcie sprawy.
+- Zadanie dodane z listy nie ma sprawy, może mieć klienta. Zadanie przy sprawie dodaje się na jej karcie.
+- Projekty, „Czekam na”, „Kiedyś” i zadania zespołu: fala 1B.
+
 ### Przypomnienia w fali 1A
 
 Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting` (`tasks.call_after_offer_days`, `tasks.call_after_purchase_days`), a termin to koniec pracy firmy tego dnia; gdy dzień jest wolny, najbliższy roboczy. Liczba dni jest z chwili zdarzenia, a godziny pracy z chwili dodania przypomnienia. Przypomnienie dostaje opiekun sprawy, a gdy go nie ma albo odszedł przed jego dodaniem, właściciel systemu. Gdy opiekun odejdzie później, przypomnienie zostaje przy nim (`16`, S69). Silnik reguł ustawianych na ekranie powstaje w fali 2.

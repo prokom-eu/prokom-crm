@@ -10,7 +10,7 @@ export const texts = {
     later: "Później",
     broken: "Niedotrzymane obietnice",
     new: "Nowe zadanie",
-    newText: "Zadanie bez klienta widzisz tylko Ty i osoba, która ma je zrobić.",
+    newText: "Zobaczysz je tylko Ty i osoba, która ma je zrobić.",
     hidden: "Nie widzisz tego klienta",
   },
   tasks: {
