@@ -99,10 +99,11 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 
 ### Tablica i lista
 
-Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
+Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
 
 - Linie mają różne etapy, więc przy „Wszystkie linie” każdy proces ma własną tablicę, jedna pod drugą. Proces bez spraw nie zajmuje miejsca.
 - Filtry (linia, czyje, stan) i wybór widoku są w adresie strony: zostają po odświeżeniu i można je wysłać koledze. Szukanego tekstu w adresie nie ma, bo może być nazwiskiem.
+- **Zapisane widoki:** układ i filtry da się zapisać pod własną nazwą (`GET`, `PUT` i `DELETE /api/v1/cases/views`). Są na koncie, więc działają na każdym urządzeniu, i widzi je tylko ich autor. Szukanego tekstu nie zapisujemy. Ta sama nazwa zastępuje widok, a najwięcej jest 12 na osobę. To wygląd ekranu, nie czynność, więc nie ma wpisu w dzienniku.
 - Przeciągnięta karta przechodzi od razu. Gdy serwer odmówi, wraca, a okno mówi, czego brakuje. Warunek, o którym wie tylko człowiek („klient zaakceptował ofertę”), potwierdza się w tym samym oknie.
 - Przycisk „Przenieś” na karcie i w wierszu listy robi to samo co przeciąganie: dla klawiatury i telefonu.
 - Sprawa do wzięcia ma przycisk „Biorę” i nie da się jej przenieść, dopóki nikt jej nie prowadzi.
