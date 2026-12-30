@@ -21,10 +21,11 @@ interface Known {
 interface Props {
   /** Obecny klient. Zostaje, dopóki nikt nie wybierze innego. */
   start?: Known | null;
+  hint?: string;
   error?: string | undefined;
 }
 
-export function CustomerField({ start = null, error }: Props) {
+export function CustomerField({ start = null, hint = add.customerHint, error }: Props) {
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<Known | null>(start);
   const [isChanging, setIsChanging] = useState(false);
@@ -55,7 +56,7 @@ export function CustomerField({ start = null, error }: Props) {
       <Field
         ref={isChanging ? focusIt : undefined}
         label={add.customer}
-        hint={start ? add.customerStays(start.name) : add.customerHint}
+        hint={start ? add.customerStays(start.name) : hint}
         type="search"
         maxLength={100}
         value={typed}

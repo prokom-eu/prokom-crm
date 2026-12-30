@@ -52,7 +52,7 @@ export function formatDate(moment: string): string {
 /** Dzisiejszy dzień firmy w zapisie API i pola daty: „2026-10-09”. */
 export const companyToday = () => companyDay(new Date());
 
-function companyDay(moment: Date): string {
+export function companyDay(moment: Date): string {
   // why: szwedzki zapis daty to dokładnie rok-miesiąc-dzień.
   return new Intl.DateTimeFormat("sv-SE", { timeZone: COMPANY_ZONE }).format(moment);
 }

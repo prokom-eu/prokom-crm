@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
 import type { CaseRow } from "@/features/cases/api";
@@ -12,10 +11,13 @@ import { Card } from "@/shared/ui/Card";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { fetchCaseWork } from "../api";
+import { useTaskChange } from "../hooks/useTaskChange";
 import { TASKS_EDIT, TASKS_VIEW } from "../permissions";
 import { texts } from "../texts";
-import { AddPromise, AddTask } from "./AddWork";
+import { AddPromise } from "./AddPromise";
+import { AddTask } from "./TaskForms";
 import { PromiseItem, TaskItem } from "./WorkItem";
+import { WorkSection } from "./WorkSection";
 
 /** Zadania i obietnice przy sprawie. */
 export function CaseWork({ row }: { row: CaseRow }) {
@@ -27,6 +29,7 @@ export function CaseWork({ row }: { row: CaseRow }) {
     queryFn: () => fetchCaseWork(row.id),
     enabled: canSee,
   });
+  const { ask, dialog } = useTaskChange(work.data?.tasks ?? [], row.line);
   // Bez prawa albo przy wyłączonym klocku karta sprawy działa dalej, tylko bez tej części.
   if (!canSee || isRefused(work.error)) return null;
   if (!work.data)
@@ -42,37 +45,26 @@ export function CaseWork({ row }: { row: CaseRow }) {
   const { tasks, promises, has_more } = work.data;
   return (
     <>
-      <Section words={texts.tasks} add={canEdit && <AddTask row={row} />}>
+      <WorkSection
+        title={texts.tasks.title}
+        none={texts.tasks.none}
+        add={canEdit && <AddTask row={row} />}
+      >
         {tasks.map((task) => (
-          <TaskItem key={task.id} task={task} canEdit={canEdit} />
+          <TaskItem key={task.id} task={task} canEdit={canEdit} onChange={ask} />
         ))}
-      </Section>
-      <Section words={texts.promises} add={canEdit && <AddPromise row={row} />}>
+      </WorkSection>
+      <WorkSection
+        title={texts.promises.title}
+        none={texts.promises.none}
+        add={canEdit && <AddPromise row={row} />}
+      >
         {promises.map((promise) => (
           <PromiseItem key={promise.id} promise={promise} canEdit={canEdit} />
         ))}
-      </Section>
+      </WorkSection>
       {has_more && <p>{texts.notAll}</p>}
+      {dialog}
     </>
   );
 }
-
-interface Props {
-  words: { title: string; none: string };
-  add: ReactNode;
-  children: ReactNode[];
-}
-
-const Section = ({ words, add, children }: Props) => (
-  <Card>
-    <div className="flex flex-wrap items-center justify-between gap-x-4">
-      <h2 className="text-heading font-bold">{words.title}</h2>
-      {add}
-    </div>
-    {children.length === 0 ? (
-      <p className="mt-1.5 text-ink-muted">{words.none}</p>
-    ) : (
-      <ul aria-label={words.title}>{children}</ul>
-    )}
-  </Card>
-);

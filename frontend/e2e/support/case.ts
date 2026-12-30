@@ -19,6 +19,9 @@ export async function addCase(
   if (isTaken) await page.getByRole("button", { name: `Biorę: ${title}` }).click();
 }
 
-/** Termin za kilka dni, w zapisie pola z datą i godziną. */
-export const inDays = (days: number, time = "10:00") =>
-  `${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)}T${time}`;
+/** Termin za kilka dni na zegarze firmy, w zapisie pola z datą i godziną. */
+export function inDays(days: number, time = "10:00") {
+  const day = new Date(Date.now() + days * 86_400_000);
+  // why: szwedzki zapis daty to zapis pola, a dzień z UTC byłby po północy wczorajszy.
+  return `${day.toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" })}T${time}`;
+}
