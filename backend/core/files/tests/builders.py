@@ -17,9 +17,10 @@ def register_file_owner(monkeypatch: pytest.MonkeyPatch, *, view: str = "custome
     """People see their own "customers"; only sales may add to them."""
     register_examples(monkeypatch)
     registry.register(Permission("customers.change", "Zmiana klientów", {Role.SALES}))
-    monkeypatch.setattr(
-        record_rules, "_rules", {RecoveryCode: lambda user, all_: all_.filter(user=user)}
-    )
+    rules = dict(record_rules._rules)
+    # why: assigned, not registered, because a test may call this once more.
+    rules[RecoveryCode] = lambda user, all_: all_.filter(user=user)
+    monkeypatch.setattr(record_rules, "_rules", rules)
     monkeypatch.setattr(file_owners, "_owners", {})
     file_owners.register(
         FileOwner(

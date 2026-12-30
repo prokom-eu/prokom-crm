@@ -87,6 +87,13 @@ class Event(models.Model):
                 name="event_subject_is_whole",
             ),
         ]
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(
+                fields=["customer_id", "id"],
+                condition=Q(customer_id__isnull=False),
+                name="event_timeline_of_a_customer",
+            ),
+        ]
 
 
 class EventDelivery(models.Model):

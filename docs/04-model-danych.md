@@ -42,9 +42,10 @@ W środku jest klient. Obiekty projektujemy od razu w całości, nawet jeśli ek
 | `Customer` | typ (firma, osoba, instytucja), nazwa, nazwa skrócona, NIP, REGON, opiekun, linie, źródło, kto polecił, jak z nim rozmawiać, stan (aktywny, scalony, zarchiwizowany), `merged_into`, płatnik | ma osoby, adresy, sprawy; później urządzenia i umowy |
 | `Address` | rodzaj (siedziba, dostawa, instalacja), ulica, kod, miejscowość | należy do klienta |
 | `Contact` | imię, nazwisko, rola, telefon (E.164), e-mail, główna osoba | należy do klienta |
-| `Consent` | osoba, kanał (e-mail, SMS, telefon, Strefa), cel, kiedy udzielona, kiedy cofnięta, skąd pochodzi, wersja treści | zgoda osobno dla każdego kanału |
+| `Consent` | osoba, kanał (e-mail, SMS, telefon, Strefa), cel, numer albo adres, którego dotyczy, kiedy udzielona, kiedy cofnięta, skąd pochodzi, wersja treści | zgoda osobno dla każdego kanału |
 | `ExternalRef` | klient, system (Subiekt, SeKaFi, prokomserwis), identyfikator w tym systemie | łączy kartę z rekordami w innych programach |
 | `DuplicateCandidate` | dwie karty, powód (NIP, telefon, e-mail, nazwa), decyzja (ta sama, osobna), kto zdecydował | lista podwójnych do decyzji |
+| `CustomerMerge` | która karta w którą, wersja karty docelowej, co przeszło, pola sprzed scalenia, kto i kiedy, kiedy cofnięto | pozwala cofnąć scalenie |
 
 Uwagi projektowe:
 
