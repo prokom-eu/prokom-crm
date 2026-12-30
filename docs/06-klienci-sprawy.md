@@ -108,6 +108,16 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 - Sprawa do wzięcia ma przycisk „Biorę” i nie da się jej przenieść, dopóki nikt jej nie prowadzi.
 - Serwer oddaje po 100 spraw. Dopóki są następne, ekran mówi, że to nie wszystkie, bo liczby przy etapach liczą tylko to, co widać.
 
+### Karta sprawy
+
+- Na górze to, co teraz zrobić: następny krok z terminem. Sprawa bez opiekuna pokazuje tam „Biorę”, a zamknięta wynik, powód i „Otwórz ponownie”.
+- Pasek etapów robi to samo co tablica: kliknięcie zmienia etap, a odmowa mówi, czego brakuje.
+- „Wygrana”, „Przegrana” i „Anuluj” otwierają okno z powodami tylko dla tego wyniku. Powód jest obowiązkowy, zdanie nie.
+- „Klient dostał odpowiedź” zapisuje pierwszą odpowiedź w tej chwili i znika.
+- Terminy wpisuje się na zegarze firmy, także gdy komputer jest ustawiony inaczej.
+- Klient innej linii pokazuje się jako „Klient innej linii, nie widzisz go”, a okno poprawiania danych nie ma wtedy pola klienta.
+- Zadania, obietnice (na ekranie tak nazywa się Słowo) i komentarze są przy sprawie, gdy osoba ma prawo `tasks.view`. Bez niego karta działa dalej, tylko bez tej części.
+
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
 
 - **Zadanie**: kto, kiedy, czego dotyczy. Przy kliencie, sprawie, ofercie albo szkicu.
