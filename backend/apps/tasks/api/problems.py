@@ -8,7 +8,7 @@ _PROBLEMS = {
     errors.DeadlineTooFarError: ProblemType(400, "Ten termin jest za odległy. Sprawdź rok."),
     errors.TooManyMentionedError: ProblemType(400, "Za dużo osób naraz. Wskaż najwyżej 20."),
     errors.UnknownContactError: ProblemType(400, "Ten klient nie ma takiej osoby."),
-    errors.PersonWithoutAccessError: ProblemType(400, "Ta osoba nie zobaczy tej sprawy."),
+    errors.PersonWithoutAccessError: ProblemType(400, "Ta osoba nie zobaczy, czego dotyczy zadanie."),
     errors.UnknownSubjectError: ProblemType(400, "Do tego nie da się dodać zadania."),
     errors.TaskDoneError: ProblemType(409, "To zadanie jest już zrobione."),
     errors.TaskChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),

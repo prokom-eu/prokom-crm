@@ -71,18 +71,21 @@ export function NewTask() {
   );
 }
 
-export const ChangeTask = ({ task, line }: { task: Task; line?: Line | undefined }) => (
+interface ChangeProps {
+  task: Task;
+  line: Line | undefined;
+  onClose: () => void;
+}
+
+/** Otwiera je `useTaskChange`, bo okno w wierszu zniknęłoby razem z nim i z wpisanym tekstem. */
+export const ChangeTask = ({ task, line, onClose }: ChangeProps) => (
   <FormDialog
     title={change.title}
     submit={change.submit}
     done={change.done}
     refreshes={queryKeys.cases}
     item={task}
-    trigger={
-      <Button tone="quiet" size="inRow" aria-label={`${change.open}: ${task.title}`}>
-        {change.open}
-      </Button>
-    }
+    onClose={onClose}
     save={(read, _key, { id, version, due_at }) => {
       const wanted = readTask(read);
       // why: pole nie zna sekund, a nietknięty, miniony termin nie może wyglądać na nowy.

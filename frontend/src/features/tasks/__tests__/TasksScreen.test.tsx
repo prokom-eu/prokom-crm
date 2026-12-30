@@ -2,27 +2,12 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { done, refuse } from "@/features/auth/__tests__/fakeApi";
-import { OWNERS } from "@/features/cases/__tests__/openCase";
-import { button, open, press } from "@/features/customers/__tests__/openCustomers";
-import { ME } from "@/features/shell/__tests__/openShell";
+import { button } from "@/features/customers/__tests__/openCustomers";
 
-import { TasksScreen } from "../components/TasksScreen";
 import { splitByDay } from "../lib/tasks";
+import { MINE, NOTHING, openTasks } from "./openTasks";
 import { PROMISE, TASK } from "./works";
 
-const MINE = "GET tasks/mine";
-const LATE = { ...TASK, id: "t2", title: "Oddać laptop", due_at: "2020-01-08T09:00:00Z" };
-const NOTHING = { tasks: [], broken_promises: [], has_more: false };
-const EDITOR = ["tasks.view", "tasks.edit", "customers.view"];
-const openTasks = (answers: Parameters<typeof open>[1] = {}, permissions = EDITOR) =>
-  open(
-    <TasksScreen />,
-    { [MINE]: { ...NOTHING, tasks: [LATE, TASK] }, "GET cases/owners": OWNERS, ...answers },
-    permissions,
-  );
-const type = (field: HTMLElement, value: string) => {
-  fireEvent.change(field, { target: { value } });
-};
 const list = async (name: string) => within(await screen.findByRole("list", { name }));
 
 describe("podział na dni", () => {
@@ -34,10 +19,13 @@ describe("podział na dni", () => {
       at("2027-01-08T23:00:00Z"),
     ];
 
-    expect(splitByDay([late, evening, tomorrow], new Date("2027-01-08T08:00:00Z"))).toEqual({
+    const all = [late, evening, tomorrow];
+    expect(splitByDay(all, new Date("2027-01-08T08:00:00Z"))).toEqual({
       today: [late, evening],
       later: [tomorrow],
     });
+    // W UTC to jeszcze ósmy, a w firmie już dziewiąty.
+    expect(splitByDay(all, new Date("2027-01-08T23:30:00Z")).later).toEqual([]);
   });
 });
 
@@ -67,58 +55,14 @@ describe("lista zadań", () => {
     expect(api.bodies("POST promises/p1/kept")).toHaveLength(1);
   });
 
-  it("dodaje zadanie bez sprawy, domyślnie dla siebie", async () => {
-    const api = openTasks({ "POST tasks": { id: "t9" } });
-    const dialog = await press("Nowe zadanie");
-    type(dialog.getByLabelText("Co zrobić"), "Zamówić papier do kas");
-    type(dialog.getByLabelText("Do kiedy"), "2099-01-08T10:00");
-    expect(await dialog.findByRole("radio", { name: "Paulina Próbna" })).toBeChecked();
-    expect(dialog.getByRole("radio", { name: "Ewa Zmyślona" })).toBeVisible();
-
-    fireEvent.click(dialog.getByRole("button", { name: "Dodaj" }));
-
-    expect(await screen.findByText("Zadanie dodane")).toBeVisible();
-    expect(api.bodies("POST tasks")).toEqual([
-      {
-        about: null,
-        task: {
-          title: "Zamówić papier do kas",
-          assignee_id: ME.id,
-          due_at: "2099-01-08T09:00:00.000Z",
-        },
-      },
-    ]);
-  });
-
-  it("przekłada i przepisuje zadanie, a termin bez zmian wysyła co do sekundy", async () => {
-    const exact = { ...TASK, due_at: "2099-01-08T09:00:25Z" };
-    const api = openTasks({ [MINE]: { ...NOTHING, tasks: [exact] }, "PUT tasks/t1": done });
-    const dialog = await press("Popraw: Zamówić anteny");
-    fireEvent.click(await dialog.findByRole("radio", { name: "Ewa Zmyślona" }));
-
-    fireEvent.click(dialog.getByRole("button", { name: "Zapisz" }));
-
-    expect(await screen.findByText("Zadanie zapisane")).toBeVisible();
-    expect(api.bodies("PUT tasks/t1")).toEqual([
-      {
-        version: 1,
-        task: { title: "Zamówić anteny", assignee_id: "3", due_at: "2099-01-08T09:00:25Z" },
-      },
-    ]);
-  });
-
-  it("zmianę w tym samym czasie da się wczytać", async () => {
-    const newer = { ...NOTHING, tasks: [{ ...TASK, version: 2, title: "Zamówić dwie anteny" }] };
+  it("mówi o kliencie, którego nie widać, bez nazwy i łącza", async () => {
     openTasks({
-      [MINE]: [{ ...NOTHING, tasks: [TASK] }, newer],
-      "PUT tasks/t1": refuse(409, "task_changed", { title: "Ktoś to właśnie zmienił." }),
+      [MINE]: { ...NOTHING, tasks: [{ ...TASK, case: null, has_hidden_customer: true }] },
     });
-    const dialog = await press("Popraw: Zamówić anteny");
-    fireEvent.click(dialog.getByRole("button", { name: "Zapisz" }));
 
-    fireEvent.click(await dialog.findByRole("button", { name: "Wczytaj aktualne dane" }));
-
-    expect(dialog.getByLabelText("Co zrobić")).toHaveValue("Zamówić dwie anteny");
+    const later = await list("Później");
+    expect(later.getByText("Nie widzisz tego klienta")).toBeVisible();
+    expect(later.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("pusta lista mówi, że to dobrze", async () => {

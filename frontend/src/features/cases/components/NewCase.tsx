@@ -79,7 +79,9 @@ export function NewCase({ processes }: { processes: Process[] }) {
             start={options.length === 1 ? (options[0]?.value ?? "") : ""}
             error={mistake("process")}
           />
-          {seesCustomers && <CustomerField error={mistake("case.customer_id")} />}
+          {seesCustomers && (
+            <CustomerField hint={add.customerLater} error={mistake("case.customer_id")} />
+          )}
           <TextArea label={add.need} name="description" maxLength={5000} />
           <ChoiceField
             label={add.source}

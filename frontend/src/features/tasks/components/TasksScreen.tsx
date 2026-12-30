@@ -11,6 +11,7 @@ import { queryKeys } from "@/shared/api/queryKeys";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { fetchMyWork, type Task } from "../api";
+import { useTaskChange } from "../hooks/useTaskChange";
 import { splitByDay } from "../lib/tasks";
 import { TASKS_EDIT } from "../permissions";
 import { texts } from "../texts";
@@ -25,11 +26,19 @@ export function TasksScreen() {
   const { data: me } = useMe();
   const canEdit = me?.permissions.includes(TASKS_EDIT) ?? false;
   const work = useQuery({ queryKey: queryKeys.myWork, queryFn: fetchMyWork });
+  const tasks = work.data?.tasks ?? [];
+  const { ask, dialog } = useTaskChange(tasks);
   if (isRefused(work.error)) return <MissingScreen />;
-  const { today, later } = splitByDay(work.data?.tasks ?? []);
+  const { today, later } = splitByDay(tasks);
   const broken = work.data?.broken_promises ?? [];
   const item = (task: Task) => (
-    <TaskItem key={task.id} task={task} canEdit={canEdit} note={<AboutWork work={task} />} />
+    <TaskItem
+      key={task.id}
+      task={task}
+      canEdit={canEdit}
+      onChange={ask}
+      note={<AboutWork work={task} />}
+    />
   );
   return (
     <main className="flex min-w-0 flex-col gap-5 px-4 py-5 tablet:px-5">
@@ -62,6 +71,7 @@ export function TasksScreen() {
         </div>
       )}
       {work.data?.has_more && <p>{texts.notAll}</p>}
+      {dialog}
     </main>
   );
 }

@@ -21,7 +21,9 @@ export type Mistake = (name: string) => string | undefined;
 interface Props<Item, Answer> {
   title: string;
   text?: string;
-  trigger: ReactNode;
+  /** Przycisk, który otwiera okno. Bez niego okno jest otwarte od razu, aż do `onClose`. */
+  trigger?: ReactNode;
+  onClose?: () => void;
   submit: string;
   done: string | ((read: Read) => string);
   /** Co ma się odświeżyć po zapisie, np. wszystko z katalogu. */
@@ -36,17 +38,18 @@ interface Props<Item, Answer> {
 /** Okno z formularzem, który coś zapisuje. */
 export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
   const { title, text, trigger, submit, done, refreshes, item, save, onSaved, children } = props;
+  const { onClose } = props;
   const client = useQueryClient();
   const toast = useToast();
   const { keyOf, forget } = useRequestKey();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(trigger === undefined);
   // why: lista odświeża się pod otwartym oknem. Nowa wersja ze starym tekstem skasowałaby
   // cudzą zmianę, więc świeże dane wchodzą tylko przy otwarciu albo na życzenie.
   const [opened, setOpened] = useState({ item, times: 0 });
   // why: zapis kliknięty przed chwilą podnosi wersję. Formularz wzięty przed jego końcem
   // dostałby konflikt z samym sobą, więc czeka na świeże dane.
   const isSaving = useIsMutating({ mutationKey: refreshes }) > 0;
-  const [isWaiting, setIsWaiting] = useState(false);
+  const [isWaiting, setIsWaiting] = useState(isOpen && isSaving);
   if (isWaiting && !isSaving) {
     setIsWaiting(false);
     setOpened(({ times }) => ({ item, times: times + 1 }));
@@ -59,6 +62,7 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
       // why: okno otwarte zaraz potem wzięłoby starą wersję i dostało fałszywy konflikt.
       await refresh();
       setIsOpen(false);
+      onClose?.();
       onSaved?.(read, answer);
       toast.show(typeof done === "string" ? done : done(read));
     },
@@ -84,6 +88,7 @@ export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
         start();
         setIsWaiting(open && isSaving);
         setIsOpen(open);
+        if (!open) onClose?.();
       }}
       title={title}
       {...(text ? { text } : {})}

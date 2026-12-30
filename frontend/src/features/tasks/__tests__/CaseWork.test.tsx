@@ -142,6 +142,6 @@ describe("zadania i obietnice przy sprawie", () => {
     openCase({ [WORK]: { ...NO_WORK, tasks: [TASK] } }, ["cases.view", "tasks.view"]);
 
     expect(await screen.findByText("Zamówić anteny")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Zrobione|Dodaj/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Zrobione|Popraw|Dodaj/ })).not.toBeInTheDocument();
   });
 });

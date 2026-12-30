@@ -6,30 +6,40 @@ import { type Due, dueAt } from "@/features/cases/lib/due";
 import { customerAddress } from "@/features/customers/lib/customers";
 import { ActionButton } from "@/features/forms/components/ActionButton";
 import { queryKeys } from "@/shared/api/queryKeys";
-import type { Line } from "@/shared/lines";
+import { Button } from "@/shared/ui/Button";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import { finishTask, keepPromise, type Promised, type Task } from "../api";
 import { texts } from "../texts";
-import { ChangeTask } from "./TaskForms";
 
 const LINK = "inline-flex min-h-11 items-center text-primary-text underline";
 
 interface TaskProps {
   task: Task;
   canEdit: boolean;
-  line?: Line;
+  onChange: (task: Task) => void;
   /** Co napisać pod spodem. Przy sprawie: kto to zrobi, a na mojej liście: czego dotyczy. */
   note?: ReactNode;
 }
 
-export function TaskItem({ task, canEdit, line, note = task.assignee_name }: TaskProps) {
+export function TaskItem({ task, canEdit, onChange, note = task.assignee_name }: TaskProps) {
   const due: Due = task.done_at ? { tone: "ok", text: texts.tasks.finished } : dueAt(task.due_at);
   return (
     <Item title={task.title} note={note} due={due}>
       {canEdit && !task.done_at && (
         <div className="flex gap-5">
-          <ChangeTask task={task} line={line} />
+          <Button
+            tone="quiet"
+            size="inRow"
+            // why: po zapisie zadanie bywa w innej części listy, a fokus wraca po tym `id`.
+            id={`change-${task.id}`}
+            aria-label={`${texts.tasks.change.open}: ${task.title}`}
+            onClick={() => {
+              onChange(task);
+            }}
+          >
+            {texts.tasks.change.open}
+          </Button>
           <Finish what={task.title} word={texts.tasks.finish} finish={() => finishTask(task.id)} />
         </div>
       )}

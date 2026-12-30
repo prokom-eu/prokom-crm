@@ -131,9 +131,10 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 
 - Ekran „Zadania” pokazuje tylko otwarte zadania tej osoby: „Na dziś” razem ze spóźnionymi, potem „Później”. Dzień kończy się o północy na zegarze firmy.
 - Osobno są niedotrzymane obietnice tej osoby, dopóki ich nie oznaczy.
-- Każdy wiersz prowadzi do sprawy albo klienta. „Popraw” zmienia treść, termin i osobę, także na karcie sprawy.
+- Wiersz prowadzi do sprawy i klienta, jeśli je ma. „Popraw” zmienia treść, termin i osobę, także na karcie sprawy.
 - Zadanie dodane z listy nie ma sprawy, może mieć klienta. Zadanie przy sprawie dodaje się na jej karcie.
 - Projekty, „Czekam na”, „Kiedyś” i zadania zespołu: fala 1B.
+- Do zadań bez sprawy ma dostęp także właściciel systemu, więc ekran nie obiecuje, że widzą je tylko dwie osoby.
 
 ### Przypomnienia w fali 1A
 

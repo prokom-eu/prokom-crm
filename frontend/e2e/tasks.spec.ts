@@ -29,7 +29,9 @@ test("zadanie z listy: dodane, przełożone i zrobione, a zadanie ze sprawy prow
 
   await page.getByRole("button", { name: `Popraw: ${first}` }).click();
   await dialog.getByLabel("Co zrobić").fill(`${first} i etykiety`);
+  await dialog.getByLabel("Do kiedy").fill(inDays(5, "12:30"));
   await save("Zapisz");
+  await expect(later.getByText(/12:30/)).toBeVisible();
   await page.getByRole("button", { name: `Zrobione: ${first} i etykiety` }).click();
   await expect(page.getByText(`${first} i etykiety`)).toBeHidden();
   await expect(page.getByText("Nic nie czeka na zrobienie.")).toBeVisible();

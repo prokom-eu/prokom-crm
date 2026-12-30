@@ -11,6 +11,7 @@ import { Card } from "@/shared/ui/Card";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { fetchCaseWork } from "../api";
+import { useTaskChange } from "../hooks/useTaskChange";
 import { TASKS_EDIT, TASKS_VIEW } from "../permissions";
 import { texts } from "../texts";
 import { AddPromise } from "./AddPromise";
@@ -28,6 +29,7 @@ export function CaseWork({ row }: { row: CaseRow }) {
     queryFn: () => fetchCaseWork(row.id),
     enabled: canSee,
   });
+  const { ask, dialog } = useTaskChange(work.data?.tasks ?? [], row.line);
   // Bez prawa albo przy wyłączonym klocku karta sprawy działa dalej, tylko bez tej części.
   if (!canSee || isRefused(work.error)) return null;
   if (!work.data)
@@ -49,7 +51,7 @@ export function CaseWork({ row }: { row: CaseRow }) {
         add={canEdit && <AddTask row={row} />}
       >
         {tasks.map((task) => (
-          <TaskItem key={task.id} task={task} canEdit={canEdit} line={row.line} />
+          <TaskItem key={task.id} task={task} canEdit={canEdit} onChange={ask} />
         ))}
       </WorkSection>
       <WorkSection
@@ -62,6 +64,7 @@ export function CaseWork({ row }: { row: CaseRow }) {
         ))}
       </WorkSection>
       {has_more && <p>{texts.notAll}</p>}
+      {dialog}
     </>
   );
 }
