@@ -5,6 +5,16 @@
 /* Menu rozwinięte na stałe. Atrybut wpisuje serwer, więc układ nie skacze przy wejściu. */
 @custom-variant menu-open (&:where(html[data-menu="open"] *));
 
+/* Tabela na szerokość, listą w wąskiej karcie. Próg zależy od tego, ile ma kolumn (DataTable). */
+@custom-variant as-table {
+  @container table (width >= 42rem) {
+    @slot;
+  }
+  @container wide-table (width >= 62rem) {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
