@@ -52,7 +52,9 @@ describe("logowanie, gdy coś idzie inaczej", () => {
 
     press("Wróć");
 
-    expect(await screen.findByLabelText("E-mail firmowy")).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByLabelText("E-mail firmowy")).toHaveFocus();
+    });
   });
 
   it("zły kod zapasowy ma własną radę, a zmiana sposobu ją zdejmuje", async () => {
@@ -66,6 +68,8 @@ describe("logowanie, gdy coś idzie inaczej", () => {
     press("Mam telefon, wpiszę kod z aplikacji");
 
     expect(screen.queryByText(/Ten kod nie pasuje/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(CODE)).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByLabelText(CODE)).toHaveFocus();
+    });
   });
 });

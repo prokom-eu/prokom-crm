@@ -34,7 +34,9 @@ describe("logowanie", () => {
 
     givePassword();
     await screen.findByRole("heading", { name: "Kod z aplikacji" });
-    expect(screen.getByLabelText("Sześć cyfr z telefonu")).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Sześć cyfr z telefonu")).toHaveFocus();
+    });
     fill("Sześć cyfr z telefonu", "123 456");
     press("Wejdź do systemu");
 
@@ -60,7 +62,9 @@ describe("logowanie", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Adres albo hasło się nie zgadza.");
     expect(screen.getByLabelText("E-mail firmowy")).toHaveValue("anna@example.test");
-    expect(screen.getByLabelText("Hasło")).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Hasło")).toHaveFocus();
+    });
   });
 
   it.each([
@@ -103,8 +107,10 @@ describe("logowanie", () => {
     press("Wejdź do systemu");
 
     await screen.findByText(/Ten kod nie pasuje/);
+    await waitFor(() => {
+      expect(screen.getByLabelText("Sześć cyfr z telefonu")).toHaveFocus();
+    });
     expect(screen.getByLabelText("Sześć cyfr z telefonu")).toHaveValue("");
-    expect(screen.getByLabelText("Sześć cyfr z telefonu")).toHaveFocus();
     expect(leaveTo).not.toHaveBeenCalled();
   });
 
