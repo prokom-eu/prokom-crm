@@ -1,5 +1,3 @@
-import { useIsMutating } from "@tanstack/react-query";
-
 import { ActionButton } from "@/features/forms/components/ActionButton";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { formatDate, formatWhen } from "@/shared/format";
@@ -16,8 +14,6 @@ const { next, closed } = cardTexts;
 /** Co teraz zrobić w tej sprawie, a po zamknięciu: jak się skończyła i dlaczego. */
 export function CaseHero({ card, canEdit }: { card: Case; canEdit: boolean }) {
   const { row } = card;
-  // Do końca zapisu karta ma starą wersję, a krok zmieniony od niej dostałby fałszywy konflikt.
-  const isSaving = useIsMutating({ mutationKey: queryKeys.cases }) > 0;
   const isOpen = row.state === "OPEN";
   const isLed = isOpen && row.owner_id !== null;
   return (
@@ -31,13 +27,7 @@ export function CaseHero({ card, canEdit }: { card: Case; canEdit: boolean }) {
                 kogoś innego zabrałaby je razem z wpisanym tekstem. */}
             <ChangeNextStep
               row={row}
-              trigger={
-                isLed && (
-                  <Button tone="onColor" busy={isSaving}>
-                    {next.open}
-                  </Button>
-                )
-              }
+              trigger={isLed && <Button tone="onColor">{next.open}</Button>}
             />
             {isLed && !row.answered_at && (
               <ActionButton

@@ -75,32 +75,43 @@ describe("wpisany tekst i miejsce na ekranie", () => {
     expect(await screen.findByText(/oferta/, { selector: "button" })).toHaveFocus();
   });
 
-  it("po odpowiedzi fokus wraca do nagłówka, a krok zmienia się dopiero po zapisie", async () => {
-    let finish: (answer: Response) => void = () => undefined;
-    const waiting = () =>
-      new Promise<Response>((resolve) => {
-        finish = resolve;
-      });
-    const answered = { ...OPENED, row: { ...HOTEL, answered_at: "2026-12-30T09:00:00Z" } };
-    openCase({
-      [CARD]: [{ ...OPENED, row: { ...HOTEL, answered_at: null } }, answered],
-      "POST cases/c1/answer": waiting,
-    });
+  it("po odpowiedzi fokus wraca do nagłówka", async () => {
+    const [waiting, answered] = [null, "2026-12-30T09:00:00Z"].map((answered_at) => ({
+      ...OPENED,
+      row: { ...HOTEL, answered_at },
+    }));
+    openCase({ [CARD]: [waiting, answered] as object[], "POST cases/c1/answer": done });
     const answer = await button("Klient dostał odpowiedź");
     answer.focus();
-    fireEvent.click(answer);
 
-    const change = await button("Zmień następny krok");
-    await waitFor(() => {
-      expect(change).toHaveAttribute("aria-busy", "true");
-    });
-    fireEvent.click(change);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    finish(done());
+    fireEvent.click(answer);
 
     expect(await screen.findByText("Pierwsza odpowiedź zapisana")).toBeVisible();
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: HOTEL.next_step })).toHaveFocus();
     });
+  });
+
+  it("okno otwarte w trakcie innego zapisu czeka na nową wersję sprawy", async () => {
+    let finish: (answer: Response) => void = () => undefined;
+    const slow = () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    const moved = { ...OPENED, row: { ...HOTEL, stage_id: "b2", version: 4 } };
+    const api = openCase({
+      [CARD]: [OPENED, moved, moved],
+      "PUT cases/c1/stage": slow,
+      [EDIT]: done,
+    });
+    fireEvent.click(await button("oferta"));
+    const dialog = await press("Popraw dane");
+    expect(dialog.queryByRole("button", { name: "Zapisz" })).not.toBeInTheDocument();
+
+    finish(done());
+    fireEvent.click(await dialog.findByRole("button", { name: "Zapisz" }));
+
+    expect(await screen.findByText("Dane zapisane")).toBeVisible();
+    expect(api.bodies(EDIT)[0]).toMatchObject({ version: 4 });
   });
 });
