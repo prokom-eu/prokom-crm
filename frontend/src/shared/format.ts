@@ -50,9 +50,24 @@ export function formatDate(moment: string): string {
 }
 
 /** Dzisiejszy dzień firmy w zapisie API i pola daty: „2026-10-09”. */
-export function companyToday(): string {
+export const companyToday = () => companyDay(new Date());
+
+function companyDay(moment: Date): string {
   // why: szwedzki zapis daty to dokładnie rok-miesiąc-dzień.
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: COMPANY_ZONE }).format(new Date());
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: COMPANY_ZONE }).format(moment);
+}
+
+const NEAR_DAYS = ["wczoraj", "dziś", "jutro"];
+
+/** „dziś 12:00”, „jutro 09:00”, „pt 08.01 09:00”. Nie łamie się w środku. */
+export function formatWhen(moment: string, now = new Date()): string {
+  const [day, today] = [companyDay(new Date(moment)), companyDay(now)];
+  // why: liczone od samych dni, bo doba ze zmianą czasu ma 23 albo 25 godzin.
+  const distance = (Date.parse(day) - Date.parse(today)) / 86_400_000;
+  // Bez roku, dopóki wiadomo, o który chodzi: w grudniu styczeń to ten najbliższy.
+  const isNear = Math.abs(distance) < 183;
+  const date = isNear ? formatDate(moment).slice(0, -".2027".length) : formatDate(moment);
+  return `${NEAR_DAYS[distance + 1] ?? date} ${formatTime(moment)}`.replaceAll(" ", "\u00a0");
 }
 
 /** „09:05”, według zegara firmy. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatMoney, formatPhone, formatTime } from "../format";
+import { formatDate, formatMoney, formatPhone, formatTime, formatWhen } from "../format";
 
 // why: Intl wstawia twarde spacje, żeby kwota nie łamała się w połowie. W teście czytamy zwykłe.
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, " ");
@@ -30,6 +30,26 @@ describe("daty", () => {
   it("chwilę pokazuje na zegarze firmy, nie w UTC", () => {
     expect(formatDate("2026-12-28T23:30:00Z")).toBe("wt 29.12.2026");
     expect(formatTime("2026-12-28T23:30:00Z")).toBe("00:30");
+  });
+});
+
+describe("kiedy", () => {
+  const now = new Date("2026-12-30T22:30:00Z");
+
+  it.each([
+    ["2026-12-30T22:45:00Z", "dziś 23:45"],
+    ["2026-12-30T23:15:00Z", "jutro 00:15"],
+    ["2026-12-29T22:59:00Z", "wczoraj 23:59"],
+    ["2027-01-08T08:00:00Z", "pt 08.01 09:00"],
+    ["2028-01-07T08:00:00Z", "pt 07.01.2028 09:00"],
+  ])("%s to %s", (moment, expected) => {
+    expect(plain(formatWhen(moment, now))).toBe(expected);
+  });
+
+  it("w dniu zmiany czasu jutro jest następnym dniem kalendarza", () => {
+    const evening = new Date("2027-03-27T22:30:00Z");
+
+    expect(plain(formatWhen("2027-03-28T21:00:00Z", evening))).toBe("jutro 23:00");
   });
 });
 
