@@ -1,7 +1,7 @@
 """What other apps may ask when they work on a case (docs/03 §3)."""
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from apps.cases.models import Case
@@ -20,6 +20,22 @@ class CaseForWork:
     line: BusinessLine
     customer_id: UUID | None
     owner_id: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class NamedCase:
+    id: UUID
+    number: str
+    title: str = field(repr=False)
+    customer_id: UUID | None
+
+
+def named_cases(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCase]:
+    """Only those that this person may see."""
+    if not has_permission(user, CASES_VIEW):
+        return {}
+    cases = visible(user, Case.objects.filter(pk__in=ids))
+    return {one.pk: NamedCase(one.pk, one.number, one.title, one.customer_id) for one in cases}
 
 
 def case_for_work(user: StaffUser, case_id: UUID) -> CaseForWork:

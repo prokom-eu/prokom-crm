@@ -3355,8 +3355,462 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/promises:
+    post:
+      operationId: promise_give
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - promises
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPromise'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/promises/{id}/kept:
+    post:
+      operationId: promise_keep
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - promises
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks:
+    post:
+      operationId: task_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTask'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks/{id}:
+    put:
+      operationId: task_change
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedTask'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks/{id}/done:
+    post:
+      operationId: task_finish
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks/cases/{id}:
+    get:
+      operationId: case_work
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseWork'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks/cases/{id}/comments:
+    get:
+      operationId: case_comments
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: comment_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewComment'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/tasks/mine:
+    get:
+      operationId: my_work
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyWork'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
 components:
   schemas:
+    About:
+      type: object
+      description: What a task or a promise is about. Exactly one of the two fields.
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
     ActorKindEnum:
       enum:
       - human
@@ -3889,6 +4343,23 @@ components:
         * `WON` - WON
         * `LOST` - LOST
         * `CANCELLED` - CANCELLED
+    CaseWork:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        promises:
+          type: array
+          items:
+            $ref: '#/components/schemas/Promise'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - promises
+      - tasks
     ChangePassword:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4042,6 +4513,19 @@ components:
       required:
       - stage_id
       - version
+    ChangedTask:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        task:
+          $ref: '#/components/schemas/TaskData'
+      required:
+      - task
+      - version
     ChannelEnum:
       enum:
       - EMAIL
@@ -4139,6 +4623,40 @@ components:
         * `money` - money
         * `team` - team
         * `company` - company
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author_id
+      - author_name
+      - created_at
+      - id
+      - text
+    CommentPage:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        has_more:
+          type: boolean
+      required:
+      - comments
+      - has_more
     Consent:
       type: object
       properties:
@@ -4690,6 +5208,48 @@ components:
       required:
       - message
       - rule
+    MyWork:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        broken_promises:
+          type: array
+          items:
+            $ref: '#/components/schemas/Promise'
+        has_more:
+          type: boolean
+      required:
+      - broken_promises
+      - has_more
+      - tasks
+    NamedCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - number
+      - title
+    NamedCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     NewCase:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4727,6 +5287,22 @@ components:
           maxLength: 100
       required:
       - name
+    NewComment:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+        mentioned:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+      required:
+      - text
     NewCustomer:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4790,6 +5366,18 @@ components:
       required:
       - credential
       - name
+    NewPromise:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        promise:
+          $ref: '#/components/schemas/PromiseData'
+        about:
+          $ref: '#/components/schemas/About'
+      required:
+      - about
+      - promise
     NewRate:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4815,6 +5403,19 @@ components:
       required:
       - rate
       - service
+    NewTask:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        task:
+          $ref: '#/components/schemas/TaskData'
+        about:
+          allOf:
+          - $ref: '#/components/schemas/About'
+          nullable: true
+      required:
+      - task
     NextStep:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4858,6 +5459,16 @@ components:
     NullEnum:
       enum:
       - null
+    Origin:
+      enum:
+      - PERSON
+      - AGENT
+      - RULE
+      type: string
+      description: |-
+        * `PERSON` - PERSON
+        * `AGENT` - AGENT
+        * `RULE` - RULE
     Outcome:
       enum:
       - WON
@@ -5287,6 +5898,73 @@ components:
       - unit
       - vat_rate
       - version
+    Promise:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        promised_by:
+          type: string
+          format: uuid
+        promised_by_name:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+        kept_at:
+          type: string
+          format: date-time
+          nullable: true
+        contact_id:
+          type: string
+          format: uuid
+          nullable: true
+        case:
+          allOf:
+          - $ref: '#/components/schemas/NamedCase'
+          nullable: true
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/NamedCustomer'
+          nullable: true
+        has_hidden_customer:
+          type: boolean
+      required:
+      - case
+      - contact_id
+      - customer
+      - due_at
+      - has_hidden_customer
+      - id
+      - kept_at
+      - promised_by
+      - promised_by_name
+      - text
+    PromiseData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 300
+        promised_by:
+          type: string
+          format: uuid
+        due_at:
+          type: string
+          format: date-time
+        contact_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - due_at
+      - promised_by
+      - text
     PurchasePrice:
       type: object
       properties:
@@ -5639,6 +6317,70 @@ components:
         * `regon` - regon
         * `short_name` - short_name
         * `source` - source
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        title:
+          type: string
+        assignee_id:
+          type: string
+          format: uuid
+        assignee_name:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+        done_at:
+          type: string
+          format: date-time
+          nullable: true
+        origin:
+          $ref: '#/components/schemas/Origin'
+        case:
+          allOf:
+          - $ref: '#/components/schemas/NamedCase'
+          nullable: true
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/NamedCustomer'
+          nullable: true
+        has_hidden_customer:
+          type: boolean
+      required:
+      - assignee_id
+      - assignee_name
+      - case
+      - customer
+      - done_at
+      - due_at
+      - has_hidden_customer
+      - id
+      - origin
+      - title
+      - version
+    TaskData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        title:
+          type: string
+          maxLength: 300
+        assignee_id:
+          type: string
+          format: uuid
+        due_at:
+          type: string
+          format: date-time
+      required:
+      - assignee_id
+      - due_at
+      - title
     TextSizeEnum:
       enum:
       - normal

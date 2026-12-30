@@ -13,6 +13,8 @@ from apps.cases.tests.builders import case_with_everything
 from apps.catalog.permissions import MODULE as CATALOG
 from apps.catalog.tests.builders import catalog_with_everything
 from apps.customers.tests.builders import customer_with_everything
+from apps.tasks.permissions import MODULE as TASKS
+from apps.tasks.tests.builders import work_with_everything
 from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
@@ -114,6 +116,15 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/menu"): LOGGED_IN,
     ("GET", "api/v1/notifications"): LOGGED_IN,
     ("POST", "api/v1/notifications/read"): LOGGED_IN,
+    ("POST", "api/v1/tasks"): SELLERS,
+    ("GET", "api/v1/tasks/mine"): SELLERS,
+    ("PUT", "api/v1/tasks/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/tasks/<uuid:pk>/done"): SELLERS,
+    ("GET", "api/v1/tasks/cases/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/tasks/cases/<uuid:pk>/comments"): SELLERS,
+    ("POST", "api/v1/tasks/cases/<uuid:pk>/comments"): SELLERS,
+    ("POST", "api/v1/promises"): SELLERS,
+    ("POST", "api/v1/promises/<uuid:pk>/kept"): SELLERS,
 }
 
 
@@ -162,6 +173,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     modules.register(BRIDGE)
     modules.register(CATALOG)
     modules.register(CASES)
+    modules.register(TASKS)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -188,6 +200,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         customer_with_everything(user, passkey.pk)
         catalog_with_everything(passkey.pk)
         case_with_everything(user, passkey.pk)
+        work_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value

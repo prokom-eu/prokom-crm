@@ -6,8 +6,10 @@ from uuid import UUID
 
 import pytest
 
+from apps.cases.application.work import named_cases
 from apps.cases.models import Case
 from apps.cases.tests.builders import led_by
+from apps.customers.models import Customer
 from apps.customers.tests.builders import SHOPS, as_, boss, customer, merged, seller
 from apps.tasks.application import commands, queries
 from apps.tasks.application.dto import CUSTOMER, PromiseData, TaskData, about_case
@@ -50,9 +52,9 @@ ACTIONS: dict[str, Callable[[Context, UUID], object]] = {
     "tasks.finish": lambda ctx, case: commands.finish_task(ctx, task_id=_only(Task, case)),
 }
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
-    "broken_promises": lambda user, _case: queries.broken_promises(user, now=TOMORROW),
-    "comments_on": queries.comments_on,
-    "tasks_to_do": lambda user, _case: queries.tasks_to_do(user),
+    "case_comments": queries.case_comments,
+    "case_work": queries.case_work,
+    "my_work": lambda user, _case: queries.my_work(user, now=TOMORROW),
 }
 
 
@@ -99,12 +101,61 @@ def test_person_of_another_line_changes_nothing(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", QUERIES)
-def test_queries_ask_for_the_right_and_the_line(name: str) -> None:
-    case = busy_case()
-
-    assert QUERIES[name](seller(SHOPS, email="sklep@example.test"), case) == []
+def test_queries_ask_for_the_right(name: str) -> None:
     with pytest.raises(AccessDeniedError):
-        QUERIES[name](seller(email="lada@example.test", role=Role.SHOP), case)
+        QUERIES[name](seller(email="lada@example.test", role=Role.SHOP), busy_case())
+
+
+@pytest.mark.parametrize("name", ["case_comments", "case_work"])
+def test_card_of_a_case_of_another_line_stays_closed(name: str) -> None:
+    outsider = seller(SHOPS, email="sklep@example.test")
+
+    for case in (busy_case(), new_id()):
+        with pytest.raises(RecordDeniedError):
+            QUERIES[name](outsider, case)
+
+
+def test_line_taken_away_empties_the_list_of_the_person() -> None:
+    """The tasks are still theirs, so only the rule of records hides them."""
+    anna, hotel = seller(), ObjectRef(CUSTOMER, customer().pk)
+    case = led_by(anna).pk
+    task_for(anna, case)
+    promise_of(anna, case)
+    word = PromiseData(text="Oddzwonię", promised_by=anna.pk, due_at=TOMORROW)
+    commands.add_task(as_(anna), task=_task(anna.pk), about=hotel)
+    commands.give_promise(as_(anna), promise=word, about=hotel)
+    before = queries.my_work(anna, now=TOMORROW)
+    assert (len(before.tasks), len(before.broken_promises)) == (2, 2)
+
+    anna.access_switches.all().delete()
+
+    after = queries.my_work(anna, now=TOMORROW)
+    assert (after.tasks, after.broken_promises) == ((), ())
+
+
+def test_customer_moved_to_another_line_has_no_name_at_a_task() -> None:
+    anna, moved = seller(), customer("Sklep Zmyślony")
+    case = led_by(boss(), customer_id=moved.pk).pk
+    task_for(boss(), case)
+    promise_of(boss(), case)
+    Customer.objects.filter(pk=moved.pk).update(lines=[SHOPS])
+
+    work = queries.case_work(anna, case)
+
+    [task], [promise] = work.tasks, work.promises
+    assert (task.customer, promise.customer) == (None, None)
+    assert (task.has_hidden_customer, promise.has_hidden_customer) == (True, True)
+    seen_by_boss = queries.case_work(boss(), case)
+    assert not any(row.has_hidden_customer for row in seen_by_boss.tasks)
+
+
+def test_names_of_cases_are_only_for_those_who_see_them() -> None:
+    case = busy_case()
+    outsider = seller(SHOPS, email="sklep@example.test")
+    without_right = seller(email="lada@example.test", role=Role.SHOP)
+
+    assert named_cases(outsider, [case]) == named_cases(without_right, [case]) == {}
+    assert named_cases(boss(), [case]).keys() == {case}
 
 
 def test_private_task_is_seen_by_the_two_it_concerns() -> None:
