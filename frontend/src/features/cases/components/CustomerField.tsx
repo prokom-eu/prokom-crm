@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useCustomerSearch } from "@/features/customers/hooks/useCustomerSearch";
+import { LoadProblem } from "@/features/forms/components/LoadProblem";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Skeleton } from "@/shared/ui/Skeleton";
@@ -9,6 +10,8 @@ import { texts } from "../texts";
 
 const { add } = texts;
 const MOST = 5;
+// why: klik usuwa kliknięty przycisk, a fokus nie ma wracać na początek okna.
+const focusIt = (element: HTMLElement | null) => element?.focus();
 
 interface Known {
   id: string;
@@ -19,6 +22,7 @@ interface Known {
 export function CustomerField({ error }: { error?: string | undefined }) {
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<Known | null>(null);
+  const [isChanging, setIsChanging] = useState(false);
   if (chosen)
     return (
       <div>
@@ -26,10 +30,12 @@ export function CustomerField({ error }: { error?: string | undefined }) {
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0">{chosen.name}</span>
           <Button
+            ref={focusIt}
             tone="quiet"
             size="inRow"
             onClick={() => {
               setChosen(null);
+              setIsChanging(true);
             }}
           >
             {add.change}
@@ -42,6 +48,7 @@ export function CustomerField({ error }: { error?: string | undefined }) {
   return (
     <div className="flex flex-col gap-2">
       <Field
+        ref={isChanging ? focusIt : undefined}
         label={add.customer}
         hint={add.customerHint}
         type="search"
@@ -61,8 +68,9 @@ export function CustomerField({ error }: { error?: string | undefined }) {
 }
 
 function Found({ typed, onChoose }: { typed: string; onChoose: (customer: Known) => void }) {
-  const { rows, isSearching } = useCustomerSearch("ALL", typed);
+  const { found, rows, isSearching } = useCustomerSearch("ALL", typed);
   if (isSearching && !rows) return <Skeleton label={add.searching} />;
+  if (found.isError) return <LoadProblem question={found} />;
   if (!rows?.length) return <p role="status">{!isSearching && add.noCustomer}</p>;
   return (
     <ul className="flex flex-col">

@@ -14,7 +14,7 @@ interface Props {
   canEdit: boolean;
 }
 
-/** Te same sprawy na dwa sposoby. */
+/** Te same sprawy na dwa sposoby. Zostaje przy pustej liście, bo okno może właśnie mówić, dlaczego. */
 export function CaseViews({ view, rows, processes, canEdit }: Props) {
   const { asked, ask, move, isMoving, placed } = useMove();
   const shown = placed(rows);
@@ -23,30 +23,38 @@ export function CaseViews({ view, rows, processes, canEdit }: Props) {
   };
   return (
     <>
-      {view === "list" ? (
+      {rows.length > 0 && view === "list" && (
         <Card>
-          <CasesTable rows={shown} processes={processes} canEdit={canEdit} onMove={open} />
+          <CasesTable
+            rows={shown}
+            processes={processes}
+            canEdit={canEdit}
+            isMoving={isMoving}
+            onMove={open}
+          />
         </Card>
-      ) : (
+      )}
+      {view === "board" &&
         boardsOf(processes, shown).map((board) => (
           <CaseBoard
             key={board.name}
             board={board}
             canEdit={canEdit}
+            isMoving={isMoving}
             onMove={open}
             onDrop={(row, stage) => {
               move({ row, stage, confirmed: [] });
             }}
           />
-        ))
-      )}
+        ))}
       {asked && (
         <MoveDialog
           key={asked.row.id}
+          asked={asked}
           // Po odświeżeniu listy następna próba idzie z aktualną wersją sprawy.
-          asked={{ ...asked, row: rows.find(({ id }) => id === asked.row.id) ?? asked.row }}
+          current={rows.find(({ id }) => id === asked.row.id)}
           processes={processes}
-          isMoving={isMoving}
+          isMoving={isMoving(asked.row)}
           onMove={move}
           onClose={() => {
             ask(null);

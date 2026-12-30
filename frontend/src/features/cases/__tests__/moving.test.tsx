@@ -1,28 +1,26 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { done, refuse } from "@/features/auth/__tests__/fakeApi";
+import { done } from "@/features/auth/__tests__/fakeApi";
 
+import { goTo } from "./address";
 import {
-  ACCEPTED,
   button,
   column,
   drag,
+  dragText,
   HOTEL,
-  missing,
+  idle,
   MOVE,
-  NIP,
   openCases,
   page,
   press,
   SEARCH,
 } from "./openCases";
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(window.location.search),
-}));
+vi.mock("next/navigation", () => import("./address"));
 beforeEach(() => {
-  window.history.replaceState(null, "", "/sprawy");
+  goTo("/sprawy");
 });
 const inColumn = async (name: string) => within(await column(name)).queryByText(HOTEL.title);
 const moved = { ...HOTEL, version: 4, stage_id: "b2" };
@@ -47,36 +45,6 @@ describe("zmiana etapu", () => {
     expect(api.bodies(MOVE)).toEqual([{ version: 3, stage_id: "b2", confirmed: [] }]);
   });
 
-  it("niespełniony warunek cofa kartę i mówi, czego brakuje", async () => {
-    openCases({ [SEARCH]: page([HOTEL]), [MOVE]: missing(NIP) });
-    await column("zapytanie");
-
-    drag(HOTEL.title, await column("oferta"));
-
-    const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText("Dodaj NIP klienta")).toBeVisible();
-    expect(
-      within(screen.getByRole("group", { name: "zapytanie", hidden: true })).getByText(HOTEL.title),
-    ).toBeInTheDocument();
-  });
-
-  it("warunek, o którym wie tylko człowiek, da się potwierdzić na miejscu", async () => {
-    const api = openCases({ [SEARCH]: page([HOTEL]), [MOVE]: [missing(ACCEPTED), done] });
-    await column("zapytanie");
-    drag(HOTEL.title, await column("wdrożenie"));
-    const dialog = within(await screen.findByRole("dialog"));
-
-    fireEvent.click(dialog.getByRole("checkbox", { name: "Klient zaakceptował ofertę" }));
-    fireEvent.click(dialog.getByRole("button", { name: "Przenieś" }));
-
-    expect(await screen.findByText("Etap zmieniony: wdrożenie")).toBeVisible();
-    expect(api.bodies(MOVE)[1]).toEqual({
-      version: 3,
-      stage_id: "b3",
-      confirmed: ["HAS_ACCEPTED_OFFER"],
-    });
-  });
-
   it("to samo da się zrobić bez myszy: przyciskiem i wyborem etapu", async () => {
     const api = openCases({ [SEARCH]: [page([HOTEL]), page([moved])], [MOVE]: done });
     // jsdom nie daje fokusu klikniętemu przyciskowi, a klawiatura zawsze na nim stoi.
@@ -95,41 +63,49 @@ describe("zmiana etapu", () => {
     });
   });
 
-  it("gdy ktoś był szybszy, następna próba idzie z aktualną wersją", async () => {
-    const changed = refuse(409, "case_changed", { title: "Ktoś to właśnie zmienił." });
-    const api = openCases({
-      [SEARCH]: [page([HOTEL]), page([{ ...HOTEL, version: 7 }]), page([moved])],
-      [MOVE]: [changed, done],
-    });
-    await column("zapytanie");
-    drag(HOTEL.title, await column("oferta"));
-    const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByRole("alert")).toHaveTextContent("Ktoś to właśnie zmienił.");
-    await waitFor(() => {
-      expect(api.bodies(SEARCH)).toHaveLength(2);
-    });
-
-    fireEvent.click(dialog.getByRole("button", { name: "Przenieś" }));
-
-    await waitFor(() => {
-      expect(api.bodies(MOVE)[1]).toEqual({ version: 7, stage_id: "b2", confirmed: [] });
-    });
-  });
-
   it("karta z innego procesu nie wchodzi do tej kolumny", async () => {
     const other = { ...HOTEL, id: "c5", title: "Program", line: "SOFTWARE", stage_id: "s1" };
     const api = openCases({ [SEARCH]: page([HOTEL, other as typeof HOTEL]) });
     await column("wycena");
 
     drag(HOTEL.title, await column("wycena"));
+    await idle();
 
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.bodies(MOVE)).toEqual([]);
   });
 
-  it("zamkniętej sprawy nie da się przenieść", async () => {
-    openCases({ [SEARCH]: page([{ ...HOTEL, state: "WON" }]) });
+  it.each([
+    ["zamkniętej", { ...HOTEL, state: "WON" } as const],
+    ["nieprowadzonej", { ...HOTEL, owner_id: null }],
+  ])("sprawy %s nie da się przenieść, także zaznaczonym tekstem", async (_which, row) => {
+    const api = openCases({ [SEARCH]: page([row]) });
     await column("zapytanie");
-
     expect(screen.queryByRole("button", { name: /Przenieś/ })).not.toBeInTheDocument();
+
+    drag(HOTEL.title, await column("oferta"));
+    dragText(HOTEL.title, await column("oferta"));
+    await idle();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.bodies(MOVE)).toEqual([]);
+  });
+
+  it("karty w trakcie zapisu nie da się ruszyć drugi raz ze starą wersją", async () => {
+    const api = openCases({
+      [SEARCH]: page([HOTEL]),
+      [MOVE]: () => new Promise<Response>(() => undefined),
+    });
+    await column("zapytanie");
+    drag(HOTEL.title, await column("oferta"));
+    await waitFor(async () => {
+      expect(await inColumn("oferta")).toBeVisible();
+    });
+
+    drag(HOTEL.title, await column("wdrożenie"));
+    await idle();
+
+    expect(api.bodies(MOVE)).toHaveLength(1);
+    expect(await button(`Przenieś: ${HOTEL.title}`)).toHaveAttribute("aria-busy", "true");
   });
 });

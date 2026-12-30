@@ -6,6 +6,7 @@ import { CUSTOMERS_VIEW } from "@/features/customers/permissions";
 import { ChoiceField } from "@/features/forms/components/ChoiceField";
 import { FormDialog } from "@/features/forms/components/FormDialog";
 import { queryKeys } from "@/shared/api/queryKeys";
+import { ApiProblem } from "@/shared/api/problem";
 import { LINES } from "@/shared/lines";
 import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
@@ -16,13 +17,14 @@ import { SOURCES, texts } from "../texts";
 import { CustomerField } from "./CustomerField";
 
 const { add } = texts;
+const nameFor = ({ line, kind }: Process) => `${line} ${kind}`;
 
 export function NewCase({ processes }: { processes: Process[] }) {
   const { data: me } = useMe();
   const seesCustomers = me?.permissions.includes(CUSTOMERS_VIEW) ?? false;
-  const options = processes.map(({ line, kind, name }, index) => ({
-    value: String(index),
-    label: kind === "SALE" ? LINES[line] : name,
+  const options = processes.map((process) => ({
+    value: nameFor(process),
+    label: process.kind === "SALE" ? LINES[process.line] : process.name,
   }));
   return (
     <FormDialog
@@ -39,8 +41,11 @@ export function NewCase({ processes }: { processes: Process[] }) {
         </Button>
       }
       save={(read, key, known) => {
-        const process = known[Number(read("process") || NaN)];
-        if (!process) return Promise.reject(new Error("no process"));
+        const process = known.find((one) => nameFor(one) === read("process"));
+        if (!process)
+          return Promise.reject(
+            new ApiProblem(400, { code: "invalid", errors: { process: [add.noLine] } }),
+          );
         return addCase(
           {
             line: process.line,
@@ -70,7 +75,9 @@ export function NewCase({ processes }: { processes: Process[] }) {
             label={add.line}
             name="process"
             options={options}
-            start={options[0]?.value ?? ""}
+            // why: linii nie da się potem zmienić, więc nikt nie wybiera jej przez przeoczenie.
+            start={options.length === 1 ? (options[0]?.value ?? "") : ""}
+            error={mistake("process")}
           />
           {seesCustomers && <CustomerField error={mistake("case.customer_id")} />}
           <TextArea label={add.need} name="description" maxLength={5000} />

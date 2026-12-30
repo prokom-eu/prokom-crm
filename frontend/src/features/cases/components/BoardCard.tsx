@@ -12,17 +12,20 @@ import { CaseActions } from "./CaseActions";
 interface Props {
   row: CaseRow;
   canEdit: boolean;
+  isMoving: boolean;
   onMove: (row: CaseRow) => void;
   onDrag: (row: CaseRow | null) => void;
 }
 
-export function BoardCard({ row, canEdit, onMove, onDrag }: Props) {
+export function BoardCard({ row, canEdit, isMoving, onMove, onDrag }: Props) {
   const { tone, text } = dueOf(row);
-  const canMove = canEdit && row.state === "OPEN" && row.owner_id !== null;
+  const canMove = canEdit && row.state === "OPEN" && row.owner_id !== null && !isMoving;
   return (
     <li
       draggable={canMove}
       onDragStart={(event) => {
+        // why: zaznaczony tekst da się ciągnąć zawsze, także z karty, której nie wolno ruszyć.
+        if (!canMove || event.target !== event.currentTarget) return;
         // why: bez żadnych danych Firefox nie zaczyna przeciągania.
         event.dataTransfer.setData("text/plain", row.number);
         event.dataTransfer.effectAllowed = "move";
@@ -49,7 +52,7 @@ export function BoardCard({ row, canEdit, onMove, onDrag }: Props) {
       </div>
       <div className="flex w-full items-center justify-between gap-2">
         <Owner name={row.owner_name} />
-        {canEdit && <CaseActions row={row} onMove={onMove} />}
+        {canEdit && <CaseActions row={row} isMoving={isMoving} onMove={onMove} />}
       </div>
     </li>
   );

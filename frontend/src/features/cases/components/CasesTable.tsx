@@ -14,10 +14,11 @@ interface Props {
   rows: CaseRow[];
   processes: Process[];
   canEdit: boolean;
+  isMoving: (row: CaseRow) => boolean;
   onMove: (row: CaseRow) => void;
 }
 
-export function CasesTable({ rows, processes, canEdit, onMove }: Props) {
+export function CasesTable({ rows, processes, canEdit, isMoving, onMove }: Props) {
   const stages = new Map(
     processes.flatMap((process) => process.stages.map(({ id, name }) => [id, name] as const)),
   );
@@ -66,7 +67,7 @@ export function CasesTable({ rows, processes, canEdit, onMove }: Props) {
       key: "actions",
       header: columns.actions,
       isShort: true,
-      cell: (row) => <CaseActions row={row} onMove={onMove} />,
+      cell: (row) => <CaseActions row={row} isMoving={isMoving(row)} onMove={onMove} />,
     });
   return (
     <DataTable caption={texts.title} columns={shown} rows={rows} rowKey={({ id }) => id} isWide />

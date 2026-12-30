@@ -19,9 +19,11 @@ async function fitsEverywhere(page: Page) {
 }
 
 test("sprawa przechodzi między etapami myszą i klawiaturą, w obu widokach", async ({ page }) => {
+  // Kontrast w połowie pojawiania się okna to nie jest kontrast okna.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await logIn(page.request, await personWithPhone({ role: "OWNER" }));
   await page.goto("/sprawy");
-  const title = `Kamery na parkingu ${randomUUID().slice(0, 8)}`;
+  const title = `Kamera przy magazynie ${randomUUID().slice(0, 8)}`;
   await addCase(page, title);
   await page.getByLabel("Numer albo temat").fill(title);
   const move = page.getByRole("button", { name: `Przenieś: ${title}` });
@@ -39,9 +41,18 @@ test("sprawa przechodzi między etapami myszą i klawiaturą, w obu widokach", a
 
   await move.focus();
   await page.keyboard.press("Enter");
-  await expect(dialog.getByRole("radio", { name: "oferta" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  // Radix ustawia fokus na przycisku zamknięcia, a dalej prowadzi już sam Tab.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(dialog.getByRole("radio", { name: "kwalifikacja" })).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(stage("kwalifikacja").getByText(title)).toBeVisible();
   await expect(move).toBeFocused();
+
+  await stage("kwalifikacja").getByText(title).dragTo(stage("zapytanie"));
+  await expect(stage("zapytanie").getByText(title)).toBeVisible();
+  await expect(dialog).toBeHidden();
 
   await page.getByRole("radio", { name: "Lista" }).click();
   await expect(page.getByRole("table", { name: "Sprawy" }).getByText(title)).toBeVisible();

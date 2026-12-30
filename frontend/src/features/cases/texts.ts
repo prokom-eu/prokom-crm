@@ -10,9 +10,7 @@ export const SOURCES: Record<CaseSource, string> = {
 };
 
 /** Co potwierdza człowiek. Resztę system widzi sam i mówi, co uzupełnić. */
-export const CONFIRMED: Record<GateRule, string> = {
-  HAS_NIP: "Klient ma NIP",
-  HAS_NEED: "Potrzeba jest opisana",
+export const CONFIRMED: Partial<Record<GateRule, string>> = {
   HAS_SITE_PHOTOS: "Zdjęcia z wizji są zrobione",
   HAS_SITE_NOTE: "Notatka z wizji jest zapisana",
   HAS_WRITTEN_SCOPE: "Zakres jest spisany",
@@ -67,14 +65,16 @@ export const texts = {
     missing: "Zanim sprawa przejdzie dalej:",
     confirm: "Potwierdź, jeśli to już jest",
     submit: "Przenieś",
+    gone: "Tej sprawy nie ma już w tym widoku. Zamknij okno i znajdź ją w innym.",
     done: (stage: string) => `Etap zmieniony: ${stage}`,
   },
   add: {
     open: "Nowa sprawa",
     text: "Opiekunem zostanie osoba, która pierwsza kliknie „Biorę”.",
     title: "O co chodzi",
-    titleHint: "Na przykład: Wi-Fi dla 14 pokoi",
+    titleHint: "Na przykład: Zasięg w nowym skrzydle",
     line: "Linia",
+    noLine: "Wybierz linię.",
     customer: "Klient",
     customerHint: "Nazwa, NIP, telefon albo e-mail. Można dodać później.",
     noCustomer: "Nie ma takiego klienta. Możesz go dodać później.",

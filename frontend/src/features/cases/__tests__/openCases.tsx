@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 
 import { refuse } from "@/features/auth/__tests__/fakeApi";
 import { open as openWith } from "@/features/customers/__tests__/openCustomers";
@@ -22,6 +22,7 @@ const stage = (id: string, name: string, gates: object[] = [], is_final = false)
 });
 export const NIP = gate("HAS_NIP", "Dodaj NIP klienta", false);
 export const ACCEPTED = gate("HAS_ACCEPTED_OFFER", "Poczekaj, aż klient zaakceptuje ofertę", true);
+export const DATE = gate("HAS_AGREED_DATE", "Ustal termin z klientem", true);
 export const CHOICES = {
   processes: [
     {
@@ -31,7 +32,7 @@ export const CHOICES = {
       stages: [
         stage("b1", "zapytanie"),
         stage("b2", "oferta", [NIP]),
-        stage("b3", "wdrożenie", [ACCEPTED]),
+        stage("b3", "wdrożenie", [ACCEPTED, DATE]),
       ],
     },
     {
@@ -48,7 +49,7 @@ export const HOTEL: CaseRow = {
   id: "c1",
   version: 3,
   number: "S/2026/00001",
-  title: "Wi-Fi dla 14 pokoi",
+  title: "Zasięg w nowym skrzydle",
   line: "BIZNES",
   kind: "SALE",
   stage_id: "b1",
@@ -56,7 +57,7 @@ export const HOTEL: CaseRow = {
   customer: { id: "k1", name: "Pensjonat Zmyślony" },
   owner_id: ME.id,
   owner_name: "Paulina Próbna",
-  next_step: "Zadzwoń do pani Anny",
+  next_step: "Wyślij pytania o zakres",
   next_step_at: "2099-01-05T11:00:00Z",
   answer_by: "2099-01-05T11:00:00Z",
   answered_at: null,
@@ -66,7 +67,7 @@ export const FREE: CaseRow = {
   ...HOTEL,
   id: "c2",
   number: "S/2026/00002",
-  title: "Druga kasa na sezon",
+  title: "Kasa do budki z goframi",
   customer: null,
   owner_id: null,
   owner_name: "",
@@ -87,13 +88,27 @@ type Answers = Parameters<typeof openWith>[1];
 export const openCases = (answers: Answers, permissions = SELLER) =>
   openWith(<CasesScreen />, { "GET cases/choices": CHOICES, ...answers }, permissions);
 
+/** Czas na zapis, którego ma nie być: bez niego test nie zauważyłby, że jednak poszedł. */
+export const idle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
 /** Kolumna tablicy po nazwie etapu. */
 export const column = async (name: string) => screen.findByRole("group", { name });
 
-/** Przeciągnięcie myszą. jsdom nie ma `DataTransfer`, więc wystarcza namiastka. */
-export function drag(title: string, target: HTMLElement) {
+const cardOf = (title: string) => {
   const card = screen.getByText(title).closest("li");
   if (!card) throw new Error("no card");
+  return card;
+};
+/** Przeciągnięcie karty myszą. */
+export const drag = (title: string, target: HTMLElement) => {
+  dragFrom(cardOf(title), target);
+};
+/** Przeciągnięcie zaznaczonego tekstu: przeglądarka pozwala na to na każdej karcie. */
+export const dragText = (title: string, target: HTMLElement) => {
+  dragFrom(screen.getByText(title), target);
+};
+function dragFrom(card: HTMLElement, target: HTMLElement) {
+  // jsdom nie ma `DataTransfer`, więc wystarcza namiastka.
   const dataTransfer = { setData: () => undefined, effectAllowed: "", dropEffect: "" };
   fireEvent.dragStart(card, { dataTransfer });
   fireEvent.dragOver(target, { dataTransfer });

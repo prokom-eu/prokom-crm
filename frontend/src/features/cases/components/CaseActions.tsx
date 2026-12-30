@@ -6,11 +6,12 @@ import { texts } from "../texts";
 
 interface Props {
   row: CaseRow;
+  isMoving: boolean;
   onMove: (row: CaseRow) => void;
 }
 
 /** To samo co przeciąganie, tylko przyciskiem: dla klawiatury i telefonu. */
-export function CaseActions({ row, onMove }: Props) {
+export function CaseActions({ row, isMoving, onMove }: Props) {
   const { mutate: take, isPending } = useTake();
   if (row.state !== "OPEN") return null;
   // Etap zmienia się dopiero, gdy ktoś prowadzi sprawę.
@@ -32,6 +33,7 @@ export function CaseActions({ row, onMove }: Props) {
     <Button
       size="inRow"
       tone="quiet"
+      busy={isMoving}
       id={`move-${row.id}`}
       aria-label={`${texts.move.open}: ${row.title}`}
       onClick={() => {

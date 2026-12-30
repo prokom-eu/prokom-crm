@@ -15,11 +15,14 @@ test("sprawy: tablica, lista, nowa sprawa i brakujący warunek", async ({ page }
   await page.getByRole("button", { name: "Dodaj klienta" }).click();
   await expect(page.getByRole("heading", { name: customer, level: 1 })).toBeVisible();
   await page.goto("/sprawy");
-  await addCase(page, "Wi-Fi dla 14 pokoi", { customer });
-  await addCase(page, "Druga kasa na sezon", { isTaken: false });
-  await addCase(page, "Kamery na parkingu", { customer });
+  await addCase(page, "Zasięg w nowym skrzydle", { customer });
+  await addCase(page, "Kasa do budki z goframi", { isTaken: false });
+  await addCase(page, "Kamera przy magazynie", { customer });
 
-  await page.getByRole("button", { name: "Przenieś: Kamery na parkingu", exact: true }).first().click();
+  await page
+    .getByRole("button", { name: "Przenieś: Kamera przy magazynie", exact: true })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "wdrożenie" }).click();
   await dialog.getByRole("button", { name: "Przenieś" }).click();

@@ -13,11 +13,10 @@ export interface Move {
   stage: { id: string; name: string };
   confirmed: GateRule[];
 }
-/** Otwarte okno zmiany etapu. `error`: dlaczego poprzednia próba się nie udała. */
+/** Otwarte okno zmiany etapu. `refused`: poprzednia próba i dlaczego się nie udała. */
 export interface Asked {
   row: CaseRow;
-  stage?: Move["stage"];
-  error?: Error;
+  refused?: Move & { error: Error };
 }
 const MOVING = [...queryKeys.cases, "move"];
 
@@ -26,7 +25,7 @@ export function useMove() {
   const client = useQueryClient();
   const toast = useToast();
   const [asked, setAsked] = useState<Asked | null>(null);
-  const { mutate, isPending } = useMutation({
+  const { mutate } = useMutation({
     mutationKey: MOVING,
     mutationFn: ({ row, stage, confirmed }: Move) =>
       changeStage(row.id, { version: row.version, stage_id: stage.id, confirmed }),
@@ -36,8 +35,8 @@ export function useMove() {
       setAsked((open) => (open?.row.id === row.id ? null : open));
       toast.show(texts.move.done(stage.name));
     },
-    onError: (error, { row, stage }) => {
-      setAsked({ row, stage, error });
+    onError: (error, move) => {
+      setAsked({ row: move.row, refused: { ...move, error } });
       if (isOutdated(error)) void client.invalidateQueries({ queryKey: queryKeys.cases });
     },
   });
@@ -51,5 +50,7 @@ export function useMove() {
       const move = moving.findLast((one) => one.row.id === row.id);
       return move ? { ...row, stage_id: move.stage.id } : row;
     });
-  return { asked, ask: setAsked, move: mutate, isMoving: isPending, placed };
+  /** Nowa wersja sprawy przyjdzie dopiero po zapisie, więc do tego czasu karty nie wolno ruszyć. */
+  const isMoving = ({ id }: CaseRow) => moving.some(({ row }) => row.id === id);
+  return { asked, ask: setAsked, move: mutate, isMoving, placed };
 }

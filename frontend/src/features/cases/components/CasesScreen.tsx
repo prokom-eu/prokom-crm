@@ -34,7 +34,7 @@ export function CasesScreen() {
   if (isRefused(found.error) || isRefused(choices.error)) return <MissingScreen />;
 
   const processes = choices.data?.processes;
-  const isEmpty = !isSearching && rows?.length === 0;
+  const isEmpty = processes && !isSearching && rows?.length === 0;
   const hasFilter = addressOf({ ...filters, view: "board" }) !== addressOf(NO_FILTERS);
   const failed = [found, choices].find((question) => question.isError && !question.data);
   return (
@@ -77,14 +77,15 @@ export function CasesScreen() {
         />
       )}
       {found.hasNextPage && <p>{texts.notAll}</p>}
-      {rows && rows.length > 0 && processes && (
+      {rows && processes && (
         <CaseViews view={filters.view} rows={rows} processes={processes} canEdit={canEdit} />
       )}
-      {found.isFetchNextPageError && <ErrorNote error={found.error} />}
+      {(found.isFetchNextPageError || found.isRefetchError) && <ErrorNote error={found.error} />}
       {found.hasNextPage && (
         <Button
           tone="neutral"
-          busy={found.isFetchingNextPage}
+          // why: doczytanie w trakcie odświeżania przerwałoby je i zostawiło stare wersje spraw.
+          busy={found.isFetching}
           onClick={() => {
             void found.fetchNextPage();
           }}

@@ -8,12 +8,13 @@ import { BoardCard } from "./BoardCard";
 interface Props {
   board: Board;
   canEdit: boolean;
+  isMoving: (row: CaseRow) => boolean;
   onMove: (row: CaseRow) => void;
   onDrop: (row: CaseRow, stage: Column) => void;
 }
 
 /** Etapy jednego procesu obok siebie. Przeciągnięcie zmienia etap. */
-export function CaseBoard({ board, canEdit, onMove, onDrop }: Props) {
+export function CaseBoard({ board, canEdit, isMoving, onMove, onDrop }: Props) {
   const [dragged, setDragged] = useState<CaseRow | null>(null);
   const [over, setOver] = useState("");
   return (
@@ -63,6 +64,7 @@ export function CaseBoard({ board, canEdit, onMove, onDrop }: Props) {
                     key={row.id}
                     row={row}
                     canEdit={canEdit}
+                    isMoving={isMoving(row)}
                     onMove={onMove}
                     onDrag={setDragged}
                   />
