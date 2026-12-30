@@ -3,6 +3,7 @@ import { answerOf } from "@/shared/api/problem";
 import type { components } from "@/shared/api/schema";
 
 type Schemas = components["schemas"];
+export type Case = Schemas["Case"];
 export type CaseRow = Schemas["CaseRow"];
 export type CaseSearch = Schemas["CaseSearch"];
 export type CaseSource = Schemas["CaseSource"];
@@ -28,3 +29,27 @@ export const takeCase = (id: string) =>
 
 export const changeStage = (id: string, body: Schemas["ChangedStage"]) =>
   answerOf(api.PUT("/api/v1/cases/{id}/stage", { params: at(id), body }));
+
+export const fetchCase = (id: string) =>
+  answerOf(api.GET("/api/v1/cases/{id}", { params: at(id) }));
+
+export const changeCase = (id: string, body: Schemas["ChangedCase"]) =>
+  answerOf(api.PUT("/api/v1/cases/{id}", { params: at(id), body }));
+
+export const fetchOwners = async () => (await answerOf(api.GET("/api/v1/cases/owners"))).owners;
+
+export const giveCase = (id: string, owner_id: string) =>
+  answerOf(api.PUT("/api/v1/cases/{id}/owner", { params: at(id), body: { owner_id } }));
+
+export const changeNextStep = (id: string, body: Schemas["ChangedNextStep"]) =>
+  answerOf(api.PUT("/api/v1/cases/{id}/next-step", { params: at(id), body }));
+
+/** Klient dostał pierwszą odpowiedź, właśnie teraz. */
+export const answerCase = (id: string) =>
+  answerOf(api.POST("/api/v1/cases/{id}/answer", { params: at(id), body: {} }));
+
+export const closeCase = (id: string, body: Schemas["Closing"]) =>
+  answerOf(api.POST("/api/v1/cases/{id}/close", { params: at(id), body }));
+
+export const reopenCase = (id: string, body: Schemas["Reopening"]) =>
+  answerOf(api.POST("/api/v1/cases/{id}/reopen", { params: at(id), body }));

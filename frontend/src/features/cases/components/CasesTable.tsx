@@ -1,10 +1,12 @@
+import Link from "next/link";
+
 import { formatMoney } from "@/shared/format";
 import { LINES } from "@/shared/lines";
 import { type Column, DataTable } from "@/shared/ui/DataTable";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import type { CaseRow, Process } from "../api";
-import { dueOf } from "../lib/cases";
+import { caseAddress, dueOf } from "../lib/cases";
 import { texts } from "../texts";
 import { CaseActions } from "./CaseActions";
 
@@ -26,9 +28,14 @@ export function CasesTable({ rows, processes, canEdit, isMoving, onMove }: Props
     {
       key: "title",
       header: columns.title,
-      cell: ({ title, number, line }) => (
+      cell: ({ id, title, number, line }) => (
         <>
-          <span className="block font-name">{title}</span>
+          <Link
+            href={caseAddress(id)}
+            className="flex min-h-11 items-center rounded-field font-name text-primary-text"
+          >
+            {title}
+          </Link>
           <span className="block text-small text-ink-muted">
             <span className="whitespace-nowrap">{number}</span>, {LINES[line]}
           </span>

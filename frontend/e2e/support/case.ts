@@ -18,3 +18,7 @@ export async function addCase(
   await expect(dialog).toBeHidden();
   if (isTaken) await page.getByRole("button", { name: `Biorę: ${title}` }).click();
 }
+
+/** Termin za kilka dni, w zapisie pola z datą i godziną. */
+export const inDays = (days: number, time = "10:00") =>
+  `${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)}T${time}`;

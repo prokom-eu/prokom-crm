@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 import { Button } from "@/shared/ui/Button";
 
 import type { CaseRow } from "../api";
@@ -12,23 +14,9 @@ interface Props {
 
 /** To samo co przeciąganie, tylko przyciskiem: dla klawiatury i telefonu. */
 export function CaseActions({ row, isMoving, onMove }: Props) {
-  const { mutate: take, isPending } = useTake();
   if (row.state !== "OPEN") return null;
   // Etap zmienia się dopiero, gdy ktoś prowadzi sprawę.
-  if (!row.owner_id)
-    return (
-      <Button
-        size="inRow"
-        tone="quiet"
-        busy={isPending}
-        aria-label={`${texts.take.open}: ${row.title}`}
-        onClick={() => {
-          take(row.id);
-        }}
-      >
-        {texts.take.open}
-      </Button>
-    );
+  if (!row.owner_id) return <TakeCase row={row} tone="quiet" size="inRow" />;
   return (
     <Button
       size="inRow"
@@ -41,6 +29,24 @@ export function CaseActions({ row, isMoving, onMove }: Props) {
       }}
     >
       {texts.move.open}
+    </Button>
+  );
+}
+
+type Look = Pick<ComponentProps<typeof Button>, "tone" | "size">;
+
+export function TakeCase({ row, ...look }: { row: CaseRow } & Look) {
+  const { mutate: take, isPending } = useTake();
+  return (
+    <Button
+      {...look}
+      busy={isPending}
+      aria-label={`${texts.take.open}: ${row.title}`}
+      onClick={() => {
+        take(row.id);
+      }}
+    >
+      {texts.take.open}
     </Button>
   );
 }

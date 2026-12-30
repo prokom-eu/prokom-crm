@@ -18,10 +18,14 @@ interface Known {
   name: string;
 }
 
-/** Klient znaleziony po nazwie, numerze albo telefonie. W formularzu to jego identyfikator. */
-export function CustomerField({ error }: { error?: string | undefined }) {
+interface Props {
+  start?: Known | null;
+  error?: string | undefined;
+}
+
+export function CustomerField({ start = null, error }: Props) {
   const [typed, setTyped] = useState("");
-  const [chosen, setChosen] = useState<Known | null>(null);
+  const [chosen, setChosen] = useState<Known | null>(start);
   const [isChanging, setIsChanging] = useState(false);
   if (chosen)
     return (

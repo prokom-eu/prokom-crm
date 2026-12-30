@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatMoney, formatPhone, formatTime, formatWhen } from "../format";
+import {
+  formatDate,
+  formatMoney,
+  formatPhone,
+  formatTime,
+  formatWhen,
+  momentToApi,
+  momentToField,
+} from "../format";
 
 // why: Intl wstawia twarde spacje, żeby kwota nie łamała się w połowie. W teście czytamy zwykłe.
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, " ");
@@ -50,6 +58,23 @@ describe("kiedy", () => {
     const evening = new Date("2027-03-27T22:30:00Z");
 
     expect(plain(formatWhen("2027-03-28T21:00:00Z", evening))).toBe("jutro 23:00");
+  });
+});
+
+describe("chwila z pola formularza", () => {
+  it.each([
+    ["2027-01-08T10:00", "2027-01-08T09:00:00.000Z"],
+    ["2027-07-08T10:00", "2027-07-08T08:00:00.000Z"],
+    // Zaraz po zmianie czasu na letni i na zimowy.
+    ["2027-03-28T03:30", "2027-03-28T01:30:00.000Z"],
+    ["2027-10-31T03:30", "2027-10-31T02:30:00.000Z"],
+  ])("%s na zegarze firmy to %s", (typed, moment) => {
+    expect(momentToApi(typed)).toBe(moment);
+    expect(momentToField(moment)).toBe(typed);
+  });
+
+  it("puste pole zostaje puste, żeby odmówił serwer", () => {
+    expect(momentToApi("")).toBe("");
   });
 });
 

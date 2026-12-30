@@ -1,9 +1,8 @@
-import type { StatusBadge } from "@/shared/ui/StatusBadge";
-import { formatWhen } from "@/shared/format";
 import { type Line, LINES } from "@/shared/lines";
 
 import type { CaseRow, CaseSearch, CaseState, Process, Stage } from "../api";
 import { texts } from "../texts";
+import { type Due, dueAt } from "./due";
 
 export interface Filters {
   view: keyof typeof texts.views;
@@ -66,18 +65,16 @@ export const boardsOf = (processes: Process[], rows: CaseRow[]): Board[] =>
     }))
     .filter(({ columns }) => columns.some((column) => column.rows.length > 0));
 
-type Tone = Parameters<typeof StatusBadge>[0]["tone"];
-
 /** Co na sprawie widać od razu: termin albo to, jak się skończyła. */
-export function dueOf(row: CaseRow, now = new Date()): { tone: Tone; text: string } {
+export function dueOf(row: CaseRow, now = new Date()): Due {
   if (row.state !== "OPEN")
     return { tone: row.state === "WON" ? "ok" : "neutral", text: texts.outcome[row.state] };
-  const at = row.next_step_at ?? row.answer_by;
-  const when = formatWhen(at, now);
-  if (Date.parse(at) <= now.getTime()) return { tone: "danger", text: texts.late(when) };
-  const isToday = when.startsWith("dziś");
-  return { tone: isToday ? "warn" : "neutral", text: row.owner_id ? when : texts.answerBy(when) };
+  const due = dueAt(row.next_step_at ?? row.answer_by, now);
+  const isAnswer = !row.owner_id && due.tone !== "danger";
+  return isAnswer ? { ...due, text: texts.answerBy(due.text) } : due;
 }
 
 /** Do kogo należy sprawa na pierwszy rzut oka: klient, a bez niego sam temat. */
 export const nameOf = ({ customer, title }: CaseRow) => customer?.name ?? title;
+
+export const caseAddress = (id: string) => `/sprawy/${id}`;

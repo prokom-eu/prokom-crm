@@ -70,6 +70,20 @@ export function formatWhen(moment: string, now = new Date()): string {
   return `${NEAR_DAYS[distance + 1] ?? date} ${formatTime(moment)}`.replaceAll(" ", "\u00a0");
 }
 
+/** Chwila w zapisie pola `datetime-local`: „2027-01-08T10:00” na zegarze firmy. */
+export const momentToField = (moment: string) =>
+  `${companyDay(new Date(moment))}T${formatTime(moment)}`;
+
+/** Odwrotnie: to, co wpisano na zegarze firmy, jako chwila dla API. Puste zostaje puste. */
+export function momentToApi(typed: string): string {
+  if (!typed) return "";
+  const wanted = Date.parse(`${typed}Z`);
+  const shownAt = (at: number) => Date.parse(`${momentToField(new Date(at).toISOString())}Z`);
+  // why: drugi krok poprawia wynik w dniu zmiany czasu, gdy pierwszy trafił w stare przesunięcie.
+  const near = wanted - (shownAt(wanted) - wanted);
+  return new Date(near - (shownAt(near) - wanted)).toISOString();
+}
+
 /** „09:05”, według zegara firmy. */
 export function formatTime(moment: string): string {
   return time.format(new Date(moment));
