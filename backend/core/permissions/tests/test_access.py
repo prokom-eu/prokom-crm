@@ -39,6 +39,8 @@ def person(role: Role) -> StaffUser:
             Role.OWNER,
             {
                 "access.manage",
+                "bridge.deliver",
+                "bridge.manage",
                 "feedback.send",
                 "files.use",
                 "modules.manage",

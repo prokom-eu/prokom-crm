@@ -65,6 +65,19 @@ Jak działa program (`agent/`):
 - Plik ustawień i plik z zaległymi paczkami mają być czytelne tylko dla konta usługi, a dysk tego komputera zaszyfrowany (BitLocker): skasowane dane mogą zostać w wolnych sektorach. Do czasu instalatora ustawia to osoba, która uruchamia program (`docs/16`, S54).
 - Zmyślonych klientów program wysyła tylko z opcją `--practice` i pamięta ich w osobnym pliku.
 
+Co robi CRM z paczką (klocek `bridge`):
+
+- Zna rodzaje danych i ich wersje. Nieznany rodzaj albo wersja to odmowa z kodem `unknown_batch_format`, a następne paczki wchodzą normalnie.
+- Paczka ma najwyżej 500 rekordów, a każdy rekord ma niepusty, niepowtórzony identyfikator ze źródła, do 100 znaków, i płaską treść: tekst, liczby całkowite, tak/nie albo brak. Inaczej: `invalid_batch`. Odmowa to sam kod, bez listy błędów: program czyta tylko krótką odpowiedź.
+- Zgubiona odpowiedź: program wysyła tę samą paczkę jeszcze raz, a CRM rozpoznaje ją po numerze i skrócie treści. Przyjęta zostaje przyjęta, także gdy w międzyczasie zmienił się program albo serwer. Ten sam numer z inną treścią to `batch_number_reused`.
+- Paczka wchodzi cała albo wcale. Dziennik zdarzeń dostaje rodzaj i liczbę rekordów, nigdy treść.
+- `POST /api/bridge/v1/batches` przyjmuje paczkę i odpowiada `201` z jej numerem. Złej paczce odpowiada kodem błędu, a zły i wycofany token dostają to samo `401`. Odmowa tokenu zostawia zdarzenie, najwyżej jedno na 10 minut.
+- W bazie jest tylko skrót tokenu. Sam token widać raz, przy wydaniu. Komputery i tokeny prowadzi tylko właściciel systemu (`/api/v1/bridge/clients`); wydanie tokenu wymaga ponownego potwierdzenia drugim składnikiem, wycofanie nie, bo ma być szybkie. O dodaniu komputera, wydaniu i wycofaniu tokenu dowiadują się wszyscy właściciele.
+- Po incydencie najpierw wycofaj token, a dopiero potem wyłącz moduł: przy wyłączonym module adresów z tokenami nie ma, a token odzyska moc po jego włączeniu.
+- „Od kiedy nie ma danych” to czas ostatniego odczytu źródła, także pustego. Zegar programu może się spieszyć, więc czas odczytu nigdy nie jest późniejszy niż przyjęcie paczki.
+
+Przykład paczki i limity są w `shared/test-vectors/bridge-batch.json`. Czytają go testy programu i testy CRM, więc zmiana po jednej stronie zatrzymuje CI.
+
 W fali 0 powstaje szkielet: usługa, kanał, paczki i atrapa źródła (`FakeSubiekt`). Prawdziwy odczyt dochodzi po próbie 0.8.
 
 ## 3. Próby: pytania, na które muszą odpowiedzieć

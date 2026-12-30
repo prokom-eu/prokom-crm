@@ -6,6 +6,9 @@ import pytest
 import time_machine
 from django.urls import URLPattern, URLResolver, get_resolver
 
+from apps.bridge.models import BridgeClient
+from apps.bridge.permissions import MODULE as BRIDGE
+from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
 from core.auth.tests.builders import NOW, staff
@@ -14,6 +17,7 @@ from core.dataclass.classes import DataClass
 from core.files.models import StoredFile
 from core.files.permissions import FILES_USE
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
+from core.modules.registry import modules
 from core.permissions.roles import Role
 from tests.fakes import MemoryStorage
 
@@ -28,6 +32,12 @@ FILE_USERS = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
 # Everybody outside the set gets 401 (nobody logged in) or 403 (no right).
 TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/health"): EVERYBODY,
+    # Only a program with a token, so no person at all.
+    ("POST", "api/bridge/v1/batches"): set(),
+    ("GET", "api/v1/bridge/clients"): {Role.OWNER.value},
+    ("POST", "api/v1/bridge/clients"): {Role.OWNER.value},
+    ("POST", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
+    ("DELETE", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
     ("GET", "api/v1/auth/session"): EVERYBODY,
     ("POST", "api/v1/auth/login"): EVERYBODY,
     ("POST", "api/v1/auth/logout"): EVERYBODY,
@@ -98,6 +108,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     method: str, route: str, persona: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     register_file_owner(monkeypatch, view=FILES_USE)
+    modules.register(BRIDGE)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -120,6 +131,7 @@ def test_only_the_people_from_the_table_get_an_answer(
             added_by=user,
             added_at=NOW,
         )
+        BridgeClient.objects.create(pk=passkey.pk, name="Serwer", created_at=NOW)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value
@@ -127,7 +139,8 @@ def test_only_the_people_from_the_table_get_an_answer(
             method, address, *BODIES.get(route, JSON), headers={"X-CSRFToken": token}
         )
 
-    refusal = 401 if persona in {ANONYMOUS, HALF_WAY} else 403
+    is_unknown = persona in {ANONYMOUS, HALF_WAY} or route in MACHINE_ENDPOINTS
+    refusal = 401 if is_unknown else 403
     if persona in TABLE[method, route]:
         assert response.status_code not in {401, 403, 404, 405}
         assert response.status_code < 500

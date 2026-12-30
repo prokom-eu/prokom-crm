@@ -89,6 +89,8 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
         "role": "OWNER",
         "permissions": [
             "access.manage",
+            "bridge.deliver",
+            "bridge.manage",
             "feedback.send",
             "files.use",
             "modules.manage",

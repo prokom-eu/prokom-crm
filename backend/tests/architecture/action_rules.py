@@ -13,8 +13,10 @@ from tests.architecture.app_boundaries import imports
 
 ACTIONS = ("application", "commands")
 REACTIONS = ("application", "reactions")
+# Views for programs. Elsewhere a view could act with rights that the person does not have.
+MACHINES = ("api", "machine_views")
 # Building a context by hand could turn an agent into a person, or a person into an automation.
-CONTEXTS = {"Context", "Run", "for_person", "for_reaction"}
+CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_service"}
 
 
 def action_violations(backend: Path) -> list[str]:
@@ -55,6 +57,8 @@ def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
 def _contexts_allowed_in(place: tuple[str, ...]) -> set[str]:
     if place == REACTIONS:
         return {"for_reaction"}
+    if place == MACHINES:
+        return {"for_service"}
     return {"for_person"} if place[:1] == ("api",) else set()
 
 

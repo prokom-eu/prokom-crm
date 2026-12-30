@@ -170,7 +170,7 @@ Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwy
   15. Zrzuty 1440 i 390 px porównane z `L-Zespol`, `Pasek-Szukaj`, `Stany`, `T-Wiecej`; różnice opisane w PR.
 
 ### 0.7 Program w firmie: szkielet i kanał do CRM
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #39, #41, #43)
 - **Cel:** sprawdzony kanał, którym dane z firmy dotrą do CRM, zanim poznamy bazę Subiekta.
 - **Zakres:** `agent/` (usługa w Pythonie: źródło jako port, `FakeSubiekt`, paczki, ponawianie, pamięć „dokąd wysłałem”), klocek `bridge` (token usługi, przyjęcie paczki, poczekalnia, stan „od kiedy nie ma danych”).
 - **Poza zakresem:** prawdziwy odczyt Subiekta i SeKaFi, instalator usługi Windows, zapis do Subiekta.

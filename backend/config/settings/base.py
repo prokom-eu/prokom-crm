@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "core.files",
     "core.feedback",
     "core.search",
+    "apps.bridge",
 ]
 
 MIDDLEWARE = [
@@ -138,4 +139,6 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "PRO-KOM System API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # The next word of the address names the group, for people and for programs.
+    "SCHEMA_PATH_PREFIX": r"/api/(bridge/)?v1",
 }

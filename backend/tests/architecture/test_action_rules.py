@@ -9,6 +9,7 @@ COMMANDS = "apps.offers.application.commands"
 ACTION = "@command(name='offers.send')\ndef send(ctx): ..."
 REACTIONS = "apps.offers.application.reactions"
 REACTION = "@subscriber('offers.follow', events=E)\ndef follow(event, clock): ..."
+FOR_SERVICE = "Context.for_service('x.y', granted=R, clock=clock)"
 FOR_REACTION = "Context.for_reaction(event, granted={'offers.send'}, clock=clock)"
 
 
@@ -41,6 +42,10 @@ def test_every_change_in_the_current_code_is_an_action() -> None:
         ("apps.offers.application.reactions.sent", FOR_REACTION),
         ("apps.offers.api.views", "Context(actor=Actor.automated('offers.x'), granted=R)"),
         ("apps.offers.tasks", "Context.for_person(user, clock=clock)"),
+        ("apps.offers.api.views", FOR_SERVICE),
+        ("apps.offers.tasks", FOR_SERVICE),
+        ("apps.offers.application.receiving", FOR_SERVICE),
+        ("apps.offers.api.machine_views", "Context.for_person(user, clock=clock)"),
         ("apps.offers.application.handlers", REACTION),
         ("apps.offers.application.reactions.sent", REACTION),
         (REACTIONS, "from apps.offers.models import Offer"),
@@ -62,6 +67,7 @@ def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, sourc
         ("apps.offers.api.views", "from apps.offers.application import commands"),
         ("apps.offers.api.views", "Context.for_person(user, clock=clock)"),
         ("apps.offers.tests.test_commands", ACTION),
+        ("apps.offers.api.machine_views", FOR_SERVICE),
         (REACTIONS, f"{REACTION}\n{FOR_REACTION}"),
     ],
 )
