@@ -1,11 +1,9 @@
-import { useState } from "react";
-
-import { ChoiceGroup } from "@/shared/ui/ChoiceGroup";
 import { Field } from "@/shared/ui/Field";
 
 import type { Service } from "../api";
-import { EVERY_LINE, type LineChoice, lineChoices } from "../lib/priceList";
+import { EVERY_LINE, lineChoices } from "../lib/priceList";
 import { texts } from "../texts";
+import { ChoiceField } from "./ChoiceField";
 import type { Mistake, Read } from "./FormDialog";
 
 const { fields } = texts;
@@ -18,7 +16,6 @@ export const readService = (read: Read) => ({
 });
 
 export function ServiceFields({ service, mistake }: { service?: Service; mistake: Mistake }) {
-  const [line, setLine] = useState<LineChoice>(service?.line ?? EVERY_LINE);
   return (
     <>
       <Field
@@ -45,16 +42,12 @@ export function ServiceFields({ service, mistake }: { service?: Service; mistake
         defaultValue={service?.unit}
         error={mistake("service.unit")}
       />
-      <div className="flex flex-col gap-1.5">
-        <span className="text-label font-name">{fields.line}</span>
-        <ChoiceGroup
-          label={fields.line}
-          options={lineChoices(texts.priceList.everyLine)}
-          value={line}
-          onChange={setLine}
-        />
-        <input type="hidden" name="line" value={line} />
-      </div>
+      <ChoiceField
+        label={fields.line}
+        name="line"
+        options={lineChoices(texts.priceList.everyLine)}
+        start={service?.line ?? EVERY_LINE}
+      />
     </>
   );
 }

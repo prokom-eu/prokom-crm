@@ -8,5 +8,7 @@ export const queryKeys = {
   menu: ["menu"],
   passkeys: ["me", "passkeys"],
   preferences: ["me", "preferences"],
+  product: (id: string) => ["catalog", "product", id],
+  products: (text: string) => ["catalog", "products", text],
   services: ["catalog", "services"],
 } as const;

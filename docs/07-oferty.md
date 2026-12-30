@@ -24,7 +24,7 @@ Druga część fali 1A. Cel: żadna oferta nie powstaje poza systemem. Moduł pr
 - **Cena zakupu** ma zawsze datę i źródło. Nie nadpisujemy: nowa cena to nowy wpis. Na dany dzień obowiązuje najnowsza, która już się zaczęła i jeszcze się nie skończyła; z dwóch z jednego dnia ta wpisana później. Którą liczymy dziś, mówi odpowiedź API, a nie ekran. Cenę zakupu wpisuje tylko człowiek. W ofercie widać, z kiedy jest cena, i ostrzeżenie, gdy jest starsza niż próg z ustawień.
 - **Cennik usług**: montaż, konfiguracja, dojazd, godzina pracy, fiskalizacja, szkolenie. Każda pozycja ma cenę netto, koszt firmy, przewidywany czas i linię (pusta: wszystkie linie). Stawki ustawia właściciel systemu; do tego czasu dane startowe mają znacznik „przykładowa”. Pierwsza stawka obowiązuje od dnia dodania usługi. Zmiana stawki to nowy wpis z dniem, od którego obowiązuje, najwcześniej od dziś. Ekran `/cennik` pokazuje stawki na dziś, a o późniejszej mówi zaraz po zapisie. Okno poprawiania trzyma dane z chwili otwarcia: gdy ktoś w tym czasie zmienił usługę, zapis jest odrzucony, dopóki osoba nie wczyta aktualnych danych.
 - **Zestaw** łączy towar z pracą: „telefon z ochroną”, „laptop do biura”, „kasa na start”.
-- EAN normalizujemy do GTIN-13 z cyfrą kontrolną. EAN nie jest unikalnym kluczem. Numer z błędem zapisuje się tak, jak ktoś go wpisał, i jest oznaczony.
+- EAN normalizujemy do GTIN-13 z cyfrą kontrolną. EAN nie jest unikalnym kluczem. Numer z błędem zapisuje się tak, jak ktoś go wpisał, i jest oznaczony na liście `/katalog` i na karcie produktu.
 
 Prawa:
 

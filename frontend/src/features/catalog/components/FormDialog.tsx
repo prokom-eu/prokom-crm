@@ -19,7 +19,7 @@ export type Read = (name: string) => string;
 /** Co poprawić w polu, według nazwy z API, np. `service.name`. */
 export type Mistake = (name: string) => string | undefined;
 
-interface Props<Item> {
+interface Props<Item, Answer> {
   title: string;
   text?: string;
   trigger: ReactNode;
@@ -27,13 +27,13 @@ interface Props<Item> {
   done: string | ((read: Read) => string);
   /** Co zmieniamy. Formularz trzyma stan z chwili otwarcia razem z jego wersją. */
   item: Item;
-  save: (read: Read, key: string, item: Item) => Promise<unknown>;
-  onSaved?: (read: Read) => void;
+  save: (read: Read, key: string, item: Item) => Promise<Answer>;
+  onSaved?: (read: Read, answer: Answer) => void;
   children: (mistake: Mistake, item: Item) => ReactNode;
 }
 
 /** Okno z formularzem, który zmienia katalog albo cennik. */
-export function FormDialog<Item>(props: Props<Item>) {
+export function FormDialog<Item, Answer>(props: Props<Item, Answer>) {
   const { title, text, trigger, submit, done, item, save, onSaved, children } = props;
   const client = useQueryClient();
   const toast = useToast();
@@ -45,12 +45,13 @@ export function FormDialog<Item>(props: Props<Item>) {
   const refresh = () => client.invalidateQueries({ queryKey: queryKeys.catalog });
   const { mutate, reset, isPending, error } = useMutation({
     mutationFn: (read: Read & { content: string }) => save(read, keyOf(read.content), opened.item),
-    onSuccess: (_answer, read) => {
+    onSuccess: async (answer, read) => {
       forget();
+      // why: okno otwarte zaraz potem wzięłoby starą wersję i dostało fałszywy konflikt.
+      await refresh();
       setIsOpen(false);
-      onSaved?.(read);
+      onSaved?.(read, answer);
       toast.show(typeof done === "string" ? done : done(read));
-      return refresh();
     },
     onError: (problem) => (isConflict(problem) ? refresh() : undefined),
   });
@@ -62,6 +63,8 @@ export function FormDialog<Item>(props: Props<Item>) {
     event.preventDefault();
     mutate(readerOf(event.currentTarget));
   };
+  // Bez świeżych danych przycisk skasowałby wpisany tekst i niczego nie dał.
+  const canReload = isConflict(error) && !isPending && item !== opened.item;
   const mistakes = error instanceof ApiProblem ? error.errors : {};
   return (
     <Dialog
@@ -79,7 +82,7 @@ export function FormDialog<Item>(props: Props<Item>) {
       <form key={opened.times} onSubmit={send} className="flex flex-col gap-4">
         {children((name) => mistakes[name]?.join(" "), opened.item)}
         <ErrorNote error={error} advice={adviceForCatalog} />
-        {isConflict(error) && !isPending && (
+        {canReload && (
           <Button tone="neutral" onClick={start}>
             {texts.form.reload}
           </Button>
