@@ -3,6 +3,16 @@ const dates = { until: "Do kiedy", submit: "Dodaj" };
 export const texts = {
   loading: "Wczytuję zadania",
   notAll: "Pokazuję pierwsze 200. Najpierw te, które są do zrobienia.",
+  screen: {
+    title: "Zadania",
+    lead: "Co masz do zrobienia i co obiecaliśmy klientom.",
+    today: "Na dziś",
+    later: "Później",
+    broken: "Niedotrzymane obietnice",
+    new: "Nowe zadanie",
+    newText: "Zadanie bez klienta widzisz tylko Ty i osoba, która ma je zrobić.",
+    hidden: "Nie widzisz tego klienta",
+  },
   tasks: {
     title: "Zadania",
     none: "Nic nie czeka na zrobienie.",
@@ -14,6 +24,12 @@ export const texts = {
       what: "Co zrobić",
       who: "Kto",
       done: "Zadanie dodane",
+    },
+    change: {
+      open: "Popraw",
+      title: "Popraw zadanie",
+      submit: "Zapisz",
+      done: "Zadanie zapisane",
     },
   },
   promises: {

@@ -9,12 +9,12 @@ import { useOwners } from "../hooks/useOwners";
 interface Props {
   label: string;
   name: string;
-  line: Line;
+  line?: Line | undefined;
   start: string;
   error?: string | undefined;
 }
 
-/** Wybór osoby, która widzi sprawy tej linii. */
+/** Wybór osoby, która widzi sprawy tej linii. Czy widzi tę jedną rzecz, sprawdza serwer. */
 export function PersonField({ label, name, line, start, error }: Props) {
   const people = useOwners(line);
   if (!people.data)

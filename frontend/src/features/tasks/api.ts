@@ -10,11 +10,17 @@ export type Task = Schemas["Task"];
 const at = (id: string) => ({ path: { id } });
 const once = (key: string) => ({ header: { "Idempotency-Key": key } });
 
+/** Co mam do zrobienia i czego nie dotrzymałem. */
+export const fetchMyWork = () => answerOf(api.GET("/api/v1/tasks/mine"));
+
 export const fetchCaseWork = (id: string) =>
   answerOf(api.GET("/api/v1/tasks/cases/{id}", { params: at(id) }));
 
 export const addTask = (body: Schemas["NewTask"], key: string) =>
   answerOf(api.POST("/api/v1/tasks", { params: once(key), body }));
+
+export const changeTask = (id: string, body: Schemas["ChangedTask"]) =>
+  answerOf(api.PUT("/api/v1/tasks/{id}", { params: at(id), body }));
 
 export const finishTask = (id: string) =>
   answerOf(api.POST("/api/v1/tasks/{id}/done", { params: at(id) }));
