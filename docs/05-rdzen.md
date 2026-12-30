@@ -69,7 +69,7 @@ Zasady:
 
 - Brak prawa daje odmowę także wtedy, gdy ktoś zna identyfikator rekordu.
 - Lista (zapytanie) filtruje wyniki tą samą regułą co pojedynczy rekord.
-- Cena zakupu, zysk i marża to osobne prawo `offers.view_cost`. Serializer bez tego prawa nie zawiera tych pól.
+- Cena zakupu, zysk i marża to osobne prawa: `offers.view_cost` w ofercie i `catalog.view_cost` w katalogu. Oba włącza i wyłącza ten sam przełącznik osoby. Serializer bez tego prawa nie zawiera tych pól.
 
 ## 3. Zdarzenia (`core/events`)
 

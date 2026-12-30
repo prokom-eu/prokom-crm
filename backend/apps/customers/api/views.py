@@ -18,7 +18,6 @@ from apps.customers.api.incoming import (
     SearchSerializer,
 )
 from apps.customers.api.outgoing import (
-    AddedSerializer,
     CustomerPageSerializer,
     CustomerSerializer,
     PossibleOwnersSerializer,
@@ -39,6 +38,7 @@ from apps.customers.application.queries import (
 )
 from apps.customers.permissions import CUSTOMERS_EDIT, CUSTOMERS_VIEW
 from core.actions.api.context import context_of
+from core.api.serializers import AddedSerializer
 from core.auth.api.base import data_of, documented, own_account
 from core.auth.api.serializers import EmptySerializer
 from core.permissions.api.permissions import RequirePermission

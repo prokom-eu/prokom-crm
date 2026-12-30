@@ -12,7 +12,6 @@ from apps.customers.api.incoming import (
     ConsentDataSerializer,
     PersonDataSerializer,
 )
-from apps.customers.api.outgoing import AddedSerializer
 from apps.customers.application.commands import (
     add_address,
     add_person,
@@ -23,6 +22,7 @@ from apps.customers.application.commands import (
 from apps.customers.application.dto import AddressData, ConsentData, PersonData
 from apps.customers.permissions import CUSTOMERS_EDIT
 from core.actions.api.context import context_of
+from core.api.serializers import AddedSerializer
 from core.auth.api.base import data_of, documented
 from core.permissions.api.permissions import RequirePermission
 

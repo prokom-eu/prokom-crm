@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "core.search",
     "apps.bridge",
     "apps.customers",
+    "apps.catalog",
 ]
 
 MIDDLEWARE = [
@@ -150,5 +151,6 @@ SPECTACULAR_SETTINGS = {
         "CustomerKind": "apps.customers.domain.cards.CustomerKind",
         "CustomerSource": "apps.customers.domain.cards.CustomerSource",
         "CustomerState": "apps.customers.domain.cards.CustomerState",
+        "PriceSource": "apps.catalog.domain.kinds.PriceSource",
     },
 }

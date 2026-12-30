@@ -8,11 +8,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.customers.api.incoming import DuplicatesOfSerializer, MergeSerializer
-from apps.customers.api.outgoing import AddedSerializer, DuplicatesSerializer
+from apps.customers.api.outgoing import DuplicatesSerializer
 from apps.customers.application.commands import dismiss_duplicate, merge_customers, undo_merge
 from apps.customers.application.queries import duplicates_to_decide
 from apps.customers.permissions import CUSTOMERS_EDIT, CUSTOMERS_VIEW
 from core.actions.api.context import context_of
+from core.api.serializers import AddedSerializer
 from core.auth.api.base import data_of, documented, own_account
 from core.auth.api.serializers import EmptySerializer
 from core.permissions.api.permissions import RequirePermission

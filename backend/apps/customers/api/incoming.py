@@ -2,7 +2,6 @@
 
 from rest_framework import serializers
 
-from apps.customers.api.fields import UniqueList, one_of, optional_text
 from apps.customers.application.merging import TAKEABLE
 from apps.customers.domain.cards import (
     AddressKind,
@@ -13,6 +12,7 @@ from apps.customers.domain.cards import (
     CustomerSource,
     CustomerState,
 )
+from core.api.fields import UniqueList, one_of, optional_text
 from core.api.serializers import StrictSerializer
 from core.domain.lines import BusinessLine
 

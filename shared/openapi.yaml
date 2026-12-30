@@ -782,6 +782,685 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/catalog/bundles:
+    get:
+      operationId: catalog_bundles
+      tags:
+      - catalog
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bundles'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: catalog_bundle_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bundle'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/bundles/{id}:
+    put:
+      operationId: catalog_bundle_change
+      description: The whole bundle as it should be.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedBundle'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/imports:
+    post:
+      operationId: catalog_import
+      description: The starting catalog. The same file sent again adds nothing.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Import'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Imported'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/products:
+    get:
+      operationId: catalog_products
+      parameters:
+      - in: query
+        name: after
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: text
+        schema:
+          type: string
+          maxLength: 100
+      tags:
+      - catalog
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: catalog_product_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductData'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/products/{id}:
+    get:
+      operationId: catalog_product
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductWithPrices'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: catalog_product_change
+      description: 'The whole product: a text left out is empty.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedProduct'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/products/{id}/prices:
+    post:
+      operationId: catalog_price_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Price'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/services:
+    get:
+      operationId: catalog_services
+      parameters:
+      - in: query
+        name: day
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: line
+        schema:
+          enum:
+          - BIZNES
+          - INSTALACJE
+          - SOFTWARE
+          - SKLEPY
+          type: string
+          minLength: 1
+        description: |-
+          * `BIZNES` - BUSINESS
+          * `INSTALACJE` - INSTALLATIONS
+          * `SOFTWARE` - SOFTWARE
+          * `SKLEPY` - SHOPS
+      tags:
+      - catalog
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Services'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: catalog_service_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewService'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/services/{id}:
+    put:
+      operationId: catalog_service_change
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedService'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/catalog/services/{id}/rates:
+    post:
+      operationId: catalog_rate_set
+      description: A new rate from a day; the earlier ones stay.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRate'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/customers:
     post:
       operationId: customer_add
@@ -1966,6 +2645,7 @@ components:
         * `anonymous` - ANONYMOUS
     Added:
       type: object
+      description: The answer to everything that adds one record.
       properties:
         id:
           type: string
@@ -2066,6 +2746,94 @@ components:
       - kind
       - read_at
       - records
+    Bundle:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItem'
+          maxItems: 100
+      required:
+      - items
+      - name
+    BundleItem:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        service_id:
+          type: string
+          format: uuid
+          nullable: true
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+      required:
+      - quantity
+    BundleItemShown:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        service_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+      required:
+      - name
+      - product_id
+      - quantity
+      - service_id
+      - unit
+    BundleShown:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemShown'
+      required:
+      - id
+      - items
+      - name
+      - version
+    Bundles:
+      type: object
+      properties:
+        bundles:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleShown'
+      required:
+      - bundles
     BusinessLine:
       enum:
       - BIZNES
@@ -2134,6 +2902,26 @@ components:
       required:
       - current_password
       - new_password
+    ChangedBundle:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItem'
+          maxItems: 100
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - items
+      - name
+      - version
     ChangedCustomer:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -2163,6 +2951,32 @@ components:
       required:
       - customer_id
       - person
+      - version
+    ChangedProduct:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        product:
+          $ref: '#/components/schemas/WholeProduct'
+      required:
+      - product
+      - version
+    ChangedService:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        service:
+          $ref: '#/components/schemas/WholeService'
+      required:
+      - service
       - version
     ChannelEnum:
       enum:
@@ -2556,6 +3370,68 @@ components:
           type: string
       required:
       - status
+    Import:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportedProduct'
+          maxItems: 2000
+      required:
+      - products
+    Imported:
+      type: object
+      properties:
+        added:
+          type: integer
+        skipped:
+          type: integer
+        wrong_eans:
+          type: integer
+      required:
+      - added
+      - skipped
+      - wrong_eans
+    ImportedProduct:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        vat_rate:
+          type: string
+          maxLength: 4
+        unit:
+          type: string
+          maxLength: 20
+        ean:
+          type: string
+          maxLength: 40
+        maker_symbol:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        category:
+          type: string
+          maxLength: 100
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+          maxItems: 100
+        key:
+          type: string
+          maxLength: 100
+      required:
+      - key
+      - name
     Inbox:
       type: object
       properties:
@@ -2758,6 +3634,31 @@ components:
       required:
       - credential
       - name
+    NewRate:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        valid_from:
+          type: string
+          format: date
+        rate:
+          $ref: '#/components/schemas/Rate'
+      required:
+      - rate
+      - valid_from
+    NewService:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        service:
+          $ref: '#/components/schemas/ServiceData'
+        rate:
+          $ref: '#/components/schemas/Rate'
+      required:
+      - rate
+      - service
     Notification:
       type: object
       properties:
@@ -2784,6 +3685,9 @@ components:
       - read_at
       - subject
       - text
+    NullEnum:
+      enum:
+      - null
     Owner:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -2810,6 +3714,30 @@ components:
         * `amber` - Amber
         * `graphite` - Graphite
         * `north` - North
+    Parameter:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        value:
+          type: string
+          maxLength: 500
+      required:
+      - name
+      - value
+    ParameterShown:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - value
     Passkey:
       type: object
       properties:
@@ -2961,6 +3889,46 @@ components:
           minimum: 280
         menu_collapsed:
           type: boolean
+    Price:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        source:
+          $ref: '#/components/schemas/PriceSource'
+        supplier:
+          type: string
+          maxLength: 100
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - net
+      - source
+      - valid_from
+    PriceSource:
+      enum:
+      - INVOICE
+      - KSEF
+      - PRICE_LIST
+      - MANUAL
+      type: string
+      description: |-
+        * `INVOICE` - INVOICE
+        * `KSEF` - KSEF
+        * `PRICE_LIST` - PRICE_LIST
+        * `MANUAL` - MANUAL
     Problem:
       type: object
       description: Problem Details, the only format of errors (docs/03 §6).
@@ -2990,6 +3958,162 @@ components:
       - status
       - title
       - type
+    ProductData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        vat_rate:
+          type: string
+          maxLength: 4
+        unit:
+          type: string
+          maxLength: 20
+        ean:
+          type: string
+          maxLength: 40
+        maker_symbol:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        category:
+          type: string
+          maxLength: 100
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+          maxItems: 100
+      required:
+      - name
+    ProductPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductRow'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    ProductRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        brand:
+          type: string
+        maker_symbol:
+          type: string
+        ean:
+          type: string
+        ean_is_valid:
+          type: boolean
+        category:
+          type: string
+        unit:
+          type: string
+        vat_rate:
+          type: string
+      required:
+      - brand
+      - category
+      - ean
+      - ean_is_valid
+      - id
+      - maker_symbol
+      - name
+      - unit
+      - vat_rate
+    ProductWithPrices:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        brand:
+          type: string
+        maker_symbol:
+          type: string
+        ean:
+          type: string
+        ean_is_valid:
+          type: boolean
+        category:
+          type: string
+        unit:
+          type: string
+        vat_rate:
+          type: string
+        version:
+          type: integer
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParameterShown'
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasePrice'
+        current_price_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - brand
+      - category
+      - ean
+      - ean_is_valid
+      - id
+      - maker_symbol
+      - name
+      - parameters
+      - unit
+      - vat_rate
+      - version
+    PurchasePrice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        supplier:
+          type: string
+        source:
+          $ref: '#/components/schemas/PriceSource'
+        valid_from:
+          type: string
+          format: date
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - currency
+      - id
+      - net
+      - source
+      - supplier
+      - valid_from
+      - valid_to
     PurposeEnum:
       enum:
       - ADVERTISING
@@ -2998,6 +4122,29 @@ components:
       description: |-
         * `ADVERTISING` - ADVERTISING
         * `REMINDERS` - REMINDERS
+    Rate:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cost_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        minutes:
+          type: integer
+          maximum: 43200
+          minimum: 0
+        is_example:
+          type: boolean
+      required:
+      - cost_net
+      - minutes
+      - net
     Read:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3087,6 +4234,88 @@ components:
           format: uuid
       required:
       - id
+    ServiceData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        unit:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+          maxLength: 300
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        vat_rate:
+          type: string
+          maxLength: 4
+      required:
+      - name
+      - unit
+    ServiceWithCost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        unit:
+          type: string
+        vat_rate:
+          type: string
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        minutes:
+          type: integer
+        is_example:
+          type: boolean
+        valid_from:
+          type: string
+          format: date
+        cost_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - description
+      - id
+      - is_example
+      - line
+      - minutes
+      - name
+      - net
+      - unit
+      - valid_from
+      - vat_rate
+      - version
+    Services:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceWithCost'
+      required:
+      - services
     Session:
       type: object
       properties:
@@ -3199,6 +4428,67 @@ components:
           type: integer
       required:
       - unread
+    WholeProduct:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        vat_rate:
+          type: string
+          maxLength: 4
+        unit:
+          type: string
+          maxLength: 20
+        ean:
+          type: string
+          maxLength: 40
+        maker_symbol:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+        category:
+          type: string
+          maxLength: 100
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+          maxItems: 100
+      required:
+      - name
+      - unit
+      - vat_rate
+    WholeService:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        unit:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+          maxLength: 300
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        vat_rate:
+          type: string
+          maxLength: 4
+      required:
+      - name
+      - unit
+      - vat_rate
   securitySchemes:
     machineToken:
       type: http

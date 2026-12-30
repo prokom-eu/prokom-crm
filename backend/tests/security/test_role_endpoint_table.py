@@ -8,6 +8,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.bridge.models import BridgeClient
 from apps.bridge.permissions import MODULE as BRIDGE
+from apps.catalog.permissions import MODULE as CATALOG
+from apps.catalog.tests.builders import catalog_with_everything
 from apps.customers.tests.builders import customer_with_everything
 from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
@@ -29,7 +31,7 @@ LOGGED_IN = {role.value for role in Role}
 EVERYBODY = LOGGED_IN | {ANONYMOUS, HALF_WAY}
 KNOWN_PERSON = LOGGED_IN | {HALF_WAY}
 SELLERS = {Role.OWNER.value, Role.SALES.value}
-FILE_USERS = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
+AT_THE_DESK = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
 
 # Everybody outside the set gets 401 (nobody logged in) or 403 (no right).
 TABLE: dict[tuple[str, str], set[str]] = {
@@ -40,6 +42,19 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/bridge/clients"): {Role.OWNER.value},
     ("POST", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
     ("DELETE", "api/v1/bridge/clients/<uuid:pk>/token"): {Role.OWNER.value},
+    ("GET", "api/v1/catalog/products"): AT_THE_DESK,
+    ("POST", "api/v1/catalog/products"): SELLERS,
+    ("GET", "api/v1/catalog/products/<uuid:pk>"): AT_THE_DESK,
+    ("PUT", "api/v1/catalog/products/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/catalog/products/<uuid:pk>/prices"): SELLERS,
+    ("POST", "api/v1/catalog/imports"): SELLERS,
+    ("GET", "api/v1/catalog/services"): AT_THE_DESK,
+    ("POST", "api/v1/catalog/services"): {Role.OWNER.value},
+    ("PUT", "api/v1/catalog/services/<uuid:pk>"): {Role.OWNER.value},
+    ("POST", "api/v1/catalog/services/<uuid:pk>/rates"): {Role.OWNER.value},
+    ("GET", "api/v1/catalog/bundles"): AT_THE_DESK,
+    ("POST", "api/v1/catalog/bundles"): SELLERS,
+    ("PUT", "api/v1/catalog/bundles/<uuid:pk>"): SELLERS,
     ("POST", "api/v1/customers"): SELLERS,
     ("POST", "api/v1/customers/search"): SELLERS,
     ("GET", "api/v1/customers/owners"): SELLERS,
@@ -75,8 +90,8 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/auth/passkeys/options"): LOGGED_IN,
     ("DELETE", "api/v1/auth/passkeys/<uuid:pk>"): LOGGED_IN,
     ("POST", "api/v1/feedback"): LOGGED_IN,
-    ("POST", "api/v1/files"): FILE_USERS,
-    ("GET", "api/v1/files/<uuid:pk>"): FILE_USERS,
+    ("POST", "api/v1/files"): AT_THE_DESK,
+    ("GET", "api/v1/files/<uuid:pk>"): AT_THE_DESK,
     ("GET", "api/v1/me/preferences"): LOGGED_IN,
     ("PUT", "api/v1/me/preferences"): LOGGED_IN,
     ("GET", "api/v1/menu"): LOGGED_IN,
@@ -128,6 +143,7 @@ def test_only_the_people_from_the_table_get_an_answer(
 ) -> None:
     register_file_owner(monkeypatch, view=FILES_USE)
     modules.register(BRIDGE)
+    modules.register(CATALOG)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -152,6 +168,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         )
         BridgeClient.objects.create(pk=passkey.pk, name="Serwer", created_at=NOW)
         customer_with_everything(user, passkey.pk)
+        catalog_with_everything(passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value
