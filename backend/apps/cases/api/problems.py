@@ -34,6 +34,9 @@ _PROBLEMS = {
     errors.CaseUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
     errors.CaseClosedError: ProblemType(409, "Ta sprawa jest zamknięta."),
     errors.CaseOpenError: ProblemType(409, "Ta sprawa jest otwarta."),
+    errors.TooManySavedViewsError: ProblemType(
+        409, "Masz już 12 widoków. Usuń któryś, żeby zapisać nowy."
+    ),
     errors.CaseAnsweredError: ProblemType(409, "Pierwsza odpowiedź jest już zapisana."),
 }
 

@@ -5,6 +5,7 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.cases.domain.progress import CaseKind, CaseSource, CaseState, GateRule, Outcome
+from apps.cases.domain.screen import CaseLayout, CaseWhose
 from core.api.fields import amount, one_of
 from core.domain.lines import BusinessLine
 
@@ -91,3 +92,16 @@ class CaseOwnerOnListSerializer(serializers.Serializer[Any]):
 
 class CaseOwnersSerializer(serializers.Serializer[Any]):
     owners = CaseOwnerOnListSerializer(many=True)
+
+
+class SavedViewSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    layout = one_of(CaseLayout)
+    line = one_of(BusinessLine, allow_null=True)
+    whose = one_of(CaseWhose)
+    state = one_of(CaseState)
+
+
+class SavedViewsSerializer(serializers.Serializer[Any]):
+    views = SavedViewSerializer(many=True)
