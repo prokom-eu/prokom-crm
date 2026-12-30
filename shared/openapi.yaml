@@ -782,6 +782,626 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/cases:
+    post:
+      operationId: case_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCase'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}:
+    get:
+      operationId: case
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: case_edit
+      description: Everything that people write, also what stays the same.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedCase'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/answer:
+    post:
+      operationId: case_note_answer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Answer'
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/close:
+    post:
+      operationId: case_close
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Closing'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/next-step:
+    put:
+      operationId: case_set_next_step
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedNextStep'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/owner:
+    put:
+      operationId: case_assign
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseOwner'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/reopen:
+    post:
+      operationId: case_reopen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reopening'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/stage:
+    put:
+      operationId: case_change_stage
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedStage'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/{id}/take:
+    post:
+      operationId: case_take
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/choices:
+    get:
+      operationId: case_choices
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseChoices'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/owners:
+    get:
+      operationId: case_possible_owners
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseOwners'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/search:
+    post:
+      operationId: case_search
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseSearch'
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CasePage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/catalog/bundles:
     get:
       operationId: catalog_bundles
@@ -2825,6 +3445,15 @@ components:
         * `HEADQUARTERS` - HEADQUARTERS
         * `DELIVERY` - DELIVERY
         * `INSTALLATION` - INSTALLATION
+    Answer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        answered_at:
+          type: string
+          format: date-time
+          nullable: true
     Batch:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -2994,6 +3623,272 @@ components:
       - kind
       - lines
       - name
+    Case:
+      type: object
+      properties:
+        row:
+          $ref: '#/components/schemas/CaseRow'
+        description:
+          type: string
+        source:
+          $ref: '#/components/schemas/CaseSource'
+        confirmed:
+          type: array
+          items:
+            $ref: '#/components/schemas/GateRule'
+        has_hidden_customer:
+          type: boolean
+        reported_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+        why:
+          type: string
+        may_give:
+          type: boolean
+      required:
+      - closed_at
+      - confirmed
+      - description
+      - has_hidden_customer
+      - may_give
+      - reason
+      - reported_at
+      - row
+      - source
+      - why
+    CaseChoices:
+      type: object
+      properties:
+        processes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Process'
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reason'
+      required:
+      - processes
+      - reasons
+    CaseCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    CaseData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        estimated_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        source:
+          $ref: '#/components/schemas/CaseSource'
+      required:
+      - title
+    CaseKind:
+      enum:
+      - SALE
+      - REQUEST
+      - TENDER
+      - COMPLAINT
+      type: string
+      description: |-
+        * `SALE` - SALE
+        * `REQUEST` - REQUEST
+        * `TENDER` - TENDER
+        * `COMPLAINT` - COMPLAINT
+    CaseOwner:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        owner_id:
+          type: string
+          format: uuid
+      required:
+      - owner_id
+    CaseOwnerOnList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+      required:
+      - id
+      - lines
+      - name
+    CaseOwners:
+      type: object
+      properties:
+        owners:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseOwnerOnList'
+      required:
+      - owners
+    CasePage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseRow'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    CaseRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        number:
+          type: string
+        title:
+          type: string
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        stage_id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/CaseState'
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/CaseCustomer'
+          nullable: true
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+        owner_name:
+          type: string
+        next_step:
+          type: string
+        next_step_at:
+          type: string
+          format: date-time
+          nullable: true
+        answer_by:
+          type: string
+          format: date-time
+        answered_at:
+          type: string
+          format: date-time
+          nullable: true
+        estimated_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - answer_by
+      - answered_at
+      - customer
+      - estimated_net
+      - id
+      - kind
+      - line
+      - next_step
+      - next_step_at
+      - number
+      - owner_id
+      - owner_name
+      - stage_id
+      - state
+      - title
+      - version
+    CaseSearch:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        state:
+          $ref: '#/components/schemas/CaseState'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        owner_id:
+          type: string
+          format: uuid
+        only_to_take:
+          type: boolean
+        customer_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 100
+        after:
+          type: string
+          format: uuid
+    CaseSource:
+      enum:
+      - PHONE
+      - EMAIL
+      - SHOP
+      - VISIT
+      - WEBSITE
+      - UNKNOWN
+      type: string
+      description: |-
+        * `PHONE` - PHONE
+        * `EMAIL` - EMAIL
+        * `SHOP` - SHOP
+        * `VISIT` - VISIT
+        * `WEBSITE` - WEBSITE
+        * `UNKNOWN` - UNKNOWN
+    CaseState:
+      enum:
+      - OPEN
+      - WON
+      - LOST
+      - CANCELLED
+      type: string
+      description: |-
+        * `OPEN` - OPEN
+        * `WON` - WON
+        * `LOST` - LOST
+        * `CANCELLED` - CANCELLED
     ChangePassword:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3047,6 +3942,19 @@ components:
       - items
       - name
       - version
+    ChangedCase:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        case:
+          $ref: '#/components/schemas/WholeCase'
+      required:
+      - case
+      - version
     ChangedCustomer:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3059,6 +3967,19 @@ components:
           $ref: '#/components/schemas/CardData'
       required:
       - card
+      - version
+    ChangedNextStep:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        next_step:
+          $ref: '#/components/schemas/NextStep'
+      required:
+      - next_step
       - version
     ChangedPerson:
       type: object
@@ -3102,6 +4023,24 @@ components:
           $ref: '#/components/schemas/WholeService'
       required:
       - service
+      - version
+    ChangedStage:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        stage_id:
+          type: string
+          format: uuid
+        confirmed:
+          type: array
+          items:
+            $ref: '#/components/schemas/GateRule'
+      required:
+      - stage_id
       - version
     ChannelEnum:
       enum:
@@ -3152,6 +4091,26 @@ components:
             $ref: '#/components/schemas/Client'
       required:
       - clients
+    Closing:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        reason_id:
+          type: string
+          format: uuid
+        why:
+          type: string
+          maxLength: 500
+      required:
+      - outcome
+      - reason_id
+      - version
     Code:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3455,6 +4414,41 @@ components:
       required:
       - secret
       - uri
+    Gate:
+      type: object
+      properties:
+        rule:
+          $ref: '#/components/schemas/GateRule'
+        message:
+          type: string
+        is_confirmed_by_person:
+          type: boolean
+      required:
+      - is_confirmed_by_person
+      - message
+      - rule
+    GateRule:
+      enum:
+      - HAS_NIP
+      - HAS_NEED
+      - HAS_SITE_PHOTOS
+      - HAS_SITE_NOTE
+      - HAS_WRITTEN_SCOPE
+      - HAS_ACCEPTED_OFFER
+      - HAS_DEPOSIT
+      - HAS_AGREED_DATE
+      - HAS_SIGNED_PROTOCOL
+      type: string
+      description: |-
+        * `HAS_NIP` - HAS_NIP
+        * `HAS_NEED` - HAS_NEED
+        * `HAS_SITE_PHOTOS` - HAS_SITE_PHOTOS
+        * `HAS_SITE_NOTE` - HAS_SITE_NOTE
+        * `HAS_WRITTEN_SCOPE` - HAS_WRITTEN_SCOPE
+        * `HAS_ACCEPTED_OFFER` - HAS_ACCEPTED_OFFER
+        * `HAS_DEPOSIT` - HAS_DEPOSIT
+        * `HAS_AGREED_DATE` - HAS_AGREED_DATE
+        * `HAS_SIGNED_PROTOCOL` - HAS_SIGNED_PROTOCOL
     Happened:
       type: object
       properties:
@@ -3686,6 +4680,43 @@ components:
         * `totp` - totp
         * `recovery_code` - recovery_code
         * `passkey` - passkey
+    Missing:
+      type: object
+      properties:
+        rule:
+          type: string
+        message:
+          type: string
+      required:
+      - message
+      - rule
+    NewCase:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        case:
+          $ref: '#/components/schemas/CaseData'
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+        next_step:
+          allOf:
+          - $ref: '#/components/schemas/NextStep'
+          nullable: true
+        reported_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - case
+      - kind
+      - line
     NewClient:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -3784,6 +4815,20 @@ components:
       required:
       - rate
       - service
+    NextStep:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 300
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - text
     Notification:
       type: object
       properties:
@@ -3813,6 +4858,16 @@ components:
     NullEnum:
       enum:
       - null
+    Outcome:
+      enum:
+      - WON
+      - LOST
+      - CANCELLED
+      type: string
+      description: |-
+        * `WON` - WON
+        * `LOST` - LOST
+        * `CANCELLED` - CANCELLED
     Owner:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4078,11 +5133,35 @@ components:
             type: string
         retry_after:
           type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Missing'
+        owner:
+          type: string
       required:
       - code
       - status
       - title
       - type
+    Process:
+      type: object
+      properties:
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        name:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stage'
+      required:
+      - kind
+      - line
+      - name
+      - stages
     ProductData:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4283,6 +5362,20 @@ components:
           maxItems: 100
       required:
       - ids
+    Reason:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - outcome
     ReasonsEnum:
       enum:
       - NIP
@@ -4325,6 +5418,23 @@ components:
           minimum: 1
       required:
       - customer_id
+      - version
+    Reopening:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        next_step:
+          $ref: '#/components/schemas/NextStep'
+        owner_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - next_step
       - version
     RoleEnum:
       enum:
@@ -4479,6 +5589,25 @@ components:
         * `enrollment` - enrollment
         * `second_factor` - second_factor
         * `logged_in` - logged_in
+    Stage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        is_final:
+          type: boolean
+        gates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Gate'
+      required:
+      - gates
+      - id
+      - is_final
+      - name
     Subject:
       type: object
       properties:
@@ -4567,6 +5696,34 @@ components:
           type: integer
       required:
       - unread
+    WholeCase:
+      type: object
+      description: All of it, because a field left out by mistake would clear what
+        somebody has written.
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        estimated_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        source:
+          $ref: '#/components/schemas/CaseSource'
+      required:
+      - customer_id
+      - description
+      - estimated_net
+      - source
+      - title
     WholeProduct:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

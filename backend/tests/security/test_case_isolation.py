@@ -1,14 +1,15 @@
 """A case of another line does not exist for this person, and nobody takes a case of somebody else
 in a roundabout way (docs/21 §2, step 1.4)."""
 
+import inspect
 from collections.abc import Callable
 from dataclasses import replace
 from uuid import UUID
 
 import pytest
 
-from apps.cases.application import commands, errors
-from apps.cases.application.dto import CaseData
+from apps.cases.application import commands, errors, queries
+from apps.cases.application.dto import CaseData, CaseFilters
 from apps.cases.domain.progress import CaseKind, GateRule, Outcome
 from apps.cases.models import Case
 from apps.cases.tests.builders import ASKED, CALL, closed, led_by, new_case, reason, stage
@@ -24,6 +25,7 @@ from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError, visible
+from core.permissions.roles import Role
 
 pytestmark = pytest.mark.django_db
 OTHER = replace(ASKED, title="Zmieniona")
@@ -52,6 +54,15 @@ ON_A_CASE: dict[str, Callable[[Context, UUID], object]] = {
 }
 
 
+QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
+    "case_card": queries.case_card,
+    "case_list": lambda user, _pk: queries.case_list(user, CaseFilters()),
+    "processes": lambda user, _pk: queries.processes(user),
+    "reasons": lambda user, _pk: queries.reasons(user),
+    "possible_owners": lambda user, _pk: queries.possible_owners(user),
+}
+
+
 def agent(user: StaffUser) -> Context:
     return Context(actor=Actor.agent(new_id(), on_behalf_of=user.pk), clock=CLOCK, user=user)
 
@@ -76,6 +87,30 @@ def test_person_of_another_line_changes_nothing(name: str) -> None:
 
     assert Case.objects.values().get(pk=case.pk) == before
     assert Event.objects.count() == events
+
+
+def test_case_of_another_line_cannot_be_read() -> None:
+    case = new_case()
+    outsider = seller(SHOPS, email="sklep@example.test")
+    without_right = seller(email="lada@example.test", role=Role.SHOP)
+
+    for pk in (case.pk, new_id()):
+        with pytest.raises(RecordDeniedError):
+            queries.case_card(outsider, pk)
+    assert queries.case_list(outsider, CaseFilters()).rows == ()
+    for ask in QUERIES.values():
+        with pytest.raises(AccessDeniedError):
+            ask(without_right, case.pk)
+
+
+def test_every_query_is_in_the_table() -> None:
+    names = {
+        name
+        for name, one in vars(queries).items()
+        if inspect.isfunction(one) and one.__module__ == queries.__name__ and name[0] != "_"
+    }
+
+    assert names == QUERIES.keys()
 
 
 def test_list_holds_only_the_lines_of_the_person() -> None:

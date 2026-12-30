@@ -1,12 +1,13 @@
 """What other apps may ask when they start work for a customer (docs/03 §3)."""
 
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from django.db.models import QuerySet
 
 from apps.customers.application.errors import CustomerClosedError
-from apps.customers.application.queries import current_id
+from apps.customers.application.queries import current_id, family_of, names_of
 from apps.customers.domain.cards import CustomerState
 from apps.customers.models import Customer
 from apps.customers.permissions import CUSTOMERS_VIEW
@@ -21,6 +22,12 @@ class CustomerForWork:
     # Of the card as it is now, also when another one has been merged into it.
     id: UUID
     lines: tuple[BusinessLine, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class NamedCustomer:
+    id: UUID
+    name: str = field(repr=False)
 
 
 def customer_for_work(user: StaffUser | None, customer_id: UUID) -> CustomerForWork:
@@ -52,3 +59,18 @@ def _seen(user: StaffUser | None, customer_id: UUID) -> QuerySet[Customer]:
     if user is None:
         return cards
     return visible(user, cards) if has_permission(user, CUSTOMERS_VIEW) else cards.none()
+
+
+def named_customers(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCustomer]:
+    """Only those that this person may see, under the identifiers that were asked for."""
+    if not has_permission(user, CUSTOMERS_VIEW):
+        return {}
+    return {asked: NamedCustomer(one.id, one.name) for asked, one in names_of(user, ids).items()}
+
+
+def cards_of_customer(user: StaffUser, customer_id: UUID) -> set[UUID]:
+    """Records of other apps may still point at a card merged into this one."""
+    now = current_id(customer_id)
+    if not sees_customer(user, now):
+        raise RecordDeniedError
+    return family_of(now)

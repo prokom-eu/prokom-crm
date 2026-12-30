@@ -1,14 +1,13 @@
-from datetime import datetime
 from typing import Any
 
 from rest_framework import serializers
 
 from apps.bridge.application.commands import LONGEST_NAME
 from apps.bridge.domain.batches import KIND
+from core.api.fields import MomentField
 from core.api.serializers import StrictSerializer
 
 _LARGEST_VERSION = 1000
-_FIRST_YEAR = 2020
 
 
 class NewClientSerializer(StrictSerializer):
@@ -36,19 +35,6 @@ class ClientsSerializer(serializers.Serializer[dict[str, Any]]):
 class TokenSerializer(serializers.Serializer[dict[str, str]]):
     # Shown only in this answer; the server keeps nothing but its digest.
     token = serializers.CharField()
-
-
-class MomentField(serializers.DateTimeField):
-    """A moment with its zone. Without one the server would guess, wrong by an hour or two."""
-
-    def to_internal_value(self, data: Any) -> Any:
-        try:
-            moment = datetime.fromisoformat(data)
-        except (TypeError, ValueError) as error:
-            raise serializers.ValidationError from error
-        if moment.tzinfo is None or moment.year < _FIRST_YEAR:
-            raise serializers.ValidationError
-        return moment
 
 
 class BatchSerializer(StrictSerializer):

@@ -72,5 +72,25 @@ def closed(owner: StaffUser) -> Case:
     return case
 
 
+def case_with_everything(user: StaffUser, pk: UUID) -> None:
+    """Under this identifier, and led by this person, so every address leads to it."""
+    start_data()
+    Case.objects.create(
+        pk=pk,
+        number="S/2027/99999",
+        line=BusinessLine.BUSINESS,
+        kind=CaseKind.SALE,
+        stage=stage("zapytanie"),
+        title="Kamery",
+        source="PHONE",
+        owner=user,
+        next_step=CALL.text,
+        next_step_at=CALL.at,
+        reported_at=NOW,
+        answer_by=NOW,
+        created_at=NOW,
+    )
+
+
 def at(moment: datetime, user: StaffUser) -> Context:
     return replace(as_(user), clock=FixedClock(moment))

@@ -93,12 +93,13 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 - Czas obiecanej odpowiedzi liczy się od chwili zgłoszenia, w godzinach pracy firmy: Biznes 60 minut pracy, Instalacje 24 godziny, Software 1 dzień roboczy. Wartości są w `Setting` (`cases.answer_minutes_…`), w minutach pracy. Dzień to 480 minut, czyli następny dzień roboczy o tej samej porze; tak liczymy też Instalacje i, do czasu decyzji, Sklepy. Pierwsza odpowiedź zapisuje się, gdy opiekun zaznaczy kontakt albo wyśle ofertę.
 - Sprawę widzi osoba z dostępem do jej linii. Opiekuna zmienia opiekun, właściciel systemu albo osoba z prawem `cases.assign` (na start nikt poza właścicielem). Inne zmiany może zrobić każdy, kto widzi sprawę i ma prawo `cases.edit`: kolega na zastępstwie nie czeka na opiekuna.
 - Zgłoszenie można wpisać najwyżej rok wstecz, a opis ma najwyżej 5000 znaków.
+- Osoba, która widzi sprawy, widzi też nazwiska i linie wszystkich, którzy mogą je prowadzić: to zespół jednej firmy. Klient innej linii pokazuje się przy sprawie bez nazwy.
 - Numer sprawy nadaje baza. Wzór: `S/2027/00123`, od 1 w każdym roku.
 - Zamknięcie, ponowne otwarcie, „Biorę” i przekazanie robi tylko człowiek, a agent nie zapisuje też pierwszej odpowiedzi. Ponowne otwarcie z nowym opiekunem podlega tej samej regule co przekazanie. Otwarta ponownie sprawa dostaje nowy następny krok, a poprzedni wynik zostaje w dzienniku.
 
 ### Tablica i lista
 
-Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny.
+Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
 
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
 

@@ -283,7 +283,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 1440 i 390 px porównane z `Klient`, `NowyKlient`, `Duplikaty`; różnice opisane w PR.
 
 ### 1.4 Sprawy: model, procesy, czynności
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #52, #53)
 - **Cel:** każda sprawa ma opiekuna, etap i następny krok.
 - **Zakres:** `Pipeline`, `Stage`, `StageGate` z danymi startowymi czterech linii, `Case`, `OutcomeReason`; czynności: utwórz, zmień etap, przypisz, ustaw następny krok, zanotuj pierwszą odpowiedź, zamknij, otwórz ponownie; numeracja; termin obiecanej odpowiedzi.
 - **Poza zakresem:** ekrany, zadania, poczta.

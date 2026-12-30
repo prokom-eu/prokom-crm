@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 
-from apps.customers.application import commands, queries
+from apps.customers.application import commands, queries, work
 from apps.customers.application.dto import AddressData, CustomerFilters, PersonData
 from apps.customers.domain.cards import AddressKind
 from apps.customers.models import (
@@ -113,7 +113,19 @@ def test_every_query_is_in_the_table() -> None:
         if inspect.isfunction(one) and one.__module__ == queries.__name__ and name[0] != "_"
     }
 
-    assert names == QUERIES.keys() | {"current_id", "family_of"}
+    # Names for other apps have a test of their own below.
+    assert names == QUERIES.keys() | {"current_id", "family_of", "names_of"}
+
+
+def test_other_apps_learn_nothing_about_a_customer_of_another_line() -> None:
+    pk = foreign_card()
+    anna = seller(BUSINESS)
+
+    assert work.named_customers(anna, {pk}) == {}
+    assert not work.sees_customer(anna, pk)
+    for refused in (work.customer_for_work, work.cards_of_customer):
+        with pytest.raises(RecordDeniedError):
+            refused(anna, pk)
 
 
 @pytest.mark.parametrize("action", ON_A_CARD)
