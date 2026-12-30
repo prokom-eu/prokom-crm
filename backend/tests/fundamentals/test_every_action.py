@@ -21,6 +21,9 @@ from apps.customers.domain.cards import AddressKind, CustomerState
 from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
+from apps.tasks.application.dto import PromiseData, TaskData, about_case
+from apps.tasks.models import Comment, Promise, Task
+from apps.tasks.tests import builders as tasks
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
@@ -285,6 +288,45 @@ EXAMPLES = {
     ),
     "modules.switch": Example(
         lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
+    ),
+    "comments.add": Example(
+        lambda: {"case_id": cases.new_case().pk, "text": "Klient woli środę"},
+        Comment.objects.count,
+    ),
+    "promises.give": Example(
+        lambda: {
+            "promise": PromiseData(
+                text="Oddzwonię", promised_by=customers.boss().pk, due_at=tasks.TOMORROW
+            ),
+            "about": about_case(cases.new_case().pk),
+        },
+        Promise.objects.count,
+    ),
+    "promises.keep": Example(
+        lambda: {"promise_id": tasks.promise_of(customers.boss(), cases.new_case().pk).pk},
+        Promise.objects.filter(kept_at__isnull=False).count,
+    ),
+    "tasks.add": Example(
+        lambda: {
+            "task": TaskData(
+                title="Zadzwoń", assignee_id=customers.boss().pk, due_at=tasks.TOMORROW
+            )
+        },
+        Task.objects.count,
+    ),
+    "tasks.change": Example(
+        lambda: {
+            "task_id": tasks.task_for(customers.boss()).pk,
+            "version": 1,
+            "task": TaskData(
+                title="Inaczej", assignee_id=customers.boss().pk, due_at=tasks.TOMORROW
+            ),
+        },
+        Task.objects.filter(title="Inaczej").count,
+    ),
+    "tasks.finish": Example(
+        lambda: {"task_id": tasks.task_for(customers.boss()).pk},
+        Task.objects.filter(done_at__isnull=False).count,
     ),
     "settings.change": Example(
         lambda: {"key": IDLE_MINUTES.key, "value": 30}, Setting.objects.count

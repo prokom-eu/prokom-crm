@@ -44,6 +44,8 @@ def person(role: Role) -> StaffUser:
                 "cases.assign",
                 "cases.edit",
                 "cases.view",
+                "tasks.edit",
+                "tasks.view",
                 "catalog.edit",
                 "catalog.set_rates",
                 "catalog.view",
@@ -64,6 +66,8 @@ def person(role: Role) -> StaffUser:
             {
                 "cases.edit",
                 "cases.view",
+                "tasks.edit",
+                "tasks.view",
                 "catalog.edit",
                 "catalog.view",
                 "catalog.view_cost",
@@ -109,6 +113,8 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
     assert permissions_of(salesperson) == {
         "cases.edit",
         "cases.view",
+        "tasks.edit",
+        "tasks.view",
         "catalog.edit",
         "catalog.view",
         "customers.edit",

@@ -4,12 +4,12 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
 from apps.customers.application.errors import CustomerClosedError
 from apps.customers.application.queries import current_id, family_of, names_of
 from apps.customers.domain.cards import CustomerState
-from apps.customers.models import Customer
+from apps.customers.models import Contact, Customer
 from apps.customers.permissions import CUSTOMERS_VIEW
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
@@ -52,6 +52,25 @@ def has_nip(customer_id: UUID) -> bool:
 
 def sees_customer(user: StaffUser | None, customer_id: UUID) -> bool:
     return user is None or _seen(user, customer_id).exists()
+
+
+def seen_customers(user: StaffUser) -> QuerySet[Customer, UUID]:
+    """Identifiers for a rule of another app. A merged card counts as the one that stayed.
+
+    After more than two merges in a row the oldest card counts as unseen, which only hides.
+    """
+    if not has_permission(user, CUSTOMERS_VIEW):
+        return Customer.objects.none().values_list("pk", flat=True)
+    seen = visible(user, Customer.objects.filter(merged_into=None))
+    return Customer.objects.filter(
+        Q(pk__in=seen) | Q(merged_into__in=seen) | Q(merged_into__merged_into__in=seen)
+    ).values_list("pk", flat=True)
+
+
+def is_person_of(contact_id: UUID, customer_id: UUID) -> bool:
+    """Ask `sees_customer` first."""
+    family = family_of(current_id(customer_id))
+    return Contact.objects.filter(pk=contact_id, customer__in=family).exists()
 
 
 def _seen(user: StaffUser | None, customer_id: UUID) -> QuerySet[Customer]:

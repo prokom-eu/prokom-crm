@@ -300,7 +300,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. Trzy testy fundamentu dla każdej czynności.
 
 ### 1.5 Zadania, Słowo, komentarze, przypomnienia
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #54, #55)
 - **Cel:** żadna obietnica nie zależy od pamięci.
 - **Zakres:** `Task`, `Promise`, `Comment` ze wzmiankami; reakcje na zdarzenia z tabeli w `06-klienci-sprawy.md` §3; powiadomienia w aplikacji.
 - **Poza zakresem:** silnik reguł na ekranie, powiadomienia na telefon.
