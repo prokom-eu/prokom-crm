@@ -11,7 +11,8 @@ _REGON_WEIGHTS = {9: (8, 9, 2, 3, 4, 5, 6, 7), 14: (2, 4, 8, 5, 0, 9, 7, 3, 6, 1
 _SEPARATORS = re.compile(r"[\s().\-/]")
 _POLISH_PHONE = re.compile(r"[1-9][0-9]{8}")
 _PHONE = re.compile(r"\+[1-9][0-9]{7,14}")
-_EMAIL = re.compile(r"[^\s@<>\",;]+@[^\s@<>\",;.]+(\.[^\s@<>\",;.]+)+")
+# why: `?`, `&` and `%` would let an address add a hidden recipient to a link that opens the mail.
+_EMAIL = re.compile(r"[^\s@<>\",;?&%]+@[\w-]+(\.[\w-]+)+")
 _LONGEST_KEY = 300
 _LONGEST_EMAIL = 254
 # Says what kind of company it is, not which one. Compared after `plain_text`, the longest first.

@@ -97,6 +97,21 @@ describe("przycisk „Uwaga”", () => {
     expect(within(dialog()).getByRole("textbox")).toHaveValue("Brakuje przycisku");
   });
 
+  it("ta sama uwaga wysłana drugi raz po sukcesie to nowa uwaga", async () => {
+    const api = openShell({ "POST feedback": { id: "1" } });
+    for (const times of [1, 2]) {
+      openDialog();
+      write("Za małe litery");
+      send();
+      await waitFor(() => {
+        expect(api.keys("POST feedback")).toHaveLength(times);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    }
+
+    expect(new Set(api.keys("POST feedback")).size).toBe(2);
+  });
+
   it("po kłopocie zostawia tekst, a ponowienie ma ten sam klucz", async () => {
     const api = openShell({ "POST feedback": [refuse(500, "error"), { id: "1" }] });
     openDialog();

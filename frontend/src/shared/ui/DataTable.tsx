@@ -8,8 +8,8 @@ export interface Column<Row> {
   key: string;
   header: string;
   cell: (row: Row) => ReactNode;
-  /** Numer, data, kwota: zostaje w jednym wierszu, a miejsce oddaje nazwa. */
-  isNumber?: boolean;
+  /** Numer, data, kwota, jednostka: zostaje w jednym wierszu, a miejsce oddaje nazwa. */
+  isShort?: boolean;
 }
 
 interface Props<Row> {
@@ -17,51 +17,56 @@ interface Props<Row> {
   columns: readonly Column<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
+  /** Dużo kolumn albo przyciski w wierszu: listą zostaje dłużej, zanim wszystko się zmieści. */
+  isWide?: boolean;
 }
 
 /**
  * Tabela, a w wąskiej karcie lista wierszy z nazwami kolumn przy wartościach. Decyduje szerokość
  * karty, a nie okna, bo menu ma zmienną szerokość.
  */
-export function DataTable<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
+export function DataTable<Row>({ caption, columns, rows, rowKey, isWide }: Props<Row>) {
   return (
-    <div className="@container">
-      <table role="table" aria-label={caption} className="block w-full text-left @2xl:table">
-        <thead role="rowgroup" className="sr-only @2xl:not-sr-only @2xl:table-header-group">
+    <div className={isWide ? "@container/wide-table" : "@container/table"}>
+      <table role="table" aria-label={caption} className="block w-full text-left as-table:table">
+        <thead role="rowgroup" className="sr-only as-table:not-sr-only as-table:table-header-group">
           <tr role="row">
             {columns.map((column) => (
               <th
                 key={column.key}
                 role="columnheader"
                 scope="col"
-                className="border-b border-hairline pr-4 pb-3 text-small font-name text-ink-muted"
+                className="border-b border-hairline pr-4 pb-3 text-small wrap-normal font-name text-ink-muted"
               >
                 {column.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody role="rowgroup" className="block @2xl:table-row-group">
+        <tbody role="rowgroup" className="block as-table:table-row-group">
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
               role="row"
-              className="group block border-b border-hairline py-3 last:border-0 @2xl:table-row"
+              className="group block border-b border-hairline py-3 last:border-0 as-table:table-row"
             >
               {columns.map((column) => (
                 <td
                   key={column.key}
                   role="cell"
-                  className="flex gap-3 py-1 align-middle wrap-anywhere tabular-nums @2xl:table-cell @2xl:border-b @2xl:border-hairline @2xl:py-3.5 @2xl:group-last:border-0 @2xl:pr-4"
+                  className={clsx(
+                    "flex items-baseline gap-3 py-1 align-middle wrap-anywhere tabular-nums as-table:table-cell as-table:border-b as-table:border-hairline as-table:py-3.5 as-table:group-last:border-0 as-table:pr-4",
+                    !column.isShort && "as-table:min-w-28",
+                  )}
                 >
                   <span
                     // why: czytnik ekranu bierze nazwę kolumny z nagłówka, więc tu byłaby drugi raz.
                     aria-hidden
-                    className="w-24 shrink-0 text-small text-ink-muted @2xl:hidden"
+                    className="w-28 shrink-0 text-small text-ink-muted as-table:hidden"
                   >
                     {column.header}
                   </span>
-                  <span className={clsx("min-w-0 flex-1", column.isNumber && "whitespace-nowrap")}>
+                  <span className={clsx("min-w-0 flex-1", column.isShort && "whitespace-nowrap")}>
                     {column.cell(row)}
                   </span>
                 </td>

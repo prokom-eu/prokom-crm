@@ -77,7 +77,9 @@ test("klucz dostępu działa zamiast kodu", async ({ page, context }) => {
 });
 
 test("następna osoba w tej samej karcie nie widzi niczego po poprzedniej", async ({ page }) => {
-  const [first, second] = await Promise.all([personWithPhone(), personWithPhone()]);
+  // Bez ekranów modułów strona startowa prowadzi prosto do konta.
+  const role = "TIME_ONLY";
+  const [first, second] = await Promise.all([personWithPhone({ role }), personWithPhone({ role })]);
   await logIn(page.request, first);
   await page.goto("/wyglad");
   await page.getByRole("radio", { name: "Północ" }).click();

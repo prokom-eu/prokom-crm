@@ -209,6 +209,15 @@ EXAMPLES = {
         },
         Customer.objects.filter(owner__email="nowa@example.test").count,
     ),
+    "customers.change_address": Example(
+        lambda: {
+            "address_id": (known := customers.address_of(customers.customer())).pk,
+            "customer_id": known.customer_id,
+            "version": 1,
+            "address": AddressData(kind=AddressKind.DELIVERY, city="Zakopane"),
+        },
+        Address.objects.filter(city="Zakopane").count,
+    ),
     "customers.change_person": Example(
         lambda: {
             **customers.on_screen(customers.customer(person=customers.ANNA).contacts.get()),
@@ -244,6 +253,14 @@ EXAMPLES = {
             "target_id": customers.customer("Karczma Watra").pk,
         },
         CustomerMerge.objects.count,
+    ),
+    "customers.remove_address": Example(
+        lambda: {
+            "address_id": (known := customers.address_of(customers.customer())).pk,
+            "customer_id": known.customer_id,
+            "version": 1,
+        },
+        lambda: int(Customer.objects.exists() and not Address.objects.exists()),
     ),
     "customers.undo_merge": Example(
         lambda: {"merge_id": customers.merged().pk},
