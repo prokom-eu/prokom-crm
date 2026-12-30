@@ -4,18 +4,21 @@ from django.db.models import Model, QuerySet
 
 from apps.cases.models import Case
 from core.auth.models import StaffUser
-from core.modules.registry import Module
+from core.modules.registry import Area, MenuItem, Module
 from core.permissions.application.access import lines_switched_on
 from core.permissions.application.records import RecordRule
 from core.permissions.registry import Permission
 from core.permissions.roles import Role
 
-# The menu gets its entry together with the screen (step 1.6).
-MODULE = Module("cases", "Sprawy", on_from_start=True)
-
 CASES_VIEW = "cases.view"
 CASES_EDIT = "cases.edit"
 CASES_ASSIGN = "cases.assign"
+MODULE = Module(
+    "cases",
+    "Sprawy",
+    on_from_start=True,
+    menu=(MenuItem("Sprawy", "/sprawy", Area.TODAY, CASES_VIEW),),
+)
 PERMISSIONS = (
     Permission(CASES_VIEW, "Sprawy", {Role.SALES}),
     Permission(CASES_EDIT, "Prowadzenie spraw", {Role.SALES}),

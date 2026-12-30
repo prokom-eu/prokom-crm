@@ -101,6 +101,13 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 
 Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
 
+- Linie mają różne etapy, więc przy „Wszystkie linie” każdy proces ma własną tablicę, jedna pod drugą. Proces bez spraw nie zajmuje miejsca.
+- Filtry (linia, czyje, stan) i wybór widoku są w adresie strony: zostają po odświeżeniu i można je wysłać koledze. Szukanego tekstu w adresie nie ma, bo może być nazwiskiem.
+- Przeciągnięta karta przechodzi od razu. Gdy serwer odmówi, wraca, a okno mówi, czego brakuje. Warunek, o którym wie tylko człowiek („klient zaakceptował ofertę”), potwierdza się w tym samym oknie.
+- Przycisk „Przenieś” na karcie i w wierszu listy robi to samo co przeciąganie: dla klawiatury i telefonu.
+- Sprawa do wzięcia ma przycisk „Biorę” i nie da się jej przenieść, dopóki nikt jej nie prowadzi.
+- Serwer oddaje po 100 spraw. Dopóki są następne, ekran mówi, że to nie wszystkie, bo liczby przy etapach liczą tylko to, co widać.
+
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
 
 - **Zadanie**: kto, kiedy, czego dotyczy. Przy kliencie, sprawie, ofercie albo szkicu.
