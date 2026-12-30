@@ -20,6 +20,8 @@ CUSTOMER_ARCHIVED = _event("customer.archived")
 CONTACT_ADDED = _event("customer.contact.added")
 CONTACT_CHANGED = _event("customer.contact.changed", "fields", "ended_consents")
 ADDRESS_ADDED = _event("customer.address.added", "kind")
+ADDRESS_CHANGED = _event("customer.address.changed", "fields")
+ADDRESS_REMOVED = _event("customer.address.removed", "kind")
 CUSTOMER_MERGED = _event("customer.merged", "from_id", "lines")
 MERGE_UNDONE = _event("customer.merge.undone", "from_id")
 # Without the other card: whoever sees this one may have no right to know that it exists.
@@ -35,6 +37,8 @@ EVENTS = (
     CONTACT_ADDED,
     CONTACT_CHANGED,
     ADDRESS_ADDED,
+    ADDRESS_CHANGED,
+    ADDRESS_REMOVED,
     CUSTOMER_MERGED,
     MERGE_UNDONE,
     DUPLICATE_DISMISSED,

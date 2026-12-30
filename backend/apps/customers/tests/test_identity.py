@@ -92,6 +92,8 @@ def test_email_is_kept_in_small_letters_without_spaces() -> None:
         "a@.pl",
         "a@przyklad.pl\nBcc: x@przyklad.pl",
         "a" * 250 + "@przyklad.pl",
+        "a@przyklad.pl?bcc=x%40przyklad.pl",
+        "a%40przyklad.pl?bcc=x&x=@przyklad.pl",
     ],
 )
 def test_text_that_is_not_an_email_is_refused(text: str) -> None:

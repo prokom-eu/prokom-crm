@@ -87,6 +87,8 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/customers/<uuid:pk>/archive"): SELLERS,
     ("POST", "api/v1/customers/<uuid:pk>/people"): SELLERS,
     ("POST", "api/v1/customers/<uuid:pk>/addresses"): SELLERS,
+    ("PUT", "api/v1/customers/addresses/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/customers/addresses/<uuid:pk>/remove"): SELLERS,
     ("GET", "api/v1/customers/<uuid:pk>/timeline"): SELLERS,
     ("POST", "api/v1/customers/<uuid:pk>/merge"): SELLERS,
     ("GET", "api/v1/auth/session"): EVERYBODY,

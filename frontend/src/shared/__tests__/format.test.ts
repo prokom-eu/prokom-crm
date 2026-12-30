@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatMoney, formatTime } from "../format";
+import { formatDate, formatMoney, formatPhone, formatTime } from "../format";
 
 // why: Intl wstawia twarde spacje, żeby kwota nie łamała się w połowie. W teście czytamy zwykłe.
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, " ");
@@ -30,5 +30,15 @@ describe("daty", () => {
   it("chwilę pokazuje na zegarze firmy, nie w UTC", () => {
     expect(formatDate("2026-12-28T23:30:00Z")).toBe("wt 29.12.2026");
     expect(formatTime("2026-12-28T23:30:00Z")).toBe("00:30");
+  });
+});
+
+describe("telefon", () => {
+  it.each([
+    ["+48600000000", "600 000 000"],
+    ["+420600000000", "+420600000000"],
+    ["", ""],
+  ])("%s to %s", (phone, expected) => {
+    expect(plain(formatPhone(phone))).toBe(expected);
   });
 });
