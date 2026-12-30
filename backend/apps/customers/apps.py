@@ -9,6 +9,9 @@ class CustomersConfig(AppConfig):
     def ready(self) -> None:
         # why: Django convention, everything below needs the models to be loaded.
         from apps.customers import permissions as rights  # noqa: PLC0415 why: as above
+        from apps.customers.api.problems import (  # noqa: PLC0415 why: as above
+            register_problems,
+        )
         from apps.customers.application.events import EVENTS  # noqa: PLC0415 why: as above
         from core.events.registry import event_types  # noqa: PLC0415 why: as above
         from core.modules.registry import modules  # noqa: PLC0415 why: as above
@@ -24,3 +27,4 @@ class CustomersConfig(AppConfig):
             event_types.register(event_type)
         for model, rule in rights.RECORD_RULES:
             record_rules.register(model, rule)
+        register_problems()

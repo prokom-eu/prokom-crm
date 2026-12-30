@@ -1,16 +1,21 @@
 """One format of errors, and nothing in it that the user should not see (docs/03 §6)."""
 
+from typing import Any
+
 import pytest
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.test import override_settings
 from django.urls import path
 from rest_framework.exceptions import ValidationError
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 from rest_framework.views import APIView
 
+from core.api.problems import exception_handler
+from core.api.serializers import StrictSerializer
 from core.domain.errors import DomainError
 
 
@@ -96,3 +101,33 @@ def test_form_errors_name_the_fields() -> None:
 
     assert response.status_code == 400
     assert response.json()["errors"] == {"name": ["To pole jest wymagane."]}
+
+
+@pytest.mark.parametrize(
+    ("detail", "errors"),
+    [
+        (
+            {"card": {"name": ["Za długa."], "lines": {0: ["Nie ma takiej."]}}},
+            {"card.name": ["Za długa."], "card.lines.0": ["Nie ma takiej."]},
+        ),
+        ({"rows": [{}, {"city": ["Pusta."]}]}, {"rows.1.city": ["Pusta."]}),
+        ({"name": "Za długa."}, {"name": ["Za długa."]}),
+        (["Zły zapis."], {"non_field_errors": ["Zły zapis."]}),
+    ],
+)
+def test_errors_of_nested_fields_are_one_flat_list(detail: Any, errors: object) -> None:
+    """The contract promises texts for each field, and the form of the screen trusts it."""
+    answer = exception_handler(ValidationError(detail), {})
+
+    assert answer is not None
+    assert answer.data["errors"] == errors
+
+
+def test_unknown_field_with_a_broken_name_is_an_ordinary_mistake() -> None:
+    with pytest.raises(ValidationError) as caught:
+        StrictSerializer(data={"\ud800": 1}).is_valid(raise_exception=True)
+
+    answer = exception_handler(caught.value, {})
+
+    assert answer is not None
+    assert JSONRenderer().render(answer.data)

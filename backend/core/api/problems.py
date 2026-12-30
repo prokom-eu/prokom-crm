@@ -1,6 +1,6 @@
 """Every refusal and error of the API in one format: Problem Details (docs/03 §6)."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -60,7 +60,7 @@ def _framework_problem(error: Exception, context: dict[str, Any]) -> Response | 
         return None
     if isinstance(error, ValidationError):
         problem = _response(
-            answer.status_code, "invalid", "Popraw zaznaczone pola.", errors=answer.data
+            answer.status_code, "invalid", "Popraw zaznaczone pola.", errors=_by_field(answer.data)
         )
     else:
         problem = _response(answer.status_code, _code_of(error), _title_of(error, answer))
@@ -68,6 +68,25 @@ def _framework_problem(error: Exception, context: dict[str, Any]) -> Response | 
         if name in answer:
             problem[name] = answer[name]
     return problem
+
+
+def _by_field(found: Any, path: str = "") -> dict[str, list[str]]:
+    """One list of texts for each field, as the contract promises: `card.lines.0`, not a tree."""
+    nested: Iterable[tuple[object, Any]]
+    if isinstance(found, str):
+        found = [found]
+    if isinstance(found, dict):
+        nested = found.items()
+    elif any(isinstance(one, dict | list) for one in found):
+        nested = enumerate(found)
+    else:
+        return {path or "non_field_errors": [str(one) for one in found]}
+    return {
+        field: texts
+        for name, below in nested
+        for field, texts in _by_field(below, f"{path}.{name}" if path else str(name)).items()
+        if texts
+    }
 
 
 def _title_of(error: Exception, answer: Response) -> str:

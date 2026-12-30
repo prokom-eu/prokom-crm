@@ -782,6 +782,859 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/customers:
+    post:
+      operationId: customer_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCustomer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}:
+    get:
+      operationId: customer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: customer_edit
+      description: 'The whole card: a field left out is empty.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedCustomer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/addresses:
+    post:
+      operationId: customer_address_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressData'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/archive:
+    post:
+      operationId: customer_archive
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/merge:
+    post:
+      operationId: customer_merge
+      description: The card from the address disappears into the target. Gives the
+        number for undoing.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Merge'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/owner:
+    put:
+      operationId: customer_assign
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Owner'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/people:
+    post:
+      operationId: customer_person_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonData'
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/timeline:
+    get:
+      operationId: customer_timeline
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/consents/{id}:
+    delete:
+      operationId: customer_consent_withdraw
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/duplicates:
+    get:
+      operationId: customer_duplicates
+      parameters:
+      - in: query
+        name: customer
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Duplicates'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/duplicates/{id}/dismiss:
+    post:
+      operationId: customer_duplicate_dismiss
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/merges/{id}:
+    delete:
+      operationId: customer_merge_undo
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/owners:
+    get:
+      operationId: customer_possible_owners
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PossibleOwners'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/people/{id}:
+    put:
+      operationId: customer_person_change
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedPerson'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/people/{id}/consents:
+    post:
+      operationId: customer_consent_give
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentData'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/search:
+    post:
+      operationId: customer_search
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Search'
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/feedback:
     post:
       operationId: feedback_send
@@ -1097,6 +1950,28 @@ paths:
           description: ''
 components:
   schemas:
+    ActorKindEnum:
+      enum:
+      - human
+      - automation
+      - agent
+      - customer
+      - anonymous
+      type: string
+      description: |-
+        * `human` - HUMAN
+        * `automation` - AUTOMATION
+        * `agent` - AGENT
+        * `customer` - CUSTOMER
+        * `anonymous` - ANONYMOUS
+    Added:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
     AddedClient:
       type: object
       properties:
@@ -1113,6 +1988,55 @@ components:
           format: uuid
       required:
       - id
+    Address:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/AddressKind'
+        street:
+          type: string
+        postal_code:
+          type: string
+        city:
+          type: string
+      required:
+      - city
+      - id
+      - kind
+      - postal_code
+      - street
+    AddressData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        kind:
+          $ref: '#/components/schemas/AddressKind'
+        city:
+          type: string
+          maxLength: 100
+        street:
+          type: string
+          maxLength: 200
+        postal_code:
+          type: string
+          maxLength: 12
+      required:
+      - city
+      - kind
+    AddressKind:
+      enum:
+      - HEADQUARTERS
+      - DELIVERY
+      - INSTALLATION
+      type: string
+      description: |-
+        * `HEADQUARTERS` - HEADQUARTERS
+        * `DELIVERY` - DELIVERY
+        * `INSTALLATION` - INSTALLATION
     Batch:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -1142,6 +2066,58 @@ components:
       - kind
       - read_at
       - records
+    BusinessLine:
+      enum:
+      - BIZNES
+      - INSTALACJE
+      - SOFTWARE
+      - SKLEPY
+      type: string
+      description: |-
+        * `BIZNES` - BUSINESS
+        * `INSTALACJE` - INSTALLATIONS
+        * `SOFTWARE` - SOFTWARE
+        * `SKLEPY` - SHOPS
+    CardData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        name:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+        source:
+          $ref: '#/components/schemas/CustomerSource'
+        short_name:
+          type: string
+          maxLength: 100
+        nip:
+          type: string
+          maxLength: 40
+        regon:
+          type: string
+          maxLength: 40
+        how_to_talk:
+          type: string
+          maxLength: 2000
+        referred_by:
+          type: string
+          format: uuid
+          nullable: true
+        payer:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - kind
+      - lines
+      - name
     ChangePassword:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -1158,6 +2134,48 @@ components:
       required:
       - current_password
       - new_password
+    ChangedCustomer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        card:
+          $ref: '#/components/schemas/CardData'
+      required:
+      - card
+      - version
+    ChangedPerson:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        person:
+          $ref: '#/components/schemas/PersonData'
+      required:
+      - customer_id
+      - person
+      - version
+    ChannelEnum:
+      enum:
+      - EMAIL
+      - SMS
+      - PHONE
+      - PORTAL
+      type: string
+      description: |-
+        * `EMAIL` - EMAIL
+        * `SMS` - SMS
+        * `PHONE` - PHONE
+        * `PORTAL` - PORTAL
     Client:
       type: object
       properties:
@@ -1223,6 +2241,271 @@ components:
         * `money` - money
         * `team` - team
         * `company` - company
+    Consent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        source:
+          $ref: '#/components/schemas/ConsentSource'
+        text_version:
+          type: string
+        given_for:
+          type: string
+        given_at:
+          type: string
+          format: date-time
+        withdrawn_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_by_new_address:
+          type: boolean
+      required:
+      - channel
+      - ended_by_new_address
+      - given_at
+      - given_for
+      - id
+      - purpose
+      - source
+      - text_version
+      - withdrawn_at
+    ConsentData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        source:
+          $ref: '#/components/schemas/ConsentSource'
+        text_version:
+          type: string
+          maxLength: 40
+        given_at:
+          type: string
+          format: date-time
+        given_for:
+          type: string
+          maxLength: 254
+      required:
+      - channel
+      - given_at
+      - given_for
+      - purpose
+      - source
+      - text_version
+    ConsentSource:
+      enum:
+      - IN_PERSON
+      - BY_PHONE
+      - IN_WRITING
+      - BY_EMAIL
+      - WEBSITE
+      - PORTAL
+      type: string
+      description: |-
+        * `IN_PERSON` - IN_PERSON
+        * `BY_PHONE` - BY_PHONE
+        * `IN_WRITING` - IN_WRITING
+        * `BY_EMAIL` - BY_EMAIL
+        * `WEBSITE` - WEBSITE
+        * `PORTAL` - PORTAL
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        state:
+          $ref: '#/components/schemas/CustomerState'
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        name:
+          type: string
+        short_name:
+          type: string
+        nip:
+          type: string
+        regon:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+        source:
+          $ref: '#/components/schemas/CustomerSource'
+        how_to_talk:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        owner_name:
+          type: string
+        referred_by:
+          allOf:
+          - $ref: '#/components/schemas/CustomerName'
+          nullable: true
+        payer:
+          allOf:
+          - $ref: '#/components/schemas/CustomerName'
+          nullable: true
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+        undoable_merge:
+          allOf:
+          - $ref: '#/components/schemas/UndoableMerge'
+          nullable: true
+      required:
+      - addresses
+      - how_to_talk
+      - id
+      - kind
+      - lines
+      - name
+      - nip
+      - owner_id
+      - owner_name
+      - payer
+      - people
+      - referred_by
+      - regon
+      - short_name
+      - source
+      - state
+      - undoable_merge
+      - version
+    CustomerKind:
+      enum:
+      - COMPANY
+      - PERSON
+      - INSTITUTION
+      type: string
+      description: |-
+        * `COMPANY` - COMPANY
+        * `PERSON` - PERSON
+        * `INSTITUTION` - INSTITUTION
+    CustomerName:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    CustomerPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerRow'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    CustomerRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        city:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+        owner_name:
+          type: string
+      required:
+      - city
+      - id
+      - kind
+      - lines
+      - name
+      - owner_name
+    CustomerSource:
+      enum:
+      - REFERRAL
+      - WEBSITE
+      - PHONE
+      - SHOP
+      - IMPORT
+      - UNKNOWN
+      type: string
+      description: |-
+        * `REFERRAL` - REFERRAL
+        * `WEBSITE` - WEBSITE
+        * `PHONE` - PHONE
+        * `SHOP` - SHOP
+        * `IMPORT` - IMPORT
+        * `UNKNOWN` - UNKNOWN
+    CustomerState:
+      enum:
+      - ACTIVE
+      - MERGED
+      - ARCHIVED
+      type: string
+      description: |-
+        * `ACTIVE` - ACTIVE
+        * `MERGED` - MERGED
+        * `ARCHIVED` - ARCHIVED
+    DuplicatePair:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReasonsEnum'
+        first:
+          $ref: '#/components/schemas/CustomerName'
+        second:
+          $ref: '#/components/schemas/CustomerName'
+      required:
+      - first
+      - id
+      - reasons
+      - second
+    Duplicates:
+      type: object
+      properties:
+        pairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplicatePair'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - pairs
     Enrollment:
       type: object
       properties:
@@ -1233,6 +2516,39 @@ components:
       required:
       - secret
       - uri
+    Happened:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        actor_name:
+          type: string
+        actor_kind:
+          $ref: '#/components/schemas/ActorKindEnum'
+        subject_kind:
+          type: string
+        subject_id:
+          type: string
+          format: uuid
+          nullable: true
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - actor_kind
+      - actor_name
+      - details
+      - id
+      - occurred_at
+      - subject_id
+      - subject_kind
+      - type
     Health:
       type: object
       properties:
@@ -1252,6 +2568,19 @@ components:
       required:
       - items
       - unread
+    LastSeen:
+      type: object
+      description: The last card that the screen already has, as it was shown there.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 300
+      required:
+      - id
+      - name
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -1332,6 +2661,20 @@ components:
       - label
       - module
       - path
+    Merge:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        target_id:
+          type: string
+          format: uuid
+        taken:
+          type: array
+          items:
+            $ref: '#/components/schemas/TakenEnum'
+      required:
+      - target_id
     MethodsEnum:
       enum:
       - totp
@@ -1352,6 +2695,23 @@ components:
           maxLength: 100
       required:
       - name
+    NewCustomer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        card:
+          $ref: '#/components/schemas/CardData'
+        owner_id:
+          type: string
+          format: uuid
+        person:
+          allOf:
+          - $ref: '#/components/schemas/PersonData'
+          nullable: true
+      required:
+      - card
+      - owner_id
     NewFeedback:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -1424,6 +2784,16 @@ components:
       - read_at
       - subject
       - text
+    Owner:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        owner_id:
+          type: string
+          format: uuid
+      required:
+      - owner_id
     PaletteEnum:
       enum:
       - forest
@@ -1476,6 +2846,84 @@ components:
           additionalProperties: {}
       required:
       - publicKey
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        role:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        is_main:
+          type: boolean
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+      required:
+      - consents
+      - email
+      - first_name
+      - id
+      - is_main
+      - last_name
+      - phone
+      - role
+    PersonData:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        role:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 40
+        email:
+          type: string
+          maxLength: 254
+        is_main:
+          type: boolean
+    PossibleOwner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+      required:
+      - id
+      - lines
+      - name
+    PossibleOwners:
+      type: object
+      properties:
+        owners:
+          type: array
+          items:
+            $ref: '#/components/schemas/PossibleOwner'
+      required:
+      - owners
     Preferences:
       type: object
       properties:
@@ -1542,6 +2990,14 @@ components:
       - status
       - title
       - type
+    PurposeEnum:
+      enum:
+      - ADVERTISING
+      - REMINDERS
+      type: string
+      description: |-
+        * `ADVERTISING` - ADVERTISING
+        * `REMINDERS` - REMINDERS
     Read:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -1555,6 +3011,18 @@ components:
           maxItems: 100
       required:
       - ids
+    ReasonsEnum:
+      enum:
+      - NIP
+      - PHONE
+      - EMAIL
+      - NAME
+      type: string
+      description: |-
+        * `NIP` - NIP
+        * `PHONE` - PHONE
+        * `EMAIL` - EMAIL
+        * `NAME` - NAME
     ReceivedBatch:
       type: object
       properties:
@@ -1584,6 +3052,33 @@ components:
         * `SALES` - SALES
         * `SHOP` - SHOP
         * `TIME_ONLY` - TIME_ONLY
+    Search:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        owner_id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/SearchStateEnum'
+        after:
+          $ref: '#/components/schemas/LastSeen'
+    SearchStateEnum:
+      enum:
+      - ACTIVE
+      - ARCHIVED
+      type: string
+      description: |-
+        * `ACTIVE` - ACTIVE
+        * `ARCHIVED` - ARCHIVED
     SentFeedback:
       type: object
       properties:
@@ -1596,7 +3091,7 @@ components:
       type: object
       properties:
         state:
-          $ref: '#/components/schemas/StateEnum'
+          $ref: '#/components/schemas/SessionStateEnum'
         methods:
           type: array
           items:
@@ -1604,7 +3099,7 @@ components:
       required:
       - methods
       - state
-    StateEnum:
+    SessionStateEnum:
       enum:
       - anonymous
       - enrollment
@@ -1627,6 +3122,26 @@ components:
       required:
       - id
       - kind
+    TakenEnum:
+      enum:
+      - how_to_talk
+      - kind
+      - name
+      - nip
+      - owner_id
+      - regon
+      - short_name
+      - source
+      type: string
+      description: |-
+        * `how_to_talk` - how_to_talk
+        * `kind` - kind
+        * `name` - name
+        * `nip` - nip
+        * `owner_id` - owner_id
+        * `regon` - regon
+        * `short_name` - short_name
+        * `source` - source
     TextSizeEnum:
       enum:
       - normal
@@ -1647,6 +3162,18 @@ components:
         * `light` - Light
         * `dark` - Dark
         * `system` - System
+    Timeline:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Happened'
+        has_more:
+          type: boolean
+      required:
+      - events
+      - has_more
     Token:
       type: object
       properties:
@@ -1654,6 +3181,17 @@ components:
           type: string
       required:
       - token
+    UndoableMerge:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/CustomerName'
+      required:
+      - id
+      - source
     Unread:
       type: object
       properties:

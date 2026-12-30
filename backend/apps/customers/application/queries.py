@@ -293,6 +293,7 @@ def _consent(consent: Consent) -> ConsentOnCard:
         purpose=ConsentPurpose(consent.purpose),
         source=ConsentSource(consent.source),
         text_version=consent.text_version,
+        given_for=consent.given_for,
         given_at=consent.given_at,
         withdrawn_at=consent.withdrawn_at,
         ended_by_new_address=consent.ended_by_new_address,

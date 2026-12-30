@@ -30,6 +30,7 @@ Pierwsza część fali 1A. Po niej system da się pokazać na prawdziwych danych
 | Podwójne po nazwie | tylko firmy i instytucje; dwie osoby o tym samym nazwisku to zwykle dwie osoby |
 | Scalanie | karta docelowa zachowuje swoje pola, puste uzupełnia z drugiej, a człowiek może wskazać, które pola wziąć z drugiej; linie się sumują; główną osobą zostaje osoba z karty docelowej |
 | Cofnięcie scalenia | do następnej zmiany karty docelowej; potem nie wiadomo, czyja była ta zmiana. Cofa osoba, która widzi obie karty. Kilka scaleń cofa się od ostatniego. Karta mówi, które scalenie da się jeszcze cofnąć. Kopia starych danych znika, gdy nie można już cofać. Wcześniejsza odpowiedź „to różni klienci” nie przechodzi na połączoną kartę: o nową parę system pyta od nowa |
+| Szukanie | po nazwie, NIP, telefonie i e-mailu; pytanie idzie w treści żądania, nie w adresie, żeby telefon klienta nie zostawał w logach |
 | Dziennik zdarzeń | nazwy zmienionych pól, nigdy ich treść, bo dziennika nie da się wyczyścić; wyjątek: linie przed i po, żeby było wiadomo, kto komu otworzył kartę |
 | Dane z Subiekta | pola prowadzone przez Subiekta (nazwa z faktury, NIP, adres siedziby) aktualizują się z importu; pola CRM (opiekun, osoby, notatki) nigdy nie są nadpisywane |
 
