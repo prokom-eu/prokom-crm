@@ -1,8 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { done, refuse } from "@/features/auth/__tests__/fakeApi";
-import { button, NO_WORK, openCase, press } from "@/features/cases/__tests__/openCase";
+import { button, NO_WORK, openCase, OWNERS, press } from "@/features/cases/__tests__/openCase";
+import { idle } from "@/features/cases/__tests__/openCases";
 import { ME } from "@/features/shell/__tests__/openShell";
 
 const WORK = "GET tasks/cases/c1";
@@ -32,13 +34,6 @@ const PROMISE = {
   customer: null,
   has_hidden_customer: false,
 };
-const comment = (id: string, text: string) => ({
-  id,
-  text,
-  author_id: "2",
-  author_name: "Jan Próbny",
-  created_at: "2026-12-29T09:00:00Z",
-});
 const type = (field: HTMLElement, value: string) => {
   fireEvent.change(field, { target: { value } });
 };
@@ -93,11 +88,12 @@ describe("zadania i obietnice przy sprawie", () => {
 
   it("odhacza zadanie i obietnicę, a gotowe zostają widoczne", async () => {
     const finished = { ...TASK, done_at: "2026-12-30T09:00:00Z" };
+    const kept = { ...PROMISE, kept_at: "2020-01-07T09:00:00Z" };
     const api = openCase({
       [WORK]: [
         { tasks: [TASK], promises: [PROMISE], has_more: false },
         { tasks: [finished], promises: [PROMISE], has_more: false },
-        { tasks: [finished], promises: [], has_more: false },
+        { tasks: [finished], promises: [kept], has_more: false },
       ],
       "POST tasks/t1/done": done,
       "POST promises/p1/kept": done,
@@ -105,11 +101,41 @@ describe("zadania i obietnice przy sprawie", () => {
 
     fireEvent.click(await button("Zrobione: Zamówić anteny"));
     expect(await screen.findByText("zrobione")).toBeVisible();
-    fireEvent.click(await button("Dotrzymane: Oddzwonię w środę"));
+    const keep = await button("Dotrzymane: Oddzwonię w środę");
+    keep.focus();
+    fireEvent.click(keep);
+
+    expect(await screen.findByText("dotrzymane")).toBeVisible();
+    expect(screen.getByText("Zamówić anteny")).toBeVisible();
+    expect(api.bodies("POST promises/p1/kept")).toHaveLength(1);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Obietnice" })).toHaveFocus();
+    });
+  });
+
+  it("spóźniona obietnica nie udaje dotrzymanej", async () => {
+    const late = { ...PROMISE, kept_at: "2020-01-09T09:00:00Z" };
+    openCase({ [WORK]: { ...NO_WORK, promises: [late] } });
+
+    expect(await screen.findByText("po terminie, ale zrobione")).toBeVisible();
+    expect(screen.queryByText("dotrzymane")).not.toBeInTheDocument();
+  });
+
+  it("nieudane odświeżenie osób nie zmienia wybranej", async () => {
+    const api = openCase({ "GET cases/owners": [OWNERS, refuse(404, "not_found")] });
+    const dialog = await press("Dodaj zadanie");
+    fireEvent.click(await dialog.findByRole("radio", { name: "Jan Próbny" }));
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
 
     await waitFor(() => {
-      expect(api.bodies("POST promises/p1/kept")).toHaveLength(1);
+      expect(api.bodies("GET cases/owners")).toHaveLength(2);
     });
+    await idle();
+    expect(dialog.getByRole("radio", { name: "Jan Próbny" })).toBeChecked();
   });
 
   it("nieudane odhaczenie mówi, co się stało, i odświeża listę", async () => {
@@ -127,42 +153,18 @@ describe("zadania i obietnice przy sprawie", () => {
     });
   });
 
-  it("bez prawa do zadań sekcji nie ma, a z samym podglądem nie ma przycisków", async () => {
+  it("bez prawa do zadań nie ma sekcji ani pytań o nie", async () => {
+    const api = openCase({}, ["cases.view", "cases.edit"]);
+
+    await screen.findByRole("button", { name: "Popraw dane" });
+    expect(screen.queryByRole("heading", { name: /Zadania|Komentarze/ })).not.toBeInTheDocument();
+    expect([...api.bodies(WORK), ...api.bodies(COMMENTS)]).toEqual([]);
+  });
+
+  it("z samym podglądem nie ma przycisków", async () => {
     openCase({ [WORK]: { ...NO_WORK, tasks: [TASK] } }, ["cases.view", "tasks.view"]);
 
     expect(await screen.findByText("Zamówić anteny")).toBeVisible();
     expect(screen.queryByRole("button", { name: /Zrobione|Dodaj/ })).not.toBeInTheDocument();
-  });
-});
-
-describe("komentarze", () => {
-  it("są od najnowszych i doczytują starsze", async () => {
-    const api = openCase({
-      [COMMENTS]: [
-        { comments: [comment("k2", "Nowszy")], has_more: true },
-        { comments: [comment("k1", "Starszy")], has_more: false },
-      ],
-    });
-    expect(await screen.findByText("Nowszy")).toBeVisible();
-
-    fireEvent.click(await button("Pokaż starsze"));
-
-    expect(await screen.findByText("Starszy")).toBeVisible();
-    expect(api.bodies(COMMENTS)).toHaveLength(2);
-  });
-
-  it("dodaje komentarz i powiadamia wskazane osoby", async () => {
-    const api = openCase({ "POST tasks/cases/c1/comments": { id: "k9" } });
-    const dialog = await press("Dodaj komentarz");
-    type(dialog.getByLabelText("Komentarz"), "Klient woli termin po feriach");
-    fireEvent.click(await dialog.findByRole("checkbox", { name: "Jan Próbny" }));
-    expect(dialog.queryByRole("checkbox", { name: "Paulina Próbna" })).not.toBeInTheDocument();
-
-    fireEvent.click(dialog.getByRole("button", { name: "Dodaj" }));
-
-    expect(await screen.findByText("Komentarz dodany")).toBeVisible();
-    expect(api.bodies("POST tasks/cases/c1/comments")).toEqual([
-      { text: "Klient woli termin po feriach", mentioned: ["2"] },
-    ]);
   });
 });

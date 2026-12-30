@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { Dialog as Radix } from "radix-ui";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
+import { focusHeading } from "../keepPlace";
 import { Button } from "./Button";
 
 interface Props {
@@ -31,9 +32,9 @@ export function Dialog({ title, text, trigger, children, ...state }: Props) {
             if (!(element instanceof HTMLElement) || element === document.body) return;
             // why: przycisk narysowany od nowa w innym miejscu ma to samo `id`.
             const back = element.isConnected ? element : document.getElementById(element.id);
-            if (!back) return;
             event.preventDefault();
-            back.focus();
+            if (back) back.focus();
+            else focusHeading(document.querySelector("main"));
           }}
           {...(text ? {} : { "aria-describedby": undefined })}
           className="surface-window appear fixed inset-x-3 top-1/2 z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-120 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-card p-6 text-ink wrap-anywhere"

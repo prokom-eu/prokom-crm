@@ -18,10 +18,12 @@ const OUTCOMES = [
 interface Props {
   row: CaseRow;
   reasons: Choices["reasons"];
+  /** Bez przycisków okno otwarte wcześniej zostaje razem z wpisanym tekstem. */
+  isShown: boolean;
 }
 
 /** Wynik wymaga powodu z listy, a zdanie dopisuje się tylko, gdy jest po co. */
-export function CloseCase({ row, reasons }: Props) {
+export function CloseCase({ row, reasons, isShown }: Props) {
   return (
     <div className="flex flex-wrap gap-2.5">
       {OUTCOMES.map(({ outcome, tone }) => (
@@ -32,7 +34,7 @@ export function CloseCase({ row, reasons }: Props) {
           done={close.done(texts.outcome[outcome])}
           refreshes={queryKeys.cases}
           item={row}
-          trigger={<Button tone={tone}>{close.open[outcome]}</Button>}
+          trigger={isShown && <Button tone={tone}>{close.open[outcome]}</Button>}
           save={(read, _key, { id, version }) =>
             closeCase(id, { version, outcome, reason_id: read("reason_id"), why: read("why") })
           }

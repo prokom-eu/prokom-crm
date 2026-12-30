@@ -56,7 +56,7 @@ export function AddTask({ row }: { row: CaseRow }) {
             name="who"
             line={line}
             start={me?.id ?? ""}
-            error={mistake("task.assignee_id") && add.choose}
+            error={mistake("task.assignee_id")}
           />
         </>
       )}
@@ -105,7 +105,7 @@ export function AddPromise({ row }: { row: CaseRow }) {
             name="who"
             line={line}
             start={me?.id ?? ""}
-            error={mistake("promise.promised_by") && texts.tasks.add.choose}
+            error={mistake("promise.promised_by")}
           />
         </>
       )}

@@ -76,6 +76,7 @@ export const texts = {
     line: "Linia",
     noLine: "Wybierz linię.",
     customer: "Klient",
+    customerStays: (name: string) => `Zostaje ${name}, dopóki nie wybierzesz innego.`,
     customerHint: "Nazwa, NIP, telefon albo e-mail. Można dodać później.",
     noCustomer: "Nie ma takiego klienta. Możesz go dodać później.",
     searching: "Szukam klienta",

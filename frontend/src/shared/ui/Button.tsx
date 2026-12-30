@@ -5,6 +5,8 @@ import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { useKeepPlace } from "../keepPlace";
+
 const button = cva(
   "press inline-flex items-center justify-center gap-2.5 text-center font-bold select-none disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress",
   {
@@ -48,6 +50,7 @@ type Props = ComponentProps<"button"> &
 
 export function Button(props: Props) {
   const { tone, size, wide, busy, asChild, className, onClick, children, ...rest } = props;
+  useKeepPlace();
   const Element = asChild ? Slot.Root : "button";
   return (
     <Element

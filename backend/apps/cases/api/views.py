@@ -112,7 +112,7 @@ class CaseView(APIView):
         "case_edit", None, body=ChangedCaseSerializer, problems=(400, 401, 404, 409), status=204
     )
     def put(self, request: Request, pk: UUID) -> Response:
-        """Everything that people write, also what stays the same."""
+        """Everything that people write, also what stays the same, except the customer."""
         # why: the answer to a person without the right is a refusal, not mistakes in the form.
         require_permission(own_account(request), CASES_EDIT)
         given = data_of(request, ChangedCaseSerializer)
@@ -125,4 +125,8 @@ class CaseView(APIView):
 def _case_of(given: dict[str, Any]) -> CaseData:
     written = dict(given)
     net = written.pop("estimated_net", None)
-    return CaseData(**written, estimated=None if net is None else Money(net))
+    return CaseData(
+        **written,
+        estimated=None if net is None else Money(net),
+        keeps_customer="customer_id" not in given,
+    )

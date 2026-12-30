@@ -19,6 +19,7 @@ interface Known {
 }
 
 interface Props {
+  /** Obecny klient. Zostaje, dopóki nikt nie wybierze innego. */
   start?: Known | null;
   error?: string | undefined;
 }
@@ -34,7 +35,7 @@ export function CustomerField({ start = null, error }: Props) {
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0">{chosen.name}</span>
           <Button
-            ref={focusIt}
+            ref={chosen === start ? undefined : focusIt}
             tone="quiet"
             size="inRow"
             onClick={() => {
@@ -46,7 +47,7 @@ export function CustomerField({ start = null, error }: Props) {
           </Button>
         </div>
         {error && <p className="text-small text-danger-text">{error}</p>}
-        <input type="hidden" name="customer_id" value={chosen.id} />
+        {chosen !== start && <input type="hidden" name="customer_id" value={chosen.id} />}
       </div>
     );
   return (
@@ -54,7 +55,7 @@ export function CustomerField({ start = null, error }: Props) {
       <Field
         ref={isChanging ? focusIt : undefined}
         label={add.customer}
-        hint={add.customerHint}
+        hint={start ? add.customerStays(start.name) : add.customerHint}
         type="search"
         maxLength={100}
         value={typed}

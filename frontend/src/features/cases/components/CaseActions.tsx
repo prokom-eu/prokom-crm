@@ -1,9 +1,12 @@
 import type { ComponentProps } from "react";
 
+import { ActionButton } from "@/features/forms/components/ActionButton";
+import { adviceFromServer } from "@/features/forms/lib/advice";
+import { ApiProblem } from "@/shared/api/problem";
+import { queryKeys } from "@/shared/api/queryKeys";
 import { Button } from "@/shared/ui/Button";
 
-import type { CaseRow } from "../api";
-import { useTake } from "../hooks/useTake";
+import { type CaseRow, takeCase } from "../api";
 import { texts } from "../texts";
 
 interface Props {
@@ -35,18 +38,19 @@ export function CaseActions({ row, isMoving, onMove }: Props) {
 
 type Look = Pick<ComponentProps<typeof Button>, "tone" | "size">;
 
-export function TakeCase({ row, ...look }: { row: CaseRow } & Look) {
-  const { mutate: take, isPending } = useTake();
-  return (
-    <Button
-      {...look}
-      busy={isPending}
-      aria-label={`${texts.take.open}: ${row.title}`}
-      onClick={() => {
-        take(row.id);
-      }}
-    >
-      {texts.take.open}
-    </Button>
-  );
-}
+/** „Biorę”: kto pierwszy, ten prowadzi, a drugi od razu wie, kto to. */
+export const TakeCase = ({ row, ...look }: { row: CaseRow } & Look) => (
+  <ActionButton
+    {...look}
+    act={() => takeCase(row.id)}
+    done={texts.take.done}
+    refreshes={queryKeys.cases}
+    advice={(error) => {
+      const first = error instanceof ApiProblem && error.owner;
+      return [adviceFromServer(error), first && texts.take.first(first)].filter(Boolean).join(" ");
+    }}
+    aria-label={`${texts.take.open}: ${row.title}`}
+  >
+    {texts.take.open}
+  </ActionButton>
+);

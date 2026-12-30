@@ -1,5 +1,5 @@
 import { useMe } from "@/features/account/hooks/useMe";
-import { amountToApi } from "@/features/catalog/lib/priceList";
+import { amountToApi, amountToField } from "@/features/catalog/lib/priceList";
 import { choicesOf } from "@/features/customers/lib/customers";
 import { CUSTOMERS_VIEW } from "@/features/customers/permissions";
 import { ChoiceField } from "@/features/forms/components/ChoiceField";
@@ -17,11 +17,9 @@ import { CustomerField } from "./CustomerField";
 const { edit } = cardTexts;
 const { add } = texts;
 
-export function ChangeCase({ card }: { card: Case }) {
+export function ChangeCase({ card, isShown }: { card: Case; isShown: boolean }) {
   const { data: me } = useMe();
-  // Klienta innej linii ta osoba nie może podmienić, więc pole tylko by ją myliło.
-  const mayChooseCustomer =
-    !card.has_hidden_customer && (me?.permissions.includes(CUSTOMERS_VIEW) ?? false);
+  const seesCustomers = me?.permissions.includes(CUSTOMERS_VIEW) ?? false;
   return (
     <FormDialog
       title={edit.title}
@@ -30,9 +28,11 @@ export function ChangeCase({ card }: { card: Case }) {
       refreshes={queryKeys.cases}
       item={card}
       trigger={
-        <Button tone="quiet" size="inRow">
-          {edit.open}
-        </Button>
+        isShown && (
+          <Button tone="quiet" size="inRow">
+            {edit.open}
+          </Button>
+        )
       }
       save={(read, _key, { row }) =>
         changeCase(row.id, {
@@ -40,16 +40,15 @@ export function ChangeCase({ card }: { card: Case }) {
           case: {
             title: read("title"),
             description: read("description"),
-            customer_id: mayChooseCustomer
-              ? read("customer_id") || null
-              : (row.customer?.id ?? null),
+            // Bez nowego wyboru klient zostaje, także ten, którego ta osoba nie widzi.
+            ...(read("customer_id") && { customer_id: read("customer_id") }),
             estimated_net: amountToApi(read("estimated_net")) || null,
             source: read("source") as CaseSource,
           },
         })
       }
     >
-      {(mistake, { row, description, source }) => (
+      {(mistake, { row, description, source, has_hidden_customer }) => (
         <>
           <Field
             label={add.title}
@@ -59,7 +58,7 @@ export function ChangeCase({ card }: { card: Case }) {
             defaultValue={row.title}
             error={mistake("case.title")}
           />
-          {mayChooseCustomer && (
+          {seesCustomers && !has_hidden_customer && (
             <CustomerField start={row.customer} error={mistake("case.customer_id")} />
           )}
           <TextArea
@@ -72,7 +71,7 @@ export function ChangeCase({ card }: { card: Case }) {
             label={edit.value}
             name="estimated_net"
             inputMode="decimal"
-            defaultValue={row.estimated_net?.replace(".", ",") ?? ""}
+            defaultValue={amountToField(row.estimated_net ?? "")}
             error={mistake("case.estimated_net")}
           />
           <ChoiceField

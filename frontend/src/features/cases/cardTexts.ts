@@ -22,7 +22,7 @@ export const cardTexts = {
   about: {
     title: "O sprawie",
     customer: "Klient",
-    hidden: "Klient innej linii, nie widzisz go",
+    hidden: "Nie widzisz tego klienta",
     owner: "Opiekun",
     source: "Źródło",
     value: "Wartość netto",
@@ -41,6 +41,7 @@ export const cardTexts = {
     title: "Przekaż sprawę",
     text: "Nowa osoba dostanie ją razem z następnym krokiem.",
     owner: "Komu",
+    choose: "Wybierz osobę.",
     loading: "Wczytuję osoby",
     submit: "Przekaż",
     done: "Sprawa przekazana",

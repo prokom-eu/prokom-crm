@@ -62,10 +62,11 @@ describe("karta sprawy", () => {
     fireEvent.click(await button("oferta"));
 
     expect(within(await screen.findByRole("dialog")).getByText("Dodaj NIP klienta")).toBeVisible();
+    expect(screen.getByText("zapytanie").closest("li")).toHaveAttribute("aria-current", "step");
     expect(api.bodies(MOVE)).toEqual([{ version: 3, stage_id: "b2", confirmed: [] }]);
   });
 
-  it("poprawka danych zostawia klienta i zapisuje kwotę po polsku wpisaną", async () => {
+  it("poprawka danych nie rusza klienta i zapisuje kwotę po polsku wpisaną", async () => {
     const api = openCase({ "PUT cases/c1": done });
     const dialog = await press("Popraw dane");
 
@@ -79,7 +80,6 @@ describe("karta sprawy", () => {
         case: {
           title: HOTEL.title,
           description: "Zasięg w pokojach na piętrze",
-          customer_id: "k1",
           estimated_net: "5100.50",
           source: "PHONE",
         },
@@ -90,9 +90,8 @@ describe("karta sprawy", () => {
   it("przekazuje sprawę osobie, która widzi tę linię", async () => {
     const api = openCase({ "PUT cases/c1/owner": done });
     const dialog = await press("Przekaż");
-    expect(dialog.queryByRole("radio", { name: "Ewa Zmyślona" })).not.toBeInTheDocument();
-
     fireEvent.click(await dialog.findByRole("radio", { name: "Jan Próbny" }));
+    expect(dialog.queryByRole("radio", { name: "Ewa Zmyślona" })).not.toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Przekaż" }));
 
     expect(await screen.findByText("Sprawa przekazana")).toBeVisible();
@@ -103,7 +102,7 @@ describe("karta sprawy", () => {
     const hidden = { ...OPENED, may_give: false, has_hidden_customer: true };
     openCase({ [CARD]: { ...hidden, row: { ...HOTEL, customer: null } } });
 
-    expect(await screen.findByText("Klient innej linii, nie widzisz go")).toBeVisible();
+    expect(await screen.findByText("Nie widzisz tego klienta")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Przekaż" })).not.toBeInTheDocument();
     const dialog = await press("Popraw dane");
     expect(dialog.queryByLabelText("Klient")).not.toBeInTheDocument();
@@ -146,6 +145,7 @@ describe("zamknięcie sprawy", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Zamknij sprawę" }));
     expect(await dialog.findByText("Wybierz powód.")).toBeVisible();
     fireEvent.click(dialog.getByRole("radio", { name: "za drogo" }));
+    type(dialog.getByLabelText("Jedno zdanie, jeśli chcesz"), "Wybrali tańszy sprzęt");
     fireEvent.click(dialog.getByRole("button", { name: "Zamknij sprawę" }));
 
     expect(await screen.findByText("Sprawa zamknięta: przegrana")).toBeVisible();
@@ -153,7 +153,7 @@ describe("zamknięcie sprawy", () => {
       version: 3,
       outcome: "LOST",
       reason_id: "r2",
-      why: "",
+      why: "Wybrali tańszy sprzęt",
     });
   });
 
@@ -166,11 +166,16 @@ describe("zamknięcie sprawy", () => {
     const dialog = await press("Otwórz ponownie");
     type(dialog.getByLabelText("Co zrobić"), "Zadzwoń");
     type(dialog.getByLabelText("Do kiedy"), "2099-01-08T10:00");
+    fireEvent.click(await dialog.findByRole("radio", { name: "Jan Próbny" }));
     fireEvent.click(dialog.getByRole("button", { name: "Otwórz sprawę" }));
 
     expect(await screen.findByText("Sprawa jest znowu otwarta")).toBeVisible();
     expect(api.bodies("POST cases/c1/reopen")).toEqual([
-      { version: 3, next_step: { text: "Zadzwoń", at: "2099-01-08T09:00:00.000Z" } },
+      {
+        version: 3,
+        next_step: { text: "Zadzwoń", at: "2099-01-08T09:00:00.000Z" },
+        owner_id: "2",
+      },
     ]);
   });
 });

@@ -13,7 +13,6 @@ export const texts = {
       open: "Dodaj zadanie",
       what: "Co zrobić",
       who: "Kto",
-      choose: "Wybierz osobę.",
       done: "Zadanie dodane",
     },
   },

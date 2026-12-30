@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 import { type Due, dueAt } from "@/features/cases/lib/due";
-import { Button } from "@/shared/ui/Button";
+import { ActionButton } from "@/features/forms/components/ActionButton";
+import { queryKeys } from "@/shared/api/queryKeys";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import { finishTask, keepPromise, type Promised, type Task } from "../api";
-import { useFinish } from "../hooks/useFinish";
 import { texts } from "../texts";
 
 export function TaskItem({ task, canEdit }: { task: Task; canEdit: boolean }) {
@@ -65,19 +65,14 @@ interface FinishProps {
   finish: () => Promise<unknown>;
 }
 
-function Finish({ what, word, finish }: FinishProps) {
-  const { mutate, isPending } = useFinish(finish);
-  return (
-    <Button
-      tone="quiet"
-      size="inRow"
-      busy={isPending}
-      aria-label={`${word}: ${what}`}
-      onClick={() => {
-        mutate();
-      }}
-    >
-      {word}
-    </Button>
-  );
-}
+const Finish = ({ what, word, finish }: FinishProps) => (
+  <ActionButton
+    tone="quiet"
+    size="inRow"
+    act={finish}
+    refreshes={queryKeys.cases}
+    aria-label={`${word}: ${what}`}
+  >
+    {word}
+  </ActionButton>
+);

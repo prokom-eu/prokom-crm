@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDate,
@@ -9,6 +9,9 @@ import {
   momentToApi,
   momentToField,
 } from "../format";
+
+// why: na komputerze w Polsce błąd ze strefą przeszedłby niezauważony.
+vi.stubEnv("TZ", "America/New_York");
 
 // why: Intl wstawia twarde spacje, żeby kwota nie łamała się w połowie. W teście czytamy zwykłe.
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, " ");
@@ -87,3 +90,10 @@ describe("telefon", () => {
     expect(plain(formatPhone(phone))).toBe(expected);
   });
 });
+
+it.each(["20277-01-08T10:00", "0202-01-08T10:00", "0002-01-08T10:00"])(
+  "literówkę w roku %s ocenia serwer",
+  (typed) => {
+    expect(momentToApi(typed)).toBe(typed);
+  },
+);

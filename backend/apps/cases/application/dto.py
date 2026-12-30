@@ -18,6 +18,8 @@ class CaseData:
     customer_id: UUID | None = None
     estimated: Money | None = field(default=None, repr=False)
     source: CaseSource = CaseSource.UNKNOWN
+    # The person said nothing about the customer, which is not the same as "nobody".
+    keeps_customer: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -29,7 +29,8 @@ class WholeCaseSerializer(CaseDataSerializer):
     """All of it, because a field left out by mistake would clear what somebody has written."""
 
     description = serializers.CharField(allow_blank=True, max_length=LONGEST_DESCRIPTION)
-    customer_id = serializers.UUIDField(allow_null=True)
+    # Left out: no change. A screen that could not show the customer must not take them away.
+    customer_id = serializers.UUIDField(required=False, allow_null=True)
     estimated_net = amount(allow_null=True, min_value=0)
     source = one_of(CaseSource)
 

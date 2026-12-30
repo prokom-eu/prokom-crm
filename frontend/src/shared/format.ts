@@ -74,9 +74,10 @@ export function formatWhen(moment: string, now = new Date()): string {
 export const momentToField = (moment: string) =>
   `${companyDay(new Date(moment))}T${formatTime(moment)}`;
 
-/** Odwrotnie: to, co wpisano na zegarze firmy, jako chwila dla API. Puste zostaje puste. */
+/** Odwrotnie: to, co wpisano na zegarze firmy, jako chwila dla API. */
 export function momentToApi(typed: string): string {
-  if (!typed) return "";
+  // Puste pole i literówka w roku, np. 20277: serwer powie, co poprawić.
+  if (!/^[12]\d{3}-/.test(typed)) return typed;
   const wanted = Date.parse(`${typed}Z`);
   const shownAt = (at: number) => Date.parse(`${momentToField(new Date(at).toISOString())}Z`);
   // why: drugi krok poprawia wynik w dniu zmiany czasu, gdy pierwszy trafił w stare przesunięcie.

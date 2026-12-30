@@ -24,10 +24,9 @@ import { useChoices } from "../hooks/useCaseSearch";
 import { useMove } from "../hooks/useMove";
 import { CASES_EDIT } from "../permissions";
 import { AboutCase } from "./AboutCase";
-import { ClosedCase } from "./ClosedCase";
+import { CaseHero } from "./CaseHero";
 import { CloseCase } from "./CloseCase";
 import { MoveDialog } from "./MoveDialog";
-import { NextStep } from "./NextStep";
 import { StageBar } from "./StageBar";
 
 export function CaseScreen({ id }: { id: string }) {
@@ -69,14 +68,17 @@ function CaseCard({ card, mayEdit }: { card: Case; mayEdit: boolean }) {
           title={row.title}
           lead={cardTexts.lead(LINES[row.line], row.number, formatDate(reported_at))}
         />
-        {mayEdit && isLed && choices.data && <CloseCase row={row} reasons={choices.data.reasons} />}
+        {mayEdit && choices.data && (
+          <CloseCase row={row} reasons={choices.data.reasons} isShown={isLed} />
+        )}
       </div>
-      {choices.isError && <LoadProblem question={choices} />}
+      {choices.isError && !choices.data && <LoadProblem question={choices} />}
       {process && (
         <StageBar
           row={placed([row])[0] ?? row}
           process={process}
-          canMove={mayEdit && isLed && !isMoving(row)}
+          canMove={mayEdit && isLed}
+          isMoving={isMoving(row)}
           onMove={(stage) => {
             move({ row, stage, confirmed: [] });
           }}
@@ -84,11 +86,7 @@ function CaseCard({ card, mayEdit }: { card: Case; mayEdit: boolean }) {
       )}
       <div className="grid items-start gap-4.5 desktop:grid-cols-[2fr_1fr]">
         <div className="flex min-w-0 flex-col gap-4.5">
-          {isOpen ? (
-            <NextStep row={row} canEdit={mayEdit} />
-          ) : (
-            <ClosedCase card={card} canEdit={mayEdit} />
-          )}
+          <CaseHero card={card} canEdit={mayEdit} />
           <Card>
             <h2 className="text-heading font-bold">{cardTexts.need.title}</h2>
             <p className="mt-1.5 whitespace-pre-line text-ink-muted">
@@ -98,7 +96,7 @@ function CaseCard({ card, mayEdit }: { card: Case; mayEdit: boolean }) {
           <Comments row={row} />
         </div>
         <div className="flex min-w-0 flex-col gap-4.5">
-          <AboutCase card={card} canEdit={mayEdit && isOpen} />
+          <AboutCase card={card} canEdit={mayEdit} />
           <CaseWork row={row} />
         </div>
       </div>

@@ -98,13 +98,14 @@ def save_change(case: Case) -> None:
 
 def write_data(ctx: Context, case: Case, data: CaseData) -> list[str]:
     """Puts the data on the case and returns the names of the fields that differ."""
-    wanted = {
+    wanted: dict[str, object] = {
         "title": _title(data.title),
         "description": _description(data.description),
-        "customer_id": _customer(ctx, case, data.customer_id),
         "estimated_net": _value(data),
         "source": data.source,
     }
+    if not data.keeps_customer:
+        wanted["customer_id"] = _customer(ctx, case, data.customer_id)
     changed = [name for name, value in wanted.items() if getattr(case, name) != value]
     for name in changed:
         setattr(case, name, wanted[name])

@@ -19,7 +19,7 @@ const { about, give } = cardTexts;
 
 export function AboutCase({ card, canEdit }: { card: Case; canEdit: boolean }) {
   const { row } = card;
-  const isLed = row.owner_id !== null;
+  const isOpen = row.state === "OPEN";
   return (
     <Card>
       <h2 className="text-heading font-bold">{about.title}</h2>
@@ -37,8 +37,8 @@ export function AboutCase({ card, canEdit }: { card: Case; canEdit: boolean }) {
       />
       {canEdit && (
         <div className="mt-3 flex flex-wrap gap-x-5">
-          <ChangeCase card={card} />
-          {isLed && card.may_give && <GiveCase card={card} />}
+          <ChangeCase card={card} isShown={isOpen} />
+          <GiveCase card={card} isShown={isOpen && row.owner_id !== null && card.may_give} />
         </div>
       )}
     </Card>
@@ -54,7 +54,7 @@ function customerOf({ row: { customer }, has_hidden_customer }: Case) {
   );
 }
 
-function GiveCase({ card: { row } }: { card: Case }) {
+function GiveCase({ card: { row }, isShown }: { card: Case; isShown: boolean }) {
   return (
     <FormDialog
       title={give.title}
@@ -64,18 +64,21 @@ function GiveCase({ card: { row } }: { card: Case }) {
       refreshes={queryKeys.cases}
       item={row}
       trigger={
-        <Button tone="quiet" size="inRow">
-          {give.open}
-        </Button>
+        isShown && (
+          <Button tone="quiet" size="inRow">
+            {give.open}
+          </Button>
+        )
       }
       save={(read, _key, { id }) => giveCase(id, read("owner_id"))}
     >
-      {(_mistake, opened) => (
+      {(mistake, opened) => (
         <PersonField
           label={give.owner}
           name="owner_id"
           line={opened.line}
           start={opened.owner_id ?? ""}
+          error={mistake("owner_id")}
         />
       )}
     </FormDialog>

@@ -115,7 +115,9 @@ Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmie
 - „Wygrana”, „Przegrana” i „Anuluj” otwierają okno z powodami tylko dla tego wyniku. Powód jest obowiązkowy, zdanie nie.
 - „Klient dostał odpowiedź” zapisuje pierwszą odpowiedź w tej chwili i znika.
 - Terminy wpisuje się na zegarze firmy, także gdy komputer jest ustawiony inaczej.
-- Klient innej linii pokazuje się jako „Klient innej linii, nie widzisz go”, a okno poprawiania danych nie ma wtedy pola klienta.
+- Klient, którego osoba nie może zobaczyć, to „Nie widzisz tego klienta”, a okno poprawiania danych nie ma wtedy pola klienta. Zapis bez wskazania klienta nigdy go nie odpina: ani ukrytego, ani tego, przy którym ktoś kliknął „Zmień” i nikogo nie wybrał.
+- Gdy ktoś inny zamknie sprawę w trakcie pisania, okno zostaje z wpisanym tekstem i mówi, co się stało.
+- Przy ponownym otwarciu ten, kto może przekazywać sprawę, wybiera też opiekuna, bo poprzedni mógł odejść z firmy.
 - Zadania, obietnice (na ekranie tak nazywa się Słowo) i komentarze są przy sprawie, gdy osoba ma prawo `tasks.view`. Bez niego karta działa dalej, tylko bez tej części.
 
 ## 3. Zadania, Słowo i komentarze (`apps/tasks`)
