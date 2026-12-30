@@ -6,9 +6,9 @@ import pytest
 
 from apps.cases.models import SavedView
 from apps.cases.tests.api import Panel
-from apps.customers.tests.builders import boss, seller
 from core.auth.tests.builders import staff
 from core.permissions.roles import Role
+from tests.company import boss, seller
 
 pytestmark = pytest.mark.django_db
 MINE: dict[str, object] = {
