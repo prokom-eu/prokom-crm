@@ -30,7 +30,7 @@ export function ChoiceGroup<Value extends string>(props: Props<Value>) {
         <RadioGroup.Item
           key={option.value}
           value={option.value}
-          className="press min-h-11 flex-auto rounded-field px-2 wrap-normal py-1.5 text-label font-name data-[state=checked]:bg-field data-[state=checked]:shadow-choice"
+          className="press min-h-11 min-w-0 flex-auto rounded-field px-2 wrap-anywhere py-1.5 text-label font-name data-[state=checked]:bg-field data-[state=checked]:shadow-choice"
         >
           {option.label}
         </RadioGroup.Item>

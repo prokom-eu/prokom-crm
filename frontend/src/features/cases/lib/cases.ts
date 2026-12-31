@@ -1,6 +1,6 @@
 import { type Line, LINES } from "@/shared/lines";
 
-import type { CaseRow, CaseSearch, CaseState, Process, Stage } from "../api";
+import type { CaseRow, CaseSearch, CaseState, Process, SavedView, Stage } from "../api";
 import { texts } from "../texts";
 import { type Due, dueAt } from "./due";
 
@@ -35,6 +35,20 @@ export function filtersFrom(params: Pick<URLSearchParams, "get">): Filters {
   });
   return { ...NO_FILTERS, ...(Object.fromEntries(known) as Partial<Filters>) };
 }
+
+/** Zapisany widok jako filtry ekranu i odwrotnie. Szukanego tekstu nie zapisujemy, jak w adresie. */
+export const filtersOfView = ({ layout, line, whose, state }: SavedView): Filters => ({
+  view: layout,
+  line: line ?? "ALL",
+  whose,
+  state,
+});
+export const viewOf = ({ view, line, whose, state }: Filters) => ({
+  layout: view,
+  line: line === "ALL" ? null : line,
+  whose,
+  state,
+});
 
 export function searchOf({ line, whose, state }: Filters, text: string, me: string): CaseSearch {
   return {

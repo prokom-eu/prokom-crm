@@ -11,6 +11,7 @@ export type CaseState = Schemas["CaseState"];
 export type Choices = Schemas["CaseChoices"];
 export type GateRule = Schemas["GateRule"];
 export type Process = Schemas["Process"];
+export type SavedView = Schemas["SavedView"];
 export type Stage = Schemas["Stage"];
 
 const at = (id: string) => ({ path: { id } });
@@ -53,3 +54,12 @@ export const closeCase = (id: string, body: Schemas["Closing"]) =>
 
 export const reopenCase = (id: string, body: Schemas["Reopening"]) =>
   answerOf(api.POST("/api/v1/cases/{id}/reopen", { params: at(id), body }));
+
+export const fetchViews = async () => (await answerOf(api.GET("/api/v1/cases/views"))).views;
+
+/** Ta sama nazwa zastępuje widok. */
+export const saveView = (body: Schemas["NewSavedView"]) =>
+  answerOf(api.PUT("/api/v1/cases/views", { body }));
+
+export const removeView = (id: string) =>
+  answerOf(api.DELETE("/api/v1/cases/views/{id}", { params: at(id) }));

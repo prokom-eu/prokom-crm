@@ -77,6 +77,7 @@ export const FREE: CaseRow = {
 };
 export const page = (rows: CaseRow[], has_more = false) => ({ rows, has_more });
 export const SEARCH = "POST cases/search";
+export const VIEWS = "GET cases/views";
 export const MOVE = "PUT cases/c1/stage";
 export const SELLER = ["cases.view", "cases.edit", "customers.view"];
 export const missing = (...gates: { rule: string; message: string }[]) =>
@@ -86,7 +87,11 @@ export const missing = (...gates: { rule: string; message: string }[]) =>
 
 type Answers = Parameters<typeof openWith>[1];
 export const openCases = (answers: Answers, permissions = SELLER) =>
-  openWith(<CasesScreen />, { "GET cases/choices": CHOICES, ...answers }, permissions);
+  openWith(
+    <CasesScreen />,
+    { "GET cases/choices": CHOICES, [VIEWS]: { views: [] }, ...answers },
+    permissions,
+  );
 
 /** Czas na zapis, którego ma nie być: bez niego test nie zauważyłby, że jednak poszedł. */
 export const idle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));

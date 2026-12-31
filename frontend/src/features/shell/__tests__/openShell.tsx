@@ -16,9 +16,16 @@ export const ME = {
   lines: [],
 };
 
+const NO_NEWS = { unread: 0, items: [] };
+
 /** Cała rama panelu z odpowiedziami API. Test sam podstawia `next/navigation`. */
 export function openShell(answers: Parameters<typeof fakeApi>[0] = {}, look = USUAL_LOOK) {
-  const api = fakeApi({ "GET menu": MENU, "GET auth/me": ME, ...answers });
+  const api = fakeApi({
+    "GET menu": MENU,
+    "GET auth/me": ME,
+    "GET notifications": NO_NEWS,
+    ...answers,
+  });
   render(
     <Providers preferences={look}>
       <Shell>
