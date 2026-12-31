@@ -1,7 +1,11 @@
 from uuid import UUID
 
 from apps.capture.application.dto import AsCase, AsCustomer, AsTask, DraftData
-from apps.capture.application.errors import DraftUnchangedError, NothingToRemindError
+from apps.capture.application.errors import (
+    DraftUnchangedError,
+    NothingToRemindError,
+    OtherPersonError,
+)
 from apps.capture.application.events import (
     DRAFT_CHANGED,
     DRAFT_FINISHED,
@@ -38,9 +42,14 @@ from core.domain.ids import ObjectRef
     idempotent=True,
     human_only=True,
 )
-def save_draft(ctx: Context, *, draft: DraftData) -> UUID:
-    """The key is the identifier from the device, so a draft sent twice is saved once."""
+def save_draft(ctx: Context, *, draft: DraftData, author_id: UUID | None = None) -> UUID:
+    """The key is the identifier from the device, so a draft sent twice is saved once.
+
+    `author_id` is who wrote it on the device: it may have waited there for a network.
+    """
     person = ctx.require_person()
+    if author_id not in (None, person.pk):
+        raise OtherPersonError
     saved = Draft(
         **written(draft),
         author=person,

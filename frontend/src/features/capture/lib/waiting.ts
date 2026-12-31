@@ -11,13 +11,15 @@ export interface Attachment {
   key: string;
   name: string;
   content: Blob;
+  /** Tego pliku serwer nie przyjął. Pozostałe idą dalej. */
+  refusal?: string;
 }
 
 /** Zapis, który leży w przeglądarce, dopóki serwer nie potwierdzi całości. */
 export interface Waiting {
   /** Klucz idempotencji: ten sam zapis wysłany drugi raz daje ten sam szkic. */
   key: string;
-  /** Na wspólnym komputerze nikt nie wyśle ani nie zobaczy cudzego zapisu. */
+  /** Panel nie pokaże ani nie wyśle cudzego zapisu. To nie szyfr: chroni blokada komputera. */
   personId: string;
   note: Note;
   /** Zdjęcia, których serwer jeszcze nie ma. */
@@ -37,6 +39,20 @@ export interface Store {
   /** Nic nie robi, gdy zapisu już nie ma: mogła go wysłać druga karta. */
   change: (key: string, change: (one: Waiting) => Waiting) => Promise<void>;
   remove: (key: string) => Promise<void>;
+}
+
+/** Dlaczego zapis stoi i czeka na decyzję człowieka. */
+export const refusalOf = ({ refusal, photos }: Waiting) =>
+  refusal ?? photos.find((photo) => photo.refusal)?.refusal;
+
+/** Ktoś chce spróbować jeszcze raz. */
+export const withoutRefusals = (one: Waiting): Waiting =>
+  withoutRefusal({ ...one, photos: one.photos.map(withoutRefusal) });
+
+function withoutRefusal<One extends { refusal?: string }>(one: One): One {
+  const again = { ...one };
+  delete again.refusal;
+  return again;
 }
 
 export const byAge = (one: Waiting, other: Waiting) =>

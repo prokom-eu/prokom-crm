@@ -21,11 +21,7 @@ export function useDraftQueue(personId: string | undefined) {
       onSent: () => void client.invalidateQueries({ queryKey: queryKeys.drafts }),
     }),
   );
-  const { waiting, isSending } = useSyncExternalStore(
-    queue.subscribe,
-    queue.current,
-    queue.current,
-  );
+  const state = useSyncExternalStore(queue.subscribe, queue.current, queue.current);
   useEffect(() => {
     if (!personId) return;
     const send = () => void queue.send(personId);
@@ -40,5 +36,5 @@ export function useDraftQueue(personId: string | undefined) {
       clearInterval(timer);
     };
   }, [queue, personId]);
-  return { queue, waiting, isSending };
+  return { queue, state };
 }

@@ -17,6 +17,8 @@ class NewDraftSerializer(StrictSerializer):
     waits_today = serializers.BooleanField(required=False)
     # When it was written, for a draft that waited on the phone for a network.
     captured_at = MomentField(required=False)
+    # Who wrote it. Another person may have logged in to that browser since then.
+    author_id = serializers.UUIDField(required=False)
 
 
 class WholeDraftSerializer(StrictSerializer):

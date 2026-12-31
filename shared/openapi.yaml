@@ -6129,6 +6129,9 @@ components:
         captured_at:
           type: string
           format: date-time
+        author_id:
+          type: string
+          format: uuid
     NewFeedback:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

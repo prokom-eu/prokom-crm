@@ -1,18 +1,29 @@
-import { ApiProblem } from "@/shared/api/problem";
+import type { ApiProblem } from "@/shared/api/problem";
 
-import type { Attachment, Store, Waiting } from "./waiting";
+import { isLoggedOut, isRefusal, nextStep, refusing, type Step } from "./step";
+import { type Attachment, type Store, type Waiting, withoutRefusals } from "./waiting";
+
+export interface Asking {
+  /** Wysyłanie w tle nie jest pracą, więc nie przedłuża sesji porzuconego komputera. */
+  isInBackground: boolean;
+}
 
 export interface Server {
   /** Kto jest teraz zalogowany w tej przeglądarce. */
-  whoAmI: () => Promise<string>;
+  whoAmI: (asking: Asking) => Promise<string>;
   /** Oddaje identyfikator szkicu. */
-  saveNote: (one: Waiting) => Promise<string>;
-  savePhoto: (draftId: string, photo: Attachment) => Promise<void>;
+  saveNote: (one: Waiting, asking: Asking) => Promise<string>;
+  savePhoto: (draftId: string, photo: Attachment, asking: Asking) => Promise<void>;
 }
 
 export interface State {
   waiting: Waiting[];
-  isSending: boolean;
+  /** Te, które już raz nie doszły. O zwykłym wysyłaniu nikt nie musi wiedzieć. */
+  late: ReadonlySet<string>;
+  /** Bez ponownego logowania nic nie wyjdzie. */
+  needsLogin: boolean;
+  /** Czy zapis przetrwa zamknięcie przeglądarki. */
+  lasts: boolean;
 }
 
 interface Parts {
@@ -24,17 +35,12 @@ interface Parts {
   onSent: () => void;
 }
 
-const MAY_PASS = [401, 408, 429];
-
-/** Odmowa nie zmieni się od powtarzania. Brak sieci, awaria i koniec sesji mogą. */
-const isRefusal = (error: unknown): error is ApiProblem =>
-  error instanceof ApiProblem && error.status < 500 && !MAY_PASS.includes(error.status);
-
 /** Wysyła zapisy po kolei. Zapis znika stąd dopiero, gdy serwer potwierdzi całość. */
 export function createQueue({ store, server, explain, onSent }: Parts) {
-  let state: State = { waiting: [], isSending: false };
+  let state: State = { waiting: [], late: new Set(), needsLogin: false, lasts: true };
   let shownTo: string | undefined;
-  let last = Promise.resolve();
+  let running: Promise<void> | undefined;
+  let following: Promise<void> | undefined;
   const listeners = new Set<() => void>();
 
   const show = (change: Partial<State>) => {
@@ -44,63 +50,80 @@ export function createQueue({ store, server, explain, onSent }: Parts) {
     });
   };
   const read = async () => {
-    const all = await store.all();
-    show({ waiting: all.filter(({ personId }) => personId === shownTo) });
+    const [all, lasts] = [await store.all(), await store.lasts()];
+    show({ waiting: all.filter(({ personId }) => personId === shownTo), lasts });
     return state.waiting;
   };
+  const markLate = (...keys: string[]) => {
+    show({ late: new Set([...state.late, ...keys]) });
+  };
 
-  const sendOne = async ({ key, photos, ...one }: Waiting) => {
-    const draftId = one.draftId ?? (await server.saveNote({ key, photos, ...one }));
-    await store.change(key, (kept) => ({ ...kept, draftId }));
-    for (const photo of photos) {
-      await server.savePhoto(draftId, photo);
+  const take = async ({ one, photo }: Step, asking: Asking) => {
+    const { key } = one;
+    if (photo) {
+      await server.savePhoto(one.draftId ?? "", photo, asking);
       await store.change(key, (kept) => ({
         ...kept,
         photos: kept.photos.filter((other) => other.key !== photo.key),
       }));
+    } else {
+      const draftId = await server.saveNote(one, asking);
+      await store.change(key, (kept) => ({ ...kept, draftId }));
     }
-    await store.remove(key);
+    const left = (await store.all()).find((kept) => kept.key === key);
+    if (left?.draftId && left.photos.length === 0) await store.remove(key);
     onSent();
   };
 
-  const sendAll = async (personId: string) => {
+  const sendAll = async (personId: string, asking: Asking) => {
     shownTo = personId;
     const tried = new Set<string>();
-    const nextOf = (waiting: Waiting[]) =>
-      waiting.find(({ key, refusal }) => !refusal && !tried.has(key));
-    let next = nextOf(await read());
-    if (!next) return;
-    show({ isSending: true });
-    // why: w drugiej karcie mógł się zalogować ktoś inny, a szkic trafiłby na jego nazwisko.
-    if ((await server.whoAmI()) !== personId) return;
-    for (; next; next = nextOf(await read())) {
-      const { key } = next;
-      tried.add(key);
+    let step = nextStep(await read(), tried);
+    for (; step; step = nextStep(await read(), tried)) {
+      tried.add(step.photo?.key ?? step.one.key);
+      // why: zdjęcia idą minutami, a w tym czasie w drugiej karcie mógł się zalogować ktoś inny.
+      // Gdy samo to pytanie pada, sieci nie ma i nie warto próbować dalej.
+      const isSame = (await server.whoAmI(asking)) === personId;
+      show({ needsLogin: !isSame });
+      if (!isSame) return;
       try {
-        await sendOne(next);
+        await take(step, asking);
       } catch (error) {
-        if (!isRefusal(error)) throw error;
-        const refusal = explain(error);
-        await store.change(key, (kept) => ({ ...kept, refusal }));
+        if (isLoggedOut(error)) throw error;
+        if (isRefusal(error)) await store.change(step.one.key, refusing(step, explain(error)));
+        // Kłopot z jednym zapisem nie zatrzymuje następnych.
+        else markLate(step.one.key);
       }
     }
   };
 
-  const send = (personId: string) => {
-    last = last
-      .then(() => sendAll(personId))
+  const run = async (personId: string, asking: Asking) => {
+    try {
+      await sendAll(personId, asking);
+    } catch (error) {
       // Zapisy zostają w przeglądarce. Następna próba przyjdzie sama.
-      .catch(() => undefined)
-      .then(async () => {
-        await read().catch(() => undefined);
-        if (state.isSending) show({ isSending: false });
+      if (isLoggedOut(error)) show({ needsLogin: true });
+    }
+    await read().catch(() => undefined);
+    markLate(...state.waiting.map(({ key }) => key));
+  };
+
+  /** Najwyżej jedna próba trwa i jedna czeka, żeby po długiej przerwie nie poszło ich dziesięć. */
+  const send = (personId: string, asking: Asking = { isInBackground: true }): Promise<void> => {
+    if (!running) {
+      running = run(personId, asking).finally(() => {
+        running = undefined;
       });
-    return last;
+      return running;
+    }
+    following ??= running.then(() => {
+      following = undefined;
+      return send(personId, asking);
+    });
+    return following;
   };
 
   return {
-    /** Czy zapis przetrwa zamknięcie przeglądarki. */
-    lasts: store.lasts,
     current: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -108,19 +131,19 @@ export function createQueue({ store, server, explain, onSent }: Parts) {
         listeners.delete(listener);
       };
     },
+    /** Pada tylko wtedy, gdy zapisu naprawdę nie ma. */
     add: async (one: Waiting) => {
       shownTo ??= one.personId;
       await store.add(one);
-      await read();
+      // why: błąd samego odczytu kazałby zapisać to samo drugi raz, z nowym kluczem.
+      await read().catch(() => {
+        show({ waiting: [...state.waiting, one] });
+      });
     },
     send,
     /** Ktoś chce spróbować jeszcze raz mimo odmowy. */
     retry: async (key: string) => {
-      await store.change(key, (kept) => {
-        const again = { ...kept };
-        delete again.refusal;
-        return again;
-      });
+      await store.change(key, withoutRefusals);
       await read();
     },
     remove: async (key: string) => {

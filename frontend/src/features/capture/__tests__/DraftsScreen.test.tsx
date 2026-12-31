@@ -5,10 +5,11 @@ import { Providers } from "@/app/providers";
 import { fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
 import { ME } from "@/features/shell/__tests__/openShell";
 
-import { CaptureProvider, useCapture } from "../components/CaptureProvider";
+import { CaptureProvider } from "../components/CaptureProvider";
 import { DraftsScreen } from "../components/DraftsScreen";
-import { SAVE, save, WITH_CAPTURE, write } from "./openCapture";
+import { Opener, SAVE, save, WITH_CAPTURE, write } from "./openCapture";
 
+vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({ usePathname: () => "/szybko" }));
 
 const LIST = "GET drafts";
@@ -33,22 +34,6 @@ const DRAFT = {
   customers: [{ id: "k1", name: "Pensjonat Zmyślony" }],
 };
 const page = (...drafts: object[]) => ({ drafts, has_more: false });
-
-/** Przycisk z ramy panelu. */
-function Opener() {
-  const { canCapture, open } = useCapture();
-  return (
-    canCapture && (
-      <button
-        onClick={() => {
-          open();
-        }}
-      >
-        Szybki zapis
-      </button>
-    )
-  );
-}
 
 function openDrafts(answers: Parameters<typeof fakeApi>[0] = {}) {
   const api = fakeApi({
@@ -93,7 +78,7 @@ describe("lista „Do uzupełnienia”", () => {
     );
   });
 
-  it("pusta mówi, że nic nie czeka, a bez prawa nie ma ekranu", async () => {
+  it("pusta mówi, że nic nie czeka", async () => {
     openDrafts({ [LIST]: page() });
     expect(await screen.findByText("Nic nie czeka na dokończenie.")).toBeVisible();
   });

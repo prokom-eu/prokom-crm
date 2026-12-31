@@ -18,11 +18,15 @@ const LINK = "inline-flex min-h-11 items-center gap-2 text-primary-text underlin
 /** Szkic: co ktoś zapisał, czego brakuje i co system rozpoznał sam. */
 export function DraftCard({ draft, children }: { draft: Draft; children?: ReactNode }) {
   const { text, phone, phones, nips, customers, files } = draft;
+  const digits = phone.replaceAll(/\D/g, "");
+  // Numer z błędem nie jest nigdzie rozpoznany, a tylko człowiek może go poprawić.
+  const isUnknown = phone && !phones.some((known) => known.endsWith(digits));
   return (
     <li>
       <Card className="flex flex-col gap-3">
         <div>
           <p className="text-lead font-name whitespace-pre-line">{text || phone || list.noText}</p>
+          {text && isUnknown && <p className="mt-1">{list.typedPhone(phone)}</p>}
           <p className="mt-1 text-small text-ink-muted">
             {list.by(draft.author_name, formatWhen(draft.captured_at))}
           </p>
