@@ -142,13 +142,13 @@ Liczy ją domena (`apps/today/domain/urgency.py`), ekran tylko układa. Skala od
 | termin minął (odpowiedź, Słowo, zadanie) | 1,0 |
 | nowe zgłoszenie awarii bez pierwszej odpowiedzi | 0,9 |
 | termin dziś, zostało mniej niż 2 godziny pracy | 0,9 |
-| nowe zapytanie bez odpowiedzi | od 0,5 do 1,0, rośnie liniowo do końca czasu obiecanego dla linii |
+| nowe zapytanie bez odpowiedzi | od 0,5 do 1,0, rośnie liniowo z czasem pracy do końca czasu obiecanego dla linii |
 | termin dziś | 0,7 |
 | szkic „klient czeka dziś” | 0,7 |
-| termin jutro | 0,4, na końcu kolejki, przygaszone |
+| termin do końca następnego dnia roboczego | 0,4, na końcu kolejki, przygaszone |
 | sprawa załatwiona dziś | 0, schodzi z kolejki |
 
-Przy równej pilności wcześniejszy termin jest wyżej.
+Przy równej pilności wcześniejszy termin jest wyżej. Rzecz, która czeka z dwóch powodów (odpowiedź i następny krok), bierze pilniejszy z nich.
 
 Ekran pokazuje jedną najpilniejszą sprawę jako kartę główną z licznikiem czasu, kolejne cztery jako kafle i resztę jako listę. Czytnik ekranu dostaje zwykłą listę w tej samej kolejności. „Działa” piszemy tylko o sprzęcie, który nadzorujemy; w innym razie „bez zgłoszeń”.
 
