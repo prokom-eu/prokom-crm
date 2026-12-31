@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "core.search",
     # why: the first one, because the menu lists screens in the order of the apps.
     "apps.today",
+    "core.proposals",
     "apps.bridge",
     "apps.customers",
     "apps.catalog",

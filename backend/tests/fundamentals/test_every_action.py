@@ -71,6 +71,8 @@ from core.modules.registry import modules
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
+from core.proposals.models import Proposal
+from core.proposals.tests import builders as proposals
 from core.settings.models import Setting
 from tests.goods import TODAY
 from tests.work import why_won
@@ -81,7 +83,7 @@ MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
 
 @dataclass(frozen=True)
 class Example:
-    """How to try an action: it has to add one record and its event."""
+    """How to try an action: it has to add one record and its events."""
 
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
@@ -526,6 +528,24 @@ EXAMPLES = {
         lambda: {"promise_id": tasks.promise_of(customers.boss(), cases.new_case().pk).pk},
         Promise.objects.filter(kept_at__isnull=False).count,
     ),
+    "proposals.accept": Example(
+        lambda: {"proposal_id": proposals.proposal_for(customers.boss()).pk, "corrections": {}},
+        Proposal.objects.filter(decision="ACCEPTED").count,
+        events=2,
+    ),
+    "proposals.make": Example(
+        lambda: {
+            "action": proposals.FEEDBACK.action,
+            "content": proposals.CONTENT,
+            "author": "example.reader",
+            "basis": proposals.BASIS,
+        },
+        Proposal.objects.count,
+    ),
+    "proposals.reject": Example(
+        lambda: {"proposal_id": proposals.proposal_for(customers.boss()).pk},
+        Proposal.objects.filter(decision="REJECTED").count,
+    ),
     "tasks.add": Example(
         lambda: {
             "task": TaskData(
@@ -572,6 +592,7 @@ def example(monkeypatch: pytest.MonkeyPatch) -> None:
     # an offer asks for the name of its case.
     modules.register(CAPTURE)
     modules.register(CASES)
+    proposals.register_proposable(monkeypatch)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

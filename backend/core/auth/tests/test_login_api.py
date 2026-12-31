@@ -111,6 +111,7 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
             "offers.send_unapproved",
             "offers.view",
             "offers.view_cost",
+            "proposals.use",
             "search.use",
             "settings.manage",
             "tasks.edit",
