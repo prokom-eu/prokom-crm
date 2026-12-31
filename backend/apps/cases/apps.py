@@ -14,12 +14,14 @@ class CasesConfig(AppConfig):
             ANSWER_MINUTES,
         )
         from apps.cases.application.events import EVENTS  # noqa: PLC0415 why: as above
+        from apps.cases.application.search import SOURCE  # noqa: PLC0415 why: as above
         from core.events.registry import event_types  # noqa: PLC0415 why: as above
         from core.modules.registry import modules  # noqa: PLC0415 why: as above
         from core.permissions.application.records import (  # noqa: PLC0415 why: as above
             record_rules,
         )
         from core.permissions.registry import registry  # noqa: PLC0415 why: as above
+        from core.search.registry import search_sources  # noqa: PLC0415 why: as above
         from core.settings.registry import settings_registry  # noqa: PLC0415 why: as above
 
         modules.register(rights.MODULE)
@@ -32,3 +34,4 @@ class CasesConfig(AppConfig):
         for setting in ANSWER_MINUTES.values():
             settings_registry.register(setting)
         register_problems()
+        search_sources.register(SOURCE)

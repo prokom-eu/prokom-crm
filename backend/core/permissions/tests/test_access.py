@@ -58,6 +58,7 @@ def person(role: Role) -> StaffUser:
                 "customers.view",
                 "feedback.send",
                 "files.use",
+                "search.use",
                 "modules.manage",
                 "settings.manage",
                 "offers.send",
@@ -81,11 +82,12 @@ def person(role: Role) -> StaffUser:
                 "customers.view",
                 "feedback.send",
                 "files.use",
+                "search.use",
                 "offers.send",
                 "offers.view_cost",
             },
         ),
-        (Role.SHOP, {"catalog.view", "feedback.send", "files.use"}),
+        (Role.SHOP, {"catalog.view", "feedback.send", "files.use", "search.use"}),
         (Role.TIME_ONLY, {"feedback.send"}),
     ],
 )
@@ -106,6 +108,7 @@ def test_switch_gives_a_permission_the_role_does_not(owner: StaffUser) -> None:
         "catalog.view_cost",
         "feedback.send",
         "files.use",
+        "search.use",
         "offers.view_cost",
     }
     assert has_permission(seller, "offers.view_cost")
@@ -129,6 +132,7 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
         "customers.view",
         "feedback.send",
         "files.use",
+        "search.use",
         "offers.send",
     }
     assert not has_permission(salesperson, "offers.view_cost")
