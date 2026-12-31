@@ -8,7 +8,7 @@ import apps.cases.domain.progress
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("cases", "0002_start_data"),
+        ("cases", "0003_saved_view"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
