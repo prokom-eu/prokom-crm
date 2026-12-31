@@ -170,3 +170,14 @@ def test_list_asks_the_database_the_same_number_of_times_for_more_offers(
 
     with django_assert_max_num_queries(8):
         assert len(offer_list(boss(), OfferFilters()).rows) == 4
+
+
+def test_list_leaves_the_long_texts_in_the_database() -> None:
+    offer()
+
+    with CaptureQueriesContext(connection) as asked:
+        offer_list(boss(), OfferFilters())
+
+    versions = [one["sql"] for one in asked if 'FROM "offers_offerversion"' in one["sql"]]
+    assert versions
+    assert not any('"terms"' in sql or '"intro"' in sql for sql in versions)

@@ -16,7 +16,7 @@ from apps.offers.application.dto import (
     VersionShown,
 )
 from apps.offers.application.shown import profit_shown, version_shown
-from apps.offers.application.writing import draft_of
+from apps.offers.application.writing import customer_changed, draft_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
@@ -49,7 +49,13 @@ def offer_row(user: StaffUser, offer_id: UUID) -> OfferRow:
 def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
     """With the newest version. `day` says which costs are already old."""
     row = offer_row(user, offer_id)
-    return OfferCard(row, version_card(user, offer_id, row.version_number, day=day))
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    case = row.case
+    return OfferCard(
+        row,
+        version_card(user, offer_id, row.version_number, day=day),
+        customer_changed=case is not None and customer_changed(offer, case.customer_id),
+    )
 
 
 def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> VersionShown:
@@ -81,7 +87,9 @@ def preview(user: StaffUser, offer_id: UUID, content: VersionData, *, day: date)
 
 
 def _with_versions() -> QuerySet[Offer]:
-    newest_first = OfferVersion.objects.select_related("issuer").order_by("-number")
+    # A list does not show the long texts.
+    without_texts = OfferVersion.objects.defer("intro", "terms")
+    newest_first = without_texts.select_related("issuer").order_by("-number")
     in_order = OfferVariant.objects.order_by("position")
     with_sums = newest_first.prefetch_related(Prefetch("variants", in_order))
     return Offer.objects.prefetch_related(Prefetch("versions", with_sums))

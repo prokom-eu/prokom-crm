@@ -14,6 +14,7 @@ from apps.offers.application.dto import (
     VersionShown,
 )
 from apps.offers.application.queries import offer_list, offer_row, preview
+from apps.offers.domain.pricing import Basis, Line, Purchase, profit_of
 from apps.offers.models import Offer, OfferLine, OfferVariant
 from apps.offers.tests.builders import (
     again,
@@ -27,6 +28,7 @@ from apps.offers.tests.builders import (
     write,
 )
 from core.auth.models import StaffUser
+from core.domain.money import VAT_RATES
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from tests.company import as_, boss, seller
@@ -134,6 +136,19 @@ def test_profit_that_does_not_fit_is_unknown() -> None:
 
     assert profit is not None
     assert (profit.profit, profit.cost_net, profit.unknown_lines) == (None, None, 1)
+
+
+def test_counted_profit_and_cost_do_not_show_when_they_get_into_a_log() -> None:
+    line = Line(
+        unit_price=pln("150.00"),
+        entered_as=Basis.NET,
+        vat_rate=VAT_RATES[0],
+        purchase=Purchase(pln(PAID), TODAY),
+    )
+
+    shown = repr((line.purchase, profit_of([line], Basis.NET)))
+
+    assert not any(secret in shown for secret in SECRETS)
 
 
 def test_costs_stay_out_of_the_event_log_and_the_logs(caplog: pytest.LogCaptureFixture) -> None:

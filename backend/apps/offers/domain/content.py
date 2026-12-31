@@ -32,6 +32,11 @@ class Block(StrEnum):
     CONTACT = "CONTACT"
 
 
+def every_block() -> list[str]:
+    """What a new version starts with. A migration calls it, so it keeps its name and place."""
+    return [one.value for one in Block]
+
+
 class OfferVariantsError(DomainError, code="offer_variants"):
     """A set is one variant; a comparison has up to three."""
 

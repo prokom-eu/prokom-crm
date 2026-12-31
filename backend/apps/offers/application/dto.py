@@ -30,6 +30,8 @@ class CostsData:
     supplier: str = field(default="", repr=False)
     valid_to: date | None = None
     note: str = field(default="", repr=False)
+    # Somebody has just asked about the price, also when it is still the same.
+    is_checked: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -79,7 +81,7 @@ class ProfitShown:
     markup_percent: Decimal | None = field(repr=False)
     sale_net: Decimal | None = field(repr=False)
     cost_net: Decimal | None = field(repr=False)
-    unknown_lines: int
+    unknown_lines: int = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -87,10 +89,10 @@ class CostsShown:
     purchase_net: Decimal | None = field(repr=False)
     since: date | None
     valid_to: date | None
-    source: str
+    source: str = field(repr=False)
     supplier: str = field(repr=False)
     note: str = field(repr=False)
-    warnings: tuple[LineWarning, ...]
+    warnings: tuple[LineWarning, ...] = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -187,3 +189,5 @@ class OfferPage:
 class OfferCard:
     row: OfferRow
     content: VersionShown
+    # The case has another customer than the offer, so somebody has to decide whose it is.
+    customer_changed: bool

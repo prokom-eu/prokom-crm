@@ -6,7 +6,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
-from apps.offers.domain.content import Block, Layout, LineKind
+from apps.offers.domain.content import Block, Layout, LineKind, every_block
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
 from core.auth.models import StaffUser
@@ -30,10 +30,6 @@ def _maybe_amount() -> models.DecimalField[Decimal | None, Decimal | None]:
 def _maybe_percent() -> models.DecimalField[Decimal | None, Decimal | None]:
     # why: a sale of one grosz with a large cost gives a margin of many digits.
     return models.DecimalField(max_digits=20, decimal_places=2, null=True)
-
-
-def _every_block() -> list[str]:
-    return [one.value for one in Block]
 
 
 class OfferNumber(models.Model):
@@ -99,13 +95,15 @@ class OfferVersion(models.Model):
     blocks = internal(
         ArrayField(
             models.CharField(max_length=20, choices=_choices(Block)),
-            default=_every_block,
+            default=every_block,
             blank=True,
         )
     )
-    # why internal: the customer reads them, but they may name a person.
-    intro = internal(models.TextField(blank=True))
-    terms = internal(models.TextField(blank=True))
+    # why confidential, though the customer reads them: people write names and what was agreed, so
+    # neither an AI model nor a list of fields takes them by itself. The page for the customer
+    # (step 1.16) names both of them.
+    intro = confidential(models.TextField(blank=True))
+    terms = confidential(models.TextField(blank=True))
     created_at = internal(models.DateTimeField())
 
     class Meta:
