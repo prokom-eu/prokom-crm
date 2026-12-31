@@ -16,6 +16,14 @@ REACTIONS = ("application", "reactions")
 # Views for programs. Elsewhere a view could act with rights that the person does not have.
 MACHINES = ("api", "machine_views")
 SCHEDULE = ("tasks",)
+# why: `make seed` does what two practice people would do on the screens, and there is no request to
+# take a person from. One file, only `for_person`; only its command may use it, and the command
+# refuses to work anywhere but on a local database.
+PRACTICE = "apps.today.practice.filling"
+PRACTICE_PACKAGE = "apps.today.practice"
+PRACTICE_COMMAND = "apps.today.management.commands.seed_day"
+# The command and the helpers of its tests lead to the same data, so nobody may import them either.
+WAYS_TO_PRACTICE = (PRACTICE_PACKAGE, PRACTICE_COMMAND, "apps.today.tests")
 # Building a context by hand could turn an agent into a person, or a person into an automation.
 CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_schedule", "for_service"}
 
@@ -27,7 +35,21 @@ def action_violations(backend: Path) -> list[str]:
         for module, target in imports(backend)
         if _goes_around_actions(module.split("."), target.split("."))
     ]
+    found += [
+        f"{module}: uses the practice data"
+        for module, target in imports(backend)
+        if any(_is_in(way, target) for way in WAYS_TO_PRACTICE) and not _may_use_practice(module)
+    ]
     return sorted(found)
+
+
+def _may_use_practice(module: str) -> bool:
+    is_test = module.startswith("apps.today.tests.")
+    return module == PRACTICE_COMMAND or is_test or _is_in(PRACTICE_PACKAGE, module)
+
+
+def _is_in(package: str, module: str) -> bool:
+    return f"{module}.".startswith(f"{package}.")
 
 
 def _problems(backend: Path) -> Iterator[tuple[str, str]]:
@@ -38,6 +60,9 @@ def _problems(backend: Path) -> Iterator[tuple[str, str]]:
         module = ".".join(("apps", app, *place))
         tree = ast.parse(file.read_text(encoding="utf-8"))
         yield from ((module, problem) for problem in _in_file(tree, tuple(place)))
+        made = {name for node in ast.walk(tree) for name in _ways_to_a_context(node)}
+        allowed = {"for_person"} if module == PRACTICE else _contexts_allowed_in(tuple(place))
+        yield from ((module, f"makes a context by {name}") for name in made - allowed)
 
 
 def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
@@ -51,8 +76,6 @@ def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
     if place != REACTIONS:
         reactions = [node.name for node in functions if _is_declared_by("subscriber", node)]
         yield from (f"{name} is a reaction outside reactions.py" for name in reactions)
-    made = {name for node in ast.walk(tree) for name in _ways_to_a_context(node)}
-    yield from (f"makes a context by {name}" for name in made - _contexts_allowed_in(place))
 
 
 def _ways_to_a_context(node: ast.AST) -> set[str]:

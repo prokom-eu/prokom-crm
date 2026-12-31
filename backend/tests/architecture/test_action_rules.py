@@ -11,6 +11,8 @@ REACTIONS = "apps.offers.application.reactions"
 REACTION = "@subscriber('offers.follow', events=E)\ndef follow(event, clock): ..."
 FOR_SERVICE = "Context.for_service('x.y', granted=R, clock=clock)"
 FOR_SCHEDULE = "Context.for_schedule('x.y', granted=R, clock=clock)"
+FOR_PERSON = "Context.for_person(user, clock=clock)"
+USES_PRACTICE = "from apps.today.practice.filling import fill"
 FOR_REACTION = "Context.for_reaction(event, granted={'offers.send'}, clock=clock)"
 
 
@@ -60,6 +62,20 @@ def test_every_change_in_the_current_code_is_an_action() -> None:
         (REACTIONS, "from apps.offers.models import Offer"),
         (REACTIONS, "from .. import models"),
         (REACTIONS, "from core.auth.models import StaffUser"),
+        # The practice day is one file of one app, and it acts only as a person.
+        ("apps.offers.practice.filling", FOR_PERSON),
+        ("apps.today.practice.cases", FOR_PERSON),
+        ("apps.today.management.commands.seed_day", FOR_PERSON),
+        ("apps.today.practice.filling", FOR_SERVICE),
+        ("apps.today.practice.filling", FOR_SCHEDULE),
+        ("apps.today.practice.filling", "Context(actor=Actor.automated('offers.x'), granted=R)"),
+        ("apps.today.application.queries", USES_PRACTICE),
+        ("apps.today.api.views", USES_PRACTICE),
+        ("apps.offers.tasks", USES_PRACTICE),
+        ("core.auth.management.commands.seed_demo", USES_PRACTICE),
+        ("apps.today.api.views", "from apps.today.management.commands.seed_day import fill"),
+        ("apps.today.api.views", "from apps.today.management.commands import seed_day"),
+        ("apps.today.api.views", "from apps.today.tests.practice import seed"),
     ],
 )
 def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, source: str) -> None:
@@ -79,6 +95,8 @@ def test_change_past_the_rules_is_a_violation(tmp_path: Path, module: str, sourc
         ("apps.offers.api.machine_views", FOR_SERVICE),
         ("apps.offers.tasks", FOR_SCHEDULE),
         (REACTIONS, f"{REACTION}\n{FOR_REACTION}"),
+        ("apps.today.practice.filling", FOR_PERSON),
+        ("apps.today.management.commands.seed_day", USES_PRACTICE),
     ],
 )
 def test_the_right_way_is_allowed(tmp_path: Path, module: str, source: str) -> None:
