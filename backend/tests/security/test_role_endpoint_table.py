@@ -8,6 +8,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.bridge.models import BridgeClient
 from apps.bridge.permissions import MODULE as BRIDGE
+from apps.capture.permissions import MODULE as CAPTURE
+from apps.capture.tests.builders import draft_with_everything
 from apps.cases.permissions import MODULE as CASES
 from apps.cases.tests.builders import case_with_everything
 from apps.catalog.permissions import MODULE as CATALOG
@@ -17,6 +19,7 @@ from apps.offers.permissions import MODULE as OFFERS
 from apps.offers.tests.builders import offer_with_everything
 from apps.tasks.permissions import MODULE as TASKS
 from apps.tasks.tests.builders import work_with_everything
+from apps.today.permissions import MODULE as TODAY
 from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
@@ -60,6 +63,9 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("PUT", "api/v1/cases/<uuid:pk>/stage"): SELLERS,
     ("PUT", "api/v1/cases/<uuid:pk>/next-step"): SELLERS,
     ("POST", "api/v1/cases/<uuid:pk>/answer"): SELLERS,
+    ("GET", "api/v1/cases/views"): SELLERS,
+    ("PUT", "api/v1/cases/views"): SELLERS,
+    ("DELETE", "api/v1/cases/views/<uuid:pk>"): SELLERS,
     ("POST", "api/v1/cases/<uuid:pk>/close"): SELLERS,
     ("POST", "api/v1/cases/<uuid:pk>/reopen"): SELLERS,
     ("GET", "api/v1/catalog/products"): AT_THE_DESK,
@@ -75,8 +81,24 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/catalog/bundles"): AT_THE_DESK,
     ("POST", "api/v1/catalog/bundles"): SELLERS,
     ("PUT", "api/v1/catalog/bundles/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/today"): SELLERS,
+    ("GET", "api/v1/today/people"): {Role.OWNER.value},
+    ("GET", "api/v1/today/company"): {Role.OWNER.value},
+    ("GET", "api/v1/today/people/<uuid:pk>"): {Role.OWNER.value},
+    ("GET", "api/v1/drafts"): SELLERS,
+    ("POST", "api/v1/drafts"): SELLERS,
+    ("GET", "api/v1/drafts/holders"): SELLERS,
+    ("GET", "api/v1/drafts/forgotten"): {Role.OWNER.value},
+    ("GET", "api/v1/drafts/reminder-hour"): SELLERS,
+    ("PUT", "api/v1/drafts/reminder-hour"): SELLERS,
+    ("GET", "api/v1/drafts/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/drafts/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/drafts/<uuid:pk>/holder"): SELLERS,
+    ("POST", "api/v1/drafts/<uuid:pk>/finish"): SELLERS,
+    ("POST", "api/v1/drafts/<uuid:pk>/reject"): SELLERS,
     ("POST", "api/v1/customers"): SELLERS,
     ("POST", "api/v1/customers/search"): SELLERS,
+    ("POST", "api/v1/customers/<uuid:pk>/calls"): SELLERS,
     ("GET", "api/v1/customers/owners"): SELLERS,
     ("GET", "api/v1/customers/duplicates"): SELLERS,
     ("POST", "api/v1/customers/duplicates/<uuid:pk>/dismiss"): SELLERS,
@@ -145,9 +167,12 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/menu"): LOGGED_IN,
     ("GET", "api/v1/notifications"): LOGGED_IN,
     ("POST", "api/v1/notifications/read"): LOGGED_IN,
+    ("POST", "api/v1/command/parse"): AT_THE_DESK,
+    ("POST", "api/v1/search"): AT_THE_DESK,
     ("POST", "api/v1/tasks"): SELLERS,
     ("GET", "api/v1/tasks/mine"): SELLERS,
     ("PUT", "api/v1/tasks/<uuid:pk>"): SELLERS,
+    ("DELETE", "api/v1/tasks/<uuid:pk>"): SELLERS,
     ("POST", "api/v1/tasks/<uuid:pk>/done"): SELLERS,
     ("GET", "api/v1/tasks/cases/<uuid:pk>"): SELLERS,
     ("GET", "api/v1/tasks/cases/<uuid:pk>/comments"): SELLERS,
@@ -203,6 +228,8 @@ def test_only_the_people_from_the_table_get_an_answer(
     modules.register(CATALOG)
     modules.register(CASES)
     modules.register(TASKS)
+    modules.register(CAPTURE)
+    modules.register(TODAY)
     modules.register(OFFERS)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
@@ -231,6 +258,8 @@ def test_only_the_people_from_the_table_get_an_answer(
         catalog_with_everything(passkey.pk)
         case_with_everything(user, passkey.pk)
         work_with_everything(user, passkey.pk)
+        draft_with_everything(user, passkey.pk)
+        StaffUser.objects.create(pk=passkey.pk, email="dzien@example.test", role=Role.OWNER)
         offer_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk)).replace("<int:number>", "1")

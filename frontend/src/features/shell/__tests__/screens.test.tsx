@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import PanelError from "@/app/(zespol)/(panel)/error";
@@ -11,16 +11,30 @@ import { MoreScreen } from "../components/MoreScreen";
 import { StartScreen } from "../components/StartScreen";
 import { ME } from "./openShell";
 
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+/** Menu osoby, która nie ma ekranu „Dziś”. */
+const SHOP = { areas: MENU.areas.slice(1) };
 const paths = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
 describe("ekrany ramy", () => {
   it("start wita i prowadzi do ekranów osoby", async () => {
-    fakeApi({ "GET menu": MENU, "GET auth/me": ME });
+    fakeApi({ "GET menu": SHOP, "GET auth/me": ME });
     render(<StartScreen />, { wrapper: Providers });
 
     expect(await screen.findByRole("heading", { name: "Dzień dobry, Anna" })).toBeVisible();
     await screen.findByRole("link", { name: "Klienci" });
-    expect(paths()).toEqual(["/sprawy", "/klienci", "/oferty"]);
+    expect(paths()).toEqual(["/klienci", "/oferty"]);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("start oddaje miejsce ekranowi „Dziś” temu, kto go ma", async () => {
+    fakeApi({ "GET menu": MENU, "GET auth/me": ME });
+    render(<StartScreen />, { wrapper: Providers });
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/dzis");
+    });
   });
 
   it.each([
@@ -29,7 +43,7 @@ describe("ekrany ramy", () => {
   ])(
     "%s mówi o awarii menu i pozwala ponowić, bo na telefonie innego miejsca nie ma",
     async (_name, Screen) => {
-      fakeApi({ "GET menu": [refuse(404, "error"), MENU], "GET auth/me": ME });
+      fakeApi({ "GET menu": [refuse(404, "error"), SHOP], "GET auth/me": ME });
       render(<Screen />, { wrapper: Providers });
 
       fireEvent.click(await screen.findByRole("button", { name: "Wczytaj ponownie" }));

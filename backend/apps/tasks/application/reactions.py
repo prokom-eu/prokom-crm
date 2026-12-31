@@ -18,6 +18,7 @@ from core.actions.application.context import Context
 from core.actions.application.idempotency import already_done
 from core.auth.application.people import name_of
 from core.domain.clock import Clock
+from core.domain.ids import ObjectRef
 from core.events.domain.recorded import RecordedEvent
 from core.events.subscribers import subscriber
 from core.notifications.application.inbox import notify
@@ -69,6 +70,7 @@ def tell_mentioned(event: RecordedEvent, clock: Clock) -> None:
         text=f"{name_of(event.actor.id)} pisze do Ciebie w sprawie {number}.",
         clock=clock,
         module=MODULE.code,
+        about=ObjectRef("case", event.case_id),
     )
 
 

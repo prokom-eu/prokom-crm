@@ -6,9 +6,9 @@ import { MENU } from "./menuSample";
 const paths = (screens: { path: string }[]) => screens.map(({ path }) => path);
 
 describe("ekrany osoby", () => {
-  it("to start, pozycje z API i własne konto, bez powtórzeń", () => {
+  it("to „Dziś” zamiast startu, pozycje z API i własne konto, bez powtórzeń", () => {
     expect(paths(screensOf(MENU))).toEqual([
-      "/",
+      "/dzis",
       "/sprawy",
       "/klienci",
       "/oferty",

@@ -11,13 +11,17 @@ class DuplicateSourceError(ValueError):
     pass
 
 
+def _nothing_more(_record: Any) -> str:
+    return ""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SearchSource:
     """The app says how to find its records and what to call them.
 
     Rights are not its business: the core narrows the answer down afterwards, so `find` returns a
-    query from the best to the worst, without a limit. `find` and `title` use only fields that
-    everybody with the `view` permission may see: a hit on a hidden one gives it away.
+    query from the best to the worst, without a limit. `find`, `title` and `detail` use only fields
+    that everybody with the `view` permission may see: a hit on a hidden one gives it away.
     """
 
     # The one from `ObjectRef`; the screen knows from it where to go.
@@ -28,6 +32,8 @@ class SearchSource:
     view: str
     find: Callable[[str], QuerySet[Any]]
     title: Callable[[Any], str]
+    # One more word to tell two similar ones apart. The same limits as for `title`.
+    detail: Callable[[Any], str] = _nothing_more
 
 
 class SearchSources:

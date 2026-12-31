@@ -7,6 +7,7 @@ import { useMenu } from "@/features/menu/hooks/useMenu";
 import { useMenuWindow } from "../hooks/useMenuWindow";
 import { texts } from "../texts";
 import { AreaRail } from "./AreaRail";
+import { homeOf } from "@/features/menu/lib/screens";
 import { MenuPanel } from "./MenuPanel";
 import { WidthHandle } from "./WidthHandle";
 
@@ -30,7 +31,14 @@ export function Menu({ personName }: { personName: string | undefined }) {
         onExpand={toggle}
         personName={personName}
       />
-      <MenuPanel area={area} pathname={pathname} state={state} onToggle={toggle} onLeave={leave} />
+      <MenuPanel
+        area={area}
+        home={homeOf(menu)}
+        pathname={pathname}
+        state={state}
+        onToggle={toggle}
+        onLeave={leave}
+      />
       <WidthHandle />
     </nav>
   );

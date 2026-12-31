@@ -39,7 +39,7 @@ test("pierwsze logowanie daje kody zapasowe, a kod zapasowy wpuszcza bez telefon
   await expect(codes).toHaveCount(10);
   const recoveryCode = (await codes.first().textContent()) ?? "";
   await page.getByRole("button", { name: /Mam je zapisane/ }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dzis");
 
   await page.goto("/konto");
   await page.getByRole("button", { name: "Wyloguj się" }).click();
@@ -47,7 +47,7 @@ test("pierwsze logowanie daje kody zapasowe, a kod zapasowy wpuszcza bez telefon
   await page.getByRole("button", { name: /mam kod zapasowy/ }).click();
   await page.getByLabel("Kod zapasowy").fill(recoveryCode);
   await page.getByRole("button", { name: "Wejdź do systemu" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dzis");
 });
 
 test("klucz dostępu działa zamiast kodu", async ({ page, context }) => {
@@ -73,7 +73,7 @@ test("klucz dostępu działa zamiast kodu", async ({ page, context }) => {
   await givePasswordOn(page, person);
   await page.getByRole("button", { name: "Klucz dostępu" }).click();
 
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/dzis");
 });
 
 test("następna osoba w tej samej karcie nie widzi niczego po poprzedniej", async ({ page }) => {

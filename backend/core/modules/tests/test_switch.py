@@ -34,15 +34,15 @@ def on(user: StaffUser | None) -> set[str]:
 
 
 def test_without_any_switch_the_author_of_the_module_decides() -> None:
-    assert on(staff()) == {"customers", "today"}
+    assert on(staff()) == {"customers", "diary"}
 
 
 def test_company_switch_turns_the_module_off_for_everybody(owner: Context) -> None:
     switch_module(owner, module="customers", enabled=False)
 
-    assert on(staff()) == {"today"}
-    assert on(owner.user) == {"today"}
-    assert on(None) == {"today"}
+    assert on(staff()) == {"diary"}
+    assert on(owner.user) == {"diary"}
+    assert on(None) == {"diary"}
 
 
 def test_one_person_may_try_a_module_before_the_others(owner: Context) -> None:

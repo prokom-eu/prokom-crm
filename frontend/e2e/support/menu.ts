@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 
 export const menu = (page: Page) => page.getByRole("navigation", { name: "Menu" });
-export const bar = (page: Page) => page.getByRole("combobox", { name: "Przejdź do ekranu" });
+export const bar = (page: Page) =>
+  page.getByRole("combobox", { name: "Szukaj, pytaj albo zleć jednym zdaniem" });
 
 export async function box(element: Locator) {
   const found = await element.boundingBox();
@@ -19,7 +20,7 @@ const area = (code: string, name: string, items: [string, string][]) => ({
 export const FULL_MENU = {
   areas: [
     area("today", "Dziś", [
-      ["Przegląd dnia", "/"],
+      ["Przegląd dnia", "/dzis"],
       ["Sprawy", "/sprawy"],
       ["Zadania", "/zadania"],
       ["Poczta", "/poczta"],
