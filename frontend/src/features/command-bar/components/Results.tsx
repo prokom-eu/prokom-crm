@@ -54,7 +54,9 @@ export function Results({ bar, label }: { bar: CommandBarState; label: string })
                   id={optionId(listId, entries, entry)}
                   entry={entry}
                   isChosen={entry === chosen}
-                  onChoose={bar.run}
+                  onChoose={(wanted) => {
+                    if (bar.mayTap(wanted)) bar.run(wanted);
+                  }}
                 />
               ))}
             </div>

@@ -10,11 +10,9 @@ import { flushSync } from "react-dom";
 
 import { useWindowKey } from "@/shared/useWindowKey";
 
-import { type Entry, type Filter, isOrder, isScreenFirst } from "../lib/find";
+import { type Entry, type Filter, isOrder, isScreenFirst, keyOf } from "../lib/find";
 import { type Known, useEntries } from "./useEntries";
 import { useSeen } from "./useSeen";
-
-const keyOf = ({ group, id }: Entry) => `${group}/${id}`;
 
 /** Zachowanie paska: otwarcie, wybór strzałkami, wykonanie i powrót fokusu (docs/22-pasek.md §1). */
 export function useCommandBar(known: Known) {
@@ -42,7 +40,7 @@ export function useCommandBar(known: Known) {
   const isInWindow = (element: Element | null) =>
     Boolean(element?.closest(`[data-window="${listId}"]`));
   const chosen = entries.find((entry) => keyOf(entry) === picked) ?? entries[0];
-  const isSeen = useSeen(chosen && keyOf(chosen));
+  const { mayEnter, mayTap } = useSeen(entries, chosen);
 
   const pick = (entry: Entry | undefined) => {
     moves.current += 1;
@@ -111,7 +109,7 @@ export function useCommandBar(known: Known) {
         // Przytrzymany klawisz nie jest drugą decyzją.
         if (event.repeat) return;
         if (search.isSearching && !picked && !isScreenFirst(entries, text)) void runFirst();
-        else if (chosen && (!isOrder(chosen) || isSeen)) run(chosen);
+        else if (chosen && mayEnter(chosen)) run(chosen);
       },
       Escape: close,
     };
@@ -146,6 +144,7 @@ export function useCommandBar(known: Known) {
     isOpen,
     entries,
     chosen,
+    mayTap,
     run,
     open,
     close,

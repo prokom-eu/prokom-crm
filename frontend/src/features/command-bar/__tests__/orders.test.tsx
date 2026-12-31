@@ -116,6 +116,19 @@ describe("czynność ze zdania", () => {
     expect(api.bodies(ADD)).toEqual([]);
   });
 
+  it("dotknięcie propozycji, która dopiero wskoczyła na listę, niczego nie zapisuje", async () => {
+    const api = await openBar({ ...reminding(), [ADD]: added });
+    type(SENTENCE);
+    await screen.findByRole("group", { name: "Zrób" });
+
+    fireEvent.click(order());
+    expect(api.bodies(ADD)).toEqual([]);
+    fireEvent.click(await shown());
+
+    expect(await screen.findByText(ADDED)).toBeVisible();
+    expect(api.bodies(ADD)).toHaveLength(1);
+  });
+
   it("„Cofnij” nie czeka, aż odświeżą się listy", async () => {
     await openBar({
       ...reminding(),
