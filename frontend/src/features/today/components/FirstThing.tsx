@@ -9,7 +9,8 @@ import { HeroCard } from "@/shared/ui/HeroCard";
 
 import type { DayItem } from "../api";
 import type { CaseWork } from "../hooks/useCaseWork";
-import { customerOf, leftOf, messageFor, reasonOf } from "../lib/day";
+import type { Message } from "../hooks/useMessage";
+import { customerOf, leftOf, messageFor, reasonOf, whoOf } from "../lib/day";
 import { texts } from "../texts";
 import { DayAction } from "./DayAction";
 import { ReadyMessage } from "./ReadyMessage";
@@ -22,16 +23,22 @@ interface Props {
   item: DayItem;
   work: CaseWork;
   now: Date;
+  withPeople: boolean;
+  message: Message;
 }
 
 /** Najpilniejsza rzecz: dlaczego teraz, ile zostało czasu i co z nią zrobić. */
-export function FirstThing({ item, work, now }: Props) {
+export function FirstThing({ item, work, now, withPeople, message }: Props) {
   const { data: me } = useMe();
-  const message = messageFor(item, me?.full_name ?? "", now);
+  const start = messageFor(item, me?.full_name ?? "", now);
   const canStep = item.person_id && item.progress?.is_answered;
-  const about = [customerOf(item), item.step && texts.step(item.step)].filter(Boolean);
+  const about = [
+    customerOf(item),
+    item.step && texts.step(item.step),
+    whoOf(item, withPeople),
+  ].filter(Boolean);
   return (
-    <div className={message ? "grid gap-4.5 desktop:grid-cols-[3fr_2fr]" : ""}>
+    <div className={start ? "grid gap-4.5 desktop:grid-cols-[3fr_2fr]" : ""}>
       <HeroCard
         eyebrow={reasonOf(item)}
         title={item.title}
@@ -72,7 +79,14 @@ export function FirstThing({ item, work, now }: Props) {
           </>
         }
       />
-      {message && <ReadyMessage start={message} />}
+      {start && (
+        <ReadyMessage
+          text={message.written(item.id) ?? start}
+          onWrite={(text) => {
+            message.write(item.id, text);
+          }}
+        />
+      )}
     </div>
   );
 }

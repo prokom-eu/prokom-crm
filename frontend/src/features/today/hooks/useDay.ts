@@ -21,11 +21,16 @@ export function useDay(whose: Whose) {
       clearInterval(timer);
     };
   }, [client, whose]);
-  return useQuery({ queryKey: queryKeys.dayOf(whose), queryFn: () => fetchDay(whose) });
+  return useQuery({
+    queryKey: queryKeys.dayOf(whose),
+    queryFn: () => fetchDay(whose),
+    refetchOnWindowFocus: () => !isWriting(),
+  });
 }
 
 function mayRefresh() {
-  // why: nowa najpilniejsza sprawa zabrałaby wiadomość, którą ktoś właśnie poprawia.
-  const isWriting = document.activeElement instanceof HTMLTextAreaElement;
-  return navigator.onLine && document.visibilityState === "visible" && !isWriting;
+  return navigator.onLine && document.visibilityState === "visible" && !isWriting();
 }
+
+/** Nowa najpilniejsza sprawa zabrałaby sprzed oczu wiadomość, którą ktoś właśnie poprawia. */
+const isWriting = () => document.activeElement instanceof HTMLTextAreaElement;

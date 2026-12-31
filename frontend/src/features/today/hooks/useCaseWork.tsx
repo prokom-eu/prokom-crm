@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { MoveDialog } from "@/features/cases/components/MoveDialog";
 import { ChangeNextStep } from "@/features/cases/components/NextStep";
@@ -11,10 +11,10 @@ export type CaseWork = ReturnType<typeof useCaseWork>;
 
 /** Etap i następny krok sprawy. Okna żyją nad kolejką, bo rzecz może w tym czasie z niej zejść. */
 export function useCaseWork(items: DayItem[]) {
-  const { data: choices } = useChoices();
+  const choices = useChoices();
   const { asked, ask, move, isMoving } = useMove();
   const [stepOf, setStepOf] = useState<DayItem>();
-  const processes = choices?.processes ?? [];
+  const processes = choices.data?.processes ?? [];
 
   /** Etap po obecnym. Ostatni nie ma następnego: sprawę zamyka się na jej karcie. */
   const nextStage = ({ progress }: DayItem) => {
@@ -29,7 +29,9 @@ export function useCaseWork(items: DayItem[]) {
     if (row && stage) move({ row, stage, confirmed: [] });
   };
   const current = items.find(({ id }) => id === asked?.row.id);
-  const step = stepOf && stepRow(items.find(({ id }) => id === stepOf.id) ?? stepOf);
+  // why: okno po nowym obiekcie poznaje, że są świeże dane do wczytania.
+  const stepItem = items.find(({ id }) => id === stepOf?.id) ?? stepOf;
+  const step = useMemo(() => stepItem && stepRow(stepItem), [stepItem]);
   const dialog = (
     <>
       {asked && (
@@ -44,7 +46,7 @@ export function useCaseWork(items: DayItem[]) {
           }}
         />
       )}
-      {step && (
+      {stepOf && step && (
         <ChangeNextStep
           key={step.id}
           row={step}
@@ -55,7 +57,7 @@ export function useCaseWork(items: DayItem[]) {
       )}
     </>
   );
-  return { nextStage, forward, isMoving, changeStep: setStepOf, dialog };
+  return { choices, nextStage, forward, isMoving, changeStep: setStepOf, dialog };
 }
 
 const movable = ({ id, title, customer, progress }: DayItem): Movable | undefined =>
