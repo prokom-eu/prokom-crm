@@ -8,7 +8,10 @@ export const texts = {
   nothingFound: "Nic takiego tu nie ma. Spróbuj innego słowa.",
   searching: "Szukam",
   count: (found: number) => `Do wyboru: ${String(found)}`,
-  failed: "Nie udało się przeszukać klientów i spraw. Ekrany działają.",
+  failed: {
+    search: "Nie udało się przeszukać klientów i spraw. Ekrany działają.",
+    commands: "Polecenia teraz nie działają. Szukanie działa.",
+  },
   groups: {
     answer: "Odpowiedź",
     todo: "Zrób",
@@ -33,10 +36,12 @@ export const texts = {
     task: (what: string) => `Zadanie: ${what}`,
     call: (who: string) => `Zadzwoń: ${who}`,
     /** Tytuł, gdy zdanie mówi tylko, o kogo chodzi. */
+    callLater: (who: string) => `Zadzwonić: ${who}`,
     contact: (who: string) => `Skontaktować się: ${who}`,
     somebodys: (who: string) => `robi ${who}`,
     noText: "co zrobić?",
     noTime: "bez terminu",
+    noPerson: "wybierz osobę",
     noNumber: "nie ma tu numeru, otwórz kartę",
     do: "Zrób",
     check: "Sprawdź",
@@ -46,7 +51,8 @@ export const texts = {
     vat: (vat: string) => `VAT ${vat}`,
     copied: "Kwota skopiowana",
     notCopied: "Przeglądarka nie pozwoliła skopiować kwoty",
-    added: "Zadanie dodane",
+    saving: "Zapisuję",
+    added: (title: string, when: string) => `Dodane: ${title}, ${when}`,
     withdrawn: "Zadanie cofnięte",
     notNoted: "Nie udało się zapisać telefonu na karcie klienta",
     warnings: {

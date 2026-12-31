@@ -1,4 +1,4 @@
-import type { Found } from "../api";
+import type { Hit, Proposal } from "../api";
 import { arrange, type Entry, type Filter, find } from "../lib/find";
 import { entriesOf } from "../lib/hits";
 import { ordersOf } from "../lib/orders";
@@ -27,9 +27,9 @@ export function useEntries({ known, otherwise, go }: Known, typed: Typed) {
   const { text, filter, isOpen, write } = typed;
   const { recent, remember } = useRecent();
   const { hits, proposals, ask, ...search } = useHits(text);
-  const { doing, dialog } = useOrders(go);
+  const { doing, dialog } = useOrders({ text, write, go });
   const beginning = useBeginning({ isOpen: isOpen && search.canSearch, go, write });
-  const listOf = (found: Pick<Found, "hits" | "proposals">) => {
+  const listOf = (found: { hits: Hit[]; proposals: Proposal[] }) => {
     const wanted = text.trim();
     // Kto może szukać, znajdzie ekran po nazwie. Dla innych pasek to lista ekranów.
     if (!wanted) return arrange([...recent, ...(search.canSearch ? beginning : known)], "");
@@ -49,10 +49,7 @@ export function useEntries({ known, otherwise, go }: Known, typed: Typed) {
     ...search,
     entries: listOf({ hits, proposals }),
     /** Pierwszy wynik po odpowiedzi serwera, a bez niej to, co wiemy sami. */
-    askFirst: async () => {
-      const found = await ask().catch(() => ({ hits: [], proposals: [] }));
-      return listOf(found)[0];
-    },
+    askFirst: async () => listOf(await ask())[0],
     remember,
     dialog,
   };

@@ -96,5 +96,7 @@ export const noteCall = (id: string, key: string) =>
   answerOf(
     api.POST("/api/v1/customers/{id}/calls", {
       params: { path: { id }, header: { "Idempotency-Key": key } },
+      // why: zaraz potem otwiera się telefon i przeglądarka może przerwać zwykłe zapytanie.
+      keepalive: true,
     }),
   );
