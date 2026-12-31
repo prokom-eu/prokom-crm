@@ -83,7 +83,7 @@ Punkty 1–12 (bez samego zapisu szkicu) przeszedł program na świeżej bazie z
 | 1.7 Szybki zapis: szkice | #65, #66, #67 | czeka na zgodę |
 | 1.8 Szybki zapis: ekran | #71, #73, #74 | po 1.7 |
 | 1.9 Dziś | #75, #79 | #75 czeka na zgodę |
-| 1.10 Pasek, dane, odbiór | #81, #82, #83, #84, #85 i PR z tym raportem | #81, #83 i #84 czekają na zgodę |
+| 1.10 Pasek, dane, odbiór | #81, #82, #83, #84, #85, #86 | #81, #83 i #84 czekają na zgodę |
 
 ## 5. Czeka na decyzję
 

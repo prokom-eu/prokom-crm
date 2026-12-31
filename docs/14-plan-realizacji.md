@@ -368,7 +368,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty porównane z `Main`, `T-Dzis`, `Teren`. Kafle z kwotami z planszy `Main` nie wchodzą w tej fali.
 
 ### 1.10 Pierwsza część: wyszukiwarka, dane ćwiczebne, odbiór
-- **Status:** czeka na Krystiana (PR #81, #82, #83, #84, #85, #NNN; ścieżka z `docs/odbiory/fala-1a-pierwsza-czesc.md`, a KA 2 zamknie krok 1.2, bo ścieżka 3 idzie bez GUS)
+- **Status:** czeka na Krystiana (PR #81, #82, #83, #84, #85, #86; ścieżka z `docs/odbiory/fala-1a-pierwsza-czesc.md`, a KA 2 zamknie krok 1.2, bo ścieżka 3 idzie bez GUS)
 - **Cel:** pierwsza część działa od zapisu szkicu do zamkniętej sprawy.
 - **Zakres:** pasek u góry według `22-pasek.md` (klienci, sprawy, szkice i polecenia oznaczone krokiem 1.10), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
 - **Obszar:** `backend/core/search/` i `backend/core/command/` (prowadzący), `frontend/src/features/command-bar/`, `frontend/e2e/`.
