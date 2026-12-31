@@ -210,6 +210,11 @@ Klocek tylko do odczytu: składa widok z zapytań klocków `cases`, `tasks` i `c
 - „Zrobione dziś” to zadania i Słowa, które dana osoba dziś zakończyła, i dziś zamknięte sprawy, które prowadzi (także gdy zamknął je kto inny).
 - Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (plansza `Teren`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
 
+- Przycisk przy rzeczy zależy od tego, na czym stoi: „Biorę”, „Odpowiedziałem”, „Dalej: następny etap”, „Zrobione”, „Dotrzymane” albo „Dokończ”. Ostatni etap nie ma „Dalej”: sprawę zamyka się na jej karcie.
+- Gotowa wiadomość jest tylko tam, gdzie to klient czeka na nas. To ogólny tekst do poprawienia i skopiowania. Nie ma w nim tytułu sprawy ani treści obietnicy, bo to nasze notatki, a panel niczego nie wysyła.
+- Otwarty ekran sam sprawdza nowe rzeczy co 2 minuty. Nie przedłuża to sesji i nie zabiera wiadomości, którą ktoś właśnie pisze.
+- Kto ma ekran Dziś, widzi go zamiast startu, także na pierwszym miejscu paska telefonu.
+
 Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko układa.
 
 ## 6. Czego w tej części nie ma

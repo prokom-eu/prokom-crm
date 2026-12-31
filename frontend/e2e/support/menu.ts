@@ -19,7 +19,7 @@ const area = (code: string, name: string, items: [string, string][]) => ({
 export const FULL_MENU = {
   areas: [
     area("today", "Dziś", [
-      ["Przegląd dnia", "/"],
+      ["Przegląd dnia", "/dzis"],
       ["Sprawy", "/sprawy"],
       ["Zadania", "/zadania"],
       ["Poczta", "/poczta"],

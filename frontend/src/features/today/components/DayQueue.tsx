@@ -71,7 +71,7 @@ function About({ item, now, withPeople }: Omit<Props, "items"> & { item: DayItem
   const isFree = item.kind === "CASE" && !item.person_id;
   const who = isFree ? texts.nobody : withPeople && item.person_name;
   return (
-    <div className="flex min-w-0 flex-1 basis-60 flex-col items-start gap-1">
+    <div className="flex min-w-0 flex-col items-start gap-1">
       <p className="text-small text-ink-muted">{reasonOf(item)}</p>
       <p className={`line-clamp-3 text-lead font-name ${isLater ? "text-ink-muted" : ""}`}>
         {address ? (

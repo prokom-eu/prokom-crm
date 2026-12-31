@@ -353,11 +353,11 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 390 px w PR.
 
 ### 1.9 Ekran Dziś
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #75, #76)
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
 - **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
-- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
+- **Obszar:** `backend/apps/today/`, zapytania `application/day.py` w `cases`, `tasks` i `capture`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
 - **Zależy od:** 1.5, 1.7, 0.6.
 - **Dokument:** `06-klienci-sprawy.md` §5, `17-wyglad.md` §6.
 - **KA:**

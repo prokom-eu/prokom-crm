@@ -31,7 +31,14 @@ export function Menu({ personName }: { personName: string | undefined }) {
         onExpand={toggle}
         personName={personName}
       />
-      <MenuPanel area={area} home={homeOf(menu)} pathname={pathname} state={state} onToggle={toggle} onLeave={leave} />
+      <MenuPanel
+        area={area}
+        home={homeOf(menu)}
+        pathname={pathname}
+        state={state}
+        onToggle={toggle}
+        onLeave={leave}
+      />
       <WidthHandle />
     </nav>
   );

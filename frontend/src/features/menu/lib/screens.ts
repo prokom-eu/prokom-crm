@@ -35,7 +35,7 @@ export const homeOf = (menu: Menu | undefined): Screen =>
 
 export function screensOf(menu: Menu | undefined): Screen[] {
   const modules = moduleScreens(menu);
-  return [...(modules.includes(homeOf(menu)) ? [] : [START]), ...modules, ...OWN_SCREENS];
+  return [...(homeOf(menu) !== START ? [] : [START]), ...modules, ...OWN_SCREENS];
 }
 
 /** Czy osoba jest na tym ekranie albo w jego głębi, np. na karcie klienta z listy. */

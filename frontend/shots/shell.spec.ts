@@ -10,10 +10,6 @@ test.beforeEach(async ({ page }) => {
 
 test("rama z pełnym menu", async ({ page }) => {
   await withFullMenu(page);
-  await page.goto("/");
-  await expect(page.getByRole("main").getByRole("link", { name: "Oferty" })).toBeVisible();
-  await shoot(page, "start", { fullPage: false });
-
   await page.goto("/wiecej");
   await expect(page.getByRole("main").getByRole("link", { name: "Oferty" })).toBeVisible();
   await shoot(page, "wiecej", { fullPage: false });
@@ -25,6 +21,7 @@ test("rama z pełnym menu", async ({ page }) => {
 });
 
 test("stany", async ({ page, context }) => {
+  await page.route("**/api/v1/menu", (route) => route.fulfill({ json: { areas: [] } }));
   await page.goto("/");
   await expect(page.getByText("Twoje miejsce jest gotowe")).toBeVisible();
   await shoot(page, "start-pusty", { fullPage: false });

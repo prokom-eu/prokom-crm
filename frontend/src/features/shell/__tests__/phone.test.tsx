@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("telefon", () => {
-  it("ma na dole start, pierwsze ekrany z API i „Więcej”", async () => {
+  it("ma na dole „Dziś”, pierwsze ekrany z API i „Więcej”", async () => {
     openShell();
     const bar = screen.getByRole("navigation", { name: "Skróty" });
 
@@ -17,7 +17,7 @@ describe("telefon", () => {
     const names = within(bar)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual(["Start", "Sprawy", "Klienci", "Więcej"]);
+    expect(names).toEqual(["Przegląd dnia", "Sprawy", "Klienci", "Więcej"]);
     expect(within(bar).getByRole("link", { name: "Więcej" })).toHaveAttribute(
       "aria-current",
       "page",

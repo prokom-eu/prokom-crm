@@ -14,7 +14,9 @@ import { texts } from "../texts";
 import { DayAction } from "./DayAction";
 import { ReadyMessage } from "./ReadyMessage";
 
+/** Na telefonie jeden duży przycisk na całą szerokość, a pozostałe mniejsze pod nim. */
 const WIDE = "max-tablet:w-full";
+const NEXT = "tablet:min-h-14 max-tablet:flex-auto";
 
 interface Props {
   item: DayItem;
@@ -44,7 +46,7 @@ export function FirstThing({ item, work, now }: Props) {
           <>
             <DayAction item={item} work={work} tone="onColor" size="large" className={WIDE} />
             {item.phone && (
-              <Button asChild tone="onColorQuiet" size="large" className={WIDE}>
+              <Button asChild tone="onColorQuiet" className={NEXT}>
                 <a href={`tel:${item.phone}`}>
                   <Phone aria-hidden className="size-5 shrink-0" />
                   {texts.call(formatPhone(item.phone))}
@@ -54,8 +56,7 @@ export function FirstThing({ item, work, now }: Props) {
             {canStep && me?.permissions.includes(CASES_EDIT) && (
               <Button
                 tone="onColorQuiet"
-                size="large"
-                className={WIDE}
+                className={NEXT}
                 onClick={() => {
                   work.changeStep(item);
                 }}
@@ -64,7 +65,7 @@ export function FirstThing({ item, work, now }: Props) {
               </Button>
             )}
             {item.case && (
-              <Button asChild tone="onColorQuiet" size="large" className={WIDE}>
+              <Button asChild tone="onColorQuiet" className={NEXT}>
                 <Link href={`/sprawy/${item.case.id}`}>{texts.openCase}</Link>
               </Button>
             )}

@@ -38,11 +38,13 @@ function DayOfSomebody({ me, canOversee }: { me: string; canOversee: boolean }) 
   const count = layOut(day.data?.items ?? []).count;
   return (
     <main className="flex min-w-0 flex-col gap-5 px-4 py-5 tablet:px-5">
-      <ScreenHeading
-        title={count > 0 ? texts.title(count) : texts.clear}
-        lead={count > 1 ? texts.lead : undefined}
-      />
-      {canOversee && <WhoseDay me={me} whose={whose} onChange={change} />}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <ScreenHeading
+          title={count > 0 ? texts.title(count) : texts.clear}
+          lead={count > 1 ? texts.lead : undefined}
+        />
+        {canOversee && <WhoseDay me={me} whose={whose} onChange={change} />}
+      </div>
       {day.isPending && <Skeleton label={texts.loading} lines={6} />}
       {day.isError && !day.data && <LoadProblem question={day} />}
       {day.data && <Whole key={whose} day={day.data} isMine={whose === "MINE"} />}
