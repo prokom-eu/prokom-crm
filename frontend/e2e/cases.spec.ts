@@ -70,9 +70,7 @@ test("zapisany widok wraca po ponownym wejściu, a po usunięciu znika", async (
   await page.getByRole("button", { name: "Zapisz ten widok" }).click();
   await page.getByLabel("Nazwa").fill(name);
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
-  const saved = page
-    .getByRole("radiogroup", { name: "Twoje widoki" })
-    .getByRole("radio", { name });
+  const saved = page.getByRole("radiogroup", { name: "Twoje widoki" }).getByRole("radio", { name });
   await expect(saved).toBeChecked();
   await fitsEverywhere(page);
 
@@ -82,6 +80,6 @@ test("zapisany widok wraca po ponownym wejściu, a po usunięciu znika", async (
   await expect(page.getByRole("radio", { name: "Lista", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Moje", exact: true })).toBeChecked();
 
-  await page.getByRole("button", { name: `Usuń widok „${name}”` }).click();
+  await page.getByRole("button", { name: `Usuń ten widok: ${name}` }).click();
   await expect(saved).toBeHidden();
 });

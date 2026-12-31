@@ -50,11 +50,12 @@ export function SavedViews({ filters, onChange }: Props) {
       {chosen && (
         <ActionButton
           tone="quiet"
+          aria-label={`${saved.remove}: ${chosen.name}`}
           act={() => removeView(chosen.id)}
           done={saved.removed(chosen.name)}
           refreshes={queryKeys.caseViews}
         >
-          {saved.remove(chosen.name)}
+          {saved.remove}
         </ActionButton>
       )}
       {!chosen && !isUsual && <SaveView filters={filters} />}

@@ -23,7 +23,7 @@ const cases = { [SEARCH]: page([HOTEL]) };
 const none = { views: [] };
 const one = { views: [MINE] };
 const two = { views: [MINE, WON] };
-const REMOVE = "Usuń widok „Moje w firmach”";
+const REMOVE = "Usuń ten widok: Moje w firmach";
 const saved = async () => within(await screen.findByRole("radiogroup", { name: "Twoje widoki" }));
 
 beforeEach(() => {
@@ -60,7 +60,7 @@ describe("zapisane widoki", () => {
     });
     fireEvent.click((await saved()).getByRole("radio", { name: "Moja lista" }));
 
-    fireEvent.click(await button("Usuń widok „Moja lista”"));
+    fireEvent.click(await button("Usuń ten widok: Moja lista"));
 
     expect(await screen.findByText("Usunięto widok „Moja lista”")).toBeVisible();
     expect(api.bodies("DELETE cases/views/v3")).toHaveLength(1);

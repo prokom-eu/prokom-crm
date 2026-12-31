@@ -43,7 +43,7 @@ export const texts = {
     name: "Nazwa",
     submit: "Zapisz",
     done: "Widok zapisany",
-    remove: (name: string) => `Usuń widok „${name}”`,
+    remove: "Usuń ten widok",
     removed: (name: string) => `Usunięto widok „${name}”`,
   },
   allLines: "Wszystkie linie",
