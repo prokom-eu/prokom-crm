@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import time_machine
 
-from apps.offers.application.commands import approve_offer, ask_approval, edit_offer
+from apps.offers.application.commands import approve_offer, ask_approval, edit_offer, set_deputy
 from apps.offers.application.dto import (
     CostsData,
     OfferCard,
@@ -312,3 +312,18 @@ def test_answer_with_the_owner_names_the_warning_and_no_cost() -> None:
     assert shown.json()["content"]["variants"][0]["lines"][0]["warnings"] == ["BELOW_PURCHASE"]
     for secret in (*SECRETS, "cost", "supplier", "profit", "margin"):
         assert secret not in shown.content.decode()
+
+
+def test_deputy_without_costs_who_may_write_gets_no_warning_to_try_prices_against() -> None:
+    """A deputy corrects an offer that waits, so a warning would tell the cost try by try (S64)."""
+    known, person = offer(), anna()
+    write(boss(), known, saying(typed(price="100.00", costs=COSTS)))
+    ask_approval(as_(boss()), offer_id=known.pk, version=2)
+    assert lines_of(card(person, known))[0].warnings == (LineWarning.BELOW_PURCHASE,)
+
+    set_deputy(as_(boss()), person_id=person.pk, last_day=TODAY)
+    line = again(lines_of(card(person, known))[0], unit_price=pln("99.00"))
+    tried = write(person, known, saying(line))
+
+    assert tried.row.state == OfferState.WAITING
+    assert (lines_of(tried)[0].warnings, hides(tried.content)) == (None, True)

@@ -135,7 +135,7 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 - Trzy dni przed końcem ważności (`offers.ending_days`) opiekun sprawy dostaje zadanie. Raz dla każdej wersji, nie dla sprawy zamkniętej i nie dla oferty, która od początku miała tak krótką ważność.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` widzi te ostrzeżenia bez kwot i tylko wtedy, gdy oferta jest u właściciela albo już zatwierdzona. Przy pisaniu i w podglądzie nie dostaje ich wcale: zmieniając cenę, odczytałaby z nich dokładny zakup (`16`, S64).
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` widzi te ostrzeżenia bez kwot i tylko wtedy, gdy oferta jest u właściciela albo już zatwierdzona. Przy pisaniu i w podglądzie nie dostaje ich wcale: zmieniając cenę, odczytałaby z nich dokładny zakup (`16`, S64). Dotyczy to też zastępcy bez tego prawa, bo może poprawiać ofertę, która czeka.
 
 ### Dwie osoby nad jedną ofertą
 
