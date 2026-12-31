@@ -3970,6 +3970,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers/{id}/comments:
+    get:
+      operationId: offer_comments
+      description: The newest first; `?before=` brings older ones.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferCommentPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: offer_comment_add
+      description: 'Never for the customer: these answers have serializers of their
+        own.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentWritten'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/offers/{id}/copy:
     post:
       operationId: offer_copy
@@ -4028,6 +4132,286 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: ''
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/hand-over:
+    post:
+      operationId: offer_hand_over
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandedOver'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/join:
+    post:
+      operationId: offer_join
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/lines:
+    post:
+      operationId: offer_line_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: offer_line_save
+      description: One line; `line.id` says which. A conflict brings what is saved
+        and what was sent.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferLineProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/lines/remove:
+    post:
+      operationId: offer_line_remove
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemovedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferLineProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
           content:
             application/problem+json:
               schema:
@@ -4312,6 +4696,53 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/take:
+    post:
+      operationId: offer_take
+      description: Whoever comes second gets the offer with the name of the first
+        one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
           description: ''
         '401':
           content:
@@ -5152,6 +5583,19 @@ components:
           format: uuid
       required:
       - id
+    AddedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - line
+      - variant_id
     Address:
       type: object
       properties:
@@ -6042,6 +6486,20 @@ components:
       required:
       - comments
       - has_more
+    CommentWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+        line_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - text
     Consent:
       type: object
       properties:
@@ -6501,6 +6959,16 @@ components:
         * `HAS_DEPOSIT` - HAS_DEPOSIT
         * `HAS_AGREED_DATE` - HAS_AGREED_DATE
         * `HAS_SIGNED_PROTOCOL` - HAS_SIGNED_PROTOCOL
+    HandedOver:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        person_id:
+          type: string
+          format: uuid
+      required:
+      - person_id
     Happened:
       type: object
       properties:
@@ -6739,6 +7207,20 @@ components:
       - lines
       - permissions
       - role
+    Member:
+      type: object
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        part:
+          $ref: '#/components/schemas/OfferPart'
+      required:
+      - name
+      - part
+      - person_id
     Menu:
       type: object
       properties:
@@ -6978,6 +7460,8 @@ components:
           format: uuid
         kind:
           $ref: '#/components/schemas/OfferKind'
+        is_to_take:
+          type: boolean
       required:
       - case_id
       - kind
@@ -7103,6 +7587,10 @@ components:
           type: string
         customer_changed:
           type: boolean
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
         approval:
           allOf:
           - $ref: '#/components/schemas/Approval'
@@ -7119,6 +7607,7 @@ components:
       - content
       - customer_changed
       - may_approve
+      - members
       - rejected_because
       - row
       - unapproved
@@ -7204,6 +7693,45 @@ components:
           minimum: 1
       required:
       - version
+    OfferComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        text:
+          type: string
+        line_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author_id
+      - author_name
+      - created_at
+      - id
+      - line_id
+      - text
+    OfferCommentPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferComment'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
     OfferCustomer:
       type: object
       properties:
@@ -7253,6 +7781,8 @@ components:
           type: string
           format: uuid
           nullable: true
+        version:
+          type: integer
         kind:
           $ref: '#/components/schemas/OfferLineKind'
         catalog_id:
@@ -7327,6 +7857,7 @@ components:
       - unit_price
       - value
       - vat_rate
+      - version
     OfferLineKind:
       enum:
       - PRODUCT
@@ -7337,6 +7868,49 @@ components:
         * `PRODUCT` - PRODUCT
         * `SERVICE` - SERVICE
         * `TEXT` - TEXT
+    OfferLineProblem:
+      type: object
+      description: Both values, so the person chooses which one stays.
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        retry_after:
+          type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Missing'
+        owner:
+          type: string
+        current:
+          $ref: '#/components/schemas/Offer'
+        current_line:
+          allOf:
+          - $ref: '#/components/schemas/OfferLine'
+          nullable: true
+        written_line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - code
+      - status
+      - title
+      - type
     OfferLineWarning:
       enum:
       - BELOW_PURCHASE
@@ -7359,6 +7933,14 @@ components:
       required:
       - has_more
       - rows
+    OfferPart:
+      enum:
+      - LEAD
+      - HELP
+      type: string
+      description: |-
+        * `LEAD` - LEAD
+        * `HELP` - HELP
     OfferProblem:
       type: object
       description: Problem Details, the only format of errors (docs/03 §6).
@@ -7429,6 +8011,13 @@ components:
         sent_by_name:
           type: string
           nullable: true
+        lead_id:
+          type: string
+          format: uuid
+          nullable: true
+        lead_name:
+          type: string
+          nullable: true
         basis:
           $ref: '#/components/schemas/OfferBasis'
         net:
@@ -7469,6 +8058,8 @@ components:
       - issuer_id
       - issuer_name
       - kind
+      - lead_id
+      - lead_name
       - line
       - net
       - number
@@ -8336,6 +8927,20 @@ components:
       required:
       - customer_id
       - version
+    RemovedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line_id:
+          type: string
+          format: uuid
+        line_version:
+          type: integer
+          minimum: 1
+      required:
+      - line_id
+      - line_version
     Reopening:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -8379,6 +8984,19 @@ components:
         * `SALES` - SALES
         * `SHOP` - SHOP
         * `TIME_ONLY` - TIME_ONLY
+    SavedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line_version:
+          type: integer
+          minimum: 1
+        line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - line
+      - line_version
     Search:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

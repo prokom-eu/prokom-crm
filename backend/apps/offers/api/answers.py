@@ -9,13 +9,23 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.offers.api.outgoing import OfferProblemSerializer, OfferSerializer
-from apps.offers.application.errors import OfferChangedError
+from apps.offers.api.outgoing import (
+    OfferLineProblemSerializer,
+    OfferProblemSerializer,
+    OfferSerializer,
+)
+from apps.offers.application.errors import (
+    OfferChangedError,
+    OfferLineChangedError,
+    OfferTakenError,
+)
 from apps.offers.application.queries import offer_card
 from core.auth.api.base import clock, own_account
 from core.calendar.business_calendar import company_day
 
-CHANGED = {200: OfferSerializer, (409, "application/problem+json"): OfferProblemSerializer}
+_REFUSED = (409, "application/problem+json")
+CHANGED = {200: OfferSerializer, _REFUSED: OfferProblemSerializer}
+LINE_CHANGED = {200: OfferSerializer, _REFUSED: OfferLineProblemSerializer}
 
 
 def today() -> date:
@@ -30,7 +40,7 @@ def saved(view: APIView, request: Request, pk: UUID, change: Callable[[], None])
     """The offer after the change. Whoever comes second sees at once what the first one saved."""
     try:
         change()
-    except OfferChangedError as error:
+    except (OfferChangedError, OfferTakenError, OfferLineChangedError) as error:
         refusal = view.handle_exception(error)
         # The same card as after a success, so also without costs for those who may not see them.
         refusal.data["current"] = card(request, pk)

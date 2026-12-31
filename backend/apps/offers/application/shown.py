@@ -110,6 +110,7 @@ def _line(
 ) -> LineShown:
     return LineShown(
         id=None if line._state.adding else line.pk,
+        version=line.version,
         kind=LineKind(line.kind),
         catalog_id=line.catalog_id,
         name=line.name,

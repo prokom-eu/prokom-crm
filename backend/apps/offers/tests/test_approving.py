@@ -133,6 +133,7 @@ def test_team_does_not_write_while_the_owner_reads_and_the_owner_may() -> None:
 
 def test_team_takes_the_offer_back_and_asks_again() -> None:
     known, anna = waiting(), seller()
+    commands.hand_over(as_(boss()), offer_id=known.pk, person_id=anna.pk)
 
     commands.withdraw_approval(as_(anna), offer_id=known.pk, version=3)
     write(anna, known, saying(typed(price="90.00")))
@@ -227,7 +228,7 @@ def test_every_field_of_an_offer_either_counts_or_is_known_not_to() -> None:
     of_page = {"id", "offer_id", "number", "created_at", "customer_id", "sent_at", "sent_by_id"}
     # Sums follow from the rest. The note is for the team, the day and the source of a cost say
     # only how fresh it is.
-    of_line = {"id", "variant_id", "unit_net", "unit_gross", "value"} | {
+    of_line = {"id", "variant_id", "version", "unit_net", "unit_gross", "value"} | {
         "internal_note",
         "purchase_since",
         "purchase_source",
@@ -337,6 +338,7 @@ def test_text_line_counts_like_any_other() -> None:
 def test_offer_goes_to_the_owner_and_back_through_the_api() -> None:
     anna = seller()
     known = offer(anna)
+    commands.hand_over(as_(boss()), offer_id=known.pk, person_id=anna.pk)
     write(anna, known, saying(typed()))
     address, team, owner = f"/{known.pk}/approval", Panel(anna), Panel(boss())
 

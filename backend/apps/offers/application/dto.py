@@ -10,6 +10,7 @@ from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.team import Part
 from core.domain.lines import BusinessLine
 from core.domain.money import Money
 
@@ -102,6 +103,8 @@ class CostsShown:
 class LineShown:
     # None in a preview, for a line that is not saved yet.
     id: UUID | None
+    # Sent back when somebody saves only this line.
+    version: int
     kind: LineKind
     catalog_id: UUID | None
     name: str
@@ -180,6 +183,9 @@ class OfferRow:
     issuer_name: str = field(repr=False)
     # Of the newest version, so None while somebody writes it.
     sent_by_name: str | None = field(repr=False)
+    # None: it waits for whoever takes it.
+    lead_id: UUID | None
+    lead_name: str | None = field(repr=False)
     basis: Basis
     # Empty for a comparison, which has no common sum.
     net: Decimal | None
@@ -193,6 +199,29 @@ class OfferRow:
     answer_due_at: datetime | None
     answer_due_is_exact: bool
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class MemberShown:
+    person_id: UUID
+    name: str = field(repr=False)
+    part: Part
+
+
+@dataclass(frozen=True, slots=True)
+class CommentShown:
+    id: UUID
+    author_id: UUID
+    author_name: str = field(repr=False)
+    text: str = field(repr=False)
+    line_id: UUID | None
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CommentPage:
+    rows: tuple[CommentShown, ...]
+    has_more: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,6 +297,8 @@ class OfferCard:
     rejected_because: str = field(repr=False)
     # The case has another customer than the offer, so somebody has to decide whose it is.
     customer_changed: bool
+    # Whoever leads comes first.
+    members: tuple[MemberShown, ...]
     # None when nobody has asked yet about the newest version.
     approval: ApprovalShown | None
     # Of the newest version.

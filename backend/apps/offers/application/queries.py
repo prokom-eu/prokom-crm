@@ -10,8 +10,11 @@ from apps.offers.application.content import BuiltVariant, built
 from apps.offers.application.deputies import deputies_on, may_approve
 from apps.offers.application.dto import (
     ApprovalShown,
+    CommentPage,
+    CommentShown,
     DeputyDecision,
     DeputyShown,
+    MemberShown,
     OfferCard,
     OfferFilters,
     OfferPage,
@@ -33,10 +36,12 @@ from apps.offers.application.writing import customer_changed, draft_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.team import Part
 from apps.offers.models import (
     Approval,
     Offer,
     OfferLine,
+    OfferMember,
     OfferVariant,
     OfferVersion,
     UnapprovedSend,
@@ -77,6 +82,7 @@ def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
         accepted_variant_id=offer.accepted_variant_id,
         rejected_because=offer.rejected_because,
         customer_changed=case is not None and customer_changed(offer, case.customer_id),
+        members=_members(offer),
         approval=_last_question(offer, row.version_number),
         unapproved=_without_owner(offer, row.version_number),
         may_approve=may_approve(user, day),
@@ -111,6 +117,29 @@ def preview(user: StaffUser, offer_id: UUID, content: VersionData, *, day: date)
     seen = Seen.COSTS if has_permission(user, OFFERS_VIEW_COST) else Seen.NOTHING
     customer = _customer(user, offer.customer_id)
     return version_shown(draft, variants, customer=customer, day=day, seen=seen)
+
+
+def offer_comments(user: StaffUser, offer_id: UUID, *, before: UUID | None = None) -> CommentPage:
+    """The newest first. `before` is the oldest one that the screen already has."""
+    require_permission(user, OFFERS_VIEW)
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    comments = offer.comments.select_related("author").order_by("-id")
+    if before:
+        comments = comments.filter(pk__lt=before)
+    read = list(comments[: PAGE + 1])
+    rows = [
+        CommentShown(
+            one.pk, one.author_id, one.author.full_name, one.text, one.line_id, one.created_at
+        )
+        for one in read[:PAGE]
+    ]
+    return CommentPage(tuple(rows), has_more=len(read) > PAGE)
+
+
+def _members(offer: Offer) -> tuple[MemberShown, ...]:
+    found = offer.members.select_related("person").order_by("since", "pk")
+    shown = [MemberShown(one.person_id, one.person.full_name, Part(one.part)) for one in found]
+    return tuple(sorted(shown, key=lambda one: one.part is not Part.LEAD))
 
 
 def deputies(user: StaffUser, *, day: date) -> list[DeputyShown]:
@@ -193,7 +222,10 @@ def _with_versions() -> QuerySet[Offer]:
     newest_first = without_texts.select_related("issuer", "sent_by").order_by("-number")
     in_order = OfferVariant.objects.order_by("position")
     with_sums = newest_first.prefetch_related(Prefetch("variants", in_order))
-    return Offer.objects.prefetch_related(Prefetch("versions", with_sums))
+    leads = OfferMember.objects.filter(part=Part.LEAD).select_related("person")
+    return Offer.objects.prefetch_related(
+        Prefetch("versions", with_sums), Prefetch("members", leads, to_attr="leads")
+    )
 
 
 def _found(offers: QuerySet[Offer], filters: OfferFilters) -> QuerySet[Offer]:
@@ -224,6 +256,8 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
             issuer_id=newest.issuer_id,
             issuer_name=newest.issuer.full_name,
             sent_by_name=sender_of(newest),
+            lead_id=lead.person_id if lead else None,
+            lead_name=lead.person.full_name if lead else None,
             basis=Basis(newest.basis),
             net=the_only.net if the_only else None,
             gross=the_only.gross if the_only else None,
@@ -238,7 +272,14 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
         # Sliced in memory, because the prefetch has already read all of them.
         for newest in list(one.versions.all())[:1]
         for the_only in [_only_variant(newest)]
+        for lead in [next(iter(_leads(one)), None)]
     ]
+
+
+def _leads(offer: Offer) -> list[OfferMember]:
+    """Read by the prefetch of `_with_versions`, so a list asks the database once."""
+    found: list[OfferMember] = getattr(offer, "leads")  # noqa: B009 why: an attribute that only the prefetch adds
+    return found
 
 
 def _only_variant(version: OfferVersion) -> OfferVariant | None:

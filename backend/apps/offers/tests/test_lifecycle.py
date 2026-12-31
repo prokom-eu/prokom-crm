@@ -13,21 +13,28 @@ from apps.cases.application.queries import case_card
 from apps.offers.application import errors
 from apps.offers.application.commands import (
     accept_offer,
+    add_comment,
+    add_line,
     approve_and_send,
     approve_offer,
     ask_approval,
     copy_offer,
     edit_offer,
     expire_offer,
+    hand_over,
+    join_offer,
     mark_sent,
     note_opening,
     note_unapproved_seen,
     reject_offer,
     remind_decision,
+    remove_line,
     return_offer,
+    save_line,
     send_unapproved,
     set_answer_due,
     start_version,
+    take_offer,
     withdraw_approval,
 )
 from apps.offers.application.dto import CostsData, VariantData
@@ -37,11 +44,12 @@ from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
-from apps.offers.models import Offer, OfferVersion
+from apps.offers.models import Offer, OfferVariant, OfferVersion
 from apps.offers.tests.builders import (
     again,
     card,
     copied,
+    line_seen,
     lines_of,
     offer,
     offer_in,
@@ -72,6 +80,11 @@ LATER = "2027-02-20T09:00:00+01:00"
 def not_on_the_list(one: Offer) -> None:
     with pytest.raises(errors.UnapprovedSeenError):
         note_unapproved_seen(as_(boss()), offer_id=one.pk, number=1)
+
+
+def already_led(one: Offer) -> None:
+    with pytest.raises(errors.OfferTakenError):
+        take_offer(as_(seller()), offer_id=one.pk)
 
 
 def night(moment: str = LATER) -> Context:
@@ -185,6 +198,27 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     ),
     "offers.remind_decision": lambda one, _seen: remind_decision(as_(boss()), offer_id=one.pk),
     "offers.note_unapproved_seen": lambda one, _seen: not_on_the_list(one),
+    "offers.save_line": lambda one, _seen: save_line(
+        as_(boss()),
+        offer_id=one.pk,
+        line_version=line_seen(one)[1],
+        line=typed(price="1.00", id=line_seen(one)[0]),
+    ),
+    "offers.add_line": lambda one, _seen: add_line(
+        as_(boss()),
+        offer_id=one.pk,
+        variant_id=OfferVariant.objects.get(version__offer=one).pk,
+        line=typed(),
+    ),
+    "offers.remove_line": lambda one, _seen: remove_line(
+        as_(boss()), offer_id=one.pk, line_id=line_seen(one)[0], line_version=line_seen(one)[1]
+    ),
+    "offers.take": lambda one, _seen: already_led(one),
+    "offers.join": lambda one, _seen: join_offer(as_(seller()), offer_id=one.pk),
+    "offers.hand_over": lambda one, _seen: hand_over(
+        as_(boss()), offer_id=one.pk, person_id=seller().pk
+    ),
+    "offers.comment": lambda one, _seen: add_comment(as_(boss()), offer_id=one.pk, text="Pilne"),
     "offers.accept": lambda one, seen: accept_offer(
         as_(boss()), offer_id=one.pk, version=seen, reason_id=why_won()
     ),
@@ -208,6 +242,9 @@ ONLY_BEFORE_SENDING = {
     "offers.note_opening",
     "offers.set_answer_due",
     "offers.remind_decision",
+    "offers.save_line",
+    "offers.add_line",
+    "offers.remove_line",
 }
 
 
@@ -402,8 +439,15 @@ def test_closed_case_stops_the_offer(name: str) -> None:
         ATTEMPTS[name](known, 3)
 
 
-# They change nothing that somebody else has on the screen, so they ask for no version.
+# A line has a version of its own; the others change nothing that somebody else is writing.
 WITHOUT_VERSION = {
+    "offers.save_line",
+    "offers.add_line",
+    "offers.remove_line",
+    "offers.take",
+    "offers.join",
+    "offers.hand_over",
+    "offers.comment",
     "offers.copy",
     "offers.expire",
     "offers.note_opening",

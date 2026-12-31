@@ -136,10 +136,12 @@ Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakup
 ### Dwie osoby nad jedną ofertą
 
 - Oferta ma jedną osobę prowadzącą i dowolną liczbę pomagających. Na liście zawsze widać, kto prowadzi. Nowe zapytanie bierze się przyciskiem „Biorę”, a właściciel dostaje wiadomość, kto się nim zajął.
-- Zapis jest osobny dla każdej pozycji i wymaga zgodnego `version`. Gdy ktoś był szybszy, ekran pokazuje obie wartości i pyta, którą zostawić. Nic nie znika po cichu.
-- Ekran odświeża się co kilka sekund i pokazuje, kto jest w ofercie i którą pozycję zmienia. Bez WebSocketów: osobny kanał dochodzi dopiero, gdy to nie wystarczy.
-- Rozmowa o ofercie jest wewnętrzna i nigdy nie trafia do klienta.
-- Gdy oferta jest u właściciela, zespół jej nie edytuje. Prowadzący może ją cofnąć do poprawy.
+- Prowadzi osoba, która założyła ofertę, chyba że zostawiła ją do wzięcia (`is_to_take`). Prowadzenie oddaje prowadzący albo osoba z prawem zatwierdzania, tylko komuś, kto pracuje z ofertami tej linii; poprzedni prowadzący zostaje pomagającym. Ofertę osoby, której konto jest wyłączone, można wziąć jak wolną. Rola nie zmienia praw: pozycje może zmieniać każdy z linii.
+- Zapis jest osobny dla każdej pozycji i wymaga zgodnego `version` tej pozycji. Gdy ktoś był szybszy, odpowiedź 409 niesie obie wartości (`current_line` i `written_line`), a ekran pyta, którą zostawić. Zdjęta pozycja to też konflikt, z pustym `current_line`. Nic nie znika po cichu.
+- Zapis pozycji przelicza sumy całej oferty i podbija jej `version`. Zapis całej treści (układ, teksty, kolejność) z ekranu sprzed tej zmiany jest więc odmową. Każdy zapis przechodzi przez te same zabezpieczenia: oferta u szefa, unieważnienie zatwierdzenia, zamrożona wersja (`application/drafts.py`).
+- Ekran odświeża się co kilka sekund i pokazuje, kto jest w ofercie i którą pozycję zmienia (obecność dochodzi z ekranem w kroku 1.17). Bez WebSocketów: osobny kanał dochodzi dopiero, gdy to nie wystarczy.
+- Rozmowa o ofercie jest wewnętrzna i nigdy nie trafia do klienta. Czyta ją każdy, kto widzi ofertę, także bez prawa do kosztów, więc cen zakupu się w niej nie pisze (`16`, S113). Wpis może dotyczyć jednej pozycji.
+- Gdy oferta jest u właściciela, zespół jej nie edytuje. Cofnąć ją do poprawy może prowadzący albo osoba, która zatwierdza, a gdy nikt nie prowadzi, każdy z linii.
 
 ### Etapy i komunikaty
 

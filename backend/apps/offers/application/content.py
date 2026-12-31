@@ -20,6 +20,7 @@ from apps.offers.application.errors import (
     OfferLinePriceMissingError,
     OfferLineUnknownError,
     OfferTextTooLongError,
+    OfferTooManyLinesError,
     OfferValidTooLongError,
 )
 from apps.offers.domain.content import Block, LineKind, require_variants_fit
@@ -34,6 +35,7 @@ from core.permissions.application.access import has_line, has_permission, requir
 LONGEST_NAME, LONGEST_UNIT, LONGEST_VARIANT, LONGEST_SUPPLIER = 300, 20, 100, 100
 LONGEST_DESCRIPTION, LONGEST_NOTE, LONGEST_PAGE_TEXT = 5000, 2000, 10_000
 LONGEST_CHEAPER_WAY = 300
+MOST_LINES = 200
 _LONGEST_VALID = timedelta(days=365)
 _ZLOTY = "PLN"
 # As in the catalog, for a cost that a person has typed.
@@ -53,10 +55,9 @@ def built(
 ) -> list[BuiltVariant]:
     """Writes the content into `version`, without saving it, and counts its variants."""
     require_variants_fit(content.layout, len(content.variants))
-    if any(line.costs for variant in content.variants for line in variant.lines):
-        require_permission(person, OFFERS_VIEW_COST)
-    _write_page(version, content, line=line, day=day)
     written = [line for variant in content.variants for line in variant.lines]
+    _require_costs_allowed(person, written)
+    _write_page(version, content, line=line, day=day)
     known = _known_lines(version, written)
     catalog = _from_catalog(person, written, line=line, day=day)
     return [
@@ -69,6 +70,34 @@ def built(
         )
         for position, one in enumerate(content.variants, start=1)
     ]
+
+
+def rewritten(person: StaffUser, line: OfferLine, written: LineData, *, day: date) -> OfferLine:
+    """One saved line with what somebody has just written."""
+    _require_costs_allowed(person, [written])
+    if line.kind != written.kind:
+        raise OfferLineUnknownError
+    return _line(written, {line.pk: line}, {}, day=day)
+
+
+def added(person: StaffUser, written: LineData, *, line: BusinessLine, day: date) -> OfferLine:
+    _require_costs_allowed(person, [written])
+    if written.id:
+        raise OfferLineUnknownError
+    return _line(written, {}, _from_catalog(person, [written], line=line, day=day), day=day)
+
+
+def counted_again(
+    version: OfferVersion, one: BuiltVariant, lines: Sequence[OfferLine], *, day: date
+) -> BuiltVariant:
+    """The same variant with these lines; others may still point at it."""
+    if len(lines) > MOST_LINES:
+        raise OfferTooManyLinesError
+    new = counted(version, one.variant.position, name=one.variant.name, lines=lines, day=day)
+    new.variant.pk = one.variant.pk
+    for line in lines:
+        line.variant = new.variant
+    return new
 
 
 def counted(
@@ -136,7 +165,7 @@ def copied(
 
 
 def _copy_of(line: OfferLine, *, keeps_note: bool) -> OfferLine:
-    own = {"id", "variant_id", "position"}
+    own = {"id", "variant_id", "position", "version"}
     names = {field.attname for field in OfferLine._meta.concrete_fields} - own
     copy = OfferLine(**{name: getattr(line, name) for name in names})
     if not keeps_note:
@@ -149,6 +178,11 @@ def text_of(text: str, *, longest: int) -> str:
     if len(cut) > longest:
         raise OfferTextTooLongError
     return cut
+
+
+def _require_costs_allowed(person: StaffUser, written: Iterable[LineData]) -> None:
+    if any(one.costs for one in written):
+        require_permission(person, OFFERS_VIEW_COST)
 
 
 def _profit(lines: Sequence[Line], basis: Basis) -> Profit | None:

@@ -1,5 +1,6 @@
 """Steps shared by the actions of this app."""
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import TypedDict
 from uuid import UUID
@@ -141,7 +142,7 @@ def saved_content(version: OfferVersion) -> list[BuiltVariant]:
     return [BuiltVariant(one, tuple(one.lines.all())) for one in variants]
 
 
-def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
+def save_content(version: OfferVersion, variants: Sequence[BuiltVariant]) -> None:
     """Everything at once, so nothing is left of what the person has taken away."""
     if version.sent_at:
         raise OfferFrozenError

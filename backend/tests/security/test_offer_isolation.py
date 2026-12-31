@@ -34,6 +34,7 @@ QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "offer_row": queries.offer_row,
     "offer_card": lambda user, pk: queries.offer_card(user, pk, day=TODAY),
     "version_card": lambda user, pk: queries.version_card(user, pk, 1, day=TODAY),
+    "offer_comments": queries.offer_comments,
     "deputies": lambda user, _pk: queries.deputies(user, day=TODAY),
     "decided_by_deputies": lambda user, _pk: queries.decided_by_deputies(user),
     "sent_without_owner": lambda user, _pk: queries.sent_without_owner(user),
@@ -121,6 +122,21 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, answer_due_at=NOW + timedelta(hours=1)
     ),
     "offers.remind_decision": lambda ctx, pk: commands.remind_decision(ctx, offer_id=pk),
+    "offers.save_line": lambda ctx, pk: commands.save_line(
+        ctx, offer_id=pk, line_version=1, line=typed(id=new_id())
+    ),
+    "offers.add_line": lambda ctx, pk: commands.add_line(
+        ctx, offer_id=pk, variant_id=new_id(), line=typed()
+    ),
+    "offers.remove_line": lambda ctx, pk: commands.remove_line(
+        ctx, offer_id=pk, line_id=new_id(), line_version=1
+    ),
+    "offers.take": lambda ctx, pk: commands.take_offer(ctx, offer_id=pk),
+    "offers.join": lambda ctx, pk: commands.join_offer(ctx, offer_id=pk),
+    "offers.hand_over": lambda ctx, pk: commands.hand_over(
+        ctx, offer_id=pk, person_id=ctx.require_person().pk
+    ),
+    "offers.comment": lambda ctx, pk: commands.add_comment(ctx, offer_id=pk, text="Pilne"),
     "offers.copy": lambda ctx, pk: commands.copy_offer(
         ctx, offer_id=pk, case_id=new_case(SHOPS).pk
     ),

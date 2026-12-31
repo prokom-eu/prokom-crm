@@ -53,6 +53,13 @@ def content_of(version: OfferVersion, variants: Iterable[BuiltVariant]) -> Conte
     )
 
 
+def own_values(line: OfferLine) -> dict[str, Any]:
+    """Everything that somebody writes in a line, also the note. Not its place and not the sums."""
+    others = {"id", "variant_id", "position", "version", "unit_net", "unit_gross", "value"}
+    names = {field.attname for field in OfferLine._meta.concrete_fields} - others
+    return {name: getattr(line, name) for name in names}
+
+
 def values_of(line: OfferLine) -> dict[str, Any]:
     return {name: getattr(line, name) for name in OF_LINE}
 

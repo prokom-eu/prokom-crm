@@ -7,11 +7,13 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.offers.api.incoming import LineWrittenSerializer
 from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.team import Part
 from core.api.fields import ExactField, amount, one_of
 from core.api.serializers import ProblemSerializer
 from core.domain.lines import BusinessLine
@@ -69,6 +71,8 @@ class OfferLineSerializer(_LeavesOut):
 
     # Empty in a preview, for a line that is not saved yet.
     id = serializers.UUIDField(allow_null=True)
+    # Sent back when somebody saves only this line.
+    version = serializers.IntegerField()
     kind = one_of(LineKind)
     catalog_id = serializers.UUIDField(allow_null=True)
     name = serializers.CharField()
@@ -157,6 +161,9 @@ class OfferRowSerializer(_LeavesOut):
     issuer_name = serializers.CharField()
     # Empty while somebody writes the newest version.
     sent_by_name = serializers.CharField(allow_null=True)
+    # Empty: it waits for whoever takes it.
+    lead_id = serializers.UUIDField(allow_null=True)
+    lead_name = serializers.CharField(allow_null=True)
     basis = one_of(Basis)
     # Empty for a comparison, which has no common sum.
     net = amount(allow_null=True)
@@ -169,6 +176,26 @@ class OfferRowSerializer(_LeavesOut):
     answer_due_at = serializers.DateTimeField(allow_null=True)
     answer_due_is_exact = serializers.BooleanField()
     created_at = serializers.DateTimeField()
+
+
+class MemberSerializer(serializers.Serializer[Any]):
+    person_id = serializers.UUIDField()
+    name = serializers.CharField()
+    part = one_of(Part)
+
+
+class OfferCommentSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    author_id = serializers.UUIDField()
+    author_name = serializers.CharField()
+    text = serializers.CharField()
+    line_id = serializers.UUIDField(allow_null=True)
+    created_at = serializers.DateTimeField()
+
+
+class OfferCommentPageSerializer(serializers.Serializer[Any]):
+    rows = OfferCommentSerializer(many=True)
+    has_more = serializers.BooleanField()
 
 
 class OfferPageSerializer(serializers.Serializer[Any]):
@@ -233,6 +260,8 @@ class OfferSerializer(serializers.Serializer[Any]):
     rejected_because = serializers.CharField()
     # The case has another customer than the offer; somebody has to decide whose it is.
     customer_changed = serializers.BooleanField()
+    # Whoever leads comes first.
+    members = MemberSerializer(many=True)
     # The last question about the newest version; empty when nobody has asked yet.
     approval = ApprovalSerializer(allow_null=True)
     # Filled in when the newest version has gone out without the owner of the company.
@@ -244,3 +273,12 @@ class OfferSerializer(serializers.Serializer[Any]):
 class OfferProblemSerializer(ProblemSerializer):
     # What is saved now, when somebody else was first.
     current = OfferSerializer(required=False)
+
+
+class OfferLineProblemSerializer(OfferProblemSerializer):
+    """Both values, so the person chooses which one stays."""
+
+    # Empty when somebody has taken the line off.
+    current_line = OfferLineSerializer(required=False, allow_null=True)
+    # What this person has sent; missing when they were taking the line off.
+    written_line = LineWrittenSerializer(required=False)

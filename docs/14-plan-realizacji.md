@@ -481,6 +481,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
 - **Zakres:** lista ofert z etapami i prowadzącym według `Oferty`, edytor według `OfertaEdytor` z obecnością drugiej osoby i rozmową, decyzja właściciela z licznikiem według `OfertaSzef` i `T-Zgoda`, wysłanie bez szefa według `OfertaEdytor` i `T-BezSzefa`, podgląd dla klienta `P-Oferta`, telefon `T-Oferty`; pozycje z katalogu i cennika, oba układy, bloki szablonu. Komunikaty według `OfertaObieg`.
+- **Z kroku 1.15:** obecność na ekranie (kto jest w ofercie i którą pozycję zmienia) powstaje razem z ekranem; backend daje prowadzącego, pomagających i zapis per pozycja.
 - **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(zespol)/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
 - **KA:**

@@ -164,6 +164,7 @@ SPECTACULAR_SETTINGS = {
         "OfferLineKind": "apps.offers.domain.content.LineKind",
         "OfferLineWarning": "apps.offers.domain.pricing.LineWarning",
         "OfferWithoutReason": "apps.offers.domain.approval.WithoutReason",
+        "OfferPart": "apps.offers.domain.team.Part",
         "OfferState": "apps.offers.domain.states.OfferState",
         "Origin": "apps.tasks.domain.kinds.Origin",
         "Outcome": "apps.cases.domain.progress.Outcome",

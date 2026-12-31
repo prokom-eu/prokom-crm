@@ -108,7 +108,7 @@ def test_change_in_the_catalog_does_not_change_a_line() -> None:
     assert before.content.variants[0].lines[0].parameters == (("Matryca", "4 Mpx"),)
     saved_again = write(boss(), known, saying(again(lines_of(before)[0], quantity=Decimal(2))))
     assert lines_of(saved_again)[0] == replace(
-        lines_of(before)[0], quantity=Decimal(2), value=ZL("300.00")
+        lines_of(before)[0], version=2, quantity=Decimal(2), value=ZL("300.00")
     )
 
 
