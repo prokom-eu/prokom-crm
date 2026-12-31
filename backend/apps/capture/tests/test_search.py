@@ -22,6 +22,18 @@ def test_draft_is_found_by_its_text_and_says_who_finishes_it() -> None:
     assert len(hit.title) == 120
 
 
+@pytest.mark.parametrize(
+    "draft",
+    [DraftData(text="Kamery", phone="600 333 444"), DraftData(text="Kamery, tel. 600-333-444")],
+)
+def test_draft_is_found_by_the_phone_however_it_was_typed(draft: DraftData) -> None:
+    anna = seller()
+    draft_of(anna, draft)
+    draft_of(anna, DraftData(text="Rolki", phone="600 000 001"))
+
+    assert [hit.title for hit in search(anna, "600333444")] == [draft.text]
+
+
 def test_closed_draft_is_not_found() -> None:
     anna = seller()
     draft = draft_of(anna)

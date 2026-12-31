@@ -15,7 +15,7 @@ from core.search.registry import SearchSource
 
 def _find(text: str) -> QuerySet[Any]:
     """By the name, a person, the NIP, the phone or the e-mail."""
-    names = fitting(Customer.objects.all(), "name", text)
+    names = fitting(Customer.objects.all(), Concat("name", Value(" "), "short_name"), text)
     # The person who fits is shown, or nobody would know why this customer has been found.
     full_name = Concat("first_name", Value(" "), "last_name")
     people = fitting(Contact.objects.filter(customer=OuterRef("pk")), full_name, text)

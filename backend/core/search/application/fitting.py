@@ -3,7 +3,7 @@
 from typing import Any
 
 from django.contrib.postgres.search import TrigramWordSimilarity
-from django.db.models import Func, Model, Q, QuerySet, TextField
+from django.db.models import Func, Model, Q, QuerySet, TextField, Value
 from django.db.models.expressions import Combinable
 from django.db.models.functions import Lower
 
@@ -25,7 +25,8 @@ def fitting[M: Model](records: QuerySet[M], name: str | Combinable, text: str) -
     """Those whose name has every word of the text, the best first. Adds `fit`, from 0 to 1."""
     words = plain_text(text).split()[:_MOST_WORDS]
     if not words:
-        return records.none()
+        # why: whoever asks sorts by `fit`, also when there is nothing to sort.
+        return records.annotate(fit=Value(0.0)).none()
     found: QuerySet[Any] = records.alias(searched=plain(name)).annotate(
         fit=TrigramWordSimilarity(" ".join(words), "searched")
     )

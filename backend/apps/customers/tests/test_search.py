@@ -4,7 +4,7 @@ import pytest
 from pytest_django import DjangoAssertNumQueries
 
 from apps.customers.application.commands import archive_customer
-from apps.customers.tests.builders import ANNA, NIP, address_of, as_, boss, customer, seller
+from apps.customers.tests.builders import ANNA, NIP, address_of, as_, boss, customer, merged, seller
 from core.search.application.queries import search
 
 pytestmark = pytest.mark.django_db
@@ -55,7 +55,16 @@ def test_name_goes_before_a_person() -> None:
 def test_neither_an_archived_nor_a_merged_card_is_found() -> None:
     archive_customer(as_(boss()), customer_id=customer("Dawna Karczma").pk)
 
+    kept = merged().target.name
+
     assert found("dawna") == []
+    assert [title for title, _ in found("watra")] == [kept]
+
+
+def test_customer_is_found_by_the_short_name() -> None:
+    customer("Przedsiębiorstwo Zmyślone", short_name="PZM Rabka")
+
+    assert [title for title, _ in found("pzm")] == ["Przedsiębiorstwo Zmyślone"]
 
 
 def test_number_of_questions_does_not_grow(

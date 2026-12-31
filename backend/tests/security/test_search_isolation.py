@@ -16,7 +16,7 @@ from core.domain.lines import BusinessLine
 from core.modules.tests.builders import turn
 from core.permissions.roles import Role
 from core.search.registry import search_sources
-from tests.company import ANNA, customer, seller
+from tests.company import ANNA, boss, customer, seller
 from tests.work import draft_of, led_by
 
 pytestmark = pytest.mark.django_db
@@ -78,6 +78,20 @@ def test_module_turned_off_is_not_searched(module: str) -> None:
     turn(module, on=False)
 
     assert kind not in kinds(anna)
+
+
+def test_owner_of_the_system_finds_also_what_others_have_written() -> None:
+    everything(seller())
+
+    assert kinds(boss()) == {"customer", "case", "draft"}
+
+
+@pytest.mark.parametrize("text", ["??", "--", "...", "Іван", "%%", "\\\\"])
+def test_text_without_any_letter_we_know_finds_nothing(text: str) -> None:
+    anna = seller()
+    everything(anna)
+
+    assert asked(Panel(anna, "/api/v1"), text) == set()
 
 
 def test_answer_has_only_what_the_bar_shows() -> None:
