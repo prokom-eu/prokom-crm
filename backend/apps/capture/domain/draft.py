@@ -5,6 +5,7 @@ from enum import StrEnum
 
 class DraftState(StrEnum):
     OPEN = "OPEN"
+    FINISHED = "FINISHED"
     REJECTED = "REJECTED"
 
 

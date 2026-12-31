@@ -57,6 +57,12 @@ def require_version(draft: Draft, version: int) -> None:
         raise DraftChangedError
 
 
+def close(ctx: Context, draft: Draft, state: DraftState) -> None:
+    draft.state = state
+    draft.closed_at, draft.closed_by = ctx.clock.now(), ctx.require_person()
+    save_change(draft)
+
+
 def save_change(draft: Draft) -> None:
     draft.version += 1
     draft.save()

@@ -9,6 +9,7 @@ from apps.capture.models import Draft
 from apps.capture.permissions import CAPTURE_OVERSEE, CAPTURE_USE, DRAFT, MODULE
 from apps.customers.application.recognising import recognise
 from core.auth.models import StaffUser
+from core.domain.ids import ObjectRef
 from core.files.application.reading import files_of_seen
 from core.modules.application.queries import is_on
 from core.permissions.application.access import require_permission
@@ -88,6 +89,7 @@ def _rows(user: StaffUser, drafts: list[Draft]) -> list[DraftRow]:
             holder_id=draft.holder_id,
             holder_name=draft.holder.full_name,
             reason=draft.reason,
+            result=ObjectRef(draft.result_kind, draft.result_id) if draft.result_id else None,
             files=tuple(
                 DraftFile(file.pk, file.name, file.media_type) for file in files.get(draft.pk, [])
             ),

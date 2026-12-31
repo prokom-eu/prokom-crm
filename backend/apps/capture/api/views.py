@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.capture.api.finishing import FinishedDraftSerializer, into_of
 from apps.capture.api.serializers import (
     ChangedDraftSerializer,
     DraftHoldersSerializer,
@@ -15,7 +16,13 @@ from apps.capture.api.serializers import (
     NewDraftSerializer,
     RejectionSerializer,
 )
-from apps.capture.application.commands import change_draft, hand_over, reject_draft, save_draft
+from apps.capture.application.commands import (
+    change_draft,
+    finish_draft,
+    hand_over,
+    reject_draft,
+    save_draft,
+)
 from apps.capture.application.dto import DraftData
 from apps.capture.application.queries import (
     draft_card,
@@ -89,6 +96,27 @@ class DraftRejectionView(APIView):
     def post(self, request: Request, pk: UUID) -> Response:
         reject_draft(context_of(request), draft_id=pk, **data_of(request, RejectionSerializer))
         return Response(status=204)
+
+
+class DraftFinishView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = CAPTURE_USE
+
+    @documented(
+        "draft_finish",
+        AddedSerializer,
+        body=FinishedDraftSerializer,
+        problems=_PROBLEMS,
+        status=201,
+        with_key=True,
+    )
+    def post(self, request: Request, pk: UUID) -> Response:
+        """Gives the identifier of what the draft has become."""
+        given = data_of(request, FinishedDraftSerializer)
+        made = finish_draft(
+            context_of(request), draft_id=pk, version=given["version"], into=into_of(given)
+        )
+        return Response(AddedSerializer({"id": made}).data, status=201)
 
 
 class DraftHoldersView(APIView):

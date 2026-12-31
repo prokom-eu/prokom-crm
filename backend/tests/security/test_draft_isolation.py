@@ -1,6 +1,7 @@
 """A draft of two other people does not exist for this person (docs/21 §2, step 1.7)."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from io import BytesIO
 from uuid import UUID
@@ -8,9 +9,11 @@ from uuid import UUID
 import pytest
 
 from apps.capture.application import commands, queries
-from apps.capture.application.dto import DraftData
+from apps.capture.application.dto import AsCase, AsCustomer, DraftData
+from apps.capture.application.errors import ResultTurnedOffError
+from apps.capture.domain.draft import DraftState
 from apps.capture.models import Draft
-from apps.capture.tests.builders import CAMERAS, draft_of
+from apps.capture.tests.builders import AS_CASE, AS_CUSTOMER, CAMERAS, draft_of
 from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
@@ -20,10 +23,12 @@ from core.domain.lines import BusinessLine
 from core.events.models import Event
 from core.files.application.adding import add_file
 from core.files.application.reading import open_file
+from core.modules.tests.builders import turn
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
 from tests.company import ANNA, as_, boss, customer, seller
+from tests.work import start_data
 
 pytestmark = pytest.mark.django_db
 OLA, EWA = "ola@example.test", "ewa@example.test"
@@ -32,6 +37,9 @@ PHOTO = partial(BytesIO, b"\xff\xd8\xff" + b"0" * 20)
 ON_A_DRAFT: dict[str, Callable[[Context, UUID], object]] = {
     "capture.change": lambda ctx, pk: commands.change_draft(
         ctx, draft_id=pk, version=1, draft=DraftData(text="Podmienione")
+    ),
+    "capture.finish": lambda ctx, pk: commands.finish_draft(
+        ctx, draft_id=pk, version=1, into=AS_CUSTOMER
     ),
     "capture.hand_over": lambda ctx, pk: commands.hand_over(
         ctx, draft_id=pk, holder_id=ctx.require_person().pk
@@ -127,6 +135,37 @@ def test_nobody_reads_drafts_without_the_right(ask: Callable[[StaffUser, UUID], 
 
     with pytest.raises(AccessDeniedError):
         ask(staff(role=Role.SHOP), draft.pk)
+
+
+@pytest.mark.parametrize(
+    ("module", "into"),
+    [
+        ("customers", AS_CUSTOMER),
+        ("cases", AS_CASE),
+        ("customers", replace(AS_CASE, new_customer=AS_CUSTOMER)),
+    ],
+)
+def test_draft_is_not_a_way_into_a_module_that_is_off(
+    module: str, into: AsCustomer | AsCase
+) -> None:
+    start_data()
+    draft = draft_of(boss())
+    turn(module, on=False)
+
+    with pytest.raises(ResultTurnedOffError):
+        commands.finish_draft(as_(boss()), draft_id=draft.pk, version=1, into=into)
+
+    draft.refresh_from_db()
+    assert draft.state == DraftState.OPEN
+
+
+def test_draft_is_not_a_way_into_another_line() -> None:
+    start_data()
+    outsider = seller(BusinessLine.SHOPS, email=OLA)
+    draft = draft_of(outsider)
+
+    with pytest.raises(RecordDeniedError):
+        commands.finish_draft(as_(outsider), draft_id=draft.pk, version=1, into=AS_CASE)
 
 
 def test_nobody_saves_a_draft_without_the_right() -> None:

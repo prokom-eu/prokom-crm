@@ -1,14 +1,17 @@
 from uuid import UUID
 
-from apps.capture.application.dto import DraftData
+from apps.capture.application.dto import AsCase, AsCustomer, AsTask, DraftData
 from apps.capture.application.errors import DraftUnchangedError
 from apps.capture.application.events import (
     DRAFT_CHANGED,
+    DRAFT_FINISHED,
     DRAFT_HANDED_OVER,
     DRAFT_REJECTED,
     DRAFT_SAVED,
 )
+from apps.capture.application.finishing import make
 from apps.capture.application.writing import (
+    close,
     finisher,
     moment_of,
     open_draft,
@@ -97,6 +100,31 @@ def hand_over(ctx: Context, *, draft_id: UUID, holder_id: UUID) -> None:
 
 
 @command(
+    name="capture.finish",
+    description="Dokańcza szkic: zakłada z niego klienta, sprawę albo zadanie",
+    permission=CAPTURE_USE,
+    emits=DRAFT_FINISHED.name,
+    idempotent=True,
+    human_only=True,
+)
+def finish_draft(
+    ctx: Context, *, draft_id: UUID, version: int, into: AsCustomer | AsCase | AsTask
+) -> UUID:
+    """Everything or nothing: a refused case leaves neither a customer nor a closed draft."""
+    draft = open_draft(ctx, draft_id)
+    require_version(draft, version)
+    made = make(ctx, draft, into)
+    draft.result_kind, draft.result_id = made.kind, made.id
+    close(ctx, draft, DraftState.FINISHED)
+    ctx.record(
+        DRAFT_FINISHED.name,
+        subject=_ref(draft),
+        after={"result_kind": made.kind, "result_id": str(made.id)},
+    )
+    return made.id
+
+
+@command(
     name="capture.reject",
     description="Odrzuca szkic z podaniem powodu; szkic zostaje w bazie",
     permission=CAPTURE_USE,
@@ -108,9 +136,8 @@ def reject_draft(ctx: Context, *, draft_id: UUID, version: int, reason: str) -> 
     """Of the version on the screen: somebody may have just added what makes it worth finishing."""
     draft = open_draft(ctx, draft_id)
     require_version(draft, version)
-    draft.state, draft.reason = DraftState.REJECTED, reason_of(reason)
-    draft.closed_at, draft.closed_by = ctx.clock.now(), ctx.require_person()
-    save_change(draft)
+    draft.reason = reason_of(reason)
+    close(ctx, draft, DraftState.REJECTED)
     ctx.record(DRAFT_REJECTED.name, subject=_ref(draft))
 
 

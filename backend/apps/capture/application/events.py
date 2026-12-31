@@ -16,6 +16,7 @@ def _event(name: str, *fields: str) -> EventType:
 DRAFT_SAVED = _event("draft.saved", "waits_today", "captured_at")
 DRAFT_CHANGED = _event("draft.changed", "fields")
 DRAFT_HANDED_OVER = _event("draft.handed_over", "holder_id")
+DRAFT_FINISHED = _event("draft.finished", "result_kind", "result_id")
 DRAFT_REJECTED = _event("draft.rejected")
 
-EVENTS = (DRAFT_SAVED, DRAFT_CHANGED, DRAFT_HANDED_OVER, DRAFT_REJECTED)
+EVENTS = (DRAFT_SAVED, DRAFT_CHANGED, DRAFT_HANDED_OVER, DRAFT_FINISHED, DRAFT_REJECTED)

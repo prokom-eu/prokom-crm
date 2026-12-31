@@ -10,6 +10,11 @@ from core.dataclass.classes import DataClass
 from core.dataclass.fields import confidential, internal
 from core.domain.ids import new_id
 
+_CLOSED = Q(closed_at__isnull=False, closed_by__isnull=False)
+_WITHOUT_REASON = Q(reason="")
+_WITHOUT_RESULT = Q(result_kind="", result_id__isnull=True)
+_WITH_RESULT = ~Q(result_kind="") & Q(result_id__isnull=False)
+
 
 def _choices(values: type[StrEnum]) -> list[tuple[str, str]]:
     return [(value.value, value.value) for value in values]
@@ -43,6 +48,9 @@ class Draft(models.Model):
     )
     # Why it was rejected.
     reason = confidential(models.CharField(max_length=300, blank=True))
+    # What it has become: another app keeps it, so there is no foreign key (docs/04 §1).
+    result_kind = internal(models.CharField(max_length=40, blank=True))
+    result_id = internal(models.UUIDField(null=True))
     closed_at = internal(models.DateTimeField(null=True))
     closed_by = internal(
         models.ForeignKey(StaffUser, null=True, on_delete=models.PROTECT, related_name="+")
@@ -52,11 +60,13 @@ class Draft(models.Model):
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(
-                condition=Q(
-                    state=DraftState.OPEN, reason="", closed_at__isnull=True, closed_by__isnull=True
+                condition=(
+                    Q(state=DraftState.OPEN, closed_at__isnull=True, closed_by__isnull=True)
+                    & _WITHOUT_REASON
+                    & _WITHOUT_RESULT
                 )
-                | Q(state=DraftState.REJECTED, closed_at__isnull=False, closed_by__isnull=False)
-                & ~Q(reason=""),
+                | (Q(state=DraftState.FINISHED) & _CLOSED & _WITHOUT_REASON & _WITH_RESULT)
+                | (Q(state=DraftState.REJECTED) & _CLOSED & ~_WITHOUT_REASON & _WITHOUT_RESULT),
                 name="draft_closed_is_whole",
             ),
         ]
