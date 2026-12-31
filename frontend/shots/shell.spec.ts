@@ -43,6 +43,44 @@ test("szukanie w pasku", async ({ page }) => {
   await shoot(page, "pasek-szukaj", { fullPage: false });
 });
 
+const NOTHING_MORE = { text: "", customer: null, person: "", assignee: null, amount: null };
+const said = (kind: string, more: object) => ({
+  proposals: [{ ...NOTHING_MORE, kind, at: null, warning: null, needs: [], number: "", ...more }],
+});
+const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
+
+for (const [name, text, understood] of [
+  [
+    "pasek-zlec",
+    "przypomnij Maria z Karczmy jutro o 9",
+    said("reminder", {
+      customer: { id: "k3", name: "Karczma Zmyślona" },
+      person: "Maria Próbna",
+      at: tomorrow(),
+    }),
+  ],
+  [
+    "pasek-pytaj",
+    "1200 netto",
+    said("amount", { amount: { net: "1200.00", vat: "276.00", gross: "1476.00" } }),
+  ],
+  ["pasek-start", "", said("draft", {})],
+] as const) {
+  test(name, async ({ page }) => {
+    await withFullMenu(page);
+    const found = name === "pasek-zlec" ? HITS.slice(0, 1) : [];
+    await page.route("**/api/v1/search", (route) => route.fulfill({ json: { hits: found } }));
+    await page.route("**/api/v1/command/parse", (route) => route.fulfill({ json: understood }));
+    await page.goto("/wiecej");
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(text);
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await expect(page.getByText("Szukam")).toBeHidden();
+    if (text) await expect(page.getByRole("group", { name: /Zrób|Odpowiedź/ })).toBeVisible();
+    await shoot(page, name, { fullPage: false });
+  });
+}
+
 test("stany", async ({ page, context }) => {
   await page.route("**/api/v1/menu", (route) => route.fulfill({ json: { areas: [] } }));
   await page.goto("/");

@@ -4,7 +4,7 @@ import { CornerDownLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { useCommandBar } from "../hooks/useCommandBar";
-import type { Entry } from "../lib/find";
+import { type Entry, isOrder } from "../lib/find";
 import { useSettled } from "@/shared/useSettled";
 
 import { texts } from "../texts";
@@ -12,7 +12,9 @@ import { Keys } from "./Keys";
 
 type CommandBarState = ReturnType<typeof useCommandBar>;
 
-export const optionId = (listId: string, entry: Entry) => `${listId}-${entry.group}-${entry.id}`;
+/** Numer, a nie treść: `id` elementu nie może mieć spacji. */
+export const optionId = (listId: string, entries: Entry[], entry: Entry) =>
+  `${listId}-${String(entries.indexOf(entry))}`;
 
 /** Okno pod paskiem. Fokus zostaje w polu, więc wybór wyniku nie bierze go do siebie. */
 export function Results({ bar, label }: { bar: CommandBarState; label: string }) {
@@ -49,10 +51,12 @@ export function Results({ bar, label }: { bar: CommandBarState; label: string })
               {inside.map((entry) => (
                 <Option
                   key={entry.id}
-                  id={optionId(listId, entry)}
+                  id={optionId(listId, entries, entry)}
                   entry={entry}
                   isChosen={entry === chosen}
-                  onChoose={bar.run}
+                  onChoose={(wanted) => {
+                    if (bar.mayTap(wanted)) bar.run(wanted);
+                  }}
                 />
               ))}
             </div>
@@ -67,13 +71,13 @@ export function Results({ bar, label }: { bar: CommandBarState; label: string })
 
 /** Zamontowane stale, żeby czytnik ekranu powiedział o zmianie. */
 function Message({ bar }: { bar: CommandBarState }) {
-  const { entries, canSearch, hasFailed, text: wanted } = bar;
+  const { entries, canSearch, failed, text: wanted } = bar;
   // Szybka odpowiedź nie potrzebuje komunikatu, a okno nie skacze przy każdej literze.
   const isSlow = useSettled(bar.isSearching, SLOW_MS) && bar.isSearching;
   const nothing = canSearch ? texts.nothingFound : texts.nothing;
   const text =
     (isSlow && texts.searching) ||
-    (hasFailed && texts.failed) ||
+    (failed && texts.failed[failed]) ||
     (!bar.isSearching && entries.length === 0 && nothing);
   const count = !bar.isSearching && wanted ? texts.count(entries.length) : null;
   return (
@@ -84,7 +88,7 @@ function Message({ bar }: { bar: CommandBarState }) {
 }
 
 const SLOW_MS = 300;
-const FILTERS = ["ALL", "customers", "cases", "drafts", "screens"] as const;
+const FILTERS = ["ALL", "actions", "customers", "cases", "drafts", "screens"] as const;
 
 function Filters({ bar }: { bar: CommandBarState }) {
   return (
@@ -132,7 +136,7 @@ function Option({ id, entry, isChosen, onChoose }: OptionProps) {
     >
       <span
         aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-icon bg-neutral group-aria-selected:text-primary-text"
+        className={`flex size-10 shrink-0 items-center justify-center rounded-icon ${isOrder(entry) ? "bg-primary text-on-primary" : "bg-neutral group-aria-selected:text-primary-text"}`}
       >
         {entry.icon}
       </span>
@@ -141,10 +145,11 @@ function Option({ id, entry, isChosen, onChoose }: OptionProps) {
         {entry.detail && <span className="block text-small text-ink-muted">{entry.detail}</span>}
       </span>
       <span
-        aria-hidden
-        className="hidden items-center gap-2 pr-1.5 text-small font-name text-ink-muted tablet:group-aria-selected:flex"
+        // Otwarcie jest oczywiste. Resztę mówimy też czytnikowi i na telefonie: zapisze czy zapyta.
+        aria-hidden={entry.verb ? undefined : true}
+        className={`hidden items-center gap-2 pr-1.5 text-small font-name text-ink-muted ${entry.verb ? "group-aria-selected:flex" : "tablet:group-aria-selected:flex"}`}
       >
-        {texts.go}
+        {entry.verb ?? texts.go}
         <CornerDownLeft className="size-4" />
       </span>
     </div>

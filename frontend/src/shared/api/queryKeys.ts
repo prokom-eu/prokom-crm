@@ -19,6 +19,7 @@ export const queryKeys = {
   day: ["cases", "day"],
   dayOf: (whose: string) => ["cases", "day", whose],
   dayPeople: ["day-people"],
+  command: (text: string) => ["command", text],
   customer: (id: string) => ["customers", "card", id],
   /** Wszystko o klientach naraz. */
   customers: ["customers"],

@@ -8,9 +8,13 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 - Okno wyników zaczyna się równo z polem, a kończy równo z ostatnim skrótem w górnym menu (decyzja Krystiana z 29.12.2026, szerzej niż na planszach). Bez skrótów pole i okno sięgają do przycisków po prawej, najwyżej 1040 px. Na telefonie pasek otwiera lupa, a okno ma szerokość ekranu.
 - Skróty w górnym menu to na razie cztery pierwsze ekrany osoby.
 - Od kroku 0.6 pasek zna tylko ekrany osoby i akcję „Wyślij uwagę”, a od 1.8 także „Nowa sprawa: …”, która otwiera Szybki zapis z wpisanym tekstem. Od 1.10 zna też klientów, sprawy i szkice, a z nimi pojawiają się filtry.
-- Pusty pasek pokazuje jedną rzecz do zrobienia teraz, ostatnio otwarte i cztery przykłady zdań.
+- Pusty pasek pokazuje jedną rzecz do zrobienia teraz (pierwszą z ekranu „Dziś”), ostatnio otwarte i najwyżej cztery przykłady zdań: tylko te, które osoba może wykonać. Przykład wpisuje się w pole i niczego nie robi. Kto nie ma prawa do szukania, widzi listę swoich ekranów.
 - „Ostatnio otwarte” to trzej ostatni klienci albo sprawy otwarte z paska. Zostają tylko w pamięci strony i znikają po jej odświeżeniu, żeby nazwy klientów nie leżały w przeglądarce.
-- Filtry: Wszystko, Klienci, Sprawy, Szkice, Ekrany, widoczne po wpisaniu tekstu. Akcje i Dokumenty dojdą z poleceniami i ofertami.
+- Filtry: Wszystko, Akcje, Klienci, Sprawy, Szkice, Ekrany, widoczne po wpisaniu tekstu. Dokumenty dojdą z ofertami.
+- Czynność z grupy „Zrób” zapisuje się dopiero po Enterze na propozycji, którą widać. Enter naciśnięty za wcześnie, w pierwszej chwili po jej pojawieniu się albo przytrzymany niczego nie zapisuje. Tak samo dotknięcie propozycji, która dopiero wskoczyła na listę. Propozycja z poprzedniego tekstu znika od razu przy pisaniu.
+- Gdy brakuje terminu albo treści, termin minął lub coś jest niepewne, Enter otwiera okno „Nowe zadanie” z tym, co już wiadomo. To samo okno wraca po nieudanym zapisie i mówi, dlaczego. Ponowienie bez zmian nie doda zadania drugi raz. Zamknięcie okna bez zapisu oddaje zdanie do pola. Gdy w zdaniu nie wiadomo, o którą osobę z zespołu chodzi, okno każe ją wybrać. Telefon bez numeru albo niepewny otwiera kartę klienta. „Zadzwoń do … jutro o 9” to przypomnienie „Zadzwonić: …”, a nie telefon teraz.
+- Zadanie bez treści dostaje tytuł „Skontaktować się: …”.
+- Kwota: Enter kopiuje tę, której ktoś jeszcze nie znał.
 - Kolejność grup: odpowiedź, czynność, klienci, sprawy, szkice, dokumenty, ekrany, „Nowa sprawa”. Wyjątek: ekran, którego nazwa zaczyna się od wpisanego tekstu, jest pierwszy, żeby wyniki z serwera nie podmieniły Entera.
 - Enter naciśnięty, zanim przyjdą wyniki, czeka na nie najwyżej 3 sekundy i otwiera pierwszy. Każdy następny ruch go unieważnia. Bez sieci działa od razu na tym, co jest: ekrany i „Nowa sprawa”.
 - Tekstu dłuższego niż 200 znaków pasek nie szuka: to wklejony mail, czyli „Nowa sprawa”.
@@ -41,7 +45,7 @@ Odpowiedź to lista propozycji, najlepsza pierwsza. Jest ich więcej, gdy imię 
 | „zadanie dla Pawła wymienić rolki w środę” | zadanie z osobą i terminem | 1.10 |
 | „umów wizytę …” | zapis w kalendarzu | z klockiem kalendarza |
 | „zadzwoń do …” | numer do kliknięcia i ślad na osi czasu | 1.10 |
-| 10 cyfr z poprawną sumą kontrolną NIP | nowa firma z GUS albo istniejąca karta | 1.10 |
+| 10 cyfr z poprawną sumą kontrolną NIP | istniejąca karta albo „Nowa sprawa”, a przy dokończeniu numer trafia do nowej karty; nowa firma z GUS, gdy będzie GUS | 1.10 |
 | 9 cyfr | karta z tym numerem albo nowy szkic | 1.10 |
 | „1200 netto”, „1200 brutto” | druga kwota i VAT; liczy serwer, `Decimal` | 1.10 |
 | „oferta dla …” | nowa oferta z klientem | 1.17 |
