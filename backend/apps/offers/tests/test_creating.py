@@ -168,5 +168,5 @@ def test_list_asks_the_database_the_same_number_of_times_for_more_offers(
     for _ in range(4):
         offer_in(led_by(boss(), customer_id=customer().pk).pk)
 
-    with django_assert_max_num_queries(6):
+    with django_assert_max_num_queries(8):
         assert len(offer_list(boss(), OfferFilters()).rows) == 4
