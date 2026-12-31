@@ -34,8 +34,11 @@ export const texts = {
   more: { title: "Więcej", lead: "Wszystko, co należy do Twojego stanowiska." },
   install: {
     title: "Panel na ekranie telefonu",
-    text: "Otwiera się jak aplikacja, bez paska przeglądarki. Za pierwszym razem poprosi o logowanie.",
-    iphone: { title: "iPhone (Safari)", how: "Udostępnij, a potem „Do ekranu początkowego”." },
+    text: "Otwiera się jak aplikacja, bez paska przeglądarki.",
+    iphone: {
+      title: "iPhone (Safari)",
+      how: "Udostępnij, a potem „Do ekranu początkowego”. Aplikacja poprosi o osobne logowanie i nie zobaczy zapisów, które czekają w Safari, więc najpierw poczekaj, aż się wyślą.",
+    },
     android: {
       title: "Android (Chrome)",
       how: "Menu z trzema kropkami, a potem „Dodaj do ekranu głównego”.",

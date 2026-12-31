@@ -15,6 +15,8 @@ test("panel da się dodać do ekranu telefonu, a Strefa klienta nie", async ({ p
   expect(answer.headers()["content-type"]).toContain("application/manifest+json");
   const manifest = (await answer.json()) as Manifest;
   expect(manifest).toMatchObject({ start_url: "/", display: "standalone" });
+  // Skrót dostałaby też osoba bez prawa do ekranu.
+  expect(manifest).not.toHaveProperty("shortcuts");
   const apple = await page.locator("link[rel=apple-touch-icon]").getAttribute("href");
   for (const src of [...manifest.icons.map((icon) => icon.src), apple ?? ""]) {
     const icon = await page.request.get(src);
