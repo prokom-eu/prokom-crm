@@ -57,6 +57,15 @@ def test_working_minutes_from_the_shared_cases(case: dict[str, Any]) -> None:
     due = calendar.add_working_minutes(at(case["start"]), case["add_working_minutes"])
 
     assert due == at(case["expected"])
+    # And back: as much work is between the two moments as was added.
+    assert calendar.working_minutes_between(at(case["start"]), due) == case["add_working_minutes"]
+
+
+def test_no_work_between_a_moment_and_an_earlier_one() -> None:
+    start, end = at("2027-01-14T12:00"), at("2027-01-14T10:00")
+
+    assert OFFICE.working_minutes_between(start, end) == 0
+    assert OFFICE.working_minutes_between(start, start) == 0
 
 
 def test_holidays_of_2027_match_the_shared_list() -> None:

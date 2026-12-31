@@ -82,7 +82,7 @@ endif
 
 ## Zmyślone dane ćwiczebne (nigdy prawdziwe).
 seed:
-	cd backend && uv run python manage.py seed_demo && uv run python manage.py seed_catalog
+	cd backend && uv run python manage.py seed_demo && uv run python manage.py seed_catalog && uv run python manage.py seed_day
 
 ## Szybka pętla: tylko to, czego dotyczy zmiana.
 check-fast:

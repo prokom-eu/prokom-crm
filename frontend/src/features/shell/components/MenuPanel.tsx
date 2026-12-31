@@ -1,7 +1,7 @@
 import { PanelLeft } from "lucide-react";
 import Link from "next/link";
 
-import { type Area, isAt, OWN_SCREENS, type Screen, START } from "@/features/menu/lib/screens";
+import { type Area, isAt, OWN_SCREENS, type Screen } from "@/features/menu/lib/screens";
 import { Logo } from "@/shared/ui/Logo";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
@@ -10,6 +10,8 @@ import { MenuFailed } from "./MenuFailed";
 
 interface Props {
   area: Area | undefined;
+  /** Od czego osoba zaczyna dzień. */
+  home: Screen;
   pathname: string;
   state: "loading" | "failed" | "ready";
   onToggle: () => void;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** Biały panel ze stronami wybranego obszaru. */
-export function MenuPanel({ area, pathname, state, onToggle, onLeave }: Props) {
+export function MenuPanel({ area, home, pathname, state, onToggle, onLeave }: Props) {
   return (
     <div className="surface-panel my-1.5 mr-1.5 hidden min-w-0 flex-1 flex-col rounded-card px-3 pt-5 pb-3 group-data-peeking:flex desktop:menu-open:flex">
       <div className="flex items-center justify-between gap-2 pl-2">
@@ -48,7 +50,7 @@ export function MenuPanel({ area, pathname, state, onToggle, onLeave }: Props) {
         {state === "ready" && !area && (
           <>
             <p className="px-2 pb-4 text-ink-muted">{texts.menu.empty}</p>
-            <Pages screens={[START, ...OWN_SCREENS]} pathname={pathname} onLeave={onLeave} />
+            <Pages screens={[home, ...OWN_SCREENS]} pathname={pathname} onLeave={onLeave} />
           </>
         )}
       </div>

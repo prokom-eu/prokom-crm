@@ -10,7 +10,9 @@ from pytest_django import DjangoAssertNumQueries
 
 from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import staff
+from core.command.registry import bar_commands
 from core.domain.ids import ObjectRef
+from core.files.registry import file_owners
 from core.modules.tests.builders import register_examples, turn
 from core.permissions.application.records import MissingRecordRuleError, record_rules
 from core.permissions.roles import Role
@@ -48,7 +50,11 @@ def source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         record_rules, "_rules", {RecoveryCode: lambda user, all_: all_.filter(user=user)}
     )
+    # why: files of the apps would point at the modules and rules replaced above.
+    monkeypatch.setattr(file_owners, "_owners", {})
     monkeypatch.setattr(search_sources, "_sources", {})
+    monkeypatch.setattr(bar_commands, "_commands", {})
+    monkeypatch.setattr(bar_commands, "customers", None)
     search_sources.register(CUSTOMERS)
 
 
@@ -154,7 +160,7 @@ def test_source_with_records_of_another_kind_is_an_error(
 
 def test_every_source_answers_on_its_own(anna: StaffUser, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(queries, "FROM_ONE_SOURCE", 2)
-    search_sources.register(replace(CUSTOMERS, kind="note", module="today", view="today.view"))
+    search_sources.register(replace(CUSTOMERS, kind="note", module="diary", view="diary.view"))
     for name in ("Rolety A", "Rolety B", "Rolety C"):
         customer(anna, name)
 

@@ -26,6 +26,7 @@ from apps.customers.application.events import (
     CONTACT_CHANGED,
     CUSTOMER_ARCHIVED,
     CUSTOMER_ASSIGNED,
+    CUSTOMER_CALLED,
     CUSTOMER_CHANGED,
     CUSTOMER_CREATED,
     CUSTOMER_MERGED,
@@ -167,6 +168,19 @@ def archive_customer(ctx: Context, *, customer_id: UUID) -> None:
     customer.state = CustomerState.ARCHIVED
     save_change(customer)
     ctx.record(CUSTOMER_ARCHIVED.name, subject=ref(customer), customer_id=customer.pk)
+
+
+@command(
+    name="customers.note_call",
+    description="Zapisuje na osi czasu, że ktoś dzwoni do klienta",
+    permission=CUSTOMERS_EDIT,
+    emits=CUSTOMER_CALLED.name,
+    idempotent=True,
+    human_only=True,
+)
+def note_call(ctx: Context, *, customer_id: UUID) -> None:
+    customer = open_card(ctx, customer_id)
+    ctx.record(CUSTOMER_CALLED.name, subject=ref(customer), customer_id=customer.pk)
 
 
 @command(
