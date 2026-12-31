@@ -57,6 +57,13 @@ def led_by(owner: StaffUser, line: BusinessLine = BusinessLine.BUSINESS, **data:
     return Case.objects.get(pk=added)
 
 
+def forgotten() -> Case:
+    """The promised time of the answer has come."""
+    case = new_case()
+    Case.objects.filter(pk=case.pk).update(answer_by=NOW)
+    return case
+
+
 def new_fault(**data: Any) -> Case:
     """Something does not work. Its stages are not decided yet, so a test needs its own."""
     line, kind = BusinessLine.BUSINESS, CaseKind.REQUEST

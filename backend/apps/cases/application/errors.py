@@ -41,6 +41,10 @@ class InvalidCaseValueError(DomainError, code="case_invalid_value"):
     """Below zero, or in another currency."""
 
 
+class AnswerNotMissedError(DomainError, code="case_answer_not_missed"):
+    """There is still time, somebody has answered, or another worker was first."""
+
+
 class ReportedTooLongAgoError(DomainError, code="case_reported_too_long_ago"):
     """More likely a mistyped year than a customer who has waited for so long."""
 
