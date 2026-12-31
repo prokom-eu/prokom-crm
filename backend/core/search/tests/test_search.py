@@ -157,7 +157,7 @@ def test_source_with_records_of_another_kind_is_an_error(
 
 def test_every_source_answers_on_its_own(anna: StaffUser, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(queries, "FROM_ONE_SOURCE", 2)
-    search_sources.register(replace(CUSTOMERS, kind="note", module="today", view="today.view"))
+    search_sources.register(replace(CUSTOMERS, kind="note", module="diary", view="diary.view"))
     for name in ("Rolety A", "Rolety B", "Rolety C"):
         customer(anna, name)
 

@@ -4286,6 +4286,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/today:
+    get:
+      operationId: my_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/company:
+    get:
+      operationId: company_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/people:
+    get:
+      operationId: people_of_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeopleOfDay'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/people/{id}:
+    get:
+      operationId: day_of_person
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
 components:
   schemas:
     About:
@@ -5391,6 +5526,176 @@ components:
         * `ACTIVE` - ACTIVE
         * `MERGED` - MERGED
         * `ARCHIVED` - ARCHIVED
+    Day:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayItem'
+        reaction:
+          $ref: '#/components/schemas/DayReaction'
+        done:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoneItem'
+        left_alone:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeftCase'
+        has_more:
+          type: boolean
+      required:
+      - done
+      - has_more
+      - items
+      - left_alone
+      - reaction
+    DayCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - number
+      - title
+    DayCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    DayItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DayItemKind'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        step:
+          type: string
+        situation:
+          $ref: '#/components/schemas/SituationEnum'
+        until:
+          type: string
+          format: date-time
+        needs_reaction:
+          type: boolean
+        person_id:
+          type: string
+          format: uuid
+          nullable: true
+        person_name:
+          type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/DayCustomer'
+          nullable: true
+        has_hidden_customer:
+          type: boolean
+        phone:
+          type: string
+        case:
+          allOf:
+          - $ref: '#/components/schemas/DayCase'
+          nullable: true
+        progress:
+          allOf:
+          - $ref: '#/components/schemas/DayProgress'
+          nullable: true
+      required:
+      - case
+      - customer
+      - has_hidden_customer
+      - id
+      - kind
+      - needs_reaction
+      - person_id
+      - person_name
+      - phone
+      - progress
+      - situation
+      - step
+      - title
+      - until
+    DayItemKind:
+      enum:
+      - CASE
+      - TASK
+      - PROMISE
+      - DRAFT
+      type: string
+      description: |-
+        * `CASE` - CASE
+        * `TASK` - TASK
+        * `PROMISE` - PROMISE
+        * `DRAFT` - DRAFT
+    DayProgress:
+      type: object
+      properties:
+        version:
+          type: integer
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        stage_id:
+          type: string
+          format: uuid
+        is_answered:
+          type: boolean
+      required:
+      - is_answered
+      - kind
+      - line
+      - stage_id
+      - version
+    DayReaction:
+      type: object
+      properties:
+        answers:
+          type: integer
+        promises:
+          type: integer
+        drafts:
+          type: integer
+      required:
+      - answers
+      - drafts
+      - promises
+    DoneItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DayItemKind'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        case_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - case_id
+      - id
+      - kind
+      - title
     Draft:
       type: object
       properties:
@@ -5888,6 +6193,16 @@ components:
       required:
       - id
       - name
+    LeftCase:
+      type: object
+      properties:
+        case:
+          $ref: '#/components/schemas/DayCase'
+        owner_name:
+          type: string
+      required:
+      - case
+      - owner_name
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6377,6 +6692,15 @@ components:
           additionalProperties: {}
       required:
       - publicKey
+    PeopleOfDay:
+      type: object
+      properties:
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonOfDay'
+      required:
+      - people
     Person:
       type: object
       properties:
@@ -6430,6 +6754,17 @@ components:
           maxLength: 254
         is_main:
           type: boolean
+    PersonOfDay:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PossibleOwner:
       type: object
       properties:
@@ -7103,6 +7438,24 @@ components:
         * `enrollment` - enrollment
         * `second_factor` - second_factor
         * `logged_in` - logged_in
+    SituationEnum:
+      enum:
+      - LATE
+      - FAULT
+      - SOON
+      - ANSWER
+      - TODAY
+      - DRAFT
+      - TOMORROW
+      type: string
+      description: |-
+        * `LATE` - LATE
+        * `FAULT` - FAULT
+        * `SOON` - SOON
+        * `ANSWER` - ANSWER
+        * `TODAY` - TODAY
+        * `DRAFT` - DRAFT
+        * `TOMORROW` - TOMORROW
     Stage:
       type: object
       properties:

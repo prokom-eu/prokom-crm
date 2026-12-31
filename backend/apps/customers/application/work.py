@@ -87,6 +87,16 @@ def named_customers(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedC
     return {asked: NamedCustomer(one.id, one.name) for asked, one in names_of(user, ids).items()}
 
 
+def phones_of(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, str]:
+    """The phone of the main person, or of the first one who has any. `ids` as they are now."""
+    if not has_permission(user, CUSTOMERS_VIEW):
+        return {}
+    seen = visible(user, Customer.objects.filter(pk__in=ids))
+    people = Contact.objects.filter(customer__in=seen).exclude(phone="")
+    # The last one written under a key wins, so the main person comes at the end.
+    return dict(people.order_by("is_main", "-pk").values_list("customer", "phone"))
+
+
 def cards_of_customer(user: StaffUser, customer_id: UUID) -> set[UUID]:
     """Records of other apps may still point at a card merged into this one."""
     now = current_id(customer_id)

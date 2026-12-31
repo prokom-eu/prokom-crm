@@ -79,6 +79,17 @@ class MyWork:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class DayWork:
+    """For the screen of the day: what has to be done until a moment and what is done already."""
+
+    tasks: tuple[TaskRow, ...] = ()
+    promises: tuple[PromiseRow, ...] = ()
+    done: tuple[TaskRow, ...] = ()
+    kept: tuple[PromiseRow, ...] = ()
+    has_more: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CaseWork:
     tasks: tuple[TaskRow, ...]
     promises: tuple[PromiseRow, ...]

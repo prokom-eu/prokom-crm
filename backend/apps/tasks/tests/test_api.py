@@ -235,7 +235,7 @@ def test_older_comments_come_page_by_page(monkeypatch: pytest.MonkeyPatch) -> No
 def test_limit_never_hides_an_open_task_behind_a_finished_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("apps.tasks.application.queries.MOST", 1)
+    monkeypatch.setattr("apps.tasks.application.rows.MOST", 1)
     anna = seller()
     case = led_by(anna).pk
     done, still_open = task_for(anna, case), task_for(anna, case)
