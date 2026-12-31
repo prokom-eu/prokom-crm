@@ -7,8 +7,9 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.offers.domain.approval import Change, Decision
+from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
+from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
 from core.api.fields import ExactField, amount, one_of
@@ -164,6 +165,9 @@ class OfferRowSerializer(_LeavesOut):
     profit = ProfitSerializer(required=False)
     version_number = serializers.IntegerField()
     valid_until = serializers.DateField()
+    # Until when the customer waits; empty for a quick offer. Exact: the customer named the hour.
+    answer_due_at = serializers.DateTimeField(allow_null=True)
+    answer_due_is_exact = serializers.BooleanField()
     created_at = serializers.DateTimeField()
 
 
@@ -181,10 +185,30 @@ class ApprovalSerializer(serializers.Serializer[Any]):
     decided_at = serializers.DateTimeField(allow_null=True)
     as_deputy = serializers.BooleanField()
     note = serializers.CharField()
+    opened_by_name = serializers.CharField(allow_null=True)
+    opened_at = serializers.DateTimeField(allow_null=True)
+    # How far the countdown to `answer_due_at` has come.
+    step = one_of(Step)
     # A later change, after which the approval no longer counts.
     undone_by_name = serializers.CharField(allow_null=True)
     undone_at = serializers.DateTimeField(allow_null=True)
     changed = serializers.ListField(child=one_of(Change))
+
+
+class UnapprovedSerializer(serializers.Serializer[Any]):
+    number = serializers.IntegerField()
+    reason = one_of(WithoutReason)
+    words = serializers.CharField()
+    sent_by_name = serializers.CharField()
+    sent_at = serializers.DateTimeField()
+    answer_due_at = serializers.DateTimeField(allow_null=True)
+    seen_by_name = serializers.CharField(allow_null=True)
+    seen_at = serializers.DateTimeField(allow_null=True)
+
+
+class SentWithoutOwnerSerializer(serializers.Serializer[Any]):
+    offer = OfferRowSerializer()
+    unapproved = UnapprovedSerializer()
 
 
 class DeputySerializer(serializers.Serializer[Any]):
@@ -211,6 +235,8 @@ class OfferSerializer(serializers.Serializer[Any]):
     customer_changed = serializers.BooleanField()
     # The last question about the newest version; empty when nobody has asked yet.
     approval = ApprovalSerializer(allow_null=True)
+    # Filled in when the newest version has gone out without the owner of the company.
+    unapproved = UnapprovedSerializer(allow_null=True)
     # May this person decide today?
     may_approve = serializers.BooleanField()
 

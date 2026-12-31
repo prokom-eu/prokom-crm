@@ -1,23 +1,34 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from apps.offers.application.approvals import agreed_how, decide, undo_approval, waiting_question
 from apps.offers.application.changes import changes_between, content_of
 from apps.offers.application.content import built, copied, counted, may_sign, text_of
+from apps.offers.application.deadlines import reached_step, tell, told_step
 from apps.offers.application.deputies import require_approver
 from apps.offers.application.dto import VersionData
 from apps.offers.application.errors import (
     DeputyDaysError,
     DeputyError,
     DeputyMissingError,
+    NothingToTellError,
+    OfferAlreadyOpenedError,
+    OfferAnswerDueError,
     OfferCustomerChangedError,
+    OfferFrozenError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
+    OfferReasonMissingError,
     OfferStillValidError,
+    OwnUnapprovedError,
+    UnapprovedSeenError,
 )
 from apps.offers.application.events import (
+    ANSWER_DUE_SET,
     APPROVAL_ASKED,
+    APPROVAL_OPENED,
     APPROVAL_WITHDRAWN,
+    DECISION_DUE,
     DEPUTY_ENDED,
     DEPUTY_SET,
     OFFER_ACCEPTED,
@@ -26,6 +37,7 @@ from apps.offers.application.events import (
     OFFER_EXPIRED,
     OFFER_REJECTED,
     OFFER_RETURNED,
+    UNAPPROVED_SEEN,
     VERSION_ADDED,
     VERSION_CHANGED,
     VERSION_SENT,
@@ -39,6 +51,7 @@ from apps.offers.application.writing import (
     draft_of,
     locked_offer,
     move,
+    new_answer_due,
     new_offer,
     newest_version,
     offer_for_change,
@@ -46,16 +59,23 @@ from apps.offers.application.writing import (
     ref,
     require_complete,
     require_in_force,
+    require_open_case,
     require_sent_once,
     save_change,
     save_content,
     saved_content,
     win_case,
 )
-from apps.offers.domain.approval import Change, Decision, WayOut
+from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
+from apps.offers.domain.countdown import Reached, Step
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferVersion
-from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT, OFFERS_SEND
+from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferVersion, UnapprovedSend
+from apps.offers.permissions import (
+    OFFERS_APPROVE,
+    OFFERS_EDIT,
+    OFFERS_SEND,
+    OFFERS_SEND_UNAPPROVED,
+)
 from core.actions.application.command import command
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
@@ -65,7 +85,7 @@ from core.domain.lines import BusinessLine
 from core.permissions.application.access import has_permission
 
 LONGEST_WHY, LONGEST_REMARK = 500, 1000
-_LONGEST_LEAVE = timedelta(days=60)
+_LONGEST_LEAVE, _LONGEST_WAIT = timedelta(days=60), timedelta(days=90)
 
 
 @command(
@@ -187,9 +207,12 @@ def ask_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     move(offer, OfferState.WAITING)
     draft = newest_version(offer)
     require_complete(person, offer, draft, now)
-    Approval.objects.create(version=draft, asked_by=person, asked_at=now)
+    question = Approval(version=draft, asked_by=person, asked_at=now)
+    # why: with little time left the first message already says so, and no reminder repeats it.
+    reached = reached_step(offer, question, now)
+    tell(question, reached)
     save_change(offer)
-    ctx.record(APPROVAL_ASKED.name, **about(offer), data={"version": draft.number})
+    _record(ctx, APPROVAL_ASKED.name, offer, version=draft.number, step=reached.step)
 
 
 @command(
@@ -263,6 +286,127 @@ def return_offer(ctx: Context, *, offer_id: UUID, version: int, note: str) -> No
     move(offer, OfferState.DRAFT)
     save_change(offer)
     ctx.record(OFFER_RETURNED.name, **about(offer), data=_said(question))
+
+
+@command(
+    name="offers.send_unapproved",
+    description="Wysyła ofertę bez decyzji właściciela, z podanym powodem",
+    permission=OFFERS_SEND_UNAPPROVED,
+    emits=VERSION_SENT.name,
+    idempotent=True,
+    human_only=True,
+)
+def send_unapproved(
+    ctx: Context, *, offer_id: UUID, version: int, reason: WithoutReason, words: str = ""
+) -> None:
+    """Only a person ever does it: the system proposes it before the deadline and no more."""
+    ctx.require_right(OFFERS_SEND)
+    person, now = ctx.require_person(), ctx.clock.now()
+    offer = offer_for_change(ctx, offer_id, version)
+    question = waiting_question(offer)
+    own_words = text_of(words, longest=LONGEST_WHY)
+    if reason == WithoutReason.OTHER and not own_words:
+        raise OfferReasonMissingError
+    decide(question, Decision.BYPASSED, person, now)
+    UnapprovedSend.objects.create(
+        version=question.version,
+        reason=reason,
+        words=own_words,
+        sent_by=person,
+        sent_at=now,
+        answer_due_at=offer.answer_due_at,
+    )
+    _send(ctx, offer, "WITHOUT", reason=reason)
+
+
+@command(
+    name="offers.note_unapproved_seen",
+    description="Oznacza, że właściciel widział ofertę wysłaną bez niego",
+    permission=OFFERS_APPROVE,
+    emits=UNAPPROVED_SEEN.name,
+    idempotent=False,
+    human_only=True,
+)
+def note_unapproved_seen(ctx: Context, *, offer_id: UUID, number: int) -> None:
+    """`number` is the version that went out, because the offer may already have a newer one."""
+    person, offer = ctx.require_person(), locked_offer(ctx, offer_id)
+    unseen = UnapprovedSend.objects.filter(version__offer=offer, version__number=number)
+    if (sent := unseen.filter(seen_at=None).first()) is None:
+        raise UnapprovedSeenError
+    if sent.sent_by_id == person.pk:
+        raise OwnUnapprovedError
+    sent.seen_at, sent.seen_by = ctx.clock.now(), person
+    sent.save()
+    _record(ctx, UNAPPROVED_SEEN.name, offer, version=number)
+
+
+@command(
+    name="offers.note_opening",
+    description="Zapisuje, że właściciel otworzył ofertę, która na niego czeka",
+    permission=OFFERS_EDIT,
+    emits=APPROVAL_OPENED.name,
+    idempotent=False,
+    human_only=True,
+)
+def note_opening(ctx: Context, *, offer_id: UUID) -> None:
+    offer = locked_offer(ctx, offer_id)
+    question, person = waiting_question(offer), _approver(ctx)
+    if question.opened_at:
+        raise OfferAlreadyOpenedError
+    question.opened_at, question.opened_by = ctx.clock.now(), person
+    question.save()
+    _record(ctx, APPROVAL_OPENED.name, offer, version=question.version.number)
+
+
+@command(
+    name="offers.set_answer_due",
+    description="Zapisuje godzinę, do której klient czeka na ofertę",
+    permission=OFFERS_EDIT,
+    emits=ANSWER_DUE_SET.name,
+    idempotent=False,
+    human_only=True,
+)
+def set_answer_due(ctx: Context, *, offer_id: UUID, answer_due_at: datetime) -> None:
+    """It changes nothing that the owner is reading, so it does not count as a save."""
+    offer, now = locked_offer(ctx, offer_id), ctx.clock.now()
+    if offer.state not in {OfferState.DRAFT, OfferState.WAITING, OfferState.APPROVED}:
+        raise OfferFrozenError
+    if offer.kind == OfferKind.QUICK or not now < answer_due_at <= now + _LONGEST_WAIT:
+        raise OfferAnswerDueError
+    offer.answer_due_at, offer.answer_due_is_exact = answer_due_at, True
+    offer.save()
+    if offer.state == OfferState.WAITING:
+        # The steps are counted anew; those that have passed come as one message.
+        tell(waiting_question(offer), Reached(Step.ASKED))
+    _record(ctx, ANSWER_DUE_SET.name, offer, answer_due_at=answer_due_at.isoformat())
+
+
+@command(
+    name="offers.remind_decision",
+    description="Przypomina, że oferta czeka na decyzję, a czas ucieka",
+    permission=OFFERS_EDIT,
+    emits=DECISION_DUE.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
+    """Each step once. After the deadline the offer still waits: nothing here sends it."""
+    offer = locked_offer(ctx, offer_id)
+    question = waiting_question(offer)
+    require_open_case(offer)
+    reached = reached_step(offer, question, ctx.clock.now())
+    if offer.answer_due_at is None or reached.order <= told_step(question).order:
+        raise NothingToTellError
+    tell(question, reached)
+    _record(
+        ctx,
+        DECISION_DUE.name,
+        offer,
+        version=question.version.number,
+        step=reached.step,
+        count=reached.count,
+        answer_due_at=offer.answer_due_at.isoformat(),
+    )
 
 
 @command(
@@ -354,6 +498,9 @@ def start_version(ctx: Context, *, offer_id: UUID, version: int) -> None:
         created_at=now,
     )
     save_content(new, copied(old, new, day=today, same_customer=same_customer))
+    # The customer waits again. The promise of the case was about the first offer, so it is over.
+    offer.answer_due_at = new_answer_due(OfferKind(offer.kind), case.line, now)
+    offer.answer_due_is_exact = False
     save_change(offer)
     _record(ctx, VERSION_ADDED.name, offer, version=new.number)
 
@@ -429,7 +576,7 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
     _record(ctx, OFFER_EXPIRED.name, offer, version=old.number)
 
 
-def _send(ctx: Context, offer: Offer, how: str) -> None:
+def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
     """Every way of sending ends here. `how` tells the log on what ground."""
     person, now = ctx.require_person(), ctx.clock.now()
     move(offer, OfferState.SENT)
@@ -439,7 +586,8 @@ def _send(ctx: Context, offer: Offer, how: str) -> None:
     draft.customer_id, draft.sent_at, draft.sent_by = offer.customer_id, now, person
     draft.save()
     save_change(offer)
-    _record(ctx, VERSION_SENT.name, offer, version=draft.number, kind=offer.kind, approval=how)
+    said = {"version": draft.number, "kind": offer.kind, "approval": how}
+    _record(ctx, VERSION_SENT.name, offer, **said, **more)
 
 
 def _approver(ctx: Context) -> StaffUser:

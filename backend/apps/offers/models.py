@@ -6,8 +6,9 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
-from apps.offers.domain.approval import Change, Decision
+from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind, every_block
+from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
 from core.auth.models import StaffUser
@@ -67,6 +68,10 @@ class Offer(models.Model):
     )
     # Counts the saves, so two people do not overwrite each other. Not `OfferVersion.number`.
     version = internal(models.PositiveIntegerField(default=1))
+    # Until when the customer waits for the offer. Empty for a quick one.
+    answer_due_at = internal(models.DateTimeField(null=True))
+    # The customer has named the hour, so it does not wait for the working hours of the company.
+    answer_due_is_exact = internal(models.BooleanField(default=False))
     accepted_variant = internal(
         models.ForeignKey(
             "offers.OfferVariant", on_delete=models.PROTECT, null=True, related_name="+"
@@ -231,6 +236,16 @@ class Approval(models.Model):
     as_deputy = internal(models.BooleanField(default=False))
     # What has to be corrected.
     note = confidential(models.TextField(blank=True))
+    # When an approver has opened it: the team reads that somebody is already on it.
+    opened_at = internal(models.DateTimeField(null=True))
+    opened_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
+    # The last step of the countdown that the system has told about.
+    told_step = internal(
+        models.CharField(max_length=20, choices=_choices(Step), default=Step.ASKED)
+    )
+    told_count = internal(models.PositiveIntegerField(default=0))
     # An approval that somebody has undone by a later change, and what has changed.
     undone_at = internal(models.DateTimeField(null=True))
     undone_by = internal(
@@ -274,3 +289,39 @@ class ApprovalDelegate(models.Model):
 
     def __str__(self) -> str:
         return f"ApprovalDelegate {self.pk}"
+
+
+class UnapprovedSend(models.Model):
+    """A version that has gone out without the owner of the company. Only added, never deleted."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.OneToOneField(OfferVersion, on_delete=models.PROTECT, related_name="unapproved")
+    )
+    reason = internal(models.CharField(max_length=20, choices=_choices(WithoutReason)))
+    words = confidential(models.CharField(max_length=500, blank=True))
+    sent_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    sent_at = internal(models.DateTimeField())
+    # The deadline at that moment; together they say how much time was left.
+    answer_due_at = internal(models.DateTimeField(null=True))
+    # Until then it stays on the list of the owner.
+    seen_at = internal(models.DateTimeField(null=True))
+    seen_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
+
+    class Meta:
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(
+                fields=["-sent_at"], condition=Q(seen_at=None), name="offer_unapproved_unseen"
+            ),
+        ]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=~Q(reason=WithoutReason.OTHER) | ~Q(words=""),
+                name="offer_unapproved_has_a_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"UnapprovedSend {self.pk}"

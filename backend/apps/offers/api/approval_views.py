@@ -8,22 +8,33 @@ from rest_framework.views import APIView
 
 from apps.offers.api.answers import CHANGED, saved, today
 from apps.offers.api.incoming import (
+    AnswerDueSerializer,
     NewDeputySerializer,
     OfferChangeSerializer,
     ReturnedSerializer,
+    SeenUnapprovedSerializer,
+    SentUnapprovedSerializer,
 )
-from apps.offers.api.outgoing import DeputyDecisionSerializer, DeputySerializer
+from apps.offers.api.outgoing import (
+    DeputyDecisionSerializer,
+    DeputySerializer,
+    SentWithoutOwnerSerializer,
+)
 from apps.offers.application.commands import (
     approve_and_send,
     approve_offer,
     ask_approval,
     end_deputy,
+    note_opening,
+    note_unapproved_seen,
     return_offer,
+    send_unapproved,
+    set_answer_due,
     set_deputy,
     withdraw_approval,
 )
-from apps.offers.application.queries import decided_by_deputies, deputies
-from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT
+from apps.offers.application.queries import decided_by_deputies, deputies, sent_without_owner
+from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT, OFFERS_SEND_UNAPPROVED
 from core.actions.api.context import context_of
 from core.auth.api.base import data_of, documented, own_account
 from core.auth.api.sessions import require_confirmation
@@ -90,6 +101,67 @@ class ReturningView(APIView):
     def post(self, request: Request, pk: UUID) -> Response:
         given, ctx = data_of(request, ReturnedSerializer), context_of(request)
         return saved(self, request, pk, lambda: return_offer(ctx, offer_id=pk, **given))
+
+
+class UnapprovedSendingView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_SEND_UNAPPROVED
+
+    @documented(
+        "offer_send_unapproved",
+        CHANGED,
+        body=SentUnapprovedSerializer,
+        problems=_PROBLEMS,
+        with_key=True,
+    )
+    def post(self, request: Request, pk: UUID) -> Response:
+        given, ctx = data_of(request, SentUnapprovedSerializer), context_of(request)
+        return saved(self, request, pk, lambda: send_unapproved(ctx, offer_id=pk, **given))
+
+
+class ApprovalOpeningView(APIView):
+    """The screen calls it once, when somebody who may decide opens a waiting offer."""
+
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_EDIT
+
+    @documented("offer_note_opening", CHANGED, problems=(401, 403, 404))
+    def post(self, request: Request, pk: UUID) -> Response:
+        ctx = context_of(request)
+        return saved(self, request, pk, lambda: note_opening(ctx, offer_id=pk))
+
+
+class AnswerDueView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_EDIT
+
+    @documented("offer_set_answer_due", CHANGED, body=AnswerDueSerializer, problems=_PROBLEMS)
+    def put(self, request: Request, pk: UUID) -> Response:
+        given, ctx = data_of(request, AnswerDueSerializer), context_of(request)
+        return saved(self, request, pk, lambda: set_answer_due(ctx, offer_id=pk, **given))
+
+
+class SentWithoutOwnerView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_APPROVE
+
+    @documented("offer_sent_without_owner", SentWithoutOwnerSerializer(many=True), problems=(401,))
+    def get(self, request: Request) -> Response:
+        """The newest hundred that nobody has marked as seen."""
+        found = sent_without_owner(own_account(request))
+        return Response(SentWithoutOwnerSerializer(found, many=True).data)
+
+
+class UnapprovedSeenView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_APPROVE
+
+    @documented(
+        "offer_note_unapproved_seen", CHANGED, body=SeenUnapprovedSerializer, problems=_PROBLEMS
+    )
+    def post(self, request: Request, pk: UUID) -> Response:
+        given, ctx = data_of(request, SeenUnapprovedSerializer), context_of(request)
+        return saved(self, request, pk, lambda: note_unapproved_seen(ctx, offer_id=pk, **given))
 
 
 class DeputiesView(APIView):

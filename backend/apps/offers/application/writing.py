@@ -6,10 +6,11 @@ from uuid import UUID
 
 from django.db.models import Exists, OuterRef, Prefetch
 
+from apps.cases.application.answer_time import answer_by
 from apps.cases.application.commands import close_case
 from apps.cases.application.errors import InvalidOutcomeReasonError
 from apps.cases.application.queries import case_card, reasons
-from apps.cases.application.work import CaseForWork, case_for_change
+from apps.cases.application.work import CaseForWork, case_for_change, case_for_rule
 from apps.customers.application.queries import customer_card
 from apps.customers.application.work import same_customer, sees_customer
 from apps.offers.application.content import BuiltVariant, may_sign
@@ -72,6 +73,12 @@ def open_case(person: StaffUser, case_id: UUID) -> CaseForWork:
     return case
 
 
+def require_open_case(offer: Offer) -> None:
+    """For a reminder: nobody waits for an offer in a closed case."""
+    if not case_for_rule(offer.case_id).is_open:
+        raise OfferCaseClosedError
+
+
 def locked_offer(ctx: Context, offer_id: UUID) -> Offer:
     """Nobody else changes it until the end of the action."""
     offer = Offer.objects.select_for_update().filter(pk=offer_id).first()
@@ -99,6 +106,7 @@ def new_offer(ctx: Context, case: CaseForWork, kind: OfferKind) -> tuple[Offer, 
         case_id=case.id,
         customer_id=case.customer_id,
         line=case.line,
+        answer_due_at=promised_answer(kind, case, now),
         created_by=person,
         created_at=now,
     )
@@ -111,6 +119,18 @@ def new_offer(ctx: Context, case: CaseForWork, kind: OfferKind) -> tuple[Offer, 
         created_at=now,
     )
     return offer, first
+
+
+def promised_answer(kind: OfferKind, case: CaseForWork, now: datetime) -> datetime | None:
+    """The first offer keeps the promise of the case, the later ones begin a new time."""
+    if kind != OfferKind.QUICK and case.answer_by:
+        return case.answer_by
+    return new_answer_due(kind, case.line, now)
+
+
+def new_answer_due(kind: OfferKind, line: BusinessLine, now: datetime) -> datetime | None:
+    """As if the customer has just asked. A quick offer is given at once."""
+    return None if kind == OfferKind.QUICK else answer_by(line, now)
 
 
 def newest_version(offer: Offer) -> OfferVersion:

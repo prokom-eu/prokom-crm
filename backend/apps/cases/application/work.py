@@ -30,6 +30,8 @@ class CaseForWork:
     customer_id: UUID | None
     owner_id: UUID | None
     is_open: bool
+    # The first answer that we have promised; empty once the customer has got it.
+    answer_by: datetime | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +105,7 @@ def _for_work(case: Case | None) -> CaseForWork:
         customer_id=case.customer_id,
         owner_id=case.owner_id,
         is_open=case.state == CaseState.OPEN,
+        answer_by=None if case.answered_at else case.answer_by,
     )
 
 

@@ -4260,6 +4260,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers/{id}/answer-due:
+    put:
+      operationId: offer_set_answer_due
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerDue'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/offers/{id}/approval:
     post:
       operationId: offer_ask_approval
@@ -4363,6 +4420,53 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/opened:
+    post:
+      operationId: offer_note_opening
+      description: The screen calls it once, when somebody who may decide opens a
+        waiting offer.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
           description: ''
         '401':
           content:
@@ -4800,6 +4904,126 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers/{id}/sent-without-owner:
+    post:
+      operationId: offer_send_unapproved
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SentUnapproved'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/sent-without-owner/seen:
+    post:
+      operationId: offer_note_unapproved_seen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeenUnapproved'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/offers/{id}/versions:
     post:
       operationId: offer_start_version
@@ -5077,6 +5301,29 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: ''
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/sent-without-owner:
+    get:
+      operationId: offer_sent_without_owner
+      description: The newest hundred that nobody has marked as seen.
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SentWithoutOwner'
+          description: ''
+        '401':
           content:
             application/problem+json:
               schema:
@@ -5871,6 +6118,16 @@ components:
           type: string
           format: date-time
           nullable: true
+    AnswerDue:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        answer_due_at:
+          type: string
+          format: date-time
+      required:
+      - answer_due_at
     Approval:
       type: object
       properties:
@@ -5895,6 +6152,15 @@ components:
           type: boolean
         note:
           type: string
+        opened_by_name:
+          type: string
+          nullable: true
+        opened_at:
+          type: string
+          format: date-time
+          nullable: true
+        step:
+          $ref: '#/components/schemas/OfferDecisionStep'
         undone_by_name:
           type: string
           nullable: true
@@ -5915,6 +6181,9 @@ components:
       - decided_by_name
       - decision
       - note
+      - opened_at
+      - opened_by_name
+      - step
       - undone_at
       - undone_by_name
     Batch:
@@ -8333,6 +8602,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/Approval'
           nullable: true
+        unapproved:
+          allOf:
+          - $ref: '#/components/schemas/Unapproved'
+          nullable: true
         may_approve:
           type: boolean
       required:
@@ -8343,6 +8616,7 @@ components:
       - may_approve
       - rejected_because
       - row
+      - unapproved
     OfferApprovalChange:
       enum:
       - LINES
@@ -8368,11 +8642,13 @@ components:
       - APPROVED
       - RETURNED
       - WITHDRAWN
+      - BYPASSED
       type: string
       description: |-
         * `APPROVED` - APPROVED
         * `RETURNED` - RETURNED
         * `WITHDRAWN` - WITHDRAWN
+        * `BYPASSED` - BYPASSED
     OfferBasis:
       enum:
       - NET
@@ -8434,6 +8710,20 @@ components:
       required:
       - id
       - name
+    OfferDecisionStep:
+      enum:
+      - ASKED
+      - HALF
+      - SOON
+      - LAST
+      - OVERDUE
+      type: string
+      description: |-
+        * `ASKED` - ASKED
+        * `HALF` - HALF
+        * `SOON` - SOON
+        * `LAST` - LAST
+        * `OVERDUE` - OVERDUE
     OfferKind:
       enum:
       - FULL
@@ -8653,10 +8943,18 @@ components:
         valid_until:
           type: string
           format: date
+        answer_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        answer_due_is_exact:
+          type: boolean
         created_at:
           type: string
           format: date-time
       required:
+      - answer_due_at
+      - answer_due_is_exact
       - basis
       - case
       - created_at
@@ -8809,6 +9107,20 @@ components:
       - terms
       - valid_until
       - variants
+    OfferWithoutReason:
+      enum:
+      - ON_THE_ROAD
+      - NO_ANSWER
+      - CUSTOMER_WAITS
+      - BY_PHONE
+      - OTHER
+      type: string
+      description: |-
+        * `ON_THE_ROAD` - ON_THE_ROAD
+        * `NO_ANSWER` - NO_ANSWER
+        * `CUSTOMER_WAITS` - CUSTOMER_WAITS
+        * `BY_PHONE` - BY_PHONE
+        * `OTHER` - OTHER
     Origin:
       enum:
       - PERSON
@@ -9754,6 +10066,16 @@ components:
       description: |-
         * `ACTIVE` - ACTIVE
         * `ARCHIVED` - ARCHIVED
+    SeenUnapproved:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        number:
+          type: integer
+          minimum: 1
+      required:
+      - number
     SentFeedback:
       type: object
       properties:
@@ -9762,6 +10084,32 @@ components:
           format: uuid
       required:
       - id
+    SentUnapproved:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          $ref: '#/components/schemas/OfferWithoutReason'
+        words:
+          type: string
+          maxLength: 500
+      required:
+      - reason
+      - version
+    SentWithoutOwner:
+      type: object
+      properties:
+        offer:
+          $ref: '#/components/schemas/OfferRow'
+        unapproved:
+          $ref: '#/components/schemas/Unapproved'
+      required:
+      - offer
+      - unapproved
     Sentence:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -10049,6 +10397,40 @@ components:
           type: string
       required:
       - token
+    Unapproved:
+      type: object
+      properties:
+        number:
+          type: integer
+        reason:
+          $ref: '#/components/schemas/OfferWithoutReason'
+        words:
+          type: string
+        sent_by_name:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+        answer_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        seen_by_name:
+          type: string
+          nullable: true
+        seen_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - answer_due_at
+      - number
+      - reason
+      - seen_at
+      - seen_by_name
+      - sent_at
+      - sent_by_name
+      - words
     UndoableMerge:
       type: object
       properties:

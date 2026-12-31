@@ -20,14 +20,20 @@ from apps.offers.application.commands import (
     edit_offer,
     expire_offer,
     mark_sent,
+    note_opening,
+    note_unapproved_seen,
     reject_offer,
+    remind_decision,
     return_offer,
+    send_unapproved,
+    set_answer_due,
     start_version,
     withdraw_approval,
 )
 from apps.offers.application.dto import CostsData, VariantData
 from apps.offers.application.expiring import outdated_offers
 from apps.offers.application.queries import offer_card, preview, version_card
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
@@ -48,6 +54,7 @@ from apps.offers.tests.builders import (
 from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW
 from core.calendar.clock import FixedClock
 from core.domain.ids import new_id
 from core.events.domain.actor import Actor
@@ -60,6 +67,11 @@ from tests.work import closed, give_customer, led_by, new_case, why_lost, why_wo
 pytestmark = pytest.mark.django_db
 TWO = Layout.COMPARISON
 LATER = "2027-02-20T09:00:00+01:00"
+
+
+def not_on_the_list(one: Offer) -> None:
+    with pytest.raises(errors.UnapprovedSeenError):
+        note_unapproved_seen(as_(boss()), offer_id=one.pk, number=1)
 
 
 def night(moment: str = LATER) -> Context:
@@ -164,6 +176,15 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     "offers.return": lambda one, seen: return_offer(
         as_(boss()), offer_id=one.pk, version=seen, note="Popraw cenę"
     ),
+    "offers.send_unapproved": lambda one, seen: send_unapproved(
+        as_(boss()), offer_id=one.pk, version=seen, reason=WithoutReason.NO_ANSWER
+    ),
+    "offers.note_opening": lambda one, _seen: note_opening(as_(boss()), offer_id=one.pk),
+    "offers.set_answer_due": lambda one, _seen: set_answer_due(
+        as_(boss()), offer_id=one.pk, answer_due_at=NOW + timedelta(hours=1)
+    ),
+    "offers.remind_decision": lambda one, _seen: remind_decision(as_(boss()), offer_id=one.pk),
+    "offers.note_unapproved_seen": lambda one, _seen: not_on_the_list(one),
     "offers.accept": lambda one, seen: accept_offer(
         as_(boss()), offer_id=one.pk, version=seen, reason_id=why_won()
     ),
@@ -183,6 +204,10 @@ ONLY_BEFORE_SENDING = {
     "offers.approve",
     "offers.approve_and_send",
     "offers.return",
+    "offers.send_unapproved",
+    "offers.note_opening",
+    "offers.set_answer_due",
+    "offers.remind_decision",
 }
 
 
@@ -377,7 +402,18 @@ def test_closed_case_stops_the_offer(name: str) -> None:
         ATTEMPTS[name](known, 3)
 
 
-@pytest.mark.parametrize("name", sorted(ATTEMPTS.keys() - {"offers.copy", "offers.expire"}))
+# They change nothing that somebody else has on the screen, so they ask for no version.
+WITHOUT_VERSION = {
+    "offers.copy",
+    "offers.expire",
+    "offers.note_opening",
+    "offers.set_answer_due",
+    "offers.remind_decision",
+    "offers.note_unapproved_seen",
+}
+
+
+@pytest.mark.parametrize("name", sorted(ATTEMPTS.keys() - WITHOUT_VERSION))
 def test_older_screen_changes_nothing(name: str) -> None:
     known = sent()
 

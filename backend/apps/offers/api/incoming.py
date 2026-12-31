@@ -16,6 +16,7 @@ from apps.offers.application.content import (
     LONGEST_VARIANT,
 )
 from apps.offers.application.dto import CostsData, LineData, VariantData, VersionData
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import MOST_VARIANTS, Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
@@ -122,6 +123,22 @@ class RejectedSerializer(OfferChangeSerializer):
 class ReturnedSerializer(OfferChangeSerializer):
     # What has to be corrected.
     note = serializers.CharField(max_length=LONGEST_REMARK)
+
+
+class SentUnapprovedSerializer(OfferChangeSerializer):
+    reason = one_of(WithoutReason)
+    # Needed only with a reason that is not on the list.
+    words = optional_text(LONGEST_WHY)
+
+
+class SeenUnapprovedSerializer(StrictSerializer):
+    # The version that went out.
+    number = serializers.IntegerField(min_value=1)
+
+
+class AnswerDueSerializer(StrictSerializer):
+    # The hour that the customer has given.
+    answer_due_at = serializers.DateTimeField()
 
 
 class NewDeputySerializer(StrictSerializer):

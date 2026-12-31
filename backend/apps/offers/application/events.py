@@ -16,12 +16,16 @@ def _event(name: str, *fields: str) -> EventType:
 OFFER_CREATED = _event("offer.created", "kind", "line", "number", "copied_from")
 # `undone`: what has changed in an approved offer, so it needs another approval.
 VERSION_CHANGED = _event("offer.version.changed", "version", "undone")
-VERSION_SENT = _event("offer.version.sent", "version", "kind", "approval")
+VERSION_SENT = _event("offer.version.sent", "version", "kind", "approval", "reason")
 VERSION_ADDED = _event("offer.version.added", "version")
-APPROVAL_ASKED = _event("offer.approval.asked", "version")
+APPROVAL_ASKED = _event("offer.approval.asked", "version", "step")
 APPROVAL_WITHDRAWN = _event("offer.approval.withdrawn", "version")
 OFFER_APPROVED = _event("offer.approved", "version", "as_deputy")
 OFFER_RETURNED = _event("offer.returned", "version", "as_deputy")
+APPROVAL_OPENED = _event("offer.approval.opened", "version")
+DECISION_DUE = _event("offer.decision.due", "version", "step", "count", "answer_due_at")
+UNAPPROVED_SEEN = _event("offer.unapproved.seen", "version")
+ANSWER_DUE_SET = _event("offer.answer_due.set", "answer_due_at")
 DEPUTY_SET = _event("offer.deputy.set", "person_id", "first_day", "last_day")
 DEPUTY_ENDED = _event("offer.deputy.ended", "person_id")
 OFFER_ACCEPTED = _event("offer.accepted", "version", "variant_id")
@@ -37,6 +41,10 @@ EVENTS = (
     APPROVAL_WITHDRAWN,
     OFFER_APPROVED,
     OFFER_RETURNED,
+    APPROVAL_OPENED,
+    DECISION_DUE,
+    UNAPPROVED_SEEN,
+    ANSWER_DUE_SET,
     DEPUTY_SET,
     DEPUTY_ENDED,
     OFFER_ACCEPTED,
