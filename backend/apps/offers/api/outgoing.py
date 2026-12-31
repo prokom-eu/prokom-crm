@@ -116,6 +116,8 @@ class OfferVersionSerializer(serializers.Serializer[Any]):
     blocks = serializers.ListField(child=one_of(Block))
     intro = serializers.CharField()
     terms = serializers.CharField()
+    # Empty for a draft.
+    sent_at = serializers.DateTimeField(allow_null=True)
     variants = OfferVariantSerializer(many=True)
 
 
@@ -163,6 +165,9 @@ class OfferPageSerializer(serializers.Serializer[Any]):
 class OfferSerializer(serializers.Serializer[Any]):
     row = OfferRowSerializer()
     content = OfferVersionSerializer()
+    accepted_variant_id = serializers.UUIDField(allow_null=True)
+    # What the customer said when they last refused.
+    rejected_because = serializers.CharField()
 
 
 class OfferProblemSerializer(ProblemSerializer):

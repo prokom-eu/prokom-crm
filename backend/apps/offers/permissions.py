@@ -14,11 +14,16 @@ from core.permissions.switches import SwitchKind
 OFFERS_VIEW = "offers.view"
 OFFERS_EDIT = "offers.edit"
 OFFERS_VIEW_COST = "offers.view_cost"
+OFFERS_SEND = "offers.send"
+OFFERS_APPROVE = "offers.approve"
 # The screen comes in step 1.17, and a place in the menu with it.
 MODULE = Module("offers", "Oferty", on_from_start=True)
 PERMISSIONS = (
     Permission(OFFERS_VIEW, "Oferty", {Role.SALES}),
     Permission(OFFERS_EDIT, "Przygotowanie ofert", {Role.SALES}),
+    Permission(OFFERS_SEND, "Wysłanie oferty", {Role.SALES}),
+    # Only the owner of the company; step 1.15 adds a deputy.
+    Permission(OFFERS_APPROVE, "Zatwierdzanie ofert", set()),
     # The same switch as for costs in the catalog, so one person has one switch.
     Permission(OFFERS_VIEW_COST, "Ceny zakupu", {Role.SALES}, switch=SwitchKind.PURCHASE_PRICES),
 )

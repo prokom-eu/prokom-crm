@@ -1,10 +1,11 @@
 """Offers for tests. Companies, people and amounts are made up."""
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from apps.offers.application.commands import create_offer, edit_offer
+from apps.offers.application.commands import create_offer, edit_offer, mark_sent
 from apps.offers.application.content import counted
 from apps.offers.application.dto import (
     LineData,
@@ -123,6 +124,31 @@ def write(user: StaffUser, known: Offer, content: VersionData) -> OfferCard:
     known.refresh_from_db()
     edit_offer(as_(user), offer_id=known.pk, version=known.version, content=content)
     return card(user, known)
+
+
+def written() -> Offer:
+    """A draft that may be sent, after its second save."""
+    known = offer()
+    write(boss(), known, saying(typed()))
+    known.refresh_from_db()
+    return known
+
+
+def outdated() -> Offer:
+    """At the customer, and its last day was yesterday."""
+    known = sent()
+    known.versions.update(valid_until=TODAY - timedelta(days=1))
+    return known
+
+
+def sent(owner: StaffUser | None = None, *, line: LineData | None = None, **fields: Any) -> Offer:
+    """Its first version is at the customer; the third save."""
+    known = offer(owner)
+    wanted = {"valid_until": TODAY + timedelta(days=7), **fields}
+    write(boss(), known, saying(line or typed(), **wanted))
+    mark_sent(as_(boss()), offer_id=known.pk, version=known.version + 1)
+    known.refresh_from_db()
+    return known
 
 
 def card(user: StaffUser, known: Offer) -> OfferCard:

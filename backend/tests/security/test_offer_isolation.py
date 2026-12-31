@@ -10,7 +10,8 @@ from apps.offers.application import commands, queries
 from apps.offers.application.dto import OfferFilters
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
-from apps.offers.tests.builders import offer, saying, typed
+from apps.offers.tests.builders import offer, saying, sent, typed
+from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
 from core.auth.tests.builders import staff
@@ -21,7 +22,7 @@ from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
 from tests.company import as_, customer, seller
 from tests.goods import TODAY
-from tests.work import new_case
+from tests.work import new_case, why_won
 
 pytestmark = pytest.mark.django_db
 SHOPS = BusinessLine.SHOPS
@@ -89,6 +90,37 @@ def test_nobody_writes_in_an_offer_of_another_line() -> None:
     assert foreign.version == 1
 
 
+CHANGES: dict[str, Callable[[Context, UUID], object]] = {
+    "copy_offer": lambda ctx, pk: commands.copy_offer(ctx, offer_id=pk, case_id=new_case(SHOPS).pk),
+    "mark_sent": lambda ctx, pk: commands.mark_sent(ctx, offer_id=pk, version=3),
+    "start_version": lambda ctx, pk: commands.start_version(ctx, offer_id=pk, version=3),
+    "accept_offer": lambda ctx, pk: commands.accept_offer(
+        ctx, offer_id=pk, version=3, reason_id=why_won()
+    ),
+    "reject_offer": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
+    "expire_offer": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
+}
+
+
+@pytest.mark.parametrize("name", CHANGES)
+def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
+    foreign, person = sent(), outsider()
+
+    for pk in (foreign.pk, new_id()):
+        with pytest.raises(RecordDeniedError):
+            CHANGES[name](as_(person), pk)
+
+    foreign.refresh_from_db()
+    assert (foreign.version, foreign.state) == (3, "SENT")
+
+
+def test_offer_is_not_copied_to_a_case_of_another_line() -> None:
+    anna = seller()
+
+    with pytest.raises(RecordDeniedError):
+        commands.copy_offer(as_(anna), offer_id=sent(anna).pk, case_id=new_case(SHOPS).pk)
+
+
 def test_version_that_does_not_exist_looks_like_a_foreign_one() -> None:
     with pytest.raises(RecordDeniedError):
         queries.version_card(seller(), offer().pk, 2, day=TODAY)
@@ -102,9 +134,12 @@ def test_customer_of_another_line_has_no_name_on_the_offer() -> None:
     assert queries.offer_row(anna, known.pk).customer is None
 
 
-def test_no_action_on_an_offer_is_open_to_an_agent() -> None:
-    """Every one of them sets a price or speaks to the customer (docs/05 §4)."""
+def test_only_expiring_is_open_to_a_machine() -> None:
+    """Every other one sets a price or speaks to the customer (docs/05 §4).
+
+    An expired offer only says what the calendar says already.
+    """
     of_offers = [one.info for one in registry if one.info.name.startswith("offers.")]
 
     assert of_offers
-    assert {info.name for info in of_offers if not info.human_only} == set()
+    assert {info.name for info in of_offers if not info.human_only} == {"offers.expire"}

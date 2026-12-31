@@ -70,6 +70,13 @@ class Offer(models.Model):
     )
     # Counts the saves, so two people do not overwrite each other. Not `OfferVersion.number`.
     version = internal(models.PositiveIntegerField(default=1))
+    accepted_variant = internal(
+        models.ForeignKey(
+            "offers.OfferVariant", on_delete=models.PROTECT, null=True, related_name="+"
+        )
+    )
+    # What the customer said when they last refused.
+    rejected_because = internal(models.CharField(max_length=500, blank=True))
     created_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
     created_at = internal(models.DateTimeField())
 
@@ -107,6 +114,11 @@ class OfferVersion(models.Model):
     intro = internal(models.TextField(blank=True))
     terms = internal(models.TextField(blank=True))
     created_at = internal(models.DateTimeField())
+    # From then on nothing above changes, nor in the variants and lines.
+    sent_at = internal(models.DateTimeField(null=True))
+    sent_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

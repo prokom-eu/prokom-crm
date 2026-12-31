@@ -35,6 +35,7 @@ def version_shown(
         blocks=tuple(one for one in Block if one in version.blocks),
         intro=version.intro,
         terms=version.terms,
+        sent_at=version.sent_at,
         variants=tuple(
             _variant(one, fresh_since=fresh_since, with_costs=with_costs) for one in variants
         ),

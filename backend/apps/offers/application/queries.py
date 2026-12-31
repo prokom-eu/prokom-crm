@@ -49,7 +49,13 @@ def offer_row(user: StaffUser, offer_id: UUID) -> OfferRow:
 def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
     """With the newest version. `day` says which costs are already old."""
     row = offer_row(user, offer_id)
-    return OfferCard(row, version_card(user, offer_id, row.version_number, day=day))
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    return OfferCard(
+        row,
+        version_card(user, offer_id, row.version_number, day=day),
+        accepted_variant_id=offer.accepted_variant_id,
+        rejected_because=offer.rejected_because,
+    )
 
 
 def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> VersionShown:

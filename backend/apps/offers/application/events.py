@@ -13,7 +13,20 @@ def _event(name: str, *fields: str) -> EventType:
     )
 
 
-OFFER_CREATED = _event("offer.created", "kind", "line", "number")
+OFFER_CREATED = _event("offer.created", "kind", "line", "number", "copied_from")
 VERSION_CHANGED = _event("offer.version.changed", "version")
+VERSION_SENT = _event("offer.version.sent", "version")
+VERSION_ADDED = _event("offer.version.added", "version")
+OFFER_ACCEPTED = _event("offer.accepted", "version", "variant_id")
+OFFER_REJECTED = _event("offer.rejected", "version")
+OFFER_EXPIRED = _event("offer.expired", "version")
 
-EVENTS = (OFFER_CREATED, VERSION_CHANGED)
+EVENTS = (
+    OFFER_CREATED,
+    VERSION_CHANGED,
+    VERSION_SENT,
+    VERSION_ADDED,
+    OFFER_ACCEPTED,
+    OFFER_REJECTED,
+    OFFER_EXPIRED,
+)

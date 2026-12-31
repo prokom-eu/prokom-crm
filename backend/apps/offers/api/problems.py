@@ -5,6 +5,7 @@ from apps.offers.domain.pricing import (
     InvalidPriceError,
     InvalidQuantityError,
 )
+from apps.offers.domain.states import OfferStateError
 from core.api.problems import ProblemType, register_problem
 from core.domain.money import InvalidAmountError, UnknownVatRateError
 
@@ -28,6 +29,11 @@ _PROBLEMS = {
     InvalidQuantityError: ProblemType(400, "Ilość musi być większa od zera."),
     InvalidAmountError: ProblemType(400, "Ta kwota jest za duża."),
     UnknownVatRateError: ProblemType(400, "Nie ma takiej stawki VAT."),
+    errors.OfferVariantMissingError: ProblemType(400, "Wskaż wariant, który bierze klient."),
+    errors.OfferEmptyError: ProblemType(409, "Każdy wariant musi mieć choć jedną pozycję z ceną."),
+    errors.OfferOutdatedError: ProblemType(409, "Ważność tej oferty już minęła."),
+    errors.OfferStillValidError: ProblemType(409, "Ta oferta jest jeszcze ważna."),
+    OfferStateError: ProblemType(409, "Na tym etapie oferty nie da się tego zrobić."),
     errors.OfferCaseClosedError: ProblemType(409, "Ta sprawa jest zamknięta."),
     errors.OfferChangedError: ProblemType(409, "Ktoś właśnie zmienił tę ofertę."),
     errors.OfferFrozenError: ProblemType(

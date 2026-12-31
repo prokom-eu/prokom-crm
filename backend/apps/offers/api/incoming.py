@@ -4,6 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.offers.application.commands import LONGEST_WHY
 from apps.offers.application.content import (
     LONGEST_DESCRIPTION,
     LONGEST_NAME,
@@ -93,6 +94,27 @@ class ChangedOfferSerializer(StrictSerializer):
 class NewOfferSerializer(StrictSerializer):
     case_id = serializers.UUIDField()
     kind = one_of(OfferKind)
+
+
+class OfferChangeSerializer(StrictSerializer):
+    # The version that the person had on the screen: `row.version`.
+    version = serializers.IntegerField(min_value=1)
+
+
+class AcceptedSerializer(OfferChangeSerializer):
+    # One of the reasons of a won case, for the case.
+    reason_id = serializers.UUIDField()
+    # Needed for a comparison: which one the customer takes.
+    variant_id = serializers.UUIDField(required=False, allow_null=True)
+    why = optional_text(LONGEST_WHY)
+
+
+class RejectedSerializer(OfferChangeSerializer):
+    why = optional_text(LONGEST_WHY)
+
+
+class CopiedSerializer(StrictSerializer):
+    case_id = serializers.UUIDField()
 
 
 class OfferSearchSerializer(StrictSerializer):

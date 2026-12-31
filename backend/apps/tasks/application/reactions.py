@@ -7,9 +7,10 @@ from uuid import UUID
 
 from apps.cases.application.events import CASE_CLOSED
 from apps.cases.application.work import case_for_rule, people_who_see
+from apps.offers.application.events import VERSION_SENT
 from apps.tasks.application.commands import add_task, give_promise
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
-from apps.tasks.application.events import COMMENT_ADDED, OFFER_SENT
+from apps.tasks.application.events import COMMENT_ADDED
 from apps.tasks.application.rules import CALL_AFTER_OFFER, CALL_AFTER_PURCHASE, who_acts_for
 from apps.tasks.domain.deadlines import business_days_after, days_after
 from apps.tasks.permissions import MODULE, TASKS_EDIT
@@ -24,7 +25,7 @@ from core.settings.application.company import company_calendar
 from core.settings.application.queries import value_at
 
 
-@subscriber("tasks.call_after_offer", events={OFFER_SENT.name})
+@subscriber("tasks.call_after_offer", events={VERSION_SENT.name})
 def call_after_offer(event: RecordedEvent, clock: Clock) -> None:
     ctx = _as_rule(event, clock)
     if event.case_id is None or already_done(ctx, "tasks.add"):

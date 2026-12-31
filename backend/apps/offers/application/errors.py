@@ -39,3 +39,19 @@ class OfferCurrencyError(DomainError, code="offer_currency"):
 
 class CatalogItemMissingError(DomainError, code="offer_catalog_item_missing"):
     """The catalog has no such product, or the price list of this line no such service."""
+
+
+class OfferEmptyError(DomainError, code="offer_empty"):
+    """A variant has nothing to pay for."""
+
+
+class OfferOutdatedError(DomainError, code="offer_outdated"):
+    """The last day of this offer has passed."""
+
+
+class OfferStillValidError(DomainError, code="offer_still_valid"):
+    """The customer may still accept it today."""
+
+
+class OfferVariantMissingError(DomainError, code="offer_variant_missing"):
+    """Nobody said which of the compared variants the customer takes."""

@@ -112,6 +112,33 @@ def counted(
     return BuiltVariant(variant, tuple(lines))
 
 
+def copied(
+    source: OfferVersion, version: OfferVersion, *, day: date, keeps_notes: bool
+) -> list[BuiltVariant]:
+    """The same variants for another version, counted again in its basis."""
+    return [
+        counted(
+            version,
+            one.position,
+            name=one.name,
+            lines=[
+                _copy_of(line, keeps_note=keeps_notes) for line in one.lines.order_by("position")
+            ],
+            day=day,
+        )
+        for one in source.variants.order_by("position")
+    ]
+
+
+def _copy_of(line: OfferLine, *, keeps_note: bool) -> OfferLine:
+    own = {"id", "variant_id", "position"}
+    names = {field.attname for field in OfferLine._meta.concrete_fields} - own
+    copy = OfferLine(**{name: getattr(line, name) for name in names})
+    if not keeps_note:
+        copy.internal_note = ""
+    return copy
+
+
 def text_of(text: str, *, longest: int) -> str:
     cut = text.strip()
     if len(cut) > longest:

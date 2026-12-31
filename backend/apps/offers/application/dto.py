@@ -149,6 +149,8 @@ class VersionShown:
     blocks: tuple[Block, ...]
     intro: str = field(repr=False)
     terms: str = field(repr=False)
+    # None for a draft.
+    sent_at: datetime | None
     variants: tuple[VariantShown, ...]
 
 
@@ -187,3 +189,6 @@ class OfferPage:
 class OfferCard:
     row: OfferRow
     content: VersionShown
+    accepted_variant_id: UUID | None
+    # What the customer said when they last refused, also when a new version is being written.
+    rejected_because: str = field(repr=False)

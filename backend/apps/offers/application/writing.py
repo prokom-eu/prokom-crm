@@ -3,7 +3,11 @@
 from datetime import date
 from uuid import UUID
 
-from apps.cases.application.queries import case_card
+from django.db.models import Exists, OuterRef
+
+from apps.cases.application.commands import close_case
+from apps.cases.application.errors import InvalidOutcomeReasonError
+from apps.cases.application.queries import case_card, reasons
 from apps.cases.application.work import CaseForWork, case_for_work
 from apps.customers.application.queries import customer_card
 from apps.customers.application.work import sees_customer
@@ -11,14 +15,19 @@ from apps.offers.application.content import BuiltVariant
 from apps.offers.application.errors import (
     OfferCaseClosedError,
     OfferChangedError,
+    OfferEmptyError,
     OfferFrozenError,
+    OfferOutdatedError,
+    OfferVariantMissingError,
 )
-from apps.offers.application.rules import NUMBER_PATTERN
+from apps.offers.application.rules import NUMBER_PATTERN, valid_until
+from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
-from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.states import OfferKind, OfferState, require_move
 from apps.offers.models import Offer, OfferLine, OfferNumber, OfferVariant, OfferVersion
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
+from core.calendar.business_calendar import company_day
 from core.domain.ids import ObjectRef
 from core.domain.lines import BusinessLine
 from core.permissions.application.records import RecordDeniedError
@@ -46,15 +55,45 @@ def open_case(person: StaffUser, case_id: UUID) -> CaseForWork:
     return case
 
 
-def offer_for_change(ctx: Context, offer_id: UUID, version: int) -> Offer:
-    """Locked until the action ends. `version` is the one that the person has on the screen."""
+def locked_offer(ctx: Context, offer_id: UUID) -> Offer:
+    """Nobody else changes it until the end of the action."""
     offer = Offer.objects.select_for_update().filter(pk=offer_id).first()
     if offer is None:
         raise RecordDeniedError
     ctx.require_object(offer)
+    return offer
+
+
+def offer_for_change(ctx: Context, offer_id: UUID, version: int) -> Offer:
+    """`version` is the one that the person has on the screen."""
+    offer = locked_offer(ctx, offer_id)
     if offer.version != version:
         raise OfferChangedError
     return offer
+
+
+def new_offer(ctx: Context, case: CaseForWork, kind: OfferKind) -> tuple[Offer, OfferVersion]:
+    """With an empty first version, which is not saved yet."""
+    person, now = ctx.require_person(), ctx.clock.now()
+    today = company_day(now)
+    offer = Offer.objects.create(
+        number=next_number(case.line, today),
+        kind=kind,
+        case_id=case.id,
+        customer_id=case.customer_id,
+        line=case.line,
+        created_by=person,
+        created_at=now,
+    )
+    first = OfferVersion(
+        offer=offer,
+        number=1,
+        basis=usual_basis(person, kind, case.customer_id),
+        issuer=person,
+        valid_until=valid_until(kind, today),
+        created_at=now,
+    )
+    return offer, first
 
 
 def newest_version(offer: Offer) -> OfferVersion:
@@ -74,6 +113,50 @@ def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
     version.variants.all().delete()
     OfferVariant.objects.bulk_create([one.variant for one in variants])
     OfferLine.objects.bulk_create([line for one in variants for line in one.lines])
+
+
+def move(offer: Offer, state: OfferState) -> None:
+    require_move(OfferState(offer.state), state)
+    offer.state = state
+
+
+def require_in_force(version: OfferVersion, today: date) -> None:
+    """The last day still counts."""
+    if version.valid_until < today:
+        raise OfferOutdatedError
+
+
+def require_something_to_pay_for(version: OfferVersion) -> None:
+    priced = OfferLine.objects.filter(variant=OuterRef("pk")).exclude(kind=LineKind.TEXT)
+    if version.variants.filter(~Exists(priced)).exists():
+        raise OfferEmptyError
+
+
+def chosen_variant(version: OfferVersion, variant_id: UUID | None) -> OfferVariant:
+    """A set has one, so nobody has to name it."""
+    variants = version.variants.all()
+    if version.layout == Layout.SET and variant_id is None:
+        return variants.get()
+    chosen = variants.filter(pk=variant_id).first() if variant_id else None
+    if chosen is None:
+        raise OfferVariantMissingError
+    return chosen
+
+
+def win_case(ctx: Context, offer: Offer, *, reason_id: UUID, why: str) -> None:
+    person = ctx.require_person()
+    open_case(person, offer.case_id)
+    reason = next((one for one in reasons(person) if one.id == reason_id), None)
+    if reason is None or reason.outcome != "WON":
+        raise InvalidOutcomeReasonError
+    close_case(
+        ctx,
+        case_id=offer.case_id,
+        version=case_card(person, offer.case_id).row.version,
+        outcome=reason.outcome,
+        reason_id=reason_id,
+        why=why,
+    )
 
 
 def save_change(offer: Offer) -> None:
