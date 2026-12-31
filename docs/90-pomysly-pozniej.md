@@ -81,3 +81,4 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | historia sprawy na jej karcie: kto i kiedy zmienił etap, opiekuna albo dane (dziennik ją ma, brakuje adresu API) | razem z pytaniem S70 (b) |
 | tekst w otwartym oknie Szybkiego zapisu przetrwa zamknięcie karty przez telefon, np. gdy aparat zabierze pamięć (dziś trzyma go tylko otwarta strona) | gdy ktoś zgłosi, że zapis zniknął przy robieniu zdjęcia |
 | odpięcie klienta od sprawy przyciskiem (dziś można tylko zmienić na innego; API to umie) | gdy ktoś będzie tego potrzebował |
+| autor zdjęcia przy wysyłaniu z kolejki (`author_id` w `POST /files`, jak przy tekście szkicu): dziś, gdy w trakcie wysyłania zaloguje się właściciel, zdjęcie zapisze się jako dodane przez niego | razem z następną zmianą w plikach (`core/files`) |

@@ -48,4 +48,5 @@ export const server: Server = {
 };
 
 /** Do dokończenia przeze mnie: najpierw tam, gdzie klient czeka dziś. */
-export const fetchDrafts = () => answerOf(api.GET("/api/v1/drafts"));
+export const fetchDrafts = (asking: Asking = { isInBackground: false }) =>
+  answerOf(api.GET("/api/v1/drafts", within(NOTE_TIME, asking)));

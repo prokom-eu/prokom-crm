@@ -63,6 +63,19 @@ describe("kolejka przy słabej sieci", () => {
     expect(whoAmI).toHaveBeenCalledTimes(2);
   });
 
+  it("zapis, przy którym karta zamknęła się tuż po potwierdzeniu, nie zostaje na zawsze", async () => {
+    const store = memoryStore();
+    const { queue } = setUp({}, store);
+    vi.spyOn(store, "remove").mockRejectedValueOnce(new Error("closed"));
+    await queue.add(noteAt(1));
+    await queue.send(ANNA);
+    expect(queue.current().waiting).toHaveLength(1);
+
+    await queue.send(ANNA);
+
+    expect(queue.current().waiting).toEqual([]);
+  });
+
   it("błąd odczytu po udanym zapisie nie każe zapisywać drugi raz", async () => {
     const store = memoryStore();
     const { queue } = setUp({}, store);
@@ -88,6 +101,18 @@ describe("czyj to zapis", () => {
     expect(queue.current().needsLogin).toBe(true);
   });
 
+  it("odmowa dla kogoś, kto zalogował się w trakcie, nie zostaje przy zdjęciu", async () => {
+    const whoAmI = vi.fn<Server["whoAmI"]>().mockResolvedValue("jan");
+    whoAmI.mockResolvedValueOnce(ANNA).mockResolvedValueOnce(ANNA);
+    const { queue } = setUp({ whoAmI, savePhoto: () => Promise.reject(refused(403)) });
+    await queue.add(noteAt(1, { photos: [photo("a")] }));
+
+    await queue.send(ANNA);
+
+    expect(queue.current().needsLogin).toBe(true);
+    expect(queue.current().waiting[0]?.photos).toEqual([photo("a")]);
+  });
+
   it("koniec sesji prosi o logowanie, a po nim zapis wychodzi", async () => {
     const whoAmI = vi.fn<Server["whoAmI"]>().mockRejectedValueOnce(refused(401));
     const { queue } = setUp({ whoAmI: whoAmI.mockResolvedValue(ANNA) });
@@ -106,8 +131,14 @@ describe("czyj to zapis", () => {
     await queue.add(noteAt(1));
     await queue.send(ANNA);
     await queue.add(noteAt(2));
+    await queue.add(noteAt(3));
     await queue.send(ANNA, { isInBackground: false });
 
-    expect(saveNote.mock.calls.map(([, asking]) => asking.isInBackground)).toEqual([true, false]);
+    // Pracą jest kliknięcie, a nie minuty wysyłania po nim.
+    expect(saveNote.mock.calls.map(([, asking]) => asking.isInBackground)).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 });

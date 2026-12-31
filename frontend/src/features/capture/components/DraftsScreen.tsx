@@ -19,7 +19,7 @@ const { list } = texts;
 
 /** Lista „Do uzupełnienia”: moje szkice i to, co jeszcze nie wyszło z tego urządzenia. */
 export function DraftsScreen() {
-  const drafts = useQuery({ queryKey: queryKeys.drafts, queryFn: fetchDrafts });
+  const drafts = useQuery({ queryKey: queryKeys.drafts, queryFn: () => fetchDrafts() });
   if (isRefused(drafts.error)) return <MissingScreen />;
   const rows = drafts.data?.drafts;
   return (
