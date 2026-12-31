@@ -1,13 +1,29 @@
 """Who hears about an offer (docs/07 §3). The text names the number and nothing of the customer."""
 
 from datetime import datetime
+from uuid import UUID
 
-from apps.offers.application.events import VERSION_SENT
-from apps.offers.application.work import offer_for_rule
+from apps.offers.application.events import (
+    APPROVAL_ASKED,
+    DECISION_DUE,
+    LEAD_CHANGED,
+    OFFER_APPROVED,
+    OFFER_RETURNED,
+    SENDING_DUE,
+    VERSION_SENT,
+)
+from apps.offers.application.work import (
+    OfferForRule,
+    People,
+    PeopleOfOffer,
+    offer_for_rule,
+    people_of,
+)
 from apps.offers.domain.approval import WithoutReason
+from apps.offers.domain.countdown import Step
 from apps.offers.permissions import MODULE
-from core.auth.application.people import name_of, owners
-from core.calendar.business_calendar import COMPANY_ZONE
+from core.auth.application.people import name_of
+from core.calendar.business_calendar import COMPANY_ZONE, company_day
 from core.domain.clock import Clock
 from core.events.domain.recorded import RecordedEvent
 from core.events.subscribers import subscriber
@@ -21,25 +37,114 @@ _REASONS = {
     # why: these words may name the customer, so they stay with the offer.
     WithoutReason.OTHER: "inny, opisany przy ofercie",
 }
+_TO_APPROVERS = {
+    Step.ASKED: "Oferta {number} czeka na Twoją decyzję.{until}",
+    Step.HALF: "Minęła połowa czasu na decyzję o ofercie {number}.{until}",
+    Step.SOON: "Pilne: oferta {number} czeka na Twoją decyzję.{until}",
+    Step.LAST: "Oferta {number} może zaraz wyjść bez Ciebie.{until}",
+    Step.OVERDUE: "Po terminie: oferta {number} nadal czeka na Twoją decyzję.{until}",
+}
+# To whoever may send without the owner. The other steps bring them no message.
+_TO_SENDERS = {
+    Step.SOON: "Czas się kończy, szef jeszcze nie zdecydował o ofercie {number}.{until}",
+    Step.LAST: "Szef nie zdążył. Ofertę {number} możesz wysłać bez niego.{until}",
+}
+
+
+@subscriber("offers.tell_about_decision", events={APPROVAL_ASKED.name, DECISION_DUE.name})
+def tell_about_decision(event: RecordedEvent, clock: Clock) -> None:
+    """With little time left, the first message is already the urgent one."""
+    if (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    step = Step(str(event.payload["data"]["step"]))
+    said = {"number": offer.number, "until": _until(offer.answer_due_at, event.occurred_at)}
+    _tell(event, people.approvers, _TO_APPROVERS[step].format(**said), clock)
+    if step in _TO_SENDERS:
+        _tell(event, people.without_owner, _TO_SENDERS[step].format(**said), clock)
+
+
+@subscriber("offers.tell_decision", events={OFFER_APPROVED.name, OFFER_RETURNED.name})
+def tell_decision(event: RecordedEvent, clock: Clock) -> None:
+    if (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    text = (
+        f"Oferta {offer.number} jest zatwierdzona. Wyślij ją do klienta."
+        if event.type == OFFER_APPROVED.name
+        else f"Oferta {offer.number} wróciła do poprawy. Uwaga jest przy ofercie."
+    )
+    _tell(event, people.lead, text, clock)
+
+
+@subscriber("offers.tell_sent", events={VERSION_SENT.name})
+def tell_sent(event: RecordedEvent, clock: Clock) -> None:
+    """The lead learns that the owner has approved and sent it with one click."""
+    if event.payload.get("data", {}).get("approval") != "WITH_SENDING":
+        return
+    if (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    text = f"Oferta {offer.number} jest zatwierdzona i wysłana: {name_of(event.actor.id)}."
+    _tell(event, people.lead, text, clock)
 
 
 @subscriber("offers.tell_sent_without_owner", events={VERSION_SENT.name})
 def tell_sent_without_owner(event: RecordedEvent, clock: Clock) -> None:
-    said, sender = event.payload.get("data", {}), event.actor.id
-    if event.subject is None or sender is None or said.get("approval") != "WITHOUT":
+    said = event.payload.get("data", {})
+    if said.get("approval") != "WITHOUT" or (told := _offer_of(event)) is None:
         return
-    number = offer_for_rule(event.subject.id).number
+    offer, people = told
     reason = _REASONS[WithoutReason(str(said["reason"]))]
-    notify(
-        event,
-        recipients=owners().exclude(pk=sender),
-        text=(
-            f"Oferta {number} wyszła bez Twojej zgody: {name_of(sender)}, "
-            f"{_moment(event.occurred_at)}. Powód: {reason}."
-        ),
-        clock=clock,
-        module=MODULE.code,
+    text = (
+        f"Oferta {offer.number} wyszła bez Twojej zgody: {name_of(event.actor.id)}, "
+        f"{_moment(event.occurred_at)}. Powód: {reason}."
     )
+    _tell(event, people.owners, text, clock)
+
+
+@subscriber("offers.tell_unsent", events={SENDING_DUE.name})
+def tell_unsent(event: RecordedEvent, clock: Clock) -> None:
+    if (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    others = [one for one in people.owners if one not in people.lead]
+    _tell(event, people.lead, f"Zatwierdzona oferta {offer.number} czeka na wysłanie.", clock)
+    _tell(event, others, f"Oferta {offer.number} jest zatwierdzona i jeszcze niewysłana.", clock)
+
+
+@subscriber("offers.tell_lead", events={LEAD_CHANGED.name})
+def tell_lead(event: RecordedEvent, clock: Clock) -> None:
+    """Taken: the owners learn who has it. Handed over: the new lead learns that it is theirs."""
+    if (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    who = name_of(event.actor.id)
+    if UUID(str(event.payload["data"]["person_id"])) == event.actor.id:
+        _tell(event, people.owners, f"{who} zajmuje się ofertą {offer.number}.", clock)
+    else:
+        _tell(event, people.lead, f"{who} oddaje Ci prowadzenie oferty {offer.number}.", clock)
+
+
+def _offer_of(event: RecordedEvent) -> tuple[OfferForRule, PeopleOfOffer] | None:
+    if event.subject is None:
+        return None
+    day = company_day(event.occurred_at)
+    return offer_for_rule(event.subject.id), people_of(event.subject.id, day)
+
+
+def _tell(event: RecordedEvent, people: People, text: str, clock: Clock) -> None:
+    """Nobody hears about what they have just done themselves."""
+    others = [one for one in people if one.pk != event.actor.id]
+    notify(event, recipients=others, text=text, clock=clock, module=MODULE.code)
+
+
+def _until(due_at: datetime | None, now: datetime) -> str:
+    if due_at is None:
+        return ""
+    is_today = company_day(due_at) == company_day(now)
+    hour = f"{due_at.astimezone(COMPANY_ZONE):%H:%M}" if is_today else _moment(due_at)
+    return f" Klient czeka do {hour}."
 
 
 def _moment(at: datetime) -> str:

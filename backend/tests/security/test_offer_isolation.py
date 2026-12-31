@@ -137,6 +137,8 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, person_id=ctx.require_person().pk
     ),
     "offers.comment": lambda ctx, pk: commands.add_comment(ctx, offer_id=pk, text="Pilne"),
+    "offers.remind_sending": lambda ctx, pk: commands.remind_sending(ctx, offer_id=pk),
+    "offers.remind_ending": lambda ctx, pk: commands.remind_ending(ctx, offer_id=pk),
     "offers.copy": lambda ctx, pk: commands.copy_offer(
         ctx, offer_id=pk, case_id=new_case(SHOPS).pk
     ),
@@ -199,7 +201,7 @@ def test_customer_of_another_line_has_no_name_on_the_offer() -> None:
 def test_only_expiring_and_reminding_are_open_to_a_machine() -> None:
     """Every other one sets a price or speaks to the customer (docs/05 §4).
 
-    These two only say what the clock says already.
+    These only say what the clock says already.
     """
     of_offers = [one.info for one in registry if one.info.name.startswith("offers.")]
 
@@ -207,4 +209,6 @@ def test_only_expiring_and_reminding_are_open_to_a_machine() -> None:
     assert {info.name for info in of_offers if not info.human_only} == {
         "offers.expire",
         "offers.remind_decision",
+        "offers.remind_sending",
+        "offers.remind_ending",
     }

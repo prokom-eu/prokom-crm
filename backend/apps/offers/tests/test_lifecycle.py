@@ -28,6 +28,8 @@ from apps.offers.application.commands import (
     note_unapproved_seen,
     reject_offer,
     remind_decision,
+    remind_ending,
+    remind_sending,
     remove_line,
     return_offer,
     save_line,
@@ -80,6 +82,12 @@ LATER = "2027-02-20T09:00:00+01:00"
 def not_on_the_list(one: Offer) -> None:
     with pytest.raises(errors.UnapprovedSeenError):
         note_unapproved_seen(as_(boss()), offer_id=one.pk, number=1)
+
+
+def near_the_end(one: Offer) -> None:
+    """Sent today for a week, so four days from now three of them are left."""
+    later = replace(as_(boss()), clock=FixedClock(NOW + timedelta(days=4)))
+    remind_ending(later, offer_id=one.pk)
 
 
 def already_led(one: Offer) -> None:
@@ -198,6 +206,8 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     ),
     "offers.remind_decision": lambda one, _seen: remind_decision(as_(boss()), offer_id=one.pk),
     "offers.note_unapproved_seen": lambda one, _seen: not_on_the_list(one),
+    "offers.remind_sending": lambda one, _seen: remind_sending(as_(boss()), offer_id=one.pk),
+    "offers.remind_ending": lambda one, _seen: near_the_end(one),
     "offers.save_line": lambda one, _seen: save_line(
         as_(boss()),
         offer_id=one.pk,
@@ -231,6 +241,7 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
 
 
 ONLY_BEFORE_SENDING = {
+    "offers.remind_sending",
     "offers.edit_version",
     "offers.mark_sent",
     "offers.ask_approval",
@@ -441,6 +452,8 @@ def test_closed_case_stops_the_offer(name: str) -> None:
 
 # A line has a version of its own; the others change nothing that somebody else is writing.
 WITHOUT_VERSION = {
+    "offers.remind_sending",
+    "offers.remind_ending",
     "offers.save_line",
     "offers.add_line",
     "offers.remove_line",

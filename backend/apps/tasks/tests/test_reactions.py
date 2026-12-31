@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 
 from apps.offers.application.events import VERSION_SENT
+from apps.offers.application.schedule import watch_validity
 from apps.tasks.application.errors import NobodyToRemindError
 from apps.tasks.application.rules import CALL_AFTER_OFFER, who_acts_for
 from apps.tasks.domain.kinds import Origin
@@ -21,12 +22,14 @@ from core.calendar.clock import FixedClock
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.events.application.deliveries import deliver_due
+from core.events.domain.actor import Actor
 from core.events.models import Event, EventDelivery
 from core.notifications.models import Notification
 from core.permissions.roles import Role
 from core.settings.application.commands import change_setting
 from tests.company import boss, seller
 from tests.events import deliver_twice, happened
+from tests.offers import ending
 from tests.work import closed, led_by, new_case, won
 
 pytestmark = pytest.mark.django_db
@@ -149,3 +152,17 @@ def test_mention_tells_only_those_who_see_the_case() -> None:
     message = Notification.objects.get(source="tasks.tell_mentioned")
     assert message.recipient == ola
     assert message.text == f"{anna.full_name} pisze do Ciebie w sprawie {case.number}."
+
+
+def test_offer_that_is_about_to_end_adds_one_task_for_the_leader_of_the_case() -> None:
+    known = ending()
+    watch_validity(
+        Context(actor=Actor.automated("offers.validity"), granted={"offers.edit"}, clock=CLOCK)
+    )
+
+    deliver_twice()
+
+    task = Task.objects.get(title__startswith="Oferta")
+    assert task.title == f"Oferta {known.number} jest ważna do 17.01.2027: zapytaj klienta"
+    assert (task.assignee, task.case_id, task.origin) == (boss(), known.case_id, Origin.RULE)
+    assert task.due_at == datetime.fromisoformat("2027-01-15T17:00:00+01:00")

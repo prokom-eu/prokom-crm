@@ -73,6 +73,8 @@ class Offer(models.Model):
     answer_due_at = internal(models.DateTimeField(null=True))
     # The customer has named the hour, so it does not wait for the working hours of the company.
     answer_due_is_exact = internal(models.BooleanField(default=False))
+    # The number of the version whose near end the system has already told about.
+    ending_told_for = internal(models.PositiveSmallIntegerField(null=True))
     accepted_variant = internal(
         models.ForeignKey(
             "offers.OfferVariant", on_delete=models.PROTECT, null=True, related_name="+"
@@ -290,6 +292,8 @@ class Approval(models.Model):
         models.CharField(max_length=20, choices=_choices(Step), default=Step.ASKED)
     )
     told_count = internal(models.PositiveIntegerField(default=0))
+    # When the system told that the offer is approved and nobody has sent it.
+    unsent_told_at = internal(models.DateTimeField(null=True))
     # An approval that somebody has undone by a later change, and what has changed.
     undone_at = internal(models.DateTimeField(null=True))
     undone_by = internal(

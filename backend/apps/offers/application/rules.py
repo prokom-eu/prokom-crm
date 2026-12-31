@@ -60,12 +60,20 @@ LAST_MINUTES = SettingKey(
     read=whole_number(1, _ONE_DAY_OF_WORK),
 )
 OVERDUE_EVERY = 30
+UNSENT_MINUTES = 60
+ENDING_DAYS = SettingKey(
+    key="offers.ending_days",
+    description="Ile dni przed końcem ważności oferty przypomnieć o niej opiekunowi",
+    start=3,
+    read=whole_number(1, _ONE_YEAR),
+)
 SETTINGS: tuple[SettingKey[Any], ...] = (
     NUMBER_PATTERN,
     *VALID_DAYS.values(),
     FRESH_COST_DAYS,
     SOON_MINUTES,
     LAST_MINUTES,
+    ENDING_DAYS,
 )
 
 

@@ -1,10 +1,17 @@
 """Until when the customer waits, and how much of that time the owner still has (docs/07 §3)."""
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
-from apps.offers.application.rules import LAST_MINUTES, OVERDUE_EVERY, SOON_MINUTES
+from apps.offers.application.rules import (
+    ENDING_DAYS,
+    LAST_MINUTES,
+    OVERDUE_EVERY,
+    SOON_MINUTES,
+    UNSENT_MINUTES,
+)
 from apps.offers.domain.countdown import Countdown, Reached, Step
-from apps.offers.models import Approval, Offer
+from apps.offers.models import Approval, Offer, OfferVersion
+from core.calendar.business_calendar import company_day
 from core.settings.application.company import company_calendar
 from core.settings.application.queries import current
 
@@ -32,3 +39,17 @@ def told_step(question: Approval) -> Reached:
 def tell(question: Approval, reached: Reached) -> None:
     question.told_step, question.told_count = reached.step, reached.count
     question.save()
+
+
+def is_long_unsent(approval: Approval, now: datetime) -> bool:
+    if approval.decided_at is None:
+        return False
+    return company_calendar().add_working_minutes(approval.decided_at, UNSENT_MINUTES) <= now
+
+
+def is_ending(version: OfferVersion, today: date) -> bool:
+    """Not for an offer that was given for so few days: whoever sent it has just told so."""
+    if version.sent_at is None:
+        return False
+    first_day = version.valid_until - timedelta(days=current(ENDING_DAYS))
+    return company_day(version.sent_at) < first_day <= today <= version.valid_until

@@ -115,6 +115,16 @@ def _place_for_a_line() -> dict[str, object]:
     return {"offer_id": known.pk, "variant_id": variant.pk, "line": offers.typed()}
 
 
+def _unsent_offer() -> dict[str, object]:
+    known = offers.approved()
+    Approval.objects.update(decided_at=NOW - timedelta(days=1))
+    return {"offer_id": known.pk}
+
+
+def _ending_offer() -> dict[str, object]:
+    return {"offer_id": offers.ending().pk}
+
+
 def _new_deputy() -> dict[str, object]:
     return {"person_id": staff("zastepca@example.test").pk, "last_day": TODAY}
 
@@ -408,6 +418,12 @@ EXAMPLES = {
     "offers.comment": Example(
         lambda: {"offer_id": offers.offer().pk, "text": "Zapytać o montaż"},
         OfferComment.objects.count,
+    ),
+    "offers.remind_sending": Example(
+        _unsent_offer, Approval.objects.filter(unsent_told_at__isnull=False).count
+    ),
+    "offers.remind_ending": Example(
+        _ending_offer, Offer.objects.filter(ending_told_for__isnull=False).count
     ),
     "offers.set_deputy": Example(_new_deputy, ApprovalDelegate.objects.count),
     "offers.end_deputy": Example(

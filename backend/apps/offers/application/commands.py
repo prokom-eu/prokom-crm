@@ -2,6 +2,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
+from apps.cases.application.work import case_for_rule
 from apps.offers.application.approvals import agreed_how, decide, waiting_question
 from apps.offers.application.content import (
     added,
@@ -13,7 +14,13 @@ from apps.offers.application.content import (
     rewritten,
     text_of,
 )
-from apps.offers.application.deadlines import reached_step, tell, told_step
+from apps.offers.application.deadlines import (
+    is_ending,
+    is_long_unsent,
+    reached_step,
+    tell,
+    told_step,
+)
 from apps.offers.application.deputies import require_approver
 from apps.offers.application.drafts import Draft, open_draft, save_draft
 from apps.offers.application.dto import LineData, VersionData
@@ -24,6 +31,7 @@ from apps.offers.application.errors import (
     NothingToTellError,
     OfferAlreadyOpenedError,
     OfferAnswerDueError,
+    OfferCaseClosedError,
     OfferCommentEmptyError,
     OfferCustomerChangedError,
     OfferFrozenError,
@@ -53,15 +61,17 @@ from apps.offers.application.events import (
     OFFER_ACCEPTED,
     OFFER_APPROVED,
     OFFER_CREATED,
+    OFFER_ENDING,
     OFFER_EXPIRED,
     OFFER_REJECTED,
     OFFER_RETURNED,
+    SENDING_DUE,
     UNAPPROVED_SEEN,
     VERSION_ADDED,
     VERSION_CHANGED,
     VERSION_SENT,
 )
-from apps.offers.application.leaving import require_ready_for_customer
+from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
 from apps.offers.application.rules import valid_until
 from apps.offers.application.team import colleague, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
@@ -85,7 +95,7 @@ from apps.offers.application.writing import (
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
 from apps.offers.domain.countdown import Reached, Step
-from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
 from apps.offers.domain.team import Part
 from apps.offers.models import (
     Approval,
@@ -557,6 +567,53 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
         count=reached.count,
         answer_due_at=offer.answer_due_at.isoformat(),
     )
+
+
+@command(
+    name="offers.remind_sending",
+    description="Przypomina, że zatwierdzonej oferty nikt jeszcze nie wysłał",
+    permission=OFFERS_EDIT,
+    emits=SENDING_DUE.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind_sending(ctx: Context, *, offer_id: UUID) -> None:
+    """Once for each approval, after an hour of work."""
+    offer, now = locked_offer(ctx, offer_id), ctx.clock.now()
+    if offer.state != OfferState.APPROVED:
+        raise OfferStateError(state=offer.state)
+    approval = approvals_in_force(newest_version(offer)).get()
+    if approval.unsent_told_at or not is_long_unsent(approval, now):
+        raise NothingToTellError
+    approval.unsent_told_at = now
+    approval.save()
+    _record(ctx, SENDING_DUE.name, offer, version=approval.version.number)
+
+
+@command(
+    name="offers.remind_ending",
+    description="Przypomina, że ważność oferty u klienta zaraz się kończy",
+    permission=OFFERS_EDIT,
+    emits=OFFER_ENDING.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind_ending(ctx: Context, *, offer_id: UUID) -> None:
+    """Once for each version that the customer has got."""
+    offer = locked_offer(ctx, offer_id)
+    if offer.state != OfferState.SENT:
+        raise OfferStateError(state=offer.state)
+    version = newest_version(offer)
+    if offer.ending_told_for == version.number or not is_ending(
+        version, company_day(ctx.clock.now())
+    ):
+        raise NothingToTellError
+    if not case_for_rule(offer.case_id).is_open:
+        raise OfferCaseClosedError
+    offer.ending_told_for = version.number
+    offer.save()
+    valid_until_day = version.valid_until.isoformat()
+    _record(ctx, OFFER_ENDING.name, offer, version=version.number, valid_until=valid_until_day)
 
 
 @command(

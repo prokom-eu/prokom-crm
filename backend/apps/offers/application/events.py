@@ -25,6 +25,8 @@ OFFER_APPROVED = _event("offer.approved", "version", "as_deputy")
 OFFER_RETURNED = _event("offer.returned", "version", "as_deputy")
 APPROVAL_OPENED = _event("offer.approval.opened", "version")
 DECISION_DUE = _event("offer.decision.due", "version", "step", "count", "answer_due_at")
+SENDING_DUE = _event("offer.sending.due", "version")
+OFFER_ENDING = _event("offer.ending", "version", "valid_until")
 UNAPPROVED_SEEN = _event("offer.unapproved.seen", "version")
 ANSWER_DUE_SET = _event("offer.answer_due.set", "answer_due_at")
 DEPUTY_SET = _event("offer.deputy.set", "person_id", "first_day", "last_day")
@@ -47,6 +49,8 @@ EVENTS = (
     OFFER_RETURNED,
     APPROVAL_OPENED,
     DECISION_DUE,
+    SENDING_DUE,
+    OFFER_ENDING,
     UNAPPROVED_SEEN,
     ANSWER_DUE_SET,
     DEPUTY_SET,

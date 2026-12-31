@@ -18,5 +18,12 @@ def days_after(calendar: BusinessCalendar, moment: datetime, days: int) -> datet
     return _closing(calendar, day)
 
 
+def call_before_end(calendar: BusinessCalendar, moment: datetime, last_day: date) -> datetime:
+    """The next business day, or already today when that one comes after the last day."""
+    today = company_day(moment)
+    next_one = calendar.add_business_days(today, 1)
+    return _closing(calendar, next_one if next_one <= last_day else today)
+
+
 def _closing(calendar: BusinessCalendar, day: date) -> datetime:
     return datetime.combine(day, calendar.hours.closes, COMPANY_ZONE)

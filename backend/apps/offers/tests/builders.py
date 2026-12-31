@@ -1,7 +1,7 @@
 """Offers for tests. Companies, people and amounts are made up."""
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -187,10 +187,19 @@ def without_owner(owner: StaffUser | None = None, sender: StaffUser | None = Non
 
 def outdated() -> Offer:
     """At the customer, and its last day was yesterday."""
-    known = offer()
-    write(boss(), known, saying(typed(), valid_until=TODAY - timedelta(days=1)))
-    two_days_ago = replace(as_(boss()), clock=FixedClock(NOW - timedelta(days=2)))
-    mark_sent(two_days_ago, offer_id=known.pk, version=known.version + 1)
+    return sent_days_ago(2, TODAY - timedelta(days=1))
+
+
+def ending() -> Offer:
+    """At the customer for a week, with three days left."""
+    return sent_days_ago(7, TODAY + timedelta(days=3))
+
+
+def sent_days_ago(days: int, valid_until: date, owner: StaffUser | None = None) -> Offer:
+    known = offer(owner)
+    write(boss(), known, saying(typed(), valid_until=valid_until))
+    then = replace(as_(boss()), clock=FixedClock(NOW - timedelta(days=days)))
+    mark_sent(then, offer_id=known.pk, version=known.version + 1)
     known.refresh_from_db()
     return known
 
