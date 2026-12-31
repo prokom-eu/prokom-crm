@@ -21,7 +21,7 @@ from core.auth.tests.panel import Panel as AnyPanel
 from core.domain.ids import ObjectRef
 from core.files.application.adding import add_file
 from tests.company import ANNA, as_, boss, customer, seller
-from tests.work import start_data
+from tests.work import all_cases, start_data
 
 pytestmark = pytest.mark.django_db
 OLA = "ola@example.test"
@@ -255,6 +255,23 @@ def test_draft_is_finished_through_the_panel(into: dict[str, object], kind: str)
     card = panel.read(f"/{draft.pk}").json()
     assert (card["state"], card["result"]) == ("FINISHED", {"kind": kind, "id": made.json()["id"]})
     assert panel.read("").json()["drafts"] == []
+
+
+def test_case_from_a_draft_may_be_taken_at_once() -> None:
+    start_data()
+    anna = seller()
+    step = {"text": "Oddzwoń", "at": "2027-01-15T10:00:00+01:00"}
+    case = {"line": "BIZNES", "kind": "SALE", "title": "Kamery", "owner_id": str(anna.pk)}
+
+    made = Panel(anna).ask(
+        "post",
+        f"/{draft_of(anna).pk}/finish",
+        {"version": 1, "case": {**case, "next_step": step}},
+    )
+
+    assert made.status_code == 201, made.content
+    [(_, _, leader)] = all_cases()
+    assert leader == anna.pk
 
 
 def test_draft_is_finished_as_a_task_about_a_customer() -> None:

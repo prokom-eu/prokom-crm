@@ -3,10 +3,20 @@
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 from functools import partial
+from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
+from celery.exceptions import SoftTimeLimitExceeded
 
-from apps.capture.application.commands import change_draft, hand_over, reject_draft, save_draft
+from apps.capture.application import schedule
+from apps.capture.application.commands import (
+    change_draft,
+    hand_over,
+    reject_draft,
+    remind,
+    save_draft,
+)
 from apps.capture.application.dto import DraftData
 from apps.capture.application.reminders import change_reminder_hour, reminder_hour_of
 from apps.capture.application.schedule import remind_due
@@ -16,6 +26,7 @@ from apps.capture.permissions import CAPTURE_USE
 from apps.capture.tasks import remind_about_drafts
 from apps.capture.tests.builders import CAMERAS, draft_of
 from core.actions.application.context import Context
+from core.actions.registry import registry
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.calendar.business_calendar import COMPANY_ZONE
@@ -131,6 +142,65 @@ def test_other_changes_do_not_bring_a_reminder_back() -> None:
     change_draft(as_(anna), draft_id=draft.pk, version=1, draft=DraftData(text="Dwie kamery"))
 
     assert len(pass_time(at(18, 16))) == 1
+
+
+@pytest.mark.django_db
+def test_waiting_customer_ticked_by_mistake_moves_no_reminder() -> None:
+    anna = seller()
+    draft = draft_of(anna, WAITS)
+
+    change_draft(as_(anna), draft_id=draft.pk, version=1, draft=CAMERAS)
+
+    assert pass_time(at(14, 11)) == [(anna, "Masz szkic do dokończenia.")]
+    assert len(pass_time(at(18, 16))) == 1
+
+
+@pytest.mark.django_db
+def test_broken_draft_does_not_stop_the_reminders_of_others(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    anna = seller()
+    broken, _ = draft_of(anna, WAITS), draft_of(anna)
+
+    def remind_or_break(ctx: Context, *, draft_id: UUID) -> None:
+        if draft_id == broken.pk:
+            raise RuntimeError
+        remind(ctx, draft_id=draft_id)
+
+    monkeypatch.setattr(schedule, "remind", remind_or_break)
+
+    assert len(pass_time(at(14, 16))) == 1
+
+
+@pytest.mark.django_db
+def test_too_long_round_is_really_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
+    draft_of(seller())
+
+    monkeypatch.setattr(schedule, "remind", Mock(side_effect=SoftTimeLimitExceeded))
+
+    with pytest.raises(SoftTimeLimitExceeded):
+        pass_time(at(14, 16))
+
+
+@pytest.mark.django_db
+def test_draft_closed_before_the_message_reaches_the_person_reminds_nobody() -> None:
+    anna = seller()
+    draft = draft_of(anna)
+    clock = FixedClock(at(14, 16))
+    remind_due(Context.for_schedule("capture.reminders", granted={CAPTURE_USE}, clock=clock))
+    reject_draft(as_(anna), draft_id=draft.pk, version=1, reason="Pomyłka")
+
+    deliver_due(clock)
+
+    assert not Notification.objects.exists()
+
+
+def test_schedule_may_do_nothing_but_remind() -> None:
+    """Its right is the one of the people, so no other action may forget `human_only`."""
+    with_this_right = [one.info for one in registry if one.info.permission == CAPTURE_USE]
+    open_to_programs = [info.name for info in with_this_right if not info.human_only]
+
+    assert open_to_programs == ["capture.remind"]
 
 
 @pytest.mark.django_db

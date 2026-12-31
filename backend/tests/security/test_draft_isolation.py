@@ -16,7 +16,7 @@ from apps.capture.application.reminders import change_reminder_hour, reminder_ho
 from apps.capture.domain.draft import DraftState
 from apps.capture.domain.reminders import USUAL_HOUR
 from apps.capture.models import Draft
-from apps.capture.tests.builders import AS_CASE, AS_CUSTOMER, CAMERAS, draft_of
+from apps.capture.tests.builders import AS_CASE, AS_CUSTOMER, CAMERAS, as_task, draft_of
 from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
@@ -158,6 +158,17 @@ def test_draft_is_not_a_way_into_a_module_that_is_off(
 
     with pytest.raises(ResultTurnedOffError):
         commands.finish_draft(as_(boss()), draft_id=draft.pk, version=1, into=into)
+
+    draft.refresh_from_db()
+    assert draft.state == DraftState.OPEN
+
+
+def test_draft_is_not_a_way_into_tasks_that_are_off() -> None:
+    draft = draft_of(boss())
+    turn("tasks", on=False, user=boss())
+
+    with pytest.raises(ResultTurnedOffError):
+        commands.finish_draft(as_(boss()), draft_id=draft.pk, version=1, into=as_task(boss()))
 
     draft.refresh_from_db()
     assert draft.state == DraftState.OPEN

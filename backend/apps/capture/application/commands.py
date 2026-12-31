@@ -76,8 +76,8 @@ def change_draft(ctx: Context, *, draft_id: UUID, version: int, draft: DraftData
         raise DraftUnchangedError
     for name in changed:
         setattr(changing, name, wanted[name])
-    # why: whoever has already been reminded hears again only when a customer starts to wait.
-    if "waits_today" in changed and (changing.waits_today or changing.remind_at):
+    # why: only a customer who starts to wait brings a reminder; one who stops moves nothing.
+    if "waits_today" in changed and changing.waits_today:
         plan_reminder(ctx, changing)
     save_change(changing)
     ctx.record(DRAFT_CHANGED.name, subject=_ref(changing), data={"fields": sorted(changed)})
