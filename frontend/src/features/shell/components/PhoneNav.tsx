@@ -9,18 +9,19 @@ import { useCapture } from "@/features/capture/components/CaptureProvider";
 import { texts as capture } from "@/features/capture/texts";
 import { ScreenIcon } from "@/features/menu/components/ScreenIcon";
 import { useMenu } from "@/features/menu/hooks/useMenu";
-import { isAt, moduleScreens, type Screen, START } from "@/features/menu/lib/screens";
+import { isAt, homeOf, moduleScreens, type Screen } from "@/features/menu/lib/screens";
 
 import { texts } from "../texts";
 
 const FROM_MENU = 2;
 
-/** Pasek na dole telefonu: start, dwa pierwsze ekrany osoby, reszta pod „Więcej”, a w środku zapis. */
+/** Pasek na dole telefonu: „Dziś” albo start, dwa pierwsze ekrany osoby, reszta pod „Więcej”, a w środku zapis. */
 export function PhoneNav() {
   const { data: menu } = useMenu();
   const { canCapture, open } = useCapture();
+  const home = homeOf(menu);
   const screens = moduleScreens(menu)
-    .filter(({ path }) => path !== START.path)
+    .filter(({ path }) => path !== home.path)
     .slice(0, FROM_MENU);
   return (
     <nav
@@ -28,7 +29,7 @@ export function PhoneNav() {
       className="surface-glass fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-pill p-1 tablet:hidden"
     >
       <ul className="flex">
-        <Tab path={START.path} label={texts.phone.start}>
+        <Tab path={home.path} label={home.label}>
           <House aria-hidden className="size-5" />
         </Tab>
         {screens.slice(0, 1).map((screen) => (

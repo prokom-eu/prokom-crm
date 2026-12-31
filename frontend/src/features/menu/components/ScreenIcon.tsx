@@ -29,6 +29,7 @@ const AREAS: Record<AreaCode, LucideIcon> = {
 /** Ekrany z dolnego paska telefonu: tam sam znak obszaru powtarzałby się obok siebie. */
 const SCREENS: Record<string, LucideIcon> = {
   "/": House,
+  "/dzis": House,
   "/konto": UserRound,
   "/wyglad": Palette,
   "/sprawy": FolderOpen,

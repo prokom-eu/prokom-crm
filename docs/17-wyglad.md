@@ -152,6 +152,8 @@ Przy równej pilności wcześniejszy termin jest wyżej. Rzecz, która czeka z d
 
 Ekran pokazuje jedną najpilniejszą sprawę jako kartę główną z licznikiem czasu, kolejne cztery jako kafle i resztę jako listę. Czytnik ekranu dostaje zwykłą listę w tej samej kolejności. „Działa” piszemy tylko o sprzęcie, który nadzorujemy; w innym razie „bez zgłoszeń”.
 
+Plansza `Main` pokazuje pilność jako góry, a `Teren` osobny ekran jednej sprawy. U nas pilność to karta główna z licznikiem i kolejność listy, bo góry nie mówią nic czytnikowi i nie mieszczą długich nazw. Na telefonie karta główna z jednym dużym przyciskiem jest na górze tego samego ekranu.
+
 Kafle z kwotami (zysk, należności, cel) są na planszy `Main` pokazane jako możliwość. W fali 1A ekran Dziś nie pokazuje kwot. Kafel z kwotą wchodzi w 1B, jest domyślnie wyłączony i wymaga prawa.
 
 ## 7. Plansza → krok
