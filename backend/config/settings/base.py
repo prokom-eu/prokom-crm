@@ -157,6 +157,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "AddressKind": "apps.customers.domain.cards.AddressKind",
         "BusinessLine": "core.domain.lines.BusinessLine",
+        "CaseLayout": "apps.cases.domain.screen.CaseLayout",
+        "CaseWhose": "apps.cases.domain.screen.CaseWhose",
         "CaseKind": "apps.cases.domain.progress.CaseKind",
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",
