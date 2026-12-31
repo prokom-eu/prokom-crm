@@ -26,7 +26,7 @@ const choices = [
 
 /** Szkic kończy się na trzy sposoby: dokończony, oddany komuś albo odrzucony z powodem. */
 export const DraftActions = ({ draft }: { draft: Draft }) => (
-  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-hairline pt-3">
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline pt-3">
     <FinishDraft draft={draft} />
     <Change draft={draft} />
     <HandOver draft={draft} />

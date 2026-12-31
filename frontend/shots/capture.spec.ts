@@ -7,7 +7,7 @@ test("Szybki zapis i lista do uzupełnienia", async ({ page, context }) => {
   test.slow();
   await logIn(page.request, await personWithPhone({ role: "OWNER", name: "Olga Próbna" }));
   await page.goto("/szybko");
-  const open = page.getByRole("button", { name: "Szybki zapis" });
+  const open = page.getByRole("button", { name: /^Szybk/ });
   const save = async (text: string, waits = false) => {
     await open.click();
     await page.getByLabel("Kto i czego potrzebuje").fill(text);

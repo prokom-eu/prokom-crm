@@ -14,7 +14,7 @@ const card = (page: Page, text: string) =>
 
 async function capture(page: Page, text: string) {
   await page.goto("/szybko");
-  await page.getByRole("button", { name: "Szybki zapis" }).click();
+  await page.getByRole("button", { name: "Szybko" }).click();
   await page.getByLabel("Kto i czego potrzebuje").fill(text);
   await page.getByRole("button", { name: "Zapisz" }).click();
   await expect(card(page, text)).toBeVisible();

@@ -69,6 +69,6 @@ export const drafts = async (name = "Do uzupełnienia") =>
 
 /** Okno otwarte przyciskiem z karty szkicu. */
 export async function openDialog(name: string, list?: string) {
-  fireEvent.click(await (await drafts(list)).findByRole("button", { name }));
+  fireEvent.click(await (await drafts(list)).findByRole("button", { name, busy: false }));
   return within(await screen.findByRole("dialog"));
 }
