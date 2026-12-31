@@ -10,17 +10,19 @@ from apps.offers.application.commands import (
     edit_offer,
     reject_offer,
     send_unapproved,
+    set_deputy,
     withdraw_approval,
 )
 from apps.offers.application.errors import OfferChangedError
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Approval, Offer, OfferLine, UnapprovedSend
+from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferLine, UnapprovedSend
 from apps.offers.tests.builders import offer, saying, sent, typed, waiting
 from core.auth.tests.builders import staff
 from core.events.models import Event
 from core.permissions.roles import Role
-from tests.company import as_, boss
+from tests.company import as_, boss, seller
+from tests.goods import TODAY
 from tests.parallel import at_the_same_moment
 from tests.work import new_case, why_won
 
@@ -105,3 +107,17 @@ def test_owner_decides_and_somebody_sends_without_them_at_once_and_it_goes_out_o
     is_without = results[1] is None
     assert UnapprovedSend.objects.count() == is_without
     assert Approval.objects.get().decision == ("BYPASSED" if is_without else "APPROVED")
+
+
+def test_owner_who_names_two_deputies_at_once_has_one() -> None:
+    owner, people = boss(), [seller(), seller(email="piotr@example.test")]
+
+    results = at_the_same_moment(
+        *[
+            lambda person=person: set_deputy(as_(owner), person_id=person.pk, last_day=TODAY)
+            for person in people
+        ]
+    )
+
+    assert ApprovalDelegate.objects.count() == len(set(results)) == 2
+    assert ApprovalDelegate.objects.filter(ended_at=None).count() == 1

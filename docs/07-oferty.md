@@ -96,6 +96,7 @@ Jak to działa w systemie:
 - Dopóki oferta jest u właściciela, pisze w niej tylko on albo zastępca („Popraw sam”). Zespół może ją cofnąć.
 - „Zatwierdź i wyślij” to dziś zatwierdzenie i oznaczenie jako wysłana. Mail z PDF i linkiem dochodzi w kroku 1.16.
 - Zastępstwo zaczyna się w dniu ustawienia i obejmuje cały ostatni dzień, najwyżej 60 dni. Zastępca zatwierdza oferty swoich linii. Zatwierdza osobnym kliknięciem, także własną ofertę, bo właściciel czyta potem te decyzje. Każdy z prawem `offers.approve` może zastępstwo zakończyć.
+- Wskazanie zastępcy oddaje prawo zatwierdzania, więc wymaga świeżego potwierdzenia tożsamości, a wiadomość dostają zastępca i wszyscy właściciele, także ten, który je ustawił. Zakończenie potwierdzenia nie wymaga, bo tylko odbiera prawo. Zastępstwo przestaje działać także wtedy, gdy osoba, która je ustawiła, straci konto albo prawo `offers.approve`.
 - **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Dziś istnieje pierwsza droga; link i PDF z kroku 1.16 muszą ją wywołać (`WayOut.LINK`, `WayOut.CLEAN_PDF`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
 
 ### Wysłanie bez szefa
@@ -124,14 +125,14 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 | po terminie | przypomnienie co 30 minut pracy | oferta na górze ekranu Dziś, na czerwono |
 
 - Liczymy w godzinach pracy firmy, chyba że klient podał konkretną godzinę.
-- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, oraz przy nowej wersji, liczymy obietnicę linii od teraz. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
-- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz.
+- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, liczymy obietnicę linii od teraz. Przy nowej wersji zawsze od teraz, bo pierwsza obietnica dotyczyła pierwszej oferty. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
+- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz. O ofercie w zamkniętej sprawie nie przypomina.
 - Gdy przy wysłaniu do właściciela zostało mniej niż 15 minut, kroki, które minęły, łączą się w jedno powiadomienie.
 - Wartości 15 i 5 minut są w Ustawieniach (`offers.decision_soon_minutes`, `offers.decision_last_minutes`).
 - Kroki liczy `domain/countdown.py`, a `remind_due` w `application/schedule.py` zapisuje zdarzenie `offer.decision.due`. Uruchamianie co minutę czeka na wzór zadań według zegara (`16`, S107).
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` widzi te ostrzeżenia bez kwot i tylko wtedy, gdy oferta jest u właściciela albo już zatwierdzona. Przy pisaniu i w podglądzie nie dostaje ich wcale: zmieniając cenę, odczytałaby z nich dokładny zakup (`16`, S64). Dotyczy to też zastępcy bez tego prawa, bo może poprawiać ofertę, która czeka.
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` nigdy nie dowiaduje się, że cena jest poniżej zakupu: ani na ekranie, ani w podglądzie, ani w błędzie, ani w powiadomieniu. Takie ostrzeżenie porównuje wpisaną cenę z kosztem, więc jeden produkt dodany wiele razy z różnymi cenami zdradza zakup co do grosza. Dostaje tylko dwa ostrzeżenia, które od ceny nie zależą: brak ceny zakupu i stara cena zakupu. I to dopiero wtedy, gdy oferta jest u właściciela (zastępca, który może ją wtedy poprawiać, po zatwierdzeniu) albo już zatwierdzona (`16`, S64). Nowe ostrzeżenie jest dla takiej osoby ukryte, dopóki ktoś nie dopisze go do `TELLS_NO_COST` w `domain/pricing.py`.
 
 ### Dwie osoby nad jedną ofertą
 
@@ -202,7 +203,7 @@ Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią co�
 - Zapis podaje `version` oferty z ekranu. Gdy ktoś zapisał wcześniej, drugi zapis jest odmową (409) i nic nie nadpisuje, a odpowiedź niesie w `current` to, co jest teraz zapisane.
 - Nowa pozycja z katalogu bierze nazwę, jednostkę, stawkę VAT, parametry, a usługa także opis i cenę z Cennika. To, co ktoś wpisał, ma pierwszeństwo. Od zapisu pozycja żyje sama: zmiana w katalogu jej nie rusza.
 - Koszt kopiuje się z katalogu zawsze, także gdy pozycję dodaje osoba bez prawa do kosztów: ona go nie widzi, a właściciel zna zysk. Nazwa hurtowni się nie kopiuje, wpisuje ją osoba z prawem. Zakup w innej walucie kopiuje się jako nieznany (`16`, S103).
-- Osoba bez `offers.view_cost` dostaje odpowiedź bez pól kosztu, ostrzeżeń i zysku (nie ma ich wcale, a nie są puste), także w podglądzie i przy konflikcie, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
+- Osoba bez `offers.view_cost` dostaje odpowiedź bez pól kosztu, ostrzeżeń i zysku (nie ma ich wcale, a nie są puste; dwa ostrzeżenia, które nie zależą od ceny, opisuje §3), także w podglądzie i przy konflikcie, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
 - Klient oferty nie zmienia się sam, gdy ktoś zmieni klienta sprawy. Karta mówi o tym (`customer_changed`), a zapis przenosi ofertę na klienta sprawy tylko wtedy, gdy osoba wyraźnie to zaznaczy (`takes_customer_of_case`). Zapisuje wtedy treść, którą ma na ekranie, więc widzi wstęp przed zmianą. Połączone karty to nadal ten sam klient.
 - Ważność to najwyżej rok od dnia zapisu.
 - Ekran odsyła koszt przy każdym zapisie, więc ta sama kwota nie odświeża daty zakupu. Odświeża ją zaznaczenie „sprawdzone dziś” (`is_checked`) albo inna kwota.

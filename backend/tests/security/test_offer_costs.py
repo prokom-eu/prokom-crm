@@ -1,8 +1,11 @@
 """What we pay and earn stays with those who may see it (docs/07 §2, KA 5 of step 1.14)."""
 
 import logging
+from dataclasses import replace
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 import time_machine
@@ -274,56 +277,88 @@ def test_life_of_an_offer_shows_no_cost_either() -> None:
         assert secret not in seen
 
 
-def test_warnings_without_amounts_come_only_when_the_owner_has_the_offer() -> None:
-    """KA 10 of step 1.15. With a price that can still be changed they would tell the cost (S64)."""
+def _prices_around_the_cost(thing: UUID, person: StaffUser) -> VersionData:
+    """The same product five times: far below, a grosz below, at, a grosz above and far above."""
+    prices = ("1.00", "123.44", PAID, "123.46", "9999.00")
+    return saying(*[copied(thing, price) for price in prices], issuer_id=person.pk)
+
+
+def _warned(person: StaffUser, known: Offer) -> set[tuple[LineWarning, ...] | None]:
+    """One value means that the price which somebody types changes nothing in the warnings."""
+    shown = card(person, known)
+    assert hides(shown.content)
+    return {line.warnings for line in lines_of(shown)}
+
+
+@pytest.mark.parametrize(
+    ("since", "expected"),
+    [(TODAY, ()), (TODAY - timedelta(days=31), (LineWarning.OLD_PURCHASE_PRICE,))],
+)
+def test_warnings_never_depend_on_the_price_that_somebody_types(
+    since: date, expected: tuple[LineWarning, ...]
+) -> None:
+    """KA 10 of step 1.15 and S64: many prices of one product at once would tell the exact cost."""
     known, person = offer(), anna()
-    below = typed(price="100.00", costs=COSTS)
-    write(boss(), known, saying(below))
+    write(person, known, _prices_around_the_cost(priced(PAID, since).pk, person))
+    assert _warned(person, known) == {None}
 
-    def warned() -> list[object]:
-        return [line.warnings for line in lines_of(card(person, known))]
-
-    assert warned() == [None]
     ask_approval(as_(person), offer_id=known.pk, version=2)
-    waiting = card(person, known)
-    assert (warned(), hides(waiting.content)) == ([(LineWarning.BELOW_PURCHASE,)], True)
+    assert _warned(person, known) == {expected}
     approve_offer(as_(boss()), offer_id=known.pk, version=3)
-    assert warned() == [(LineWarning.BELOW_PURCHASE,)]
-    # An approved offer may be changed, so counting it anew says nothing.
-    kept = saying(again(lines_of(waiting)[0]))
-    assert [
-        line.warnings for line in preview(person, known.pk, kept, day=TODAY).variants[0].lines
-    ] == [None]
+    assert _warned(person, known) == {expected}
 
-    written = write(person, known, saying(again(lines_of(waiting)[0], unit_price=pln("123.44"))))
-
-    assert written.row.state == OfferState.DRAFT
-    assert warned() == [None]
+    # Whoever may see the costs still gets the difference.
+    seen = [line.costs.warnings for line in lines_of(card(boss(), known)) if line.costs]
+    assert [LineWarning.BELOW_PURCHASE in one for one in seen] == [True, True, False, False, False]
 
 
-def test_answer_with_the_owner_names_the_warning_and_no_cost() -> None:
-    known = offer()
+def test_missing_cost_is_told_without_amounts_once_the_owner_has_the_offer() -> None:
+    known, person = offer(), anna()
+    write(boss(), known, saying(typed()))
+    assert _warned(person, known) == {None}
+
+    ask_approval(as_(boss()), offer_id=known.pk, version=2)
+
+    assert _warned(person, known) == {(LineWarning.NO_PURCHASE_PRICE,)}
+
+
+def test_answer_with_the_owner_says_nothing_about_a_price_below_the_cost() -> None:
+    known, person = offer(), anna()
     write(boss(), known, saying(typed(price="100.00", costs=COSTS)))
     ask_approval(as_(boss()), offer_id=known.pk, version=2)
 
     with time_machine.travel(NOW, tick=False):
-        shown = Panel(anna()).read(f"/{known.pk}")
+        panel = Panel(person)
+        shown = panel.read(f"/{known.pk}")
+        late = panel.ask("post", f"/{known.pk}/approval/withdraw", {"version": 1})
 
-    assert shown.json()["content"]["variants"][0]["lines"][0]["warnings"] == ["BELOW_PURCHASE"]
-    for secret in (*SECRETS, "cost", "supplier", "profit", "margin"):
-        assert secret not in shown.content.decode()
+    assert shown.json()["content"]["variants"][0]["lines"][0]["warnings"] == []
+    assert late.status_code == 409
+    for answer in (shown, late):
+        for secret in (*SECRETS, "BELOW_PURCHASE", "cost", "supplier", "profit", "margin"):
+            assert secret not in answer.content.decode()
 
 
-def test_deputy_without_costs_who_may_write_gets_no_warning_to_try_prices_against() -> None:
-    """A deputy corrects an offer that waits, so a warning would tell the cost try by try (S64)."""
+def test_deputy_without_costs_learns_nothing_from_approving_and_changing_the_price() -> None:
+    """A deputy decides alone, so nobody would notice a price tried again and again (S64)."""
     known, person = offer(), anna()
     write(boss(), known, saying(typed(price="100.00", costs=COSTS)))
-    ask_approval(as_(boss()), offer_id=known.pk, version=2)
-    assert lines_of(card(person, known))[0].warnings == (LineWarning.BELOW_PURCHASE,)
-
     set_deputy(as_(boss()), person_id=person.pk, last_day=TODAY)
-    line = again(lines_of(card(person, known))[0], unit_price=pln("99.00"))
-    tried = write(person, known, saying(line))
+    seen: set[tuple[LineWarning, ...] | None] = set()
+    after: set[tuple[LineWarning, ...] | None] = set()
 
-    assert tried.row.state == OfferState.WAITING
-    assert (lines_of(tried)[0].warnings, hides(tried.content)) == (None, True)
+    for price in ("123.44", "123.46"):
+        line = again(lines_of(card(person, known))[0], unit_price=pln(price))
+        write(person, known, saying(line))
+        known.refresh_from_db()
+        ask_approval(as_(person), offer_id=known.pk, version=known.version)
+        seen |= _warned(person, known)
+        # Corrected while it waits, as only an approver may.
+        write(person, known, saying(replace(line, quantity=Decimal(2))))
+        known.refresh_from_db()
+        assert known.state == OfferState.WAITING
+        seen |= _warned(person, known)
+        approve_offer(as_(person), offer_id=known.pk, version=known.version)
+        after |= _warned(person, known)
+
+    assert (seen, after) == ({None}, {()})

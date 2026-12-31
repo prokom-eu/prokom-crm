@@ -70,14 +70,15 @@ from apps.offers.application.writing import (
     customer_changed,
     locked_offer,
     move,
+    new_answer_due,
     new_offer,
     newest_version,
     offer_for_change,
     open_case,
-    promised_answer,
     ref,
     require_complete,
     require_in_force,
+    require_open_case,
     require_sent_once,
     save_change,
     save_content,
@@ -392,8 +393,8 @@ def withdraw_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     human_only=True,
 )
 def approve_offer(ctx: Context, *, offer_id: UUID, version: int) -> None:
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     question = waiting_question(offer)
     require_complete(person, offer, question.version, now)
     decide(question, Decision.APPROVED, person, now)
@@ -413,8 +414,8 @@ def approve_offer(ctx: Context, *, offer_id: UUID, version: int) -> None:
 def approve_and_send(ctx: Context, *, offer_id: UUID, version: int) -> None:
     """One event, the same as of any other sending; it says that the decision came with it."""
     ctx.require_right(OFFERS_SEND)
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     decide(waiting_question(offer), Decision.APPROVED, person, now)
     _send(ctx, offer, "WITH_SENDING")
 
@@ -428,8 +429,8 @@ def approve_and_send(ctx: Context, *, offer_id: UUID, version: int) -> None:
     human_only=True,
 )
 def return_offer(ctx: Context, *, offer_id: UUID, version: int, note: str) -> None:
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     question = waiting_question(offer)
     if not (remark := text_of(note, longest=LONGEST_REMARK)):
         raise OfferNoteMissingError
@@ -544,6 +545,7 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
     """Each step once. After the deadline the offer still waits: nothing here sends it."""
     offer = locked_offer(ctx, offer_id)
     question = waiting_question(offer)
+    require_open_case(offer)
     reached = reached_step(offer, question, ctx.clock.now())
     if offer.answer_due_at is None or reached.order <= told_step(question).order:
         raise NothingToTellError
@@ -575,6 +577,8 @@ def set_deputy(ctx: Context, *, person_id: UUID, last_day: date) -> UUID:
     if person is None or not has_permission(person, OFFERS_EDIT):
         raise DeputyError
     now = ctx.clock.now()
+    # Two at once would not see each other, and both people could approve.
+    StaffUser.objects.select_for_update(no_key=True).get(pk=owner.pk)
     ApprovalDelegate.objects.filter(set_by=owner, ended_at=None).update(ended_at=now)
     added = ApprovalDelegate.objects.create(
         person=person, first_day=today, last_day=last_day, set_by=owner, set_at=now
@@ -646,8 +650,8 @@ def start_version(ctx: Context, *, offer_id: UUID, version: int) -> None:
         created_at=now,
     )
     save_content(new, copied(old, new, day=today, same_customer=same_customer))
-    # The customer waits again.
-    offer.answer_due_at = promised_answer(OfferKind(offer.kind), case, now)
+    # The customer waits again. The promise of the case was about the first offer, so it is over.
+    offer.answer_due_at = new_answer_due(OfferKind(offer.kind), case.line, now)
     offer.answer_due_is_exact = False
     save_change(offer)
     _record(ctx, VERSION_ADDED.name, offer, version=new.number)
@@ -768,6 +772,7 @@ def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
 
 
 def _approver(ctx: Context) -> StaffUser:
+    """Asked once the offer is locked: while it was not, somebody may have ended the deputy."""
     person = ctx.require_person()
     require_approver(person, company_day(ctx.clock.now()))
     return person

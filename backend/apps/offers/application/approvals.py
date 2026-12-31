@@ -27,7 +27,9 @@ def decide(
 ) -> Approval:
     question.decision, question.note = decision, note
     question.decided_by, question.decided_at = person, now
-    question.as_deputy = decision != Decision.WITHDRAWN and is_deputy(person, company_day(now))
+    # The owner reads these after coming back. Sending without a decision is on a list of its own.
+    is_decided = decision in {Decision.APPROVED, Decision.RETURNED}
+    question.as_deputy = is_decided and is_deputy(person, company_day(now))
     question.save()
     return question
 
