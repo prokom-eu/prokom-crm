@@ -21,7 +21,7 @@ from tests.work import draft_of, led_by
 
 pytestmark = pytest.mark.django_db
 WORD = "Pensjonat"
-SECRET = "Hurtowniazmyslona"
+HIDDEN = "Hurtowniazmyslona"
 
 
 def everything(anna: StaffUser) -> dict[str, Customer | Case | Draft]:
@@ -93,14 +93,14 @@ def test_a_hit_does_not_give_away_what_is_only_on_the_card() -> None:
     """A hit on a note or a reason would say what somebody has written there (S44)."""
     anna = seller()
     known = everything(anna)
-    Customer.objects.filter(pk=known["customer"].pk).update(how_to_talk=SECRET)
+    Customer.objects.filter(pk=known["customer"].pk).update(how_to_talk=HIDDEN)
     Case.objects.filter(pk=known["case"].pk).update(
-        description=SECRET, next_step=SECRET, estimated_net="98765.43"
+        description=HIDDEN, next_step=HIDDEN, estimated_net="98765.43"
     )
 
     panel = Panel(anna, "/api/v1")
     assert asked(panel, WORD) == set(known)
-    assert asked(panel, SECRET) == set()
+    assert asked(panel, HIDDEN) == set()
     assert asked(panel, "98765") == set()
 
 
@@ -113,10 +113,10 @@ def test_text_stays_out_of_the_logs_and_of_the_address(monkeypatch: pytest.Monke
     monkeypatch.setattr(handler, "stream", output)
     monkeypatch.setattr(logging.getLogger(), "level", logging.DEBUG)
 
-    panel.ask("post", "/search", {"text": SECRET})
-    refused = panel.ask("post", "/search", {"text": SECRET * 20})
+    panel.ask("post", "/search", {"text": HIDDEN})
+    refused = panel.ask("post", "/search", {"text": HIDDEN * 20})
 
     assert refused.status_code == 400
-    assert SECRET not in refused.content.decode()
-    assert SECRET not in output.getvalue()
-    assert panel.read(f"/search?text={SECRET}").status_code == 405
+    assert HIDDEN not in refused.content.decode()
+    assert HIDDEN not in output.getvalue()
+    assert panel.read(f"/search?text={HIDDEN}").status_code == 405
