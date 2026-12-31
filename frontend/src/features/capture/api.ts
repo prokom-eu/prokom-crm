@@ -50,3 +50,27 @@ export const server: Server = {
 /** Do dokończenia przeze mnie: najpierw tam, gdzie klient czeka dziś. */
 export const fetchDrafts = (asking: Asking = { isInBackground: false }) =>
   answerOf(api.GET("/api/v1/drafts", within(NOTE_TIME, asking)));
+
+/** Tylko dla właścicieli systemu: czego nikt nie dokończył od trzech dni. */
+export const fetchForgotten = () => answerOf(api.GET("/api/v1/drafts/forgotten"));
+
+const at = (id: string) => ({ path: { id } });
+
+export const finishDraft = (id: string, body: Schemas["FinishedDraft"], key: string) =>
+  answerOf(api.POST("/api/v1/drafts/{id}/finish", { params: { ...at(id), ...once(key) }, body }));
+
+export const changeDraft = (id: string, body: Schemas["ChangedDraft"]) =>
+  answerOf(api.PUT("/api/v1/drafts/{id}", { params: at(id), body }));
+
+export const rejectDraft = (id: string, body: Schemas["Rejection"]) =>
+  answerOf(api.POST("/api/v1/drafts/{id}/reject", { params: at(id), body }));
+
+export const handOver = (id: string, holder_id: string) =>
+  answerOf(api.PUT("/api/v1/drafts/{id}/holder", { params: at(id), body: { holder_id } }));
+
+export const fetchHolders = async () => (await answerOf(api.GET("/api/v1/drafts/holders"))).holders;
+
+export const fetchReminderHour = () => answerOf(api.GET("/api/v1/drafts/reminder-hour"));
+
+export const changeReminderHour = (hour: string) =>
+  answerOf(api.PUT("/api/v1/drafts/reminder-hour", { body: { at: hour } }));

@@ -1,59 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Providers } from "@/app/providers";
-import { fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
-import { ME } from "@/features/shell/__tests__/openShell";
+import { refuse } from "@/features/auth/__tests__/fakeApi";
 
-import { CaptureProvider } from "../components/CaptureProvider";
-import { DraftsScreen } from "../components/DraftsScreen";
-import { Opener, SAVE, save, WITH_CAPTURE, write } from "./openCapture";
+import { SAVE, save, write } from "./openCapture";
+import { DRAFT, drafts, LIST, openDrafts, page } from "./openDrafts";
 
 vi.mock("../storage", () => import("./fakeStore"));
-vi.mock("next/navigation", () => ({ usePathname: () => "/szybko" }));
-
-const LIST = "GET drafts";
-const DRAFT = {
-  id: "d1",
-  version: 1,
-  state: "OPEN",
-  text: "Pan z pensjonatu chce kamery",
-  phone: "600 000 000",
-  waits_today: true,
-  captured_at: "2026-12-30T09:00:00Z",
-  author_id: ME.id,
-  author_name: "Anna Testowa",
-  holder_id: ME.id,
-  holder_name: "Anna Testowa",
-  reason: "",
-  result: null,
-  files: [{ id: "f1", name: "wizytowka.jpg", media_type: "image/jpeg" }],
-  missing: ["CONTACT"],
-  nips: ["1234563218"],
-  phones: ["+48600000000"],
-  customers: [{ id: "k1", name: "Pensjonat Zmyślony" }],
-};
-const page = (...drafts: object[]) => ({ drafts, has_more: false });
-
-function openDrafts(answers: Parameters<typeof fakeApi>[0] = {}) {
-  const api = fakeApi({
-    "GET menu": WITH_CAPTURE,
-    "GET auth/me": ME,
-    [LIST]: page(DRAFT),
-    ...answers,
-  });
-  render(
-    <Providers>
-      <CaptureProvider>
-        <Opener />
-        <DraftsScreen />
-      </CaptureProvider>
-    </Providers>,
-  );
-  return api;
-}
-
-const drafts = async () => within(await screen.findByRole("list", { name: "Do uzupełnienia" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/szybko",
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 describe("lista „Do uzupełnienia”", () => {
   it("pokazuje treść, czego brakuje i co trzeba sprawdzić", async () => {

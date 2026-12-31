@@ -23,6 +23,8 @@ export const queryKeys = {
   customerTimeline: (id: string) => ["customers", "timeline", id],
   /** Szkice „Do uzupełnienia”. */
   drafts: ["drafts"],
+  draftsForgotten: ["drafts", "forgotten"],
+  draftHolders: ["draft-holders"],
   duplicates: (customer?: string) => ["customers", "duplicates", customer],
   enrollment: ["auth", "enrollment"],
   inbox: ["notifications"],
@@ -32,5 +34,6 @@ export const queryKeys = {
   preferences: ["me", "preferences"],
   product: (id: string) => ["catalog", "product", id],
   products: (text: string) => ["catalog", "products", text],
+  reminderHour: ["reminder-hour"],
   services: ["catalog", "services"],
 } as const;

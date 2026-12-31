@@ -182,6 +182,7 @@ Zasady:
 - Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
 - Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
+- Okno „Dokończ” pokazuje obok pola cały tekst i zdjęcia szkicu, a przy rozpoznanym numerze i NIP pisze „sprawdź”. Klienta zawsze wskazuje człowiek. Zmiana rodzaju albo klienta nie kasuje tego, co już wpisane. Zadanie i klient nie mają opisu, więc okno mówi, że reszta tekstu tam nie przejdzie (S88).
 - Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
 - Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
 - Przypomnienie przychodzi raz, do osoby, która ma szkic: tego dnia, w którym szkic do niej trafił, o jej godzinie (na start 16:00). Po tej godzinie: następnego dnia roboczego. „Klient czeka dziś” przypomina po godzinie od zapisania, a gdy godzina osoby jest wcześniej, to o niej. Zmiana godziny działa od następnego szkicu.

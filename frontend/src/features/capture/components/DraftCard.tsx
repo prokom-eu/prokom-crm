@@ -1,4 +1,3 @@
-import { Paperclip } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,6 +8,7 @@ import { StatusBadge } from "@/shared/ui/StatusBadge";
 
 import type { Draft } from "../api";
 import { texts } from "../texts";
+import { DraftFiles } from "./DraftFiles";
 
 const { list } = texts;
 /** Jeden numer u wielu klientów to zwykle recepcja albo pomyłka: cała lista by nie pomogła. */
@@ -68,19 +68,7 @@ export function DraftCard({ draft, children }: { draft: Draft; children?: ReactN
             </p>
           </div>
         )}
-        {files.length > 0 && (
-          <ul aria-label={texts.photos} className="flex flex-wrap gap-x-5">
-            {files.map(({ id, name }) => (
-              <li key={id} className="min-w-0">
-                {/* Serwer zawsze oddaje plik do pobrania, nigdy jako stronę. */}
-                <a href={`/api/v1/files/${id}`} download className={LINK}>
-                  <Paperclip aria-hidden className="size-4 shrink-0" />
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DraftFiles files={files} />
         {children}
       </Card>
     </li>
