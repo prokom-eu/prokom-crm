@@ -75,7 +75,7 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | poprawianie parametrów produktu na ekranie (dziś zostają takie, jak w pliku) | gdy ktoś poprosi o zmianę parametru, którego nie da się poprawić w pliku katalogu |
 | wynik szukania w katalogu zostaje po powrocie z karty produktu (tekst w adresie) | gdy handlowcy zgłoszą, że wpisują drugi raz to samo |
 | nowa stawka usługi ostrzega, gdy ktoś zmienił ją w tym samym czasie (`version` w API stawki) | gdy stawki zacznie ustalać więcej niż jedna osoba |
-| limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | razem z kolejką bez zasięgu (krok 1.8) |
+| limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | kolejka Szybkiego zapisu już go ma (1.8); reszta panelu, gdy ktoś zgłosi zawieszone okno |
 | suma kwot przy etapie na tablicy spraw (liczy serwer, nie ekran) | gdy sprawy mają wpisane wartości i ktoś o nią zapyta |
 | wybór kolumn na liście spraw | gdy ktoś powie, której kolumny nie potrzebuje |
 | historia sprawy na jej karcie: kto i kiedy zmienił etap, opiekuna albo dane (dziennik ją ma, brakuje adresu API) | razem z pytaniem S70 (b) |

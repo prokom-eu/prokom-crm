@@ -113,7 +113,7 @@ W fali 1A stanowisko wybiera układ z ekranów, które już istnieją (krok 1.19
 
 ### Telefon
 
-Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
+Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej, a przycisk zapisu jest w środku. Kto nie ma Szybkiego zapisu, nie widzi przycisku. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
 
 ### Strefy i wejście
 

@@ -7,7 +7,9 @@ export function fakeApi(answers: Record<string, Answer | Answer[]>) {
   const sent: { call: string; body: unknown; key: string | null; query: string }[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     const call = `${request.method} ${new URL(request.url).pathname.replace("/api/v1/", "")}`;
-    const text = await request.text();
+    // Pliku z jsdom nie da się odczytać. Jego treść sprawdzają testy w przeglądarce.
+    const isFile = request.headers.get("Content-Type")?.startsWith("multipart/");
+    const text = isFile ? "" : await request.text();
     sent.push({
       call,
       body: text ? (JSON.parse(text) as unknown) : undefined,

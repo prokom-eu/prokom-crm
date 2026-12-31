@@ -171,6 +171,11 @@ Zasady:
 - Identyfikator z urządzenia to klucz idempotencji czynności `capture.save`. Ten sam szkic wysłany drugi raz zwraca pierwszy wynik; ten sam identyfikator z inną treścią jest odrzucany.
 - Szkic z kolejki pamięta chwilę napisania. Gdy zegar telefonu się myli (przyszłość albo ponad 60 dni wstecz), system bierze chwilę zapisu, a szkicu nie odrzuca. Trzy dni liczą się od napisania.
 - Numer telefonu zapisuje się tak, jak ktoś go wpisał, także z błędem. Telefony i NIP-y system znajduje w numerze i w tekście przy każdym odczycie; nie zapisuje ich przy szkicu. Rozpoznaje tylko zwykłe układy cyfr (np. `600 000 000`, `18 000 00 00`, `123-456-32-18`) i nie skleja numeru z liczbą obok: „600 000 00” i „3 kamery” to nie telefon. Klientów z tym numerem podaje tylko tych, których osoba może widzieć, i nigdy nie wybiera za człowieka.
+- Zapis jest oknem nad każdym ekranem, a nie osobnym adresem: bez zasięgu przeglądarka nie otworzyłaby następnej strony. Okno zamknięte przez pomyłkę pamięta tekst do końca wizyty w panelu.
+- Każdy zapis najpierw trafia do pamięci przeglądarki (IndexedDB), a dopiero potem na serwer. Znika stamtąd, gdy serwer potwierdzi tekst i wszystkie zdjęcia. Wysyła się sam: po wejściu do panelu, po powrocie sieci i co minutę. Przerwane wysyłanie zaczyna od tego, co jeszcze nie doszło.
+- Kolejka należy do osoby. Kto inny zaloguje się na tym samym urządzeniu, nie zobaczy cudzych zapisów i ich nie wyśle.
+- Zapis, którego serwer nie przyjął, zostaje na liście z powodem. Można spróbować jeszcze raz albo usunąć go z urządzenia, po potwierdzeniu.
+- Gdy przeglądarka nie pozwala nic zachować (okno prywatne), panel mówi, żeby nie zamykać strony.
 - Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
 - Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.

@@ -22,6 +22,8 @@ export const texts = {
   sendFeedback: "Wyślij uwagę",
   offline:
     "Nie ma internetu. Możesz czytać to, co jest na ekranie. Zapisywanie wróci razem z siecią.",
+  offlineWithCapture:
+    "Nie ma internetu. Możesz czytać to, co jest na ekranie, a Szybki zapis działa: wyśle się sam. Inne zmiany wrócą razem z siecią.",
   start: {
     title: (firstName: string | undefined) => (firstName ? `Dzień dobry, ${firstName}` : "Start"),
     lead: "Wszystko, co możesz dziś otworzyć.",

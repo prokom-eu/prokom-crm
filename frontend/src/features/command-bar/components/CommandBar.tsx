@@ -16,12 +16,14 @@ import { optionId, Results } from "./Results";
 
 interface Props {
   actions: Omit<Entry, "group">[];
+  /** Co zrobić z tekstem, do którego nic nie pasuje. */
+  otherwise?: ((text: string) => Omit<Entry, "group">) | undefined;
   /** Skróty obok pola. Okno wyników sięga do ich końca. */
   children?: ReactNode;
 }
 
 /** Pasek u góry: na razie przejście do ekranu i proste akcje (docs/22-pasek.md §3). */
-export function CommandBar({ actions, children }: Props) {
+export function CommandBar({ actions, otherwise, children }: Props) {
   const router = useRouter();
   const { data: menu } = useMenu();
   const screens = screensOf(menu).map<Entry>((screen) => ({
@@ -35,7 +37,10 @@ export function CommandBar({ actions, children }: Props) {
     },
   }));
   const all = [...screens, ...actions.map<Entry>((action) => ({ ...action, group: "actions" }))];
-  const { listId, input, isOpen, entries, chosen, run, open, close, field } = useCommandBar(all);
+  const { listId, input, isOpen, entries, chosen, run, open, close, field } = useCommandBar(
+    all,
+    otherwise && ((text) => ({ ...otherwise(text), group: "capture" })),
+  );
 
   return (
     <>

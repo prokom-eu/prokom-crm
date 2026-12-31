@@ -17,7 +17,7 @@ export const optionId = (listId: string, entry: Entry) => `${listId}-${entry.id}
 
 /** Okno pod paskiem. Fokus zostaje w polu, więc nic tu nie bierze go do siebie. */
 export function Results({ id, entries, chosen, onChoose }: Props) {
-  const groups = (["screens", "actions"] as const)
+  const groups = (["screens", "actions", "capture"] as const)
     .map((group) => ({ group, inside: entries.filter((entry) => entry.group === group) }))
     .filter(({ inside }) => inside.length > 0);
   return (

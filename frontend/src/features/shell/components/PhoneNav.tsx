@@ -1,21 +1,24 @@
 "use client";
 
-import { Ellipsis, House } from "lucide-react";
+import { Ellipsis, House, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useCapture } from "@/features/capture/components/CaptureProvider";
+import { texts as capture } from "@/features/capture/texts";
 import { ScreenIcon } from "@/features/menu/components/ScreenIcon";
 import { useMenu } from "@/features/menu/hooks/useMenu";
-import { isAt, moduleScreens, START } from "@/features/menu/lib/screens";
+import { isAt, moduleScreens, type Screen, START } from "@/features/menu/lib/screens";
 
 import { texts } from "../texts";
 
 const FROM_MENU = 2;
 
-/** Pasek na dole telefonu: start, dwa pierwsze ekrany osoby i reszta pod „Więcej”. */
+/** Pasek na dole telefonu: start, dwa pierwsze ekrany osoby, reszta pod „Więcej”, a w środku zapis. */
 export function PhoneNav() {
   const { data: menu } = useMenu();
+  const { canCapture, open } = useCapture();
   const screens = moduleScreens(menu)
     .filter(({ path }) => path !== START.path)
     .slice(0, FROM_MENU);
@@ -28,10 +31,25 @@ export function PhoneNav() {
         <Tab path={START.path} label={texts.phone.start}>
           <House aria-hidden className="size-5" />
         </Tab>
-        {screens.map((screen) => (
-          <Tab key={screen.path} path={screen.path} label={screen.label}>
-            <ScreenIcon screen={screen} className="size-5" />
-          </Tab>
+        {screens.slice(0, 1).map((screen) => (
+          <ScreenTab key={screen.path} screen={screen} />
+        ))}
+        {canCapture && (
+          <li className="flex flex-1 justify-center">
+            <button
+              type="button"
+              aria-label={capture.title}
+              onClick={() => {
+                open();
+              }}
+              className="press -mt-4 flex size-16 items-center justify-center rounded-pill bg-primary text-on-primary"
+            >
+              <Plus aria-hidden className="size-7" />
+            </button>
+          </li>
+        )}
+        {screens.slice(1).map((screen) => (
+          <ScreenTab key={screen.path} screen={screen} />
         ))}
         <Tab path="/wiecej" label={texts.phone.more}>
           <Ellipsis aria-hidden className="size-5" />
@@ -40,6 +58,12 @@ export function PhoneNav() {
     </nav>
   );
 }
+
+const ScreenTab = ({ screen }: { screen: Screen }) => (
+  <Tab path={screen.path} label={screen.label}>
+    <ScreenIcon screen={screen} className="size-5" />
+  </Tab>
+);
 
 function Tab({ path, label, children }: { path: string; label: string; children: ReactNode }) {
   const isCurrent = isAt(path, usePathname());
