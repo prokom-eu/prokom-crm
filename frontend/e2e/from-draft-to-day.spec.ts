@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { problemsOn } from "./support/accessibility";
+import { finishOf } from "./support/draft";
 import { brokenNumbers, overflowing } from "./support/layout";
 import { logIn, personWithPhone } from "./support/person";
 
@@ -34,7 +35,7 @@ test("zapis bez zasięgu staje się sprawą, a sprawa jest na ekranie Dziś", as
   await expect(draft).toBeVisible();
   await expect(page.getByText(/czekają na wysłanie/)).toBeHidden();
 
-  await draft.getByRole("button", { name: "Dokończ" }).tap();
+  await (await finishOf(draft)).tap();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "Instalacje", exact: true }).tap();
   await dialog.getByRole("radio", { name: "Uzupełnię później" }).tap();
