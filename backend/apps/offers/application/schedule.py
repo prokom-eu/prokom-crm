@@ -21,7 +21,7 @@ from apps.offers.application.errors import (
     OfferCaseClosedError,
     OfferStillValidError,
 )
-from apps.offers.application.expiring import ending_offers, outdated_offers
+from apps.offers.application.expiring import ending_offers, outdated_offers, unsent_offers
 from apps.offers.domain.states import OfferState, OfferStateError
 from apps.offers.models import Offer
 from core.actions.application.context import Context
@@ -38,9 +38,7 @@ def remind_due(ctx: Context) -> None:
     waiting = Offer.objects.filter(state=OfferState.WAITING, answer_due_at__isnull=False)
     in_order = waiting.order_by("answer_due_at").values_list("pk", flat=True)
     _each(in_order[:_MOST_AT_ONCE], lambda pk: remind_decision(ctx, offer_id=pk))
-    approved = Offer.objects.filter(state=OfferState.APPROVED).order_by("pk")
-    unsent = approved.values_list("pk", flat=True)
-    _each(unsent[:_MOST_AT_ONCE], lambda pk: remind_sending(ctx, offer_id=pk))
+    _each(unsent_offers()[:_MOST_AT_ONCE], lambda pk: remind_sending(ctx, offer_id=pk))
 
 
 def watch_validity(ctx: Context) -> None:

@@ -2,7 +2,6 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
-from apps.cases.application.work import case_for_rule
 from apps.offers.application.approvals import agreed_how, decide, waiting_question
 from apps.offers.application.content import (
     added,
@@ -17,6 +16,7 @@ from apps.offers.application.content import (
 from apps.offers.application.deadlines import (
     is_ending,
     is_long_unsent,
+    opens_sending,
     reached_step,
     tell,
     told_step,
@@ -31,7 +31,6 @@ from apps.offers.application.errors import (
     NothingToTellError,
     OfferAlreadyOpenedError,
     OfferAnswerDueError,
-    OfferCaseClosedError,
     OfferCommentEmptyError,
     OfferCustomerChangedError,
     OfferFrozenError,
@@ -372,7 +371,8 @@ def ask_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     reached = reached_step(offer, question, now)
     tell(question, reached)
     save_change(offer)
-    _record(ctx, APPROVAL_ASKED.name, offer, version=draft.number, step=reached.step)
+    late = opens_sending(Step.ASKED, reached.step)
+    _record(ctx, APPROVAL_ASKED.name, offer, version=draft.number, step=reached.step, **late)
 
 
 @command(
@@ -559,7 +559,8 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
     question = waiting_question(offer)
     require_open_case(offer)
     reached = reached_step(offer, question, ctx.clock.now())
-    if offer.answer_due_at is None or reached.order <= told_step(question).order:
+    told = told_step(question)
+    if offer.answer_due_at is None or reached.order <= told.order:
         raise NothingToTellError
     tell(question, reached)
     _record(
@@ -570,6 +571,7 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
         step=reached.step,
         count=reached.count,
         answer_due_at=offer.answer_due_at.isoformat(),
+        **opens_sending(told.step, reached.step),
     )
 
 
@@ -589,6 +591,7 @@ def remind_sending(ctx: Context, *, offer_id: UUID) -> None:
     approval = approvals_in_force(newest_version(offer)).get()
     if approval.unsent_told_at or not is_long_unsent(approval, now):
         raise NothingToTellError
+    require_open_case(offer)
     approval.unsent_told_at = now
     approval.save()
     _record(ctx, SENDING_DUE.name, offer, version=approval.version.number)
@@ -612,8 +615,7 @@ def remind_ending(ctx: Context, *, offer_id: UUID) -> None:
         version, company_day(ctx.clock.now())
     ):
         raise NothingToTellError
-    if not case_for_rule(offer.case_id).is_open:
-        raise OfferCaseClosedError
+    require_open_case(offer)
     offer.ending_told_for = version.number
     offer.save()
     valid_until_day = version.valid_until.isoformat()

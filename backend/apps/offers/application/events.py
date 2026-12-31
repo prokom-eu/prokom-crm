@@ -14,17 +14,22 @@ def _event(name: str, *fields: str) -> EventType:
 
 
 OFFER_CREATED = _event("offer.created", "kind", "line", "number", "copied_from")
-# `undone`: what has changed in an approved offer, so it needs another approval.
+# `undone`: what has changed in an approved offer, so it needs another approval; `approved_by`
+# says whose it was.
 # `line_id`: only one line was written.
-VERSION_CHANGED = _event("offer.version.changed", "version", "undone", "line_id")
+VERSION_CHANGED = _event("offer.version.changed", "version", "undone", "approved_by", "line_id")
 VERSION_SENT = _event("offer.version.sent", "version", "kind", "approval", "reason")
 VERSION_ADDED = _event("offer.version.added", "version")
-APPROVAL_ASKED = _event("offer.approval.asked", "version", "step")
+# `opens_sending`: the deadline is over and nobody has been told yet that the offer may go out
+# without the owner.
+APPROVAL_ASKED = _event("offer.approval.asked", "version", "step", "opens_sending")
 APPROVAL_WITHDRAWN = _event("offer.approval.withdrawn", "version")
 OFFER_APPROVED = _event("offer.approved", "version", "as_deputy")
 OFFER_RETURNED = _event("offer.returned", "version", "as_deputy")
 APPROVAL_OPENED = _event("offer.approval.opened", "version")
-DECISION_DUE = _event("offer.decision.due", "version", "step", "count", "answer_due_at")
+DECISION_DUE = _event(
+    "offer.decision.due", "version", "step", "count", "answer_due_at", "opens_sending"
+)
 SENDING_DUE = _event("offer.sending.due", "version")
 OFFER_ENDING = _event("offer.ending", "version", "valid_until")
 UNAPPROVED_SEEN = _event("offer.unapproved.seen", "version")

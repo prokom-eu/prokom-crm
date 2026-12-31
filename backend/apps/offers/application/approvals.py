@@ -54,10 +54,12 @@ def agreed_how(offer: Offer, version: OfferVersion, person: StaffUser, now: date
 
 def undo_approval(
     offer: Offer, version: OfferVersion, changed: Sequence[Change], person: StaffUser, now: datetime
-) -> bool:
+) -> Approval | None:
     """A changed offer is no longer the one that the owner has read."""
     if offer.state != OfferState.APPROVED or not changed:
-        return False
-    approvals_in_force(version).update(undone_at=now, undone_by=person, changed=list(changed))
+        return None
+    undone = approvals_in_force(version).get()
+    undone.undone_at, undone.undone_by, undone.changed = now, person, list(changed)
+    undone.save()
     move(offer, OfferState.DRAFT)
-    return True
+    return undone

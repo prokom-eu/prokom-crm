@@ -6,7 +6,7 @@ from uuid import UUID
 
 from apps.offers.application.content import may_sign
 from apps.offers.application.deputies import deputies_on
-from apps.offers.application.team import lead_of
+from apps.offers.application.team import lead_at_work
 from apps.offers.models import Approval, Offer
 from apps.offers.permissions import OFFERS_APPROVE, OFFERS_SEND_UNAPPROVED
 from core.auth.models import StaffUser
@@ -65,9 +65,14 @@ def people_of(offer_id: UUID, day: date) -> PeopleOfOffer:
     )
 
 
+def person_of(offer_id: UUID, person_id: UUID) -> People:
+    """Somebody whom the event names; nobody when they may no longer see the offer."""
+    line = BusinessLine(_found(offer_id).line)
+    return [one for one in StaffUser.objects.filter(pk=person_id) if may_sign(one, line)]
+
+
 def _who_leads(offer: Offer) -> UUID | None:
-    lead = lead_of(offer)
-    if lead and lead.is_active:
+    if lead := lead_at_work(offer):
         return lead.pk
     asked = Approval.objects.filter(version__offer=offer).order_by("-asked_at", "-pk").first()
     return asked.asked_by_id if asked else None

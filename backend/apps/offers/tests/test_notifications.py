@@ -1,12 +1,15 @@
 """Who hears about an offer, and what the clock brings (KA 4 and 11 of step 1.15, docs/07 §3)."""
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import datetime, timedelta
+from uuid import UUID
 
 import pytest
 import time_machine
+from structlog.testing import capture_logs
 
-from apps.offers.application import errors
+from apps.offers.application import errors, schedule
 from apps.offers.application.commands import (
     approve_and_send,
     approve_offer,
@@ -27,6 +30,7 @@ from apps.offers.models import Offer
 from apps.offers.permissions import OFFERS_SEND_UNAPPROVED
 from apps.offers.tests.builders import (
     approved,
+    card,
     ending,
     free_offer,
     offer,
@@ -142,7 +146,12 @@ def give_right_without_owner(monkeypatch: pytest.MonkeyPatch, person: StaffUser)
             "Oferta {} może zaraz wyjść bez Ciebie.",
             "Szef nie zdążył. Ofertę {} możesz wysłać bez niego.",
         ),
-        (60, "Po terminie: oferta {} nadal czeka na Twoją decyzję.", None),
+        # The round that would have said it five minutes before has not come.
+        (
+            60,
+            "Po terminie: oferta {} nadal czeka na Twoją decyzję.",
+            "Termin minął, a szef nie zdecydował. Ofertę {} możesz wysłać bez niego.",
+        ),
     ],
 )
 def test_each_step_has_its_words_for_both_sides(
@@ -161,6 +170,35 @@ def test_each_step_has_its_words_for_both_sides(
     assert heard("tell_about_decision") == {
         (who, text.format(known.number) + until) for who, text in expected
     }
+
+
+def test_right_to_send_without_the_owner_is_told_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    known, anna = waiting(), seller()
+    give_right_without_owner(monkeypatch, anna)
+
+    for minutes in (55, 60, 90, 120):
+        remind_due(clock_says(minutes=minutes))
+    deliver_twice(clock=clock_says(minutes=120).clock)
+
+    told = Notification.objects.filter(recipient=anna).values_list("text", flat=True)
+    assert [*told] == [
+        f"Szef nie zdążył. Ofertę {known.number} możesz wysłać bez niego. Klient czeka do 11:00."
+    ]
+
+
+def test_offer_asked_about_after_its_deadline_may_go_out_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    known, anna = offer(), seller()
+    give_right_without_owner(monkeypatch, anna)
+    write(boss(), known, saying(typed()))
+    late = replace(as_(boss()), clock=clock_says(minutes=61).clock)
+    ask_approval(late, offer_id=known.pk, version=2)
+
+    remind_due(clock_says(minutes=95))
+    deliver_twice(clock=clock_says(minutes=95).clock)
+
+    assert Notification.objects.filter(recipient=anna).count() == 1
 
 
 def test_deadline_on_another_day_comes_with_its_date() -> None:
@@ -206,6 +244,50 @@ def test_lead_learns_the_decision(decide: Callable[[Offer], None], source: str, 
     assert heard(source) == {(ANNA, said)}
 
 
+@pytest.mark.parametrize(
+    ("send", "text"),
+    [
+        (
+            lambda pk: mark_sent(as_(boss()), offer_id=pk, version=2),
+            "Oferta {} jest wysłana do klienta: {owner}.",
+        ),
+        (
+            lambda pk: _without_a_decision(as_(boss()), pk),
+            "Oferta {} wyszła do klienta bez decyzji szefa: {owner}.",
+        ),
+    ],
+    ids=["by the owner", "without the owner"],
+)
+def test_lead_learns_that_somebody_else_has_sent_the_offer(
+    send: Callable[[UUID], None], text: str
+) -> None:
+    known = of_anna(seller(), offer())
+    write(boss(), known, saying(typed()))
+
+    send(known.pk)
+    deliver_twice()
+
+    assert heard("tell_sent") == {(ANNA, text.format(known.number, owner=boss().full_name))}
+
+
+def _without_a_decision(ctx: Context, pk: UUID) -> None:
+    ask_approval(ctx, offer_id=pk, version=2)
+    send_unapproved(ctx, offer_id=pk, version=3, reason=WithoutReason.NO_ANSWER)
+
+
+def test_owner_who_leads_reads_once_about_an_offer_sent_without_them() -> None:
+    owner, other = boss(), staff("drugi-szef@example.test", role=Role.OWNER)
+    known = waiting()
+    assert card(owner, known).row.lead_id == owner.pk
+
+    send_unapproved(
+        as_(other), offer_id=known.pk, version=known.version, reason=WithoutReason.NO_ANSWER
+    )
+    deliver_twice()
+
+    assert Notification.objects.filter(recipient=owner, source__contains="tell_sent").count() == 1
+
+
 def test_person_who_asked_hears_when_nobody_leads() -> None:
     anna, known = seller(), free_offer()
     write(anna, known, saying(typed()))
@@ -232,6 +314,64 @@ def test_owner_learns_who_took_an_offer_and_the_new_lead_that_it_is_theirs() -> 
     assert len(heard("tell_lead") - {told}) <= 1
 
 
+def test_each_new_lead_reads_who_gave_it_to_them_also_when_the_message_comes_late() -> None:
+    anna, piotr = seller(), seller(email="piotr@example.test")
+    known = of_anna(anna, offer())
+    hand_over(as_(anna), offer_id=known.pk, person_id=piotr.pk)
+
+    # Only now, when Anna leads it no more.
+    deliver_twice()
+
+    said = "{} oddaje Ci prowadzenie oferty " + f"{known.number}."
+    assert heard("tell_lead") == {
+        (ANNA, said.format(boss().full_name)),
+        (piotr.email, said.format(anna.full_name)),
+    }
+
+
+def test_undone_approval_is_told_to_the_lead_and_to_whoever_approved() -> None:
+    anna, piotr = seller(), seller(email="piotr@example.test")
+    known = of_anna(anna, approved())
+
+    write(piotr, known, saying(typed(price="90.00")))
+    deliver_twice()
+
+    who = piotr.full_name
+    assert heard("tell_undone") == {
+        (
+            ANNA,
+            f"{who} zmienia zatwierdzoną ofertę {known.number}, więc potrzebna jest nowa decyzja.",
+        ),
+        (
+            OWNER,
+            f"{who} zmienia ofertę {known.number} po Twoim zatwierdzeniu. "
+            "Zatwierdzenie przestaje obowiązywać.",
+        ),
+    }
+
+
+def test_deputy_learns_that_their_approval_is_undone() -> None:
+    anna, piotr = seller(), seller(email="piotr@example.test")
+    known = of_anna(anna, waiting())
+    set_deputy(as_(boss()), person_id=piotr.pk, last_day=TODAY)
+    approve_offer(as_(piotr), offer_id=known.pk, version=3)
+
+    write(anna, known, saying(typed(price="90.00")))
+    deliver_twice()
+
+    # The lead changed it, so only the deputy has something to learn.
+    assert {who for who, _text in heard("tell_undone")} == {piotr.email}
+
+
+def test_change_of_a_draft_or_of_a_note_is_told_to_nobody() -> None:
+    known = of_anna(seller(), offer())
+    write(boss(), known, saying(typed()))
+
+    deliver_twice()
+
+    assert heard("tell_undone") == set()
+
+
 def test_nobody_hears_about_what_they_did_themselves() -> None:
     send_unapproved(
         as_(boss()), offer_id=waiting().pk, version=3, reason=WithoutReason.CUSTOMER_WAITS
@@ -255,6 +395,31 @@ def test_approved_offer_that_nobody_sends_is_remembered_after_an_hour_of_work() 
         (ANNA, f"Zatwierdzona oferta {known.number} czeka na wysłanie."),
         (OWNER, f"Oferta {known.number} jest zatwierdzona i jeszcze niewysłana."),
     }
+
+
+def test_approved_offer_of_a_closed_case_needs_no_reminder() -> None:
+    known = approved()
+    Offer.objects.filter(pk=known.pk).update(case_id=closed(boss()).pk)
+
+    with capture_logs() as logged:
+        remind_due(clock_says(hours=2))
+
+    assert logged == []
+    assert not Event.objects.filter(type="offer.sending.due").exists()
+
+
+def test_offers_already_told_about_leave_room_for_the_others(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(schedule, "_MOST_AT_ONCE", 1)
+    first, second = approved(), approved()
+
+    for _ in range(3):
+        remind_due(clock_says(hours=2))
+
+    told = Event.objects.filter(type="offer.sending.due").values_list("subject_id", flat=True)
+    assert len(told) == 2
+    assert {*told} == {first.pk, second.pk}
 
 
 def test_sent_offer_reminds_about_no_sending() -> None:

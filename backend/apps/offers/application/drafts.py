@@ -73,9 +73,9 @@ def save_draft(
             line.version += 1
     save_content(draft.version, variants)
     changed = [*changes_between(draft.before, content_of(draft.version, variants)), *also]
-    is_undone = undo_approval(draft.offer, draft.version, changed, draft.person, draft.now)
+    undone = undo_approval(draft.offer, draft.version, changed, draft.person, draft.now)
     save_change(draft.offer)
-    return {"undone": changed} if is_undone else {}
+    return {"undone": changed, "approved_by": str(undone.decided_by_id)} if undone else {}
 
 
 def _lines(variants: Sequence[BuiltVariant]) -> list[OfferLine]:

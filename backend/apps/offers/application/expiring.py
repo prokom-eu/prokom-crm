@@ -6,11 +6,25 @@ from uuid import UUID
 from django.db.models import OuterRef, Subquery
 
 from apps.offers.application.rules import ENDING_DAYS
+from apps.offers.domain.approval import Decision
 from apps.offers.domain.states import OfferState
-from apps.offers.models import Offer, OfferVersion
+from apps.offers.models import Approval, Offer, OfferVersion
 from core.settings.application.queries import current
 
 _ONE_DAY = timedelta(days=1)
+
+
+def unsent_offers() -> list[UUID]:
+    """Approved, not sent, and nobody has been told about it yet; `offers.remind_sending`."""
+    approvals = Approval.objects.filter(
+        decision=Decision.APPROVED,
+        undone_at=None,
+        unsent_told_at=None,
+        # An older version has gone out with an approval of its own.
+        version__sent_at=None,
+        version__offer__state=OfferState.APPROVED,
+    )
+    return [*approvals.order_by("decided_at").values_list("version__offer_id", flat=True)]
 
 
 def outdated_offers(today: date) -> list[UUID]:

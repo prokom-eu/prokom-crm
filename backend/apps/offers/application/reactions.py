@@ -12,6 +12,7 @@ from apps.offers.application.events import (
     OFFER_APPROVED,
     OFFER_RETURNED,
     SENDING_DUE,
+    VERSION_CHANGED,
     VERSION_SENT,
 )
 from apps.offers.application.work import (
@@ -20,6 +21,7 @@ from apps.offers.application.work import (
     PeopleOfOffer,
     offer_for_rule,
     people_of,
+    person_of,
 )
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.countdown import Step
@@ -46,10 +48,20 @@ _TO_APPROVERS = {
     Step.LAST: "Oferta {number} może zaraz wyjść bez Ciebie.{until}",
     Step.OVERDUE: "Po terminie: oferta {number} nadal czeka na Twoją decyzję.{until}",
 }
-# To whoever may send without the owner. The other steps bring them no message.
+# To whoever may send without the owner. The other steps bring them no message, and the one after
+# the deadline only when the message before it has not come.
 _TO_SENDERS = {
     Step.SOON: "Czas się kończy, szef jeszcze nie zdecydował o ofercie {number}.{until}",
     Step.LAST: "Szef nie zdążył. Ofertę {number} możesz wysłać bez niego.{until}",
+    Step.OVERDUE: (
+        "Termin minął, a szef nie zdecydował. Ofertę {number} możesz wysłać bez niego.{until}"
+    ),
+}
+# To the lead, by the ground on which somebody else has sent their offer.
+_TO_LEAD = {
+    "WITH_SENDING": "Oferta {number} jest zatwierdzona i wysłana: {who}.",
+    "BY_SENDER": "Oferta {number} jest wysłana do klienta: {who}.",
+    "WITHOUT": "Oferta {number} wyszła do klienta bez decyzji szefa: {who}.",
 }
 
 
@@ -59,10 +71,11 @@ def tell_about_decision(event: RecordedEvent, clock: Clock) -> None:
     if (told := _offer_of(event)) is None:
         return
     offer, people = told
-    step = Step(str(event.payload["data"]["step"]))
+    data = event.payload["data"]
+    step = Step(str(data["step"]))
     said = {"number": offer.number, "until": _until(offer.answer_due_at, event.occurred_at)}
     _tell(event, people.approvers, _TO_APPROVERS[step].format(**said), clock)
-    if step in _TO_SENDERS:
+    if step in {Step.SOON, Step.LAST} or data.get("opens_sending"):
         _tell(event, people.without_owner, _TO_SENDERS[step].format(**said), clock)
 
 
@@ -81,14 +94,14 @@ def tell_decision(event: RecordedEvent, clock: Clock) -> None:
 
 @subscriber("offers.tell_sent", events={VERSION_SENT.name})
 def tell_sent(event: RecordedEvent, clock: Clock) -> None:
-    """The lead learns that the owner has approved and sent it with one click."""
-    if event.payload.get("data", {}).get("approval") != "WITH_SENDING":
-        return
-    if (told := _offer_of(event)) is None:
+    how = str(event.payload.get("data", {}).get("approval"))
+    if how not in _TO_LEAD or (told := _offer_of(event)) is None:
         return
     offer, people = told
-    text = f"Oferta {offer.number} jest zatwierdzona i wysłana: {name_of(event.actor.id)}."
-    _tell(event, people.lead, text, clock)
+    # An owner reads about an offer sent without them in `tell_sent_without_owner`, with the reason.
+    knows = people.owners if how == "WITHOUT" else []
+    text = _TO_LEAD[how].format(number=offer.number, who=name_of(event.actor.id))
+    _tell(event, [one for one in people.lead if one not in knows], text, clock)
 
 
 @subscriber("offers.tell_sent_without_owner", events={VERSION_SENT.name})
@@ -105,6 +118,24 @@ def tell_sent_without_owner(event: RecordedEvent, clock: Clock) -> None:
     _tell(event, people.owners, text, clock)
 
 
+@subscriber("offers.tell_undone", events={VERSION_CHANGED.name})
+def tell_undone(event: RecordedEvent, clock: Clock) -> None:
+    """The lead asks again; whoever approved learns that their word is about another offer."""
+    data = event.payload["data"]
+    if not data.get("undone") or event.subject is None or (told := _offer_of(event)) is None:
+        return
+    offer, people = told
+    who = name_of(event.actor.id)
+    approver = person_of(event.subject.id, UUID(str(data["approved_by"])))
+    to_lead = f"{who} zmienia zatwierdzoną ofertę {offer.number}, więc potrzebna jest nowa decyzja."
+    to_approver = (
+        f"{who} zmienia ofertę {offer.number} po Twoim zatwierdzeniu. "
+        "Zatwierdzenie przestaje obowiązywać."
+    )
+    _tell(event, approver, to_approver, clock)
+    _tell(event, [one for one in people.lead if one not in approver], to_lead, clock)
+
+
 @subscriber("offers.tell_unsent", events={SENDING_DUE.name})
 def tell_unsent(event: RecordedEvent, clock: Clock) -> None:
     if (told := _offer_of(event)) is None:
@@ -118,14 +149,16 @@ def tell_unsent(event: RecordedEvent, clock: Clock) -> None:
 @subscriber("offers.tell_lead", events={LEAD_CHANGED.name})
 def tell_lead(event: RecordedEvent, clock: Clock) -> None:
     """Taken: the owners learn who has it. Handed over: the new lead learns that it is theirs."""
-    if (told := _offer_of(event)) is None:
+    if event.subject is None or (told := _offer_of(event)) is None:
         return
     offer, people = told
-    who = name_of(event.actor.id)
-    if UUID(str(event.payload["data"]["person_id"])) == event.actor.id:
+    # why from the event: the message may come late, when somebody else leads already.
+    who, lead_id = name_of(event.actor.id), UUID(str(event.payload["data"]["person_id"]))
+    if lead_id == event.actor.id:
         _tell(event, people.owners, f"{who} zajmuje się ofertą {offer.number}.", clock)
     else:
-        _tell(event, people.lead, f"{who} oddaje Ci prowadzenie oferty {offer.number}.", clock)
+        new_lead = person_of(event.subject.id, lead_id)
+        _tell(event, new_lead, f"{who} oddaje Ci prowadzenie oferty {offer.number}.", clock)
 
 
 @subscriber("offers.tell_deputy", events={DEPUTY_SET.name})

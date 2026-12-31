@@ -41,6 +41,12 @@ def tell(question: Approval, reached: Reached) -> None:
     question.save()
 
 
+def opens_sending(before: Step, reached: Step) -> dict[str, object]:
+    """For the event: nobody has reminded in the last minutes, so this is the first word."""
+    is_first = reached is Step.OVERDUE and before not in {Step.LAST, Step.OVERDUE}
+    return {"opens_sending": True} if is_first else {}
+
+
 def is_long_unsent(approval: Approval, now: datetime) -> bool:
     if approval.decided_at is None:
         return False
