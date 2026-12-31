@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.cases",
     "apps.tasks",
+    "apps.capture",
 ]
 
 MIDDLEWARE = [
@@ -162,5 +163,6 @@ SPECTACULAR_SETTINGS = {
         "CustomerSource": "apps.customers.domain.cards.CustomerSource",
         "CustomerState": "apps.customers.domain.cards.CustomerState",
         "PriceSource": "apps.catalog.domain.kinds.PriceSource",
+        "DraftMissing": "apps.capture.domain.draft.Missing",
     },
 }

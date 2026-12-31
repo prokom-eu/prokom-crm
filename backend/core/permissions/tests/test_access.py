@@ -41,6 +41,8 @@ def person(role: Role) -> StaffUser:
                 "access.manage",
                 "bridge.deliver",
                 "bridge.manage",
+                "capture.oversee",
+                "capture.use",
                 "cases.assign",
                 "cases.edit",
                 "cases.view",
@@ -64,6 +66,7 @@ def person(role: Role) -> StaffUser:
         (
             Role.SALES,
             {
+                "capture.use",
                 "cases.edit",
                 "cases.view",
                 "tasks.edit",
@@ -111,6 +114,7 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
     change_access(salesperson, PURCHASE_PRICES, enabled=False, actor=owner, clock=CLOCK)
 
     assert permissions_of(salesperson) == {
+        "capture.use",
         "cases.edit",
         "cases.view",
         "tasks.edit",

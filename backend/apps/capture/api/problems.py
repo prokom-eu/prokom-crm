@@ -1,0 +1,16 @@
+from apps.capture.application import errors
+from core.api.problems import ProblemType, register_problem
+
+_PROBLEMS = {
+    errors.DraftTooLongError: ProblemType(400, "Ten tekst jest za długi. Skróć go."),
+    errors.ReasonMissingError: ProblemType(400, "Napisz, dlaczego odrzucasz ten szkic."),
+    errors.HolderWithoutAccessError: ProblemType(400, "Ta osoba nie może kończyć szkiców."),
+    errors.DraftClosedError: ProblemType(409, "Ten szkic jest już zamknięty."),
+    errors.DraftChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),
+    errors.DraftUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
+}
+
+
+def register_problems() -> None:
+    for error, problem in _PROBLEMS.items():
+        register_problem(error, problem)

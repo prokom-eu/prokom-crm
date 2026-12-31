@@ -11,6 +11,7 @@ from pytest_django import DjangoAssertNumQueries
 from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import staff
 from core.domain.ids import ObjectRef
+from core.files.registry import file_owners
 from core.modules.tests.builders import register_examples, turn
 from core.permissions.application.records import MissingRecordRuleError, record_rules
 from core.permissions.roles import Role
@@ -48,6 +49,8 @@ def source(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         record_rules, "_rules", {RecoveryCode: lambda user, all_: all_.filter(user=user)}
     )
+    # why: files of the apps would point at the modules and rules replaced above.
+    monkeypatch.setattr(file_owners, "_owners", {})
     monkeypatch.setattr(search_sources, "_sources", {})
     search_sources.register(CUSTOMERS)
 

@@ -10,6 +10,10 @@ import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.capture.application.dto import DraftData
+from apps.capture.models import Draft
+from apps.capture.permissions import MODULE as CAPTURE
+from apps.capture.tests.builders import CAMERAS, draft_of
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
 from apps.cases.tests import builders as cases
@@ -39,6 +43,7 @@ from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
+from core.modules.registry import modules
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -133,6 +138,26 @@ EXAMPLES = {
         },
         ServiceRate.objects.count,
     ),
+    "capture.change": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "version": 1,
+            "draft": DraftData(text="Dwie kamery"),
+        },
+        Draft.objects.filter(version=2).count,
+    ),
+    "capture.hand_over": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "holder_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Draft.objects.filter(holder__email="nowa@example.test").count,
+    ),
+    "capture.reject": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "reason": "Pomyłka"},
+        Draft.objects.exclude(reason="").count,
+    ),
+    "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
     "cases.assign": Example(
         lambda: {
             "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
@@ -343,6 +368,8 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
+    # why: the examples have replaced the modules, and a draft goes only to who has this one.
+    modules.register(CAPTURE)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

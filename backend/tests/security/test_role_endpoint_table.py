@@ -8,6 +8,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.bridge.models import BridgeClient
 from apps.bridge.permissions import MODULE as BRIDGE
+from apps.capture.permissions import MODULE as CAPTURE
+from apps.capture.tests.builders import draft_with_everything
 from apps.cases.permissions import MODULE as CASES
 from apps.cases.tests.builders import case_with_everything
 from apps.catalog.permissions import MODULE as CATALOG
@@ -75,6 +77,14 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/catalog/bundles"): AT_THE_DESK,
     ("POST", "api/v1/catalog/bundles"): SELLERS,
     ("PUT", "api/v1/catalog/bundles/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/drafts"): SELLERS,
+    ("POST", "api/v1/drafts"): SELLERS,
+    ("GET", "api/v1/drafts/holders"): SELLERS,
+    ("GET", "api/v1/drafts/forgotten"): {Role.OWNER.value},
+    ("GET", "api/v1/drafts/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/drafts/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/drafts/<uuid:pk>/holder"): SELLERS,
+    ("POST", "api/v1/drafts/<uuid:pk>/reject"): SELLERS,
     ("POST", "api/v1/customers"): SELLERS,
     ("POST", "api/v1/customers/search"): SELLERS,
     ("GET", "api/v1/customers/owners"): SELLERS,
@@ -177,6 +187,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     modules.register(CATALOG)
     modules.register(CASES)
     modules.register(TASKS)
+    modules.register(CAPTURE)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -204,6 +215,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         catalog_with_everything(passkey.pk)
         case_with_everything(user, passkey.pk)
         work_with_everything(user, passkey.pk)
+        draft_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value
