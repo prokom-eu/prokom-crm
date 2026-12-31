@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "core.files",
     "core.feedback",
     "core.search",
+    "core.proposals",
     "apps.bridge",
     "apps.customers",
     "apps.catalog",

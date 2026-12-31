@@ -42,6 +42,8 @@ from core.modules.models import ModuleSwitch
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
+from core.proposals.models import Proposal
+from core.proposals.tests import builders as proposals
 from core.settings.models import Setting
 
 pytestmark = pytest.mark.django_db
@@ -50,11 +52,13 @@ MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
 
 @dataclass(frozen=True)
 class Example:
-    """How to try an action: it has to add one record and one event."""
+    """How to try an action: it has to add one record and its events."""
 
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
     count_records: Callable[[], int]
+    # More than one when the action runs another one, which records its own.
+    events: int = 1
 
 
 def _new_case() -> dict[str, object]:
@@ -306,6 +310,24 @@ EXAMPLES = {
         lambda: {"promise_id": tasks.promise_of(customers.boss(), cases.new_case().pk).pk},
         Promise.objects.filter(kept_at__isnull=False).count,
     ),
+    "proposals.accept": Example(
+        lambda: {"proposal_id": proposals.proposal_for(customers.boss()).pk, "corrections": {}},
+        Proposal.objects.filter(decision="ACCEPTED").count,
+        events=2,
+    ),
+    "proposals.make": Example(
+        lambda: {
+            "action": proposals.FEEDBACK.action,
+            "content": proposals.CONTENT,
+            "author": "example.reader",
+            "basis": proposals.BASIS,
+        },
+        Proposal.objects.count,
+    ),
+    "proposals.reject": Example(
+        lambda: {"proposal_id": proposals.proposal_for(customers.boss()).pk},
+        Proposal.objects.filter(decision="REJECTED").count,
+    ),
     "tasks.add": Example(
         lambda: {
             "task": TaskData(
@@ -343,6 +365,7 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
+    proposals.register_proposable(monkeypatch)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:
@@ -423,7 +446,7 @@ def test_every_action_records_its_event(action: Action) -> None:
     event = Event.objects.order_by("id").last()
     assert event
     assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
@@ -446,7 +469,7 @@ def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
     first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize(

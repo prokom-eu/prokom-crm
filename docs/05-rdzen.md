@@ -244,6 +244,18 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Ekran to sama ścieżka. Adres z parametrami jest odrzucany, bo w parametrach bywa to, czego ktoś szukał.
 - Treść jest poufna, a zdarzenie `feedback.sent` jej nie zawiera. Uwagi czyta się przy odbiorze fali; ekranu do nich nie ma.
 
+### Propozycje (`core/proposals`)
+
+`Proposal` to czynność, którą wymyślił automat albo agent, a o której decyduje człowiek. Do decyzji nic się nie zmienia.
+
+- Klocek mówi, że czynność wolno proponować, przez `proposables.register(Proposable(action="cases.create", module="cases", read=..., preview=...))`. Czynności spoza tej listy zaproponować się nie da, choćby były w rejestrze czynności. `read` zamienia teksty na dane wejściowe czynności i odmawia nieznanego pola, a `preview` mówi słowami, co się stanie.
+- `proposals.make` zapisuje treść, podgląd, autora (kod automatu albo agenta), osobę, dla której powstała, i to, na czym się opiera (`basis`). Osoba musi mieć prawo do samej czynności; bez niego propozycja nie powstaje.
+- `proposals.accept` woła czynność z rejestru, tę samą co ekran, w tej samej transakcji i z prawami osoby, która przyjmuje. Poprawki idą osobno: `content` zostaje taki, jaki był, a `corrections` trzyma tylko zmienione pola. Zwraca identyfikator rekordu, który powstał.
+- `proposals.reject` niczego nie wykonuje. O propozycji decyduje się raz.
+- Przyjąć i odrzucić może tylko człowiek (`human_only`). Propozycję widzi osoba, dla której powstała, i właściciel.
+- Zdarzenia: `case.created` ma sprawcę „człowiek”, a `proposal.accepted` z tym samym numerem łączącym (`correlation_id`) wskazuje propozycję, wymienia nazwy poprawionych pól i utworzony rekord. Treści w dzienniku nie ma.
+- Wyłączony moduł czynności zatrzymuje nowe propozycje i przyjęcie czekających (S35). Odrzucić można zawsze.
+
 ### Osobiste ustawienia (`core/preferences`)
 
 - `GET` i `PUT /api/v1/me/preferences`: wygląd panelu jednej osoby. Adres nie przyjmuje niczyjego identyfikatora, więc cudzych ustawień nie da się podać. Zasady: `17-wyglad.md` §3.
