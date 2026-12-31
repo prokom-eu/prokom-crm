@@ -7,6 +7,7 @@ import { FeedbackDialog } from "@/features/feedback/components/FeedbackDialog";
 import { useMe } from "@/features/account/hooks/useMe";
 import { useMenu } from "@/features/menu/hooks/useMenu";
 
+import { useInbox } from "@/features/notifications/hooks/useInbox";
 import { useSamePerson } from "../hooks/useSamePerson";
 import { texts } from "../texts";
 import { Menu } from "./Menu";
@@ -60,5 +61,6 @@ export function Shell({ children }: { children: ReactNode }) {
 function FreshSession() {
   useMenu();
   useMe();
+  useInbox();
   return null;
 }

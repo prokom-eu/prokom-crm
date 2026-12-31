@@ -1,4 +1,5 @@
 from apps.cases.application import errors
+from apps.cases.application.saved_views import MOST_VIEWS
 from core.api.problems import ProblemType, register_problem
 
 _PROBLEMS = {
@@ -34,6 +35,9 @@ _PROBLEMS = {
     errors.CaseUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
     errors.CaseClosedError: ProblemType(409, "Ta sprawa jest zamknięta."),
     errors.CaseOpenError: ProblemType(409, "Ta sprawa jest otwarta."),
+    errors.TooManySavedViewsError: ProblemType(
+        409, f"Masz już {MOST_VIEWS} widoków. Usuń któryś, żeby zapisać nowy."
+    ),
     errors.CaseAnsweredError: ProblemType(409, "Pierwsza odpowiedź jest już zapisana."),
 }
 
