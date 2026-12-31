@@ -53,7 +53,6 @@ export function TopBar({ onFeedback }: { onFeedback: () => void }) {
         {canCapture && (
           <button
             type="button"
-            aria-label={capture.title}
             onClick={() => {
               open();
             }}

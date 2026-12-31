@@ -7,17 +7,14 @@ import { useMenu } from "@/features/menu/hooks/useMenu";
 
 import { useDraftQueue } from "../hooks/useDraftQueue";
 import { canCapture, EMPTY, type Form, withText } from "../lib/capture";
-import type { Waiting } from "../lib/waiting";
+import type { State } from "../lib/queue";
 import { CaptureDialog } from "./CaptureDialog";
 
-interface CaptureApi {
+interface CaptureApi extends State {
   /** Bez prawa albo z wyłączonym klockiem nie ma ani przycisku, ani wejścia z paska. */
   canCapture: boolean;
   /** `text` to coś, co ktoś już wpisał, np. w pasku u góry. */
   open: (text?: string) => void;
-  /** Moje zapisy, które nie doszły jeszcze do serwera. */
-  waiting: Waiting[];
-  isSending: boolean;
   retry: (key: string) => Promise<void>;
   remove: (key: string) => Promise<void>;
 }
@@ -30,6 +27,9 @@ export function useCapture(): CaptureApi {
   return api;
 }
 
+/** Moje niewysłane zapisy. Poza ramą panelu, gdzie nie ma Szybkiego zapisu, nic nie czeka. */
+export const useWaiting = () => useContext(CaptureContext)?.waiting ?? [];
+
 /**
  * Szybki zapis nad każdym ekranem. Jest oknem, a nie osobnym adresem, bo bez zasięgu przeglądarka
  * nie otworzy następnej strony.
@@ -38,7 +38,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   const { data: menu } = useMenu();
   const { data: me } = useMe();
   const personId = canCapture(menu) ? me?.id : undefined;
-  const { queue, waiting, isSending } = useDraftQueue(personId);
+  const { queue, state } = useDraftQueue(personId);
   const [isOpen, setIsOpen] = useState(false);
   // why: tu, a nie w oknie, bo dotknięcie obok zamyka okno, a tekst ma na nie poczekać.
   const [form, setForm] = useState<Form>(EMPTY);
@@ -48,17 +48,16 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   }, []);
   const api = useMemo<CaptureApi>(
     () => ({
+      ...state,
       canCapture: personId !== undefined,
       open,
-      waiting,
-      isSending,
       retry: async (key) => {
         await queue.retry(key);
-        if (personId) await queue.send(personId);
+        if (personId) await queue.send(personId, { isInBackground: false });
       },
       remove: queue.remove,
     }),
-    [personId, open, waiting, isSending, queue],
+    [personId, open, state, queue],
   );
   return (
     <CaptureContext value={api}>

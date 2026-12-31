@@ -5,6 +5,8 @@ import type { fakeApi } from "@/features/auth/__tests__/fakeApi";
 import { MENU } from "@/features/menu/__tests__/menuSample";
 import { ME, openShell } from "@/features/shell/__tests__/openShell";
 
+import { useCapture } from "../components/CaptureProvider";
+
 const [today, ...others] = MENU.areas;
 /** Menu osoby, która ma Szybki zapis. */
 export const WITH_CAPTURE = {
@@ -49,4 +51,20 @@ export function goOffline() {
     fireEvent(window, new Event("online"));
     online.mockRestore();
   };
+}
+
+/** Przycisk z ramy panelu. */
+export function Opener() {
+  const { canCapture, open } = useCapture();
+  return (
+    canCapture && (
+      <button
+        onClick={() => {
+          open();
+        }}
+      >
+        Szybki zapis
+      </button>
+    )
+  );
 }

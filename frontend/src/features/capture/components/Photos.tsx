@@ -3,7 +3,7 @@ import { type ComponentProps, useRef } from "react";
 
 import { Button } from "@/shared/ui/Button";
 
-import { LARGEST_FILE } from "../lib/capture";
+import { problemOfFile } from "../lib/capture";
 import { texts } from "../texts";
 
 interface Props {
@@ -15,9 +15,9 @@ interface Props {
 /** Zdjęcia i pliki do zapisu. Aparat pokazuje się tylko tam, gdzie obsługuje się ekran palcem. */
 export function Photos({ photos, onChange, onProblem }: Props) {
   const add = (chosen: File[]) => {
-    const tooLarge = chosen.find(({ size }) => size > LARGEST_FILE);
-    onChange([...photos, ...chosen.filter(({ size }) => size <= LARGEST_FILE)]);
-    if (tooLarge) onProblem(texts.tooLarge(tooLarge.name));
+    onChange([...photos, ...chosen.filter((file) => !problemOfFile(file))]);
+    const problems = chosen.map(problemOfFile).filter((problem) => problem !== undefined);
+    if (problems.length > 0) onProblem(problems.join(" "));
   };
   return (
     <div className="flex flex-col gap-2">

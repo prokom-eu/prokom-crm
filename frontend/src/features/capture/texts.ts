@@ -11,13 +11,16 @@ export const texts = {
   photos: "Dodane pliki",
   removePhoto: (name: string) => `Usuń ${name}`,
   tooLarge: (name: string) => `${name} ma ponad 20 MB. Dodaj mniejszy plik.`,
+  wrongFile: (name: string) =>
+    `${name} ma inny format. Przyjmujemy zdjęcia JPG, PNG, WebP i HEIC oraz pliki PDF.`,
+  tooLong: "Ten tekst jest za długi. Skróć go do 5000 znaków.",
   save: "Zapisz",
   enough: "Wystarczy tyle. O resztę przypomnimy.",
   nothing: "Napisz choć słowo, podaj numer albo dodaj zdjęcie.",
   saved: "Zapisane. Dokończysz w „Do uzupełnienia”.",
   savedOnPhone: "Zapisane na tym urządzeniu. Wyśle się samo, gdy wróci internet.",
   savedForNow:
-    "Zapisane, ale nie zamykaj tej strony: przeglądarka nie pozwala zachować zapisu na później.",
+    "Zapisane, ale nie zamykaj tej strony, dopóki zapis się nie wyśle: przeglądarka nie pozwala go zachować.",
   notSaved: "Zapis się nie udał, bo na urządzeniu brakuje miejsca. Tekst zostaje tutaj.",
   newCase: (text: string) => `Nowa sprawa: ${text}`,
   waiting: {
@@ -25,6 +28,10 @@ export const texts = {
     count: (count: number) => `Zapisy, które czekają na wysłanie: ${String(count)}`,
     refused: (count: number) => `Zapisy, które nie przeszły: ${String(count)}`,
     see: "Zobacz",
+    keepOpen: "Nie zamykaj tej strony, dopóki się nie wyślą",
+    login: "Zaloguj się jeszcze raz, żeby je wysłać",
+    toLogin: "Zaloguj się",
+    textLogin: "Czeka, aż zalogujesz się jeszcze raz.",
     text: "Wyśle się samo. Nie musisz nic robić.",
     photosOnly: "Szkic jest już zapisany. Brakuje zdjęć.",
     withPhotos: (count: number) => `Zdjęcia i pliki: ${String(count)}`,
@@ -34,8 +41,12 @@ export const texts = {
       open: "Usuń z urządzenia",
       title: "Usunąć ten zapis?",
       text: "Zapis nie dotarł do systemu. Po usunięciu nie da się go odzyskać.",
+      photosOnly:
+        "Szkic jest już w systemie i tam zostanie. Usuniesz tylko pliki, które do niego nie doszły.",
       submit: "Usuń",
     },
+    stays: (count: number) =>
+      `Zapisy, które jeszcze nie doszły do systemu: ${String(count)}. Po wylogowaniu zostaną na tym urządzeniu i wyślą się dopiero, gdy znów się tu zalogujesz.`,
   },
   finish: {
     open: "Dokończ",
@@ -107,6 +118,7 @@ export const texts = {
     none: "Nic nie czeka na dokończenie.",
     waitsToday: "klient czeka dziś",
     missing: { NEED: "Brakuje: czego klient potrzebuje", CONTACT: "Brakuje: kontakt do klienta" },
+    typedPhone: (phone: string) => `Wpisany numer: ${phone}`,
     check: "Rozpoznane, sprawdź",
     moreCustomers: (count: number) => `Klientów z tym numerem jest więcej o ${String(count)}`,
     notAll: "Pokazuję pierwsze 100. Dokończ je, a pojawią się następne.",

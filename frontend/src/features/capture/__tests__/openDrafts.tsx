@@ -5,9 +5,9 @@ import { fakeApi } from "@/features/auth/__tests__/fakeApi";
 import { CHOICES } from "@/features/cases/__tests__/openCases";
 import { ME } from "@/features/shell/__tests__/openShell";
 
-import { CaptureProvider, useCapture } from "../components/CaptureProvider";
+import { CaptureProvider } from "../components/CaptureProvider";
 import { DraftsScreen } from "../components/DraftsScreen";
-import { WITH_CAPTURE } from "./openCapture";
+import { Opener, WITH_CAPTURE } from "./openCapture";
 
 export const LIST = "GET drafts";
 export const DRAFT = {
@@ -40,22 +40,6 @@ export const SELLER = [
   "tasks.view",
   "tasks.edit",
 ];
-
-/** Przycisk z ramy panelu. */
-function Opener() {
-  const { canCapture, open } = useCapture();
-  return (
-    canCapture && (
-      <button
-        onClick={() => {
-          open();
-        }}
-      >
-        Szybki zapis
-      </button>
-    )
-  );
-}
 
 export function openDrafts(
   answers: Parameters<typeof fakeApi>[0] = {},

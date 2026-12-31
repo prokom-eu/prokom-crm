@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ME, openShell } from "@/features/shell/__tests__/openShell";
 
-import { goOffline, noNetwork, openCapture, openPanel, SAVE, save, write } from "./openCapture";
+import { openCapture, openPanel, SAVE, save, write } from "./openCapture";
 
+vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/sprawy",
   useRouter: () => ({ push: vi.fn() }),
@@ -19,7 +20,6 @@ const photo = (name = "image.jpg", size = 10) => {
 const pick = (label: string, ...files: File[]) => {
   fireEvent.change(screen.getByLabelText(label), { target: { files } });
 };
-const waitsNote = () => screen.queryByText(/czekają na wysłanie/);
 
 describe("okno Szybkiego zapisu", () => {
   it("dwa dotknięcia i tekst wystarczą, a pole od razu czeka na pisanie", async () => {
@@ -38,6 +38,7 @@ describe("okno Szybkiego zapisu", () => {
           text: "Pan z pensjonatu chce kamery",
           phone: "",
           waits_today: false,
+          author_id: ME.id,
           captured_at: expect.stringMatching(/^\d{4}-.+Z$/) as string,
         },
       ]);
@@ -71,6 +72,16 @@ describe("okno Szybkiego zapisu", () => {
     expect(dialog.queryByText("maly.jpg")).not.toBeInTheDocument();
   });
 
+  it("plik, którego serwer nie przyjmie, odrzuca od razu", async () => {
+    openPanel();
+    const dialog = await openCapture();
+    pick("Dodaj plik", photo("ekran.gif"), photo("dobry.HEIC"));
+
+    expect(dialog.getByRole("alert")).toHaveTextContent("ekran.gif ma inny format");
+    expect(dialog.getByText("dobry.HEIC")).toBeVisible();
+    expect(dialog.queryByText("ekran.gif")).not.toBeInTheDocument();
+  });
+
   it("pustego nie zapisuje, a zamknięte okno pamięta tekst", async () => {
     const api = openPanel();
     const dialog = await openCapture();
@@ -83,6 +94,7 @@ describe("okno Szybkiego zapisu", () => {
     await openCapture();
 
     expect(screen.getByLabelText(TEXT)).toHaveValue("Zaczęte");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(api.bodies(SAVE)).toEqual([]);
   });
 
@@ -91,42 +103,6 @@ describe("okno Szybkiego zapisu", () => {
 
     await screen.findByRole("button", { name: "Sprzedaż" });
     expect(screen.queryByRole("button", { name: "Szybki zapis" })).not.toBeInTheDocument();
-  });
-});
-
-describe("bez zasięgu", () => {
-  it("zapis czeka, mówi o tym i po powrocie sieci wysyła się sam, raz", async () => {
-    const api = openPanel({
-      "GET auth/me": [ME, noNetwork, ME, ME, ME],
-      [SAVE]: [{ id: "d1" }],
-    });
-    await openCapture();
-    const comeBack = goOffline();
-    write("Numer telefonu", "600 000 000");
-    save();
-
-    expect(await screen.findByText(/Nie ma internetu.*Szybki zapis działa/)).toBeVisible();
-    expect(await screen.findByText("Zapisy, które czekają na wysłanie: 1")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Zobacz" })).toHaveAttribute("href", "/szybko");
-    expect(api.bodies(SAVE)).toEqual([]);
-
-    comeBack();
-
-    await waitFor(() => {
-      expect(waitsNote()).not.toBeInTheDocument();
-    });
-    expect(api.bodies(SAVE)).toEqual([expect.objectContaining({ phone: "600 000 000" })]);
-  });
-
-  it("gdy przeglądarka nic nie zachowa, prosi, żeby nie zamykać strony", async () => {
-    openPanel({ "GET auth/me": [ME, noNetwork] });
-    await openCapture();
-    const comeBack = goOffline();
-    write(TEXT, "Kamery");
-    save();
-
-    expect(await screen.findByText(/nie zamykaj tej strony/)).toBeVisible();
-    comeBack();
   });
 });
 

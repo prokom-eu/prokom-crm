@@ -7,7 +7,7 @@ import { Switch } from "@/shared/ui/Switch";
 import { TextArea } from "@/shared/ui/TextArea";
 import { useToast } from "@/shared/ui/Toast";
 
-import { EMPTY, type Form, isEmpty } from "../lib/capture";
+import { EMPTY, type Form, LONGEST_TEXT, problemOf } from "../lib/capture";
 import type { Queue } from "../lib/queue";
 import { texts } from "../texts";
 import { Photos } from "./Photos";
@@ -52,32 +52,39 @@ export function CaptureDialog({ queue, personId, form, onChange, open, onOpenCha
     }
     onChange(EMPTY);
     onOpenChange(false);
-    const isSafe = navigator.onLine || (await queue.lasts());
-    toast.show(navigator.onLine ? texts.saved : isSafe ? texts.savedOnPhone : texts.savedForNow);
-    void queue.send(personId);
+    const saved = navigator.onLine ? texts.saved : texts.savedOnPhone;
+    toast.show(queue.current().lasts ? saved : texts.savedForNow);
+    void queue.send(personId, { isInBackground: false });
   };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     // Dwa szybkie dotknięcia to nadal jeden zapis.
     if (isSaving) return;
-    if (isEmpty(form)) {
-      setProblem(texts.nothing);
-      return;
-    }
+    const found = problemOf(form);
+    setProblem(found);
+    if (found) return;
     setIsSaving(true);
     void save().finally(() => {
       setIsSaving(false);
     });
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={texts.title} text={texts.lead}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setProblem(undefined);
+        onOpenChange(isOpen);
+      }}
+      title={texts.title}
+      text={texts.lead}
+    >
       {/* why: dane klientów nie mają zostać w podpowiedziach wspólnego komputera. */}
       <form onSubmit={submit} autoComplete="off" className="flex flex-col gap-4">
         <TextArea
           ref={focusIt}
           label={texts.text}
           hint={texts.textHint}
-          maxLength={5000}
+          maxLength={LONGEST_TEXT}
           value={form.text}
           onChange={(event) => {
             change({ text: event.target.value });

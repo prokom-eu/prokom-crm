@@ -9,20 +9,33 @@ const NOTES = "notes";
  */
 export function deviceStore(): Store {
   let opening: Promise<Store> | undefined;
+  const forget = () => {
+    opening = undefined;
+  };
   // why: dopiero przy pierwszym użyciu, bo serwer strony nie ma bazy przeglądarki.
-  const store = () => (opening ??= openStore());
+  const store = () => (opening ??= openStore(forget));
+  const ask = async <Result>(act: (store: Store) => Promise<Result>) => {
+    try {
+      return await act(await store());
+    } catch (error) {
+      // why: telefon potrafi zamknąć bazę karcie, która była w tle. Drugie otwarcie wystarcza.
+      if (!(error instanceof DOMException && error.name === "InvalidStateError")) throw error;
+      forget();
+      return act(await store());
+    }
+  };
   return {
-    lasts: async () => (await store()).lasts(),
-    all: async () => (await store()).all(),
-    add: async (one) => (await store()).add(one),
-    change: async (key, change) => (await store()).change(key, change),
-    remove: async (key) => (await store()).remove(key),
+    lasts: () => ask((one) => one.lasts()),
+    all: () => ask((one) => one.all()),
+    add: (waiting) => ask((one) => one.add(waiting)),
+    change: (key, change) => ask((one) => one.change(key, change)),
+    remove: (key) => ask((one) => one.remove(key)),
   };
 }
 
-async function openStore(): Promise<Store> {
+async function openStore(onClosed: () => void): Promise<Store> {
   try {
-    return lastingStore(await openDatabase());
+    return lastingStore(await openDatabase(), onClosed);
   } catch {
     return memoryStore();
   }
@@ -36,10 +49,13 @@ function openDatabase(): Promise<IDBDatabase> {
   return answer(opening);
 }
 
-function lastingStore(database: IDBDatabase): Store {
+function lastingStore(database: IDBDatabase, onClosed: () => void): Store {
+  let hasAsked = false;
+  database.onclose = onClosed;
   // why: nowa wersja panelu w drugiej karcie nie może czekać, aż ktoś zamknie tę.
   database.onversionchange = () => {
     database.close();
+    onClosed();
   };
   const write = async (act: (notes: IDBObjectStore) => void) => {
     const transaction = database.transaction(NOTES, "readwrite", { durability: "strict" });
@@ -55,7 +71,9 @@ function lastingStore(database: IDBDatabase): Store {
     add: async (one) => {
       await write((notes) => notes.put(one));
       // Bez tej zgody przeglądarka może posprzątać dane, gdy brakuje miejsca.
-      await navigator.storage.persist().catch(() => false);
+      // why: nie czekamy, bo przeglądarka może najpierw zapytać człowieka.
+      if (!hasAsked) void navigator.storage.persist().catch(() => false);
+      hasAsked = true;
     },
     change: (key, change) =>
       write((notes) => {

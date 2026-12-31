@@ -7,6 +7,7 @@ import { write } from "./openCapture";
 import { DRAFT, drafts, LIST, openDialog, openDrafts, page } from "./openDrafts";
 
 const push = vi.fn();
+vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/szybko",
   useRouter: () => ({ push }),

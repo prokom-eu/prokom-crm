@@ -6,6 +6,7 @@ import { refuse } from "@/features/auth/__tests__/fakeApi";
 import { SAVE, save, write } from "./openCapture";
 import { DRAFT, drafts, LIST, openDrafts, page } from "./openDrafts";
 
+vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/szybko",
   useRouter: () => ({ push: vi.fn() }),
@@ -34,7 +35,7 @@ describe("lista „Do uzupełnienia”", () => {
     );
   });
 
-  it("pusta mówi, że nic nie czeka, a bez prawa nie ma ekranu", async () => {
+  it("pusta mówi, że nic nie czeka", async () => {
     openDrafts({ [LIST]: page() });
     expect(await screen.findByText("Nic nie czeka na dokończenie.")).toBeVisible();
   });

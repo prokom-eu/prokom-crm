@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Dialog } from "@/shared/ui/Dialog";
 
-import type { Waiting } from "../lib/waiting";
+import { refusalOf, type Waiting } from "../lib/waiting";
 import { texts } from "../texts";
 import { useCapture } from "./CaptureProvider";
 
@@ -28,11 +28,13 @@ export function WaitingCards() {
 }
 
 function WaitingItem({ one }: { one: Waiting }) {
-  const { retry } = useCapture();
-  const { note, photos, refusal, draftId } = one;
+  const { retry, needsLogin } = useCapture();
+  const { note, photos, draftId } = one;
+  const refusal = refusalOf(one);
+  const said = [note.text, note.phone].filter(Boolean).join("\n");
   return (
     <li className="flex flex-col gap-1 border-b border-hairline py-3 last:border-0">
-      <p className="font-name whitespace-pre-line">{note.text || note.phone || words.empty}</p>
+      <p className="font-name whitespace-pre-line">{said || words.empty}</p>
       <p className="text-small text-ink-muted">
         {formatWhen(note.captured_at)}
         {photos.length > 0 && `, ${words.withPhotos(photos.length)}`}
@@ -45,18 +47,18 @@ function WaitingItem({ one }: { one: Waiting }) {
             <Button tone="quiet" size="inRow" onClick={() => void retry(one.key)}>
               {words.retry}
             </Button>
-            <Remove id={one.key} />
+            <Remove one={one} />
           </div>
         </>
       ) : (
-        <p className="text-small text-ink-muted">{words.text}</p>
+        <p className="text-small text-ink-muted">{needsLogin ? words.textLogin : words.text}</p>
       )}
     </li>
   );
 }
 
 /** Jedyny sposób, żeby zapis zniknął bez wysłania, więc pyta. */
-function Remove({ id }: { id: string }) {
+function Remove({ one }: { one: Waiting }) {
   const { remove } = useCapture();
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -64,14 +66,14 @@ function Remove({ id }: { id: string }) {
       open={isOpen}
       onOpenChange={setIsOpen}
       title={words.remove.title}
-      text={words.remove.text}
+      text={one.draftId ? words.remove.photosOnly : words.remove.text}
       trigger={
         <Button tone="quiet" size="inRow">
           {words.remove.open}
         </Button>
       }
     >
-      <Button onClick={() => void remove(id)}>{words.remove.submit}</Button>
+      <Button onClick={() => void remove(one.key)}>{words.remove.submit}</Button>
     </Dialog>
   );
 }

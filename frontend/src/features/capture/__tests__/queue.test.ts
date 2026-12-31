@@ -1,52 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiProblem } from "@/shared/api/problem";
-
-import { createQueue, type Server } from "../lib/queue";
-import { memoryStore, type Waiting } from "../lib/waiting";
-
-const ANNA = "anna";
-const photo = (key: string) => ({ key, name: `${key}.jpg`, content: new Blob([key]) });
-const noteAt = (minute: number, more: Partial<Waiting> = {}): Waiting => ({
-  key: `n${String(minute)}`,
-  personId: ANNA,
-  note: {
-    text: `Zapis ${String(minute)}`,
-    phone: "",
-    waits_today: false,
-    captured_at: `2026-12-31T08:0${String(minute)}:00.000Z`,
-  },
-  photos: [],
-  ...more,
-});
-
-function setUp(server: Partial<Server> = {}) {
-  const store = memoryStore();
-  const calls: string[] = [];
-  const queue = createQueue({
-    store,
-    server: {
-      whoAmI: () => Promise.resolve(ANNA),
-      saveNote: ({ key }) => {
-        calls.push(key);
-        return Promise.resolve(`draft-${key}`);
-      },
-      savePhoto: (draftId, { key }) => {
-        calls.push(`${draftId}/${key}`);
-        return Promise.resolve();
-      },
-      ...server,
-    },
-    explain: ({ message }) => message,
-    onSent: () => {
-      calls.push("sent");
-    },
-  });
-  return { queue, store, calls };
-}
-
-const noNetwork = () => Promise.reject(new TypeError("Failed to fetch"));
-const refused = (status: number, title = "Nie da się") => new ApiProblem(status, { title });
+import type { Server } from "../lib/queue";
+import { ANNA, noNetwork, noteAt, photo, refused, setUp } from "./openQueue";
 
 describe("kolejka szybkiego zapisu", () => {
   it("wysyła od najstarszego, każdy raz, i nic po sobie nie zostawia", async () => {
@@ -71,7 +26,7 @@ describe("kolejka szybkiego zapisu", () => {
     await queue.send(ANNA);
 
     expect(queue.current().waiting).toEqual([]);
-    const [[first], [second]] = saveNote.mock.calls as [[Waiting], [Waiting]];
+    const [first, second] = saveNote.mock.calls.map(([one]) => one);
     expect(second).toEqual(first);
   });
 
@@ -85,7 +40,7 @@ describe("kolejka szybkiego zapisu", () => {
     expect(queue.current().waiting[0]).toMatchObject({ draftId: "draft-n1" });
     await queue.send(ANNA);
 
-    expect(calls).toEqual(["n1", "sent"]);
+    expect(calls).toEqual(["n1", "sent", "sent", "sent"]);
     expect(savePhoto.mock.calls.map(([draft, { key }]) => [draft, key])).toEqual([
       ["draft-n1", "a"],
       ["draft-n1", "b"],
@@ -94,8 +49,16 @@ describe("kolejka szybkiego zapisu", () => {
     expect(queue.current().waiting).toEqual([]);
   });
 
-  it.each([500, 503, 429, 408, 401])("po odpowiedzi %i czeka na następną próbę", async (status) => {
-    const { queue } = setUp({ saveNote: () => Promise.reject(refused(status)) });
+  it.each([
+    [500, "server_error"],
+    [503, "unavailable"],
+    [429, "throttled"],
+    [408, "timeout"],
+    [401, "not_authenticated"],
+    [403, "csrf_failed"],
+    [409, "draft_of_other_person"],
+  ])("po odpowiedzi %i %s czeka na następną próbę", async (status, code) => {
+    const { queue } = setUp({ saveNote: () => Promise.reject(refused(status, code)) });
     await queue.add(noteAt(1));
 
     await queue.send(ANNA);
@@ -155,17 +118,18 @@ describe("kolejka szybkiego zapisu", () => {
     await queue.add(noteAt(1, { photos: [photo("a")] }));
     const first = queue.send(ANNA);
     await vi.waitFor(() => {
-      expect(calls).toEqual(["n1"]);
+      expect(calls).toEqual(["n1", "sent"]);
     });
-    expect(queue.current().isSending).toBe(true);
+    // Zwykłe wysyłanie nie jest kłopotem, o którym trzeba mówić.
+    expect(queue.current().late.size).toBe(0);
 
     await queue.add(noteAt(2));
     const second = queue.send(ANNA);
     release();
     await Promise.all([first, second]);
 
-    expect(calls).toEqual(["n1", "sent", "n2", "sent"]);
-    expect(queue.current()).toEqual({ waiting: [], isSending: false });
+    expect(calls).toEqual(["n1", "sent", "sent", "n2", "sent"]);
+    expect(queue.current().waiting).toEqual([]);
   });
 
   it("usuwa tylko ten zapis, który ktoś wskazał", async () => {

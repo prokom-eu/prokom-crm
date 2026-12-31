@@ -82,6 +82,30 @@ test("KA 2 i 3: bez sieci zapis czeka, przetrwa zamknięcie karty i wysyła się
   expect(saves).toEqual(["/api/v1/drafts", "/api/v1/files"]);
 });
 
+test("następna osoba na tym komputerze nie widzi cudzego zapisu i go nie wysyła", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/szybko");
+  await page.getByRole("button", { name: "Szybki zapis" }).waitFor();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Szybki zapis" }).tap();
+  await page.getByLabel(TEXT).fill("Zapis poprzedniej osoby");
+  await page.getByRole("button", { name: "Zapisz" }).tap();
+  await expect(waiting(page).getByText("Zapis poprzedniej osoby")).toBeVisible();
+  await page.close();
+
+  await context.clearCookies();
+  await context.setOffline(false);
+  const next = await context.newPage();
+  await logIn(next.request, await personWithPhone());
+  const saves = savesOn(next);
+  await next.goto("/szybko");
+  await expect(next.getByText("Nic nie czeka na dokończenie.")).toBeVisible();
+  await expect(next.getByText("Zapis poprzedniej osoby")).toBeHidden();
+  expect(saves).toEqual([]);
+});
+
 test("powrót sieci wysyła zapis bez żadnego dotknięcia", async ({ page, context }) => {
   await page.goto("/szybko");
   await page.getByRole("button", { name: "Szybki zapis" }).waitFor();
