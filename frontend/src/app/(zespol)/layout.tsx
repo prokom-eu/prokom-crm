@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: "PRO-KOM System",
   // why: system jest dla zespołu i klientów firmy, a nie dla wyszukiwarek.
   robots: { index: false, follow: false },
+  // Panel na ekranie telefonu, bez paska przeglądarki. Strefa klienta go nie ma.
+  manifest: "/panel.webmanifest",
+  appleWebApp: { capable: true, title: "PRO-KOM" },
 };
 
 // Treść pod wycięcie ekranu telefonu; marginesy daje powłoka (docs/17-wyglad.md §4).

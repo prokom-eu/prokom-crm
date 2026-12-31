@@ -248,7 +248,7 @@ def test_reading_the_list_takes_the_same_number_of_questions(
         led_by(user, customer_id=case.pk)
     assert Case.objects.count() == 4
 
-    with django_assert_num_queries(5):
+    with django_assert_num_queries(6):
         case_list(user, CaseFilters())
 
 

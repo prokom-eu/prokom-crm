@@ -12,10 +12,11 @@ interface Props {
   line?: Line | undefined;
   start: string;
   error?: string | undefined;
+  onChange?: (person: string) => void;
 }
 
 /** Wybór osoby, która widzi sprawy tej linii. Czy widzi tę jedną rzecz, sprawdza serwer. */
-export function PersonField({ label, name, line, start, error }: Props) {
+export function PersonField({ label, name, line, start, error, onChange }: Props) {
   const people = useOwners(line);
   if (!people.data)
     return people.isError ? (
@@ -31,6 +32,7 @@ export function PersonField({ label, name, line, start, error }: Props) {
       options={people.data.map(({ id, name: who }) => ({ value: id, label: who }))}
       start={isKnown ? start : ""}
       error={error && cardTexts.give.choose}
+      {...(onChange && { onChange })}
     />
   );
 }

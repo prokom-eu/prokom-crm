@@ -10,6 +10,7 @@ export const timelineTexts = {
     "customer.created": "Karta założona",
     "customer.changed": "Dane poprawione",
     "customer.assigned": "Nowy opiekun",
+    "customer.called": "Telefon do klienta",
     "customer.archived": "Karta przeniesiona do archiwum",
     "customer.contact.added": "Dodana osoba",
     "customer.contact.changed": "Dane osoby poprawione",

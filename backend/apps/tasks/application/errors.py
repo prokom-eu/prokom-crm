@@ -45,6 +45,10 @@ class TaskUnchangedError(DomainError, code="task_unchanged"):
     pass
 
 
+class TaskNotNewError(DomainError, code="task_not_new"):
+    """Somebody has already worked with it, so it is not a slip any more."""
+
+
 class PromiseKeptError(DomainError, code="promise_kept"):
     pass
 

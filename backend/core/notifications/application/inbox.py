@@ -13,6 +13,7 @@ from django.db.models.lookups import IsNull
 
 from core.auth.models import StaffUser
 from core.domain.clock import Clock
+from core.domain.ids import ObjectRef
 from core.events.domain.recorded import RecordedEvent
 from core.modules.application.queries import modules_on
 from core.modules.registry import modules
@@ -36,24 +37,28 @@ def notify(  # noqa: PLR0913 why: one message, every part of it named
     clock: Clock,
     module: str = "",
     even_disabled: bool = False,
+    about: ObjectRef | None = None,
 ) -> None:
     """Called by a reaction. It chooses people who may see what the text says.
 
     The text stays readable also after the person has lost the right to the record, so prices,
     secrets and data of a customer do not belong in it: the screen takes them from the record.
 
+    `about` is where the message leads, when the event is about something without a screen of its
+    own, e.g. a comment in a case.
+
     `even_disabled` is for warnings: the person finds them after getting the account back.
     """
     if module:
         # why: a mistyped code would hide the message from everybody, and for good.
         modules.get(module)
-    now = clock.now()
+    now, subject = clock.now(), about or event.subject
     messages = [
         Notification(
             recipient=person,
             text=text,
-            subject_kind=event.subject.kind if event.subject else "",
-            subject_id=event.subject.id if event.subject else None,
+            subject_kind=subject.kind if subject else "",
+            subject_id=subject.id if subject else None,
             module=module,
             event_id=event.id,
             source=event.delivered_to,

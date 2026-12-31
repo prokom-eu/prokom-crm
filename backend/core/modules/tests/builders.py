@@ -18,15 +18,15 @@ CUSTOMERS = Module(
     menu=(MenuItem("Klienci", "/klienci", Area.SALES, "customers.view"),),
 )
 TODAY = Module(
-    "today",
+    "diary",
     "Dziś",
     on_from_start=True,
-    menu=(MenuItem("Dziś", "/dzis", Area.TODAY, "today.view"),),
+    menu=(MenuItem("Dziś", "/dzis", Area.TODAY, "diary.view"),),
 )
 TRIAL = replace(CUSTOMERS, code="trial", on_from_start=False, menu=())
 
 
-MADE_UP = {"customers.view", "today.view"}
+MADE_UP = {"customers.view", "diary.view"}
 
 
 def register_examples(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,7 +34,7 @@ def register_examples(monkeypatch: pytest.MonkeyPatch) -> None:
     real = {code: one for code, one in registry._permissions.items() if code not in MADE_UP}
     monkeypatch.setattr(registry, "_permissions", real)
     registry.register(Permission("customers.view", "Klienci", {Role.SALES}))
-    registry.register(Permission("today.view", "Dziś", {Role.SALES, Role.SHOP}))
+    registry.register(Permission("diary.view", "Dziś", {Role.SALES, Role.SHOP}))
     monkeypatch.setattr(modules, "_modules", {})
     # The order of registration differs from the order of the menu on purpose.
     for module in (CUSTOMERS, TODAY, TRIAL):
