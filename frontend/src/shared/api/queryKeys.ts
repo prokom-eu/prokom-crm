@@ -3,6 +3,8 @@ export const queryKeys = {
   bundles: ["catalog", "bundles"],
   /** Etapy i powody nie zmieniają się razem ze sprawami. */
   caseChoices: ["case-choices"],
+  /** Zapisane widoki: zapis sprawy ich nie zmienia. */
+  caseViews: ["case-views"],
   myWork: ["cases", "my-work"],
   caseComments: (id: string) => ["cases", "comments", id],
   caseOwners: ["case-owners"],
@@ -23,6 +25,7 @@ export const queryKeys = {
   drafts: ["drafts"],
   duplicates: (customer?: string) => ["customers", "duplicates", customer],
   enrollment: ["auth", "enrollment"],
+  inbox: ["notifications"],
   me: ["me"],
   menu: ["menu"],
   passkeys: ["me", "passkeys"],
