@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from apps.capture.application.dto import DraftData
-from apps.capture.application.errors import DraftChangedError, DraftUnchangedError
+from apps.capture.application.errors import DraftUnchangedError
 from apps.capture.application.events import (
     DRAFT_CHANGED,
     DRAFT_HANDED_OVER,
@@ -13,6 +13,7 @@ from apps.capture.application.writing import (
     moment_of,
     open_draft,
     reason_of,
+    require_version,
     save_change,
     written,
 )
@@ -61,8 +62,7 @@ def save_draft(ctx: Context, *, draft: DraftData) -> UUID:
 def change_draft(ctx: Context, *, draft_id: UUID, version: int, draft: DraftData) -> None:
     """`version` is the one the person had on the screen."""
     changing = open_draft(ctx, draft_id)
-    if changing.version != version:
-        raise DraftChangedError
+    require_version(changing, version)
     wanted = written(draft)
     changed = [name for name, value in wanted.items() if getattr(changing, name) != value]
     if not changed:
@@ -104,8 +104,10 @@ def hand_over(ctx: Context, *, draft_id: UUID, holder_id: UUID) -> None:
     idempotent=False,
     human_only=True,
 )
-def reject_draft(ctx: Context, *, draft_id: UUID, reason: str) -> None:
+def reject_draft(ctx: Context, *, draft_id: UUID, version: int, reason: str) -> None:
+    """Of the version on the screen: somebody may have just added what makes it worth finishing."""
     draft = open_draft(ctx, draft_id)
+    require_version(draft, version)
     draft.state, draft.reason = DraftState.REJECTED, reason_of(reason)
     draft.closed_at, draft.closed_by = ctx.clock.now(), ctx.require_person()
     save_change(draft)

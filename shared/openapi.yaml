@@ -6623,11 +6623,15 @@ components:
       description: 'For everything that comes in: a field nobody expects is an error
         (docs/21 §3).'
       properties:
+        version:
+          type: integer
+          minimum: 1
         reason:
           type: string
           maxLength: 300
       required:
       - reason
+      - version
     RemovedAddress:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

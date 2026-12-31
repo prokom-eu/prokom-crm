@@ -5,18 +5,18 @@ from uuid import UUID
 
 from apps.capture.application.dto import DraftData
 from apps.capture.application.errors import (
+    DraftChangedError,
     DraftClosedError,
     DraftTooLongError,
     HolderWithoutAccessError,
     ReasonMissingError,
 )
+from apps.capture.application.queries import who_can_finish
 from apps.capture.domain.draft import DraftState
 from apps.capture.models import Draft
-from apps.capture.permissions import CAPTURE_USE
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.clock import require_zone
-from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError
 
 LONGEST_TEXT, LONGEST_PHONE, LONGEST_REASON = 5000, 50, 300
@@ -25,7 +25,8 @@ _LONGEST_WITHOUT_NETWORK = timedelta(days=60)
 
 def written(draft: DraftData) -> dict[str, object]:
     """Fields of the draft as they are kept. Only the length may stop it."""
-    text, phone = draft.text.strip(), draft.phone.strip()
+    # why: the database does not keep this character, and nobody types it.
+    text, phone = (one.replace("\0", "").strip() for one in (draft.text, draft.phone))
     if len(text) > LONGEST_TEXT or len(phone) > LONGEST_PHONE:
         raise DraftTooLongError
     return {"text": text, "phone": phone, "waits_today": draft.waits_today}
@@ -51,22 +52,26 @@ def open_draft(ctx: Context, draft_id: UUID) -> Draft:
     return draft
 
 
+def require_version(draft: Draft, version: int) -> None:
+    if draft.version != version:
+        raise DraftChangedError
+
+
 def save_change(draft: Draft) -> None:
     draft.version += 1
     draft.save()
 
 
 def finisher(person_id: UUID) -> StaffUser:
-    person = StaffUser.objects.filter(pk=person_id).first()
-    if person is None or not has_permission(person, CAPTURE_USE):
+    if person_id not in {one.id for one in who_can_finish()}:
         raise HolderWithoutAccessError
-    return person
+    return StaffUser.objects.get(pk=person_id)
 
 
 def reason_of(text: str) -> str:
     reason = " ".join(text.split())
     # Characters that nobody sees, e.g. a space of no width, are not a reason.
-    if not any(sign.isprintable() for sign in reason):
+    if not any(one.isprintable() and not one.isspace() for one in reason):
         raise ReasonMissingError
     if len(reason) > LONGEST_REASON:
         raise DraftTooLongError

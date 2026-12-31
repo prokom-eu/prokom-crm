@@ -38,6 +38,8 @@ class HolderSerializer(StrictSerializer):
 
 
 class RejectionSerializer(StrictSerializer):
+    # The version that the person had on the screen.
+    version = serializers.IntegerField(min_value=1)
     reason = serializers.CharField(max_length=LONGEST_REASON)
 
 

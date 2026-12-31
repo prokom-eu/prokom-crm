@@ -18,8 +18,8 @@ def open_file(user: StaffUser, file_id: UUID) -> tuple[StoredFile, BinaryIO]:
     return file, file_storage().open(file.sha256)
 
 
-def files_of(kind: str, records: Collection[UUID]) -> dict[UUID, list[StoredFile]]:
-    """Files of records that the person has already been allowed to see, from the oldest."""
+def files_of_seen(kind: str, records: Collection[UUID]) -> dict[UUID, list[StoredFile]]:
+    """Ask only about records that the person has already been allowed to see."""
     found: dict[UUID, list[StoredFile]] = {}
     for file in StoredFile.objects.filter(owner_kind=kind, owner_id__in=records).order_by("pk"):
         found.setdefault(file.owner_id, []).append(file)

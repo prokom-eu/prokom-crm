@@ -10,8 +10,9 @@ from apps.customers.application.work import NamedCustomer
 from apps.customers.domain.cards import CustomerState
 from apps.customers.domain.recognising import Numbers, numbers_in
 from apps.customers.models import Contact, Customer
-from apps.customers.permissions import CUSTOMERS_VIEW
+from apps.customers.permissions import CUSTOMERS_VIEW, MODULE
 from core.auth.models import StaffUser
+from core.modules.application.queries import is_on
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import visible
 
@@ -23,9 +24,9 @@ class Recognised:
     customers: tuple[NamedCustomer, ...]
 
 
-def recognise(user: StaffUser, texts: Sequence[str]) -> list[Recognised]:
-    """One answer for each text, however many there are, for the price of two questions."""
-    found = [numbers_in(text) for text in texts]
+def recognise(user: StaffUser, notes: Sequence[tuple[str, ...]]) -> list[Recognised]:
+    """One answer for each note, also when it has many texts, without a question for each."""
+    found = [numbers_in(*texts) for texts in notes]
     cards = _cards_with(user, {number for one in found for number in (*one.nips, *one.phones)})
     return [
         Recognised(
@@ -37,7 +38,8 @@ def recognise(user: StaffUser, texts: Sequence[str]) -> list[Recognised]:
 
 def _cards_with(user: StaffUser, numbers: set[str]) -> list[tuple[NamedCustomer, set[str]]]:
     """Each card with the numbers it is known by."""
-    if not numbers or not has_permission(user, CUSTOMERS_VIEW):
+    is_open = is_on(MODULE.code, user) and has_permission(user, CUSTOMERS_VIEW)
+    if not numbers or not is_open:
         return []
     known: dict[UUID, set[str]] = {}
     people = Contact.objects.filter(phone__in=numbers).values_list("customer", "phone")

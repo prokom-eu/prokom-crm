@@ -12,6 +12,7 @@ from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
 from apps.capture.application.dto import DraftData
 from apps.capture.models import Draft
+from apps.capture.permissions import MODULE as CAPTURE
 from apps.capture.tests.builders import CAMERAS, draft_of
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
@@ -42,6 +43,7 @@ from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
+from core.modules.registry import modules
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -152,7 +154,7 @@ EXAMPLES = {
         Draft.objects.filter(holder__email="nowa@example.test").count,
     ),
     "capture.reject": Example(
-        lambda: {"draft_id": draft_of(customers.boss()).pk, "reason": "Pomyłka"},
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "reason": "Pomyłka"},
         Draft.objects.exclude(reason="").count,
     ),
     "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
@@ -366,6 +368,8 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
+    # why: the examples have replaced the modules, and a draft goes only to who has this one.
+    modules.register(CAPTURE)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

@@ -23,7 +23,7 @@ from tests.company import ANNA, as_, boss, customer, seller
 
 pytestmark = pytest.mark.django_db
 OLA = "ola@example.test"
-QUESTIONS = 5
+QUESTIONS = 6
 
 
 class Panel(AnyPanel):
@@ -66,6 +66,17 @@ def test_draft_comes_back_with_what_was_recognised_and_what_is_missing() -> None
     }
 
 
+@pytest.mark.parametrize(
+    ("phone", "phones"), [("600 000 00", []), ("600 000 000", ["+48600000000"])]
+)
+def test_number_of_things_is_not_a_part_of_the_phone(phone: str, phones: list[str]) -> None:
+    anna = seller()
+
+    draft = draft_of(anna, DraftData(phone=phone, text="3 kamery"))
+
+    assert Panel(anna).read(f"/{draft.pk}").json()["phones"] == phones
+
+
 def test_sending_the_same_draft_again_gives_the_same_answer() -> None:
     panel = Panel(seller())
     captured = {"phone": "600 000 000", "captured_at": "2027-01-14T08:00:00+01:00"}
@@ -92,7 +103,7 @@ def test_list_holds_only_what_this_person_has_to_finish() -> None:
     anna, ola = seller(), seller(email=OLA)
     given, rejected = draft_of(anna), draft_of(anna, DraftData(text="Pomyłka"))
     hand_over(as_(anna), draft_id=given.pk, holder_id=ola.pk)
-    reject_draft(as_(anna), draft_id=rejected.pk, reason="Pomyłka")
+    reject_draft(as_(anna), draft_id=rejected.pk, version=1, reason="Pomyłka")
 
     assert Panel(anna).read("").json()["drafts"] == []
     assert [one["id"] for one in Panel(ola).read("").json()["drafts"]] == [str(given.pk)]
@@ -102,7 +113,7 @@ def test_author_still_sees_a_draft_given_to_somebody_and_a_rejected_one() -> Non
     anna, ola = seller(), seller(email=OLA)
     draft = draft_of(anna)
     hand_over(as_(anna), draft_id=draft.pk, holder_id=ola.pk)
-    reject_draft(as_(ola), draft_id=draft.pk, reason="Klient zrezygnował")
+    reject_draft(as_(ola), draft_id=draft.pk, version=2, reason="Klient zrezygnował")
 
     card = Panel(anna).read(f"/{draft.pk}").json()
 
@@ -118,8 +129,8 @@ def test_whole_way_of_a_draft_through_the_panel() -> None:
     answers = [
         panel.ask("put", f"/{draft.pk}", {"version": 1, "draft": whole}),
         panel.ask("put", f"/{draft.pk}/holder", {"holder_id": str(ola.pk)}),
-        panel.ask("post", f"/{draft.pk}/reject", {"reason": "Pomyłka"}),
-        panel.ask("post", f"/{draft.pk}/reject", {"reason": "Pomyłka"}),
+        panel.ask("post", f"/{draft.pk}/reject", {"version": 3, "reason": "Pomyłka"}),
+        panel.ask("post", f"/{draft.pk}/reject", {"version": 3, "reason": "Pomyłka"}),
     ]
 
     assert [one.status_code for one in answers] == [204, 204, 204, 409]
@@ -190,7 +201,7 @@ def test_owners_see_drafts_that_nobody_finished_for_three_days() -> None:
         captured = NOW - timedelta(days=age)
         draft_of(anna, DraftData(text=text, captured_at=captured))
     rejected = Draft.objects.get(text="odrzucony")
-    reject_draft(as_(anna), draft_id=rejected.pk, reason="Pomyłka")
+    reject_draft(as_(anna), draft_id=rejected.pk, version=1, reason="Pomyłka")
 
     forgotten = Panel(boss()).read("/forgotten").json()["drafts"]
 

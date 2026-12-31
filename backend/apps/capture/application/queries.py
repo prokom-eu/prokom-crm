@@ -6,10 +6,11 @@ from django.db.models import QuerySet
 from apps.capture.application.dto import DraftFile, DraftPage, DraftRow
 from apps.capture.domain.draft import DraftState, what_is_missing
 from apps.capture.models import Draft
-from apps.capture.permissions import CAPTURE_OVERSEE, CAPTURE_USE, DRAFT
+from apps.capture.permissions import CAPTURE_OVERSEE, CAPTURE_USE, DRAFT, MODULE
 from apps.customers.application.recognising import recognise
 from core.auth.models import StaffUser
-from core.files.application.reading import files_of
+from core.files.application.reading import files_of_seen
+from core.modules.application.queries import is_on
 from core.permissions.application.access import require_permission
 from core.permissions.application.records import get_visible, visible
 from core.permissions.application.team import PossibleOwner, people_who
@@ -40,7 +41,14 @@ def draft_card(user: StaffUser, draft_id: UUID) -> DraftRow:
 
 def possible_holders(user: StaffUser) -> list[PossibleOwner]:
     require_permission(user, CAPTURE_USE)
-    return people_who(CAPTURE_USE)
+    return who_can_finish()
+
+
+def who_can_finish() -> list[PossibleOwner]:
+    """The same people on the list and in the action, or a draft would wait for nobody."""
+    able = people_who(CAPTURE_USE)
+    team = StaffUser.objects.in_bulk([one.id for one in able])
+    return [one for one in able if is_on(MODULE.code, team[one.id])]
 
 
 def who_still_holds(draft_id: UUID, person: UUID) -> QuerySet[StaffUser]:
@@ -64,8 +72,8 @@ def _with_people() -> QuerySet[Draft]:
 
 
 def _rows(user: StaffUser, drafts: list[Draft]) -> list[DraftRow]:
-    found = recognise(user, [f"{one.phone}\n{one.text}" for one in drafts])
-    files = files_of(DRAFT, [one.pk for one in drafts])
+    found = recognise(user, [(one.phone, one.text) for one in drafts])
+    files = files_of_seen(DRAFT, [one.pk for one in drafts])
     return [
         DraftRow(
             id=draft.pk,

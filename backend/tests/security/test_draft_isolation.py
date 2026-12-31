@@ -1,6 +1,7 @@
 """A draft of two other people does not exist for this person (docs/21 §2, step 1.7)."""
 
 from collections.abc import Callable
+from functools import partial
 from io import BytesIO
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
 from core.events.models import Event
 from core.files.application.adding import add_file
+from core.files.application.reading import open_file
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
@@ -25,6 +27,7 @@ from tests.company import ANNA, as_, boss, customer, seller
 
 pytestmark = pytest.mark.django_db
 OLA, EWA = "ola@example.test", "ewa@example.test"
+PHOTO = partial(BytesIO, b"\xff\xd8\xff" + b"0" * 20)
 
 ON_A_DRAFT: dict[str, Callable[[Context, UUID], object]] = {
     "capture.change": lambda ctx, pk: commands.change_draft(
@@ -33,7 +36,9 @@ ON_A_DRAFT: dict[str, Callable[[Context, UUID], object]] = {
     "capture.hand_over": lambda ctx, pk: commands.hand_over(
         ctx, draft_id=pk, holder_id=ctx.require_person().pk
     ),
-    "capture.reject": lambda ctx, pk: commands.reject_draft(ctx, draft_id=pk, reason="Bo tak"),
+    "capture.reject": lambda ctx, pk: commands.reject_draft(
+        ctx, draft_id=pk, version=1, reason="Bo tak"
+    ),
 }
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "draft_card": queries.draft_card,
@@ -65,32 +70,41 @@ def test_colleague_changes_neither_a_draft_of_others_nor_one_that_is_not_there(
     assert Event.objects.count() == events
 
 
+def photo_of(draft: Draft) -> UUID:
+    owner = ObjectRef("draft", draft.pk)
+    added: UUID = add_file(as_(draft.author), owner=owner, name="szafa.jpg", content=PHOTO())
+    return added
+
+
 def test_colleague_sees_neither_the_draft_nor_its_photo() -> None:
     anna, ola = seller(), seller(email=OLA)
     draft = draft_of(anna)
+    photo = photo_of(draft)
 
     with pytest.raises(RecordDeniedError):
         queries.draft_card(ola, draft.pk)
     with pytest.raises(RecordDeniedError):
-        add_file(
-            as_(ola),
-            owner=ObjectRef("draft", draft.pk),
-            name="a.jpg",
-            content=BytesIO(b"\xff\xd8\xff" + b"0" * 20),
-        )
+        open_file(ola, photo)
+    with pytest.raises(RecordDeniedError):
+        add_file(as_(ola), owner=ObjectRef("draft", draft.pk), name="a.jpg", content=PHOTO())
     assert queries.drafts_to_finish(ola).drafts == ()
 
 
 def test_whoever_gave_away_a_draft_they_had_not_written_sees_it_no_more() -> None:
     anna, ola, ewa = seller(), seller(email=OLA), seller(email=EWA)
     draft = draft_of(anna)
+    photo = photo_of(draft)
     commands.hand_over(as_(anna), draft_id=draft.pk, holder_id=ola.pk)
+    assert open_file(ola, photo)
 
     commands.hand_over(as_(ola), draft_id=draft.pk, holder_id=ewa.pk)
 
     with pytest.raises(RecordDeniedError):
         queries.draft_card(ola, draft.pk)
+    with pytest.raises(RecordDeniedError):
+        open_file(ola, photo)
     assert queries.draft_card(ewa, draft.pk)
+    assert open_file(ewa, photo)
 
 
 def test_owner_of_the_system_opens_every_draft() -> None:

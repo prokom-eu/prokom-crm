@@ -19,6 +19,7 @@ from core.dataclass.classes import DataClass
 from core.domain.clock import NaiveDatetimeError
 from core.events.application.deliveries import deliver_due
 from core.events.models import Event
+from core.modules.tests.builders import turn
 from core.notifications.models import Notification
 from core.permissions.roles import Role
 from tests.company import as_, boss, seller
@@ -68,14 +69,14 @@ def test_the_same_identifier_with_another_text_is_refused_and_not_lost_in_silenc
 
 
 def test_draft_from_the_queue_remembers_when_it_was_written() -> None:
-    written = NOW - timedelta(days=2)
+    written = NOW - timedelta(days=60)
 
     draft = draft_of(seller(), replace(CAMERAS, captured_at=written))
 
     assert (draft.captured_at, draft.saved_at) == (written, NOW)
 
 
-@pytest.mark.parametrize("wrong", [NOW + timedelta(hours=1), NOW - timedelta(days=61)])
+@pytest.mark.parametrize("wrong", [NOW + timedelta(hours=1), NOW - timedelta(days=60, seconds=1)])
 def test_clock_of_the_phone_that_is_wrong_does_not_stop_the_draft(wrong: object) -> None:
     draft = draft_of(seller(), replace(CAMERAS, captured_at=wrong))  # type: ignore[arg-type]  # why: moments given by the test
 
@@ -162,7 +163,7 @@ def test_nobody_is_asked_to_finish_a_draft_that_went_further_in_the_meantime() -
     anna, ola = seller(), seller(email=OLA)
     draft = draft_of(anna)
     hand_over(as_(anna), draft_id=draft.pk, holder_id=ola.pk)
-    reject_draft(as_(anna), draft_id=draft.pk, reason="Pomyłka")
+    reject_draft(as_(anna), draft_id=draft.pk, version=2, reason="Pomyłka")
 
     deliver_due(CLOCK)
 
@@ -183,10 +184,14 @@ def test_owner_of_the_system_moves_a_draft_of_somebody_who_has_left() -> None:
 def test_draft_goes_only_to_somebody_who_can_finish_it() -> None:
     anna = seller()
     draft = draft_of(anna)
+    without_capture = seller(email="bez-modulu@example.test")
+    turn("capture", on=False, user=without_capture)
 
     for other in (
         staff("sklep@example.test", role=Role.SHOP),
         staff("byla@example.test", role=Role.SALES, is_active=False),
+        staff("bez-linii@example.test", role=Role.SALES),
+        without_capture,
     ):
         with pytest.raises(errors.HolderWithoutAccessError):
             hand_over(as_(anna), draft_id=draft.pk, holder_id=other.pk)
@@ -198,10 +203,10 @@ def test_rejecting_needs_a_reason_and_keeps_the_draft() -> None:
     anna = seller()
     draft = draft_of(anna)
 
-    for empty in ("", "  ", "\u200b"):
+    for empty in ("", "  ", "\u200b", "\u200b \u200b"):
         with pytest.raises(errors.ReasonMissingError):
-            reject_draft(as_(anna), draft_id=draft.pk, reason=empty)
-    reject_draft(as_(anna), draft_id=draft.pk, reason=" To  pomyłka ")
+            reject_draft(as_(anna), draft_id=draft.pk, version=1, reason=empty)
+    reject_draft(as_(anna), draft_id=draft.pk, version=1, reason=" To  pomyłka ")
 
     draft.refresh_from_db()
     assert (draft.state, draft.reason) == (DraftState.REJECTED, "To pomyłka")
@@ -209,17 +214,26 @@ def test_rejecting_needs_a_reason_and_keeps_the_draft() -> None:
     assert "pomyłka" not in str(last_event("draft.rejected").payload)
 
 
+def test_draft_that_somebody_has_just_completed_is_not_rejected_by_an_old_screen() -> None:
+    anna = seller()
+    draft = draft_of(anna)
+    change_draft(as_(anna), draft_id=draft.pk, version=1, draft=DraftData(text="Dziesięć kamer"))
+
+    with pytest.raises(errors.DraftChangedError):
+        reject_draft(as_(anna), draft_id=draft.pk, version=1, reason="Pomyłka")
+
+
 def test_nobody_changes_a_draft_that_is_closed() -> None:
     anna, ola = seller(), seller(email=OLA)
     draft = draft_of(anna)
-    reject_draft(as_(anna), draft_id=draft.pk, reason="Pomyłka")
+    reject_draft(as_(anna), draft_id=draft.pk, version=1, reason="Pomyłka")
 
     with pytest.raises(errors.DraftClosedError):
         change_draft(as_(anna), draft_id=draft.pk, version=2, draft=DraftData())
     with pytest.raises(errors.DraftClosedError):
         hand_over(as_(anna), draft_id=draft.pk, holder_id=ola.pk)
     with pytest.raises(errors.DraftClosedError):
-        reject_draft(as_(anna), draft_id=draft.pk, reason="Jeszcze raz")
+        reject_draft(as_(anna), draft_id=draft.pk, version=1, reason="Jeszcze raz")
 
 
 @pytest.mark.parametrize(
