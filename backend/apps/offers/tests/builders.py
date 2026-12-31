@@ -1,5 +1,6 @@
 """Offers for tests. Companies, people and amounts are made up."""
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
@@ -22,6 +23,7 @@ from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer, OfferVersion
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
+from core.calendar.clock import FixedClock
 from core.domain.lines import BusinessLine
 from core.permissions.models import AccessSwitch
 from core.permissions.switches import SwitchKind
@@ -136,8 +138,11 @@ def written() -> Offer:
 
 def outdated() -> Offer:
     """At the customer, and its last day was yesterday."""
-    known = sent()
-    known.versions.update(valid_until=TODAY - timedelta(days=1))
+    known = offer()
+    write(boss(), known, saying(typed(), valid_until=TODAY - timedelta(days=1)))
+    two_days_ago = replace(as_(boss()), clock=FixedClock(NOW - timedelta(days=2)))
+    mark_sent(two_days_ago, offer_id=known.pk, version=known.version + 1)
+    known.refresh_from_db()
     return known
 
 

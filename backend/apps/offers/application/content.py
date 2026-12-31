@@ -112,16 +112,21 @@ def counted(
 
 
 def copied(
-    source: OfferVersion, version: OfferVersion, *, day: date, keeps_notes: bool
+    source: OfferVersion, version: OfferVersion, *, day: date, same_customer: bool
 ) -> list[BuiltVariant]:
-    """The same variants for another version, counted again in its basis."""
+    """The same variants for another version, counted again in its basis.
+
+    Another customer gets the goods without the texts and the notes, which may name the first one.
+    """
     return [
         counted(
             version,
             one.position,
             name=one.name,
             lines=[
-                _copy_of(line, keeps_note=keeps_notes) for line in one.lines.order_by("position")
+                _copy_of(line, keeps_note=same_customer)
+                for line in one.lines.order_by("position")
+                if same_customer or line.kind != LineKind.TEXT
             ],
             day=day,
         )
@@ -170,9 +175,14 @@ def _write_page(
 
 def _issuer(issuer_id: UUID, line: BusinessLine) -> StaffUser:
     issuer = StaffUser.objects.filter(pk=issuer_id).first()
-    if issuer is None or not has_permission(issuer, OFFERS_EDIT) or not has_line(issuer, line):
+    if issuer is None or not may_sign(issuer, line):
         raise OfferIssuerError
     return issuer
+
+
+def may_sign(person: StaffUser, line: BusinessLine) -> bool:
+    """The customer will call them, so they have to work with offers of this line."""
+    return has_permission(person, OFFERS_EDIT) and has_line(person, line)
 
 
 def _known_lines(version: OfferVersion, written: Iterable[LineData]) -> Mapping[UUID, OfferLine]:

@@ -3812,6 +3812,12 @@ paths:
     post:
       operationId: offer_start_version
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
       - in: path
         name: id
         schema:
@@ -6555,6 +6561,9 @@ components:
           format: uuid
         issuer_name:
           type: string
+        sent_by_name:
+          type: string
+          nullable: true
         basis:
           $ref: '#/components/schemas/OfferBasis'
         net:
@@ -6590,6 +6599,7 @@ components:
       - line
       - net
       - number
+      - sent_by_name
       - state
       - valid_until
       - version
@@ -6693,9 +6703,16 @@ components:
           type: string
         terms:
           type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/OfferCustomer'
+          nullable: true
         sent_at:
           type: string
           format: date-time
+          nullable: true
+        sent_by_name:
+          type: string
           nullable: true
         variants:
           type: array
@@ -6704,12 +6721,14 @@ components:
       required:
       - basis
       - blocks
+      - customer
       - intro
       - issuer_id
       - issuer_name
       - layout
       - number
       - sent_at
+      - sent_by_name
       - terms
       - valid_until
       - variants

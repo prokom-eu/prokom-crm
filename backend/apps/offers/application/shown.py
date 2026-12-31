@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 
+from apps.customers.application.work import NamedCustomer
 from apps.offers.application.content import BuiltVariant
 from apps.offers.application.dto import (
     CostsShown,
@@ -22,7 +23,12 @@ from core.settings.application.queries import current
 
 
 def version_shown(
-    version: OfferVersion, variants: Iterable[BuiltVariant], *, day: date, with_costs: bool
+    version: OfferVersion,
+    variants: Iterable[BuiltVariant],
+    *,
+    customer: NamedCustomer | None,
+    day: date,
+    with_costs: bool,
 ) -> VersionShown:
     fresh_since = day - timedelta(days=current(FRESH_COST_DAYS))
     return VersionShown(
@@ -35,11 +41,17 @@ def version_shown(
         blocks=tuple(one for one in Block if one in version.blocks),
         intro=version.intro,
         terms=version.terms,
+        customer=customer,
         sent_at=version.sent_at,
+        sent_by_name=sender_of(version),
         variants=tuple(
             _variant(one, fresh_since=fresh_since, with_costs=with_costs) for one in variants
         ),
     )
+
+
+def sender_of(version: OfferVersion) -> str | None:
+    return version.sent_by.full_name if version.sent_by else None
 
 
 def profit_shown(variant: OfferVariant) -> ProfitShown:

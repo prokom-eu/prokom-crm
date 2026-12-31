@@ -1,8 +1,12 @@
 from uuid import UUID
 
-from apps.offers.application.content import built, copied, counted, text_of
+from apps.offers.application.content import built, copied, counted, may_sign, text_of
 from apps.offers.application.dto import VersionData
-from apps.offers.application.errors import OfferStillValidError
+from apps.offers.application.errors import (
+    OfferCustomerChangedError,
+    OfferIssuerError,
+    OfferStillValidError,
+)
 from apps.offers.application.events import (
     OFFER_ACCEPTED,
     OFFER_CREATED,
@@ -15,6 +19,7 @@ from apps.offers.application.events import (
 from apps.offers.application.rules import valid_until
 from apps.offers.application.writing import (
     chosen_variant,
+    customer_changed,
     draft_of,
     locked_offer,
     move,
@@ -105,10 +110,10 @@ def copy_offer(ctx: Context, *, offer_id: UUID, case_id: UUID) -> UUID:
     old = newest_version(source)
     case = open_case(ctx.require_person(), case_id)
     offer, first = new_offer(ctx, case, OfferKind(source.kind))
+    # why: without the introduction, which may name the customer of the other offer.
     first.layout, first.blocks, first.terms = old.layout, old.blocks, old.terms
-    # why: the introduction and the notes may name the customer of the other offer.
     today = company_day(ctx.clock.now())
-    save_content(first, copied(old, first, day=today, keeps_notes=False))
+    save_content(first, copied(old, first, day=today, same_customer=False))
     ctx.record(
         OFFER_CREATED.name,
         subject=ref(offer),
@@ -135,14 +140,17 @@ def mark_sent(ctx: Context, *, offer_id: UUID, version: int) -> None:
     if offer.kind == OfferKind.FULL:
         # why: until step 1.15 brings approvals, whoever may approve is the one who sends.
         ctx.require_right(OFFERS_APPROVE)
-    offer.customer_id = open_case(person, offer.case_id).customer_id
+    if customer_changed(offer, open_case(person, offer.case_id).customer_id):
+        raise OfferCustomerChangedError
     draft = newest_version(offer)
+    if not may_sign(draft.issuer, BusinessLine(offer.line)):
+        raise OfferIssuerError
     require_in_force(draft, company_day(now))
     require_something_to_pay_for(draft)
-    draft.sent_at, draft.sent_by = now, person
+    draft.customer_id, draft.sent_at, draft.sent_by = offer.customer_id, now, person
     draft.save()
     save_change(offer)
-    _record(ctx, VERSION_SENT.name, offer, version=draft.number)
+    _record(ctx, VERSION_SENT.name, offer, version=draft.number, kind=offer.kind)
 
 
 @command(
@@ -150,28 +158,32 @@ def mark_sent(ctx: Context, *, offer_id: UUID, version: int) -> None:
     description="Zakłada nową wersję oferty, którą klient już dostał",
     permission=OFFERS_EDIT,
     emits=VERSION_ADDED.name,
-    idempotent=False,
+    idempotent=True,
     human_only=True,
 )
 def start_version(ctx: Context, *, offer_id: UUID, version: int) -> None:
+    """For whoever is the customer of the case now."""
+    person = ctx.require_person()
     offer = offer_for_change(ctx, offer_id, version)
     move(offer, OfferState.DRAFT)
-    offer.customer_id = open_case(ctx.require_person(), offer.case_id).customer_id
+    case = open_case(person, offer.case_id)
+    same_customer = not customer_changed(offer, case.customer_id)
+    offer.customer_id = case.customer_id
     old, now = newest_version(offer), ctx.clock.now()
     today = company_day(now)
     new = OfferVersion(
         offer=offer,
         number=old.number + 1,
         basis=old.basis,
-        issuer=old.issuer,
+        issuer=old.issuer if may_sign(old.issuer, case.line) else person,
         valid_until=valid_until(OfferKind(offer.kind), today),
         layout=old.layout,
         blocks=old.blocks,
-        intro=old.intro,
+        intro=old.intro if same_customer else "",
         terms=old.terms,
         created_at=now,
     )
-    save_content(new, copied(old, new, day=today, keeps_notes=True))
+    save_content(new, copied(old, new, day=today, same_customer=same_customer))
     save_change(offer)
     _record(ctx, VERSION_ADDED.name, offer, version=new.number)
 

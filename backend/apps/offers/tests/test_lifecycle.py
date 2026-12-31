@@ -38,17 +38,20 @@ from apps.offers.tests.builders import (
     sent,
     typed,
     write,
+    written,
 )
 from core.actions.application.context import Context
 from core.actions.registry import registry
+from core.auth.models import StaffUser
 from core.calendar.clock import FixedClock
 from core.domain.ids import new_id
 from core.events.domain.actor import Actor
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
+from core.permissions.roles import Role
 from tests.company import as_, boss, customer, seller
 from tests.goods import TODAY, change, new_price, pln, priced
-from tests.work import closed, led_by, new_case, why_lost, why_won
+from tests.work import closed, give_customer, led_by, new_case, why_lost, why_won
 
 pytestmark = pytest.mark.django_db
 TWO = Layout.COMPARISON
@@ -90,7 +93,12 @@ def test_sent_offer_says_when_and_leaves_one_event() -> None:
     assert (shown.row.state, shown.row.version) == (OfferState.SENT, 3)
     assert shown.content.sent_at == as_(boss()).clock.now()
     event = Event.objects.get(type="offer.version.sent")
-    assert (event.case_id, event.payload) == (known.case_id, {"data": {"version": 1}})
+    assert (event.case_id, event.payload) == (
+        known.case_id,
+        {"data": {"version": 1, "kind": "FULL"}},
+    )
+    name = boss().full_name
+    assert (shown.content.sent_by_name, shown.row.sent_by_name) == (name, name)
 
 
 def test_full_offer_waits_for_the_owner_of_the_company_and_a_quick_one_does_not() -> None:
@@ -197,6 +205,7 @@ def test_new_version_starts_from_the_old_one_with_a_new_day() -> None:
     second = card(boss(), known)
     assert (second.row.state, second.row.number) == (OfferState.DRAFT, first.row.number)
     assert (second.content.number, second.content.sent_at) == (2, None)
+    assert (second.content.sent_by_name, second.row.sent_by_name) == (None, None)
     assert second.content.valid_until == date(2027, 1, 28)
     assert second.content.intro == "Dzień dobry"
     assert second.rejected_because == "Za drogo"
@@ -300,7 +309,9 @@ def test_only_sent_offers_past_their_day_expire() -> None:
 
 def test_copy_for_another_customer_takes_the_goods_and_not_the_words() -> None:
     costs = CostsData(purchase_net=pln("60.00"), supplier="Hurtownia (przykład)", note="Dla Anny")
-    source = sent(line=typed(costs=costs), intro="Pani Anno", terms="Termin 7 dni")
+    source = offer()
+    lines = (typed(costs=costs), typed("Tak jak ustaliła pani Anna", kind=LineKind.TEXT))
+    write(boss(), source, saying(*lines, intro="Pani Anno", terms="Termin 7 dni"))
     case = led_by(boss(), customer_id=customer(kind="PERSON").pk)
 
     copy_id = copy_offer(as_(boss()), offer_id=source.pk, case_id=case.pk)
@@ -316,7 +327,8 @@ def test_copy_for_another_customer_takes_the_goods_and_not_the_words() -> None:
     )
     # A private person, so the gross price is the exact one.
     assert (copy.content.basis, copy.row.gross) == (Basis.GROSS, Decimal("123.00"))
-    kept = lines_of(copy)[0].costs
+    (line,) = lines_of(copy)
+    kept = line.costs
     assert kept is not None
     assert (kept.purchase_net, kept.supplier, kept.note) == (
         Decimal("60.00"),
@@ -369,3 +381,83 @@ def test_catalog_does_not_reach_a_sent_offer() -> None:
     new_price(thing, "250.00")
 
     assert card(boss(), known) == before
+
+
+def test_offer_of_a_closed_case_is_not_sent() -> None:
+    known, over = written(), closed(boss())
+    Offer.objects.filter(pk=known.pk).update(case_id=over.pk)
+
+    with pytest.raises(errors.OfferCaseClosedError):
+        mark_sent(as_(boss()), offer_id=known.pk, version=2)
+
+
+def with_customer(name: str = "Hotel (przykład)", **fields: Any) -> Offer:
+    known = offer_in(led_by(boss(), customer_id=customer(name).pk).pk)
+    write(boss(), known, saying(typed(), **fields))
+    return known
+
+
+def test_offer_is_not_sent_when_the_case_has_got_another_customer() -> None:
+    known, school = with_customer(), customer("Szkoła (przykład)")
+    hotel = known.customer_id
+    give_customer(known.case_id, school.pk)
+
+    with pytest.raises(errors.OfferCustomerChangedError):
+        mark_sent(as_(boss()), offer_id=known.pk, version=2)
+
+    known.refresh_from_db()
+    assert (known.state, known.customer_id) == (OfferState.DRAFT, hotel)
+
+
+def test_every_version_keeps_the_customer_who_got_it() -> None:
+    costs = CostsData(purchase_net=pln("60.00"), note="Lubi rabaty")
+    known = with_customer(intro="Panie Janie", terms="Termin 7 dni")
+    hotel, school = known.customer_id, customer("Szkoła (przykład)")
+    lines = (typed(costs=costs), typed("Jak ustalił pan Jan", kind=LineKind.TEXT))
+    write(boss(), known, saying(*lines, intro="Panie Janie", terms="Termin 7 dni"))
+    mark_sent(as_(boss()), offer_id=known.pk, version=3)
+    give_customer(known.case_id, school.pk)
+
+    start_version(as_(boss()), offer_id=known.pk, version=4)
+
+    first, second = (version_card(boss(), known.pk, one, day=TODAY) for one in (1, 2))
+    assert first.customer is not None
+    assert second.customer is not None
+    assert (first.customer.id, second.customer.id) == (hotel, school.pk)
+    assert (first.intro, second.intro, second.terms) == ("Panie Janie", "", "Termin 7 dni")
+    (line,) = second.variants[0].lines
+    assert (line.name, line.costs.note if line.costs else None) == ("Kamera ćwiczebna", "")
+    assert not card(boss(), known).customer_changed
+
+
+def test_person_who_no_longer_prepares_offers_does_not_sign_a_new_one() -> None:
+    anna = seller()
+    draft = written()
+    write(boss(), draft, saying(typed(), issuer_id=anna.pk))
+    known = sent(issuer_id=anna.pk)
+    StaffUser.objects.filter(pk=anna.pk).update(role=Role.TIME_ONLY)
+
+    with pytest.raises(errors.OfferIssuerError):
+        mark_sent(as_(boss()), offer_id=draft.pk, version=3)
+    start_version(as_(boss()), offer_id=known.pk, version=3)
+
+    assert card(boss(), known).content.issuer_id == boss().pk
+    assert version_card(boss(), known.pk, 1, day=TODAY).issuer_id == anna.pk
+
+
+def test_new_version_keeps_the_person_who_signs() -> None:
+    anna = seller()
+    known = sent(issuer_id=anna.pk)
+
+    start_version(as_(boss()), offer_id=known.pk, version=3)
+
+    assert card(boss(), known).content.issuer_id == anna.pk
+
+
+def test_button_pressed_twice_makes_one_new_version() -> None:
+    known, once = sent(), as_(boss(), key="k1")
+
+    for _ in range(2):
+        start_version(once, offer_id=known.pk, version=3)
+
+    assert OfferVersion.objects.filter(offer=known).count() == 2

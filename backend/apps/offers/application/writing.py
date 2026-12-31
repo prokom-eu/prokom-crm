@@ -110,6 +110,8 @@ def draft_of(offer: Offer) -> OfferVersion:
 
 def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
     """Everything at once, so nothing is left of what the person has taken away."""
+    if version.sent_at:
+        raise OfferFrozenError
     version.save()
     version.variants.all().delete()
     OfferVariant.objects.bulk_create([one.variant for one in variants])
@@ -168,10 +170,8 @@ def save_change(offer: Offer) -> None:
 def customer_changed(offer: Offer, customer_of_case: UUID | None) -> bool:
     """A merged card is still the same customer."""
     kept = offer.customer_id
-    if kept == customer_of_case:
-        return False
     if kept is None or customer_of_case is None:
-        return True
+        return kept != customer_of_case
     return not same_customer(kept, customer_of_case)
 
 

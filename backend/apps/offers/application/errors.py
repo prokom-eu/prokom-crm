@@ -17,6 +17,10 @@ class OfferTextTooLongError(DomainError, code="offer_text_too_long"):
     pass
 
 
+class OfferCustomerChangedError(DomainError, code="offer_customer_changed"):
+    """The case has got another customer, so somebody has to say whose the offer is."""
+
+
 class OfferValidTooLongError(DomainError, code="offer_valid_too_long"):
     """Nobody promises a price for longer than a year."""
 

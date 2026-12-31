@@ -8,7 +8,7 @@ import time_machine
 
 from apps.offers.models import Offer
 from apps.offers.tests.api import Panel, content, line
-from apps.offers.tests.builders import card, offer, sent, without_costs
+from apps.offers.tests.builders import card, offer, sent, without_costs, written
 from core.auth.tests.builders import NOW
 from core.domain.ids import new_id
 from core.events.models import Event
@@ -267,3 +267,33 @@ def test_checked_cost_gets_the_date_of_today() -> None:
     )
 
     assert seen.json()["variants"][0]["lines"][0]["costs"]["since"] == "2027-01-14"
+
+
+def test_offer_for_another_customer_is_not_sent_and_says_what_to_do() -> None:
+    known, panel = written(), Panel(boss())
+    give_customer(known.case_id, customer("Szkoła (przykład)").pk)
+
+    refusal = panel.ask("post", f"/{known.pk}/sent", {"version": 2}, key="k1")
+
+    assert (refusal.status_code, refusal.json()["code"]) == (409, "offer_customer_changed")
+    assert "innego klienta" in refusal.json()["title"]
+
+
+def test_new_version_asked_for_twice_is_one() -> None:
+    known, panel = sent(), Panel(boss())
+
+    answers = [
+        panel.ask("post", f"/{known.pk}/versions", {"version": 3}, key="k1") for _ in range(2)
+    ]
+
+    assert [one.status_code for one in answers] == [200, 200]
+    assert [one.json()["content"]["number"] for one in answers] == [2, 2]
+
+
+def test_card_and_list_say_who_has_sent_the_offer() -> None:
+    known, panel = sent(), Panel(boss())
+
+    shown, row = panel.read(f"/{known.pk}").json(), panel.ask("post", "/search").json()["rows"][0]
+
+    names = {shown["content"]["sent_by_name"], shown["row"]["sent_by_name"], row["sent_by_name"]}
+    assert names == {boss().full_name}

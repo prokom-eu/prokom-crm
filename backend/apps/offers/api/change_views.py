@@ -45,7 +45,13 @@ class OfferVersionsView(APIView):
     permission_classes = (RequirePermission,)
     required_permission = OFFERS_EDIT
 
-    @documented("offer_start_version", CHANGED, body=OfferChangeSerializer, problems=_PROBLEMS)
+    @documented(
+        "offer_start_version",
+        CHANGED,
+        body=OfferChangeSerializer,
+        problems=_PROBLEMS,
+        with_key=True,
+    )
     def post(self, request: Request, pk: UUID) -> Response:
         given, ctx = data_of(request, OfferChangeSerializer), context_of(request)
         return saved(self, request, pk, lambda: start_version(ctx, offer_id=pk, **given))

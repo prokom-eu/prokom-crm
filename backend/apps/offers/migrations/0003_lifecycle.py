@@ -29,6 +29,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name="offerversion",
+            name="customer_id",
+            field=models.UUIDField(null=True),
+        ),
+        migrations.AddField(
+            model_name="offerversion",
             name="sent_at",
             field=models.DateTimeField(null=True),
         ),

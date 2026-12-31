@@ -151,8 +151,11 @@ class VersionShown:
     blocks: tuple[Block, ...]
     intro: str = field(repr=False)
     terms: str = field(repr=False)
+    # Of a sent version, whoever got it. None also when this person may not see them.
+    customer: NamedCustomer | None
     # None for a draft.
     sent_at: datetime | None
+    sent_by_name: str | None = field(repr=False)
     variants: tuple[VariantShown, ...]
 
 
@@ -169,6 +172,8 @@ class OfferRow:
     customer: NamedCustomer | None
     issuer_id: UUID
     issuer_name: str = field(repr=False)
+    # Of the newest version, so None while somebody writes it.
+    sent_by_name: str | None = field(repr=False)
     basis: Basis
     # Empty for a comparison, which has no common sum.
     net: Decimal | None

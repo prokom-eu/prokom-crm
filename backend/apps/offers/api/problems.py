@@ -31,6 +31,9 @@ _PROBLEMS = {
     InvalidAmountError: ProblemType(400, "Ta kwota jest za duża."),
     UnknownVatRateError: ProblemType(400, "Nie ma takiej stawki VAT."),
     errors.OfferVariantMissingError: ProblemType(400, "Wskaż wariant, który bierze klient."),
+    errors.OfferCustomerChangedError: ProblemType(
+        409, "Sprawa ma teraz innego klienta. Sprawdź treść i zapisz ofertę dla niego."
+    ),
     errors.OfferEmptyError: ProblemType(409, "Każdy wariant musi mieć choć jedną pozycję z ceną."),
     errors.OfferOutdatedError: ProblemType(409, "Ważność tej oferty już minęła."),
     errors.OfferStillValidError: ProblemType(409, "Ta oferta jest jeszcze ważna."),

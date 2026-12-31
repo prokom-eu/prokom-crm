@@ -91,14 +91,19 @@ def test_nobody_writes_in_an_offer_of_another_line() -> None:
 
 
 CHANGES: dict[str, Callable[[Context, UUID], object]] = {
-    "copy_offer": lambda ctx, pk: commands.copy_offer(ctx, offer_id=pk, case_id=new_case(SHOPS).pk),
-    "mark_sent": lambda ctx, pk: commands.mark_sent(ctx, offer_id=pk, version=3),
-    "start_version": lambda ctx, pk: commands.start_version(ctx, offer_id=pk, version=3),
-    "accept_offer": lambda ctx, pk: commands.accept_offer(
+    "offers.edit_version": lambda ctx, pk: commands.edit_offer(
+        ctx, offer_id=pk, version=3, content=saying(typed())
+    ),
+    "offers.copy": lambda ctx, pk: commands.copy_offer(
+        ctx, offer_id=pk, case_id=new_case(SHOPS).pk
+    ),
+    "offers.mark_sent": lambda ctx, pk: commands.mark_sent(ctx, offer_id=pk, version=3),
+    "offers.start_version": lambda ctx, pk: commands.start_version(ctx, offer_id=pk, version=3),
+    "offers.accept": lambda ctx, pk: commands.accept_offer(
         ctx, offer_id=pk, version=3, reason_id=why_won()
     ),
-    "reject_offer": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
-    "expire_offer": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
+    "offers.reject": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
+    "offers.expire": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
 }
 
 
@@ -112,6 +117,13 @@ def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
 
     foreign.refresh_from_db()
     assert (foreign.version, foreign.state) == (3, "SENT")
+
+
+def test_every_change_is_in_the_table() -> None:
+    """Making a new offer has a test of its own above."""
+    names = {one.info.name for one in registry if one.info.name.startswith("offers.")}
+
+    assert names - {"offers.create"} == CHANGES.keys()
 
 
 def test_offer_is_not_copied_to_a_case_of_another_line() -> None:
