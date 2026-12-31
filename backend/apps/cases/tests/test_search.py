@@ -26,7 +26,7 @@ def test_case_is_found_by_the_end_of_its_number() -> None:
     new_case()
 
     assert [hit.record.id for hit in search(boss(), case.number[-5:])] == [case.pk]
-    assert [hit.record.id for hit in search(boss(), case.number)][0] == case.pk
+    assert [hit.record.id for hit in search(boss(), case.number.lower())] == [case.pk]
 
 
 def test_open_cases_go_before_closed_ones() -> None:

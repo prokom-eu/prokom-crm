@@ -5,7 +5,7 @@ from typing import Any
 from django.db.models import F, OuterRef, Q, QuerySet, Subquery, Value
 from django.db.models.functions import Concat
 
-from apps.customers.application.queries import city_of_card, says
+from apps.customers.application.finding import city_of_card, says
 from apps.customers.domain.cards import CustomerState
 from apps.customers.models import Contact, Customer
 from apps.customers.permissions import CUSTOMERS_VIEW, MODULE

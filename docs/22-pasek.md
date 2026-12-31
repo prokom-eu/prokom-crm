@@ -19,7 +19,7 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 | Warstwa | Co robi |
 |---|---|
 | ekran (`src/features/command-bar/`) | wpisywanie, wybór, natychmiastowe wyniki z listy ekranów i akcji, które osoba ma w menu |
-| serwer, `GET /api/v1/search?q=` | klienci, sprawy, dokumenty; tylko z prawem do rekordu; literówki i brak polskich znaków |
+| serwer, `POST /api/v1/search` | klienci, sprawy, szkice, później dokumenty; tylko z prawem do rekordu; literówki i brak polskich znaków. Tekst idzie w treści żądania, a nie w adresie, żeby telefon klienta nie został w logach |
 | serwer, `POST /api/v1/command/parse` | tekst na propozycję czynności: rodzaj, klient, osoba, termin, treść |
 | zwykłe czynności klocków | wykonanie; pasek nie ma własnej ścieżki zapisu |
 

@@ -55,11 +55,12 @@ def test_person_of_another_line_finds_nothing() -> None:
     assert kinds(seller(BusinessLine.SHOPS, email="sklep@example.test")) == set()
 
 
-@pytest.mark.parametrize("role", [Role.SHOP, Role.TIME_ONLY])
-def test_role_without_these_rights_finds_nothing(role: Role) -> None:
+def test_shop_finds_nothing_and_who_counts_time_does_not_even_ask() -> None:
     everything(seller())
 
-    assert kinds(staff("inna@example.test", role=role)) == set()
+    assert kinds(staff("inna@example.test", role=Role.SHOP)) == set()
+    teren = Panel(staff("teren@example.test", role=Role.TIME_ONLY), "/api/v1")
+    assert teren.ask("post", "/search", {"text": WORD}).status_code == 403
 
 
 def test_draft_is_between_two_people() -> None:

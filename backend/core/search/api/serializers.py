@@ -6,7 +6,7 @@ from core.api.serializers import StrictSerializer
 from core.search.application.queries import LONGEST
 
 
-class SearchSerializer(StrictSerializer):
+class WantedSerializer(StrictSerializer):
     text = serializers.CharField(max_length=LONGEST, allow_blank=True)
 
 

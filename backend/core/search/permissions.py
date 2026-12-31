@@ -2,5 +2,5 @@ from core.permissions.registry import Permission
 from core.permissions.roles import Role
 
 SEARCH_USE = "search.use"
-# why everybody: each source has its own right, so without them the answer is empty.
-USE = Permission(SEARCH_USE, "Szukanie w pasku u góry", set(Role))
+# why not everybody: who only counts time has nothing to look for. Each source has its own right.
+USE = Permission(SEARCH_USE, "Szukanie w pasku u góry", {Role.SALES, Role.SHOP})

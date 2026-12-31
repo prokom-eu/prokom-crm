@@ -2,8 +2,7 @@ from collections.abc import Collection
 from dataclasses import replace
 from uuid import UUID
 
-from django.db.models import CharField, Exists, OuterRef, Q, QuerySet, Subquery, Value
-from django.db.models.functions import Coalesce
+from django.db.models import Q, QuerySet
 
 from apps.customers.application.dto import (
     AddressOnCard,
@@ -20,6 +19,7 @@ from apps.customers.application.dto import (
     UndoableMerge,
 )
 from apps.customers.application.events import DUPLICATE_DISMISSED, EVENTS
+from apps.customers.application.finding import city_of_card, says
 from apps.customers.domain.cards import (
     AddressKind,
     ConsentChannel,
@@ -30,7 +30,6 @@ from apps.customers.domain.cards import (
     CustomerState,
     DuplicateReason,
 )
-from apps.customers.domain.identity import name_key
 from apps.customers.models import (
     Address,
     Consent,
@@ -51,8 +50,6 @@ from core.permissions.application.records import get_visible, visible
 from core.permissions.application.team import PossibleOwner, people_who
 
 PAGE = 50
-# why: two digits fit half of all numbers.
-_FEWEST_DIGITS = 3
 
 
 def current_id(customer_id: UUID) -> UUID:
@@ -205,35 +202,6 @@ def _found(customers: QuerySet[Customer], filters: CustomerFilters) -> QuerySet[
     if filters.text.strip():
         customers = customers.filter(says(filters.text))
     return customers
-
-
-def says(text: str) -> Q:
-    """The name, the NIP, the phone or the e-mail."""
-    people = Contact.objects.filter(customer=OuterRef("pk"))
-    if "@" in text:
-        return Q(Exists(people.filter(email__contains=text.strip().lower())))
-    # Ways of writing the country: PL before a NIP, 00 before a phone.
-    number = text.strip().upper().removeprefix("PL")
-    digits = "".join(sign for sign in number if sign.isascii() and sign.isdigit()).removeprefix(
-        "00"
-    )
-    key = name_key(text)
-    # Text of signs only, or of a legal form only, finds nothing rather than everybody.
-    says = Q(name_key__contains=key) if key else Q(pk__in=[])
-    if len(digits) >= _FEWEST_DIGITS and not any(sign.isalpha() for sign in number):
-        says |= Q(nip__startswith=digits) | Q(Exists(people.filter(phone__contains=digits)))
-    return says
-
-
-def city_of_card() -> Coalesce:
-    addresses = Address.objects.filter(customer=OuterRef("pk")).order_by("id").values("city")
-    headquarters = addresses.filter(kind=AddressKind.HEADQUARTERS)
-    return Coalesce(
-        Subquery(headquarters[:1]),
-        Subquery(addresses[:1]),
-        Value(""),
-        output_field=CharField(),
-    )
 
 
 def names_of(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, CustomerName]:

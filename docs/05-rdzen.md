@@ -234,9 +234,11 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ### Wyszukiwanie (`core/search`)
 
-- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
+- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę i dopowiedzenie do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
 - O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem, a źródło z nieznanym modułem, prawem albo bez reguły rekordu zatrzymuje polecenia `manage.py` (także `migrate` i CI).
-- Najkrótszy tekst to 2 znaki, z jednego źródła bierzemy 5 trafień. Punkt API i literówki (`pg_trgm`, `unaccent`) powstają z pierwszymi źródłami w kroku 1.10.
+- Najkrótszy tekst to 2 znaki, najdłuższy 200, a z jednego źródła bierzemy 5 trafień. `POST /api/v1/search` oddaje rodzaj, identyfikator, nazwę i jedno słowo dopowiedzenia; prawo `search.use` mają wszyscy poza rolą „tylko czas pracy”.
+- Źródła: klient (nazwa, osoba, NIP, telefon, e-mail), sprawa (tytuł, numer; przy równym trafieniu najpierw otwarte) i czekający szkic (tekst). Zarchiwizowanych i scalonych kart pasek nie pokazuje.
+- `fitting` znajduje nazwę mimo braku polskich liter i literówki (`unaccent`, `pg_trgm`). Każde słowo musi pasować: jako kawałek albo, od 4 liter, podobieństwem co najmniej 0,5. Liczba musi się zgadzać co do cyfry. Oba rozszerzenia dodaje migracja `core/search`; na PostgreSQL może to zrobić właściciel bazy, bez konta administratora.
 - `find` i nazwa trafienia korzystają tylko z pól, które widzi każdy z prawem do oglądania. Szukanie po nazwie hurtowni albo notatce zdradziłoby ukrytą treść samym trafieniem.
 
 ### Uwagi (`core/feedback`)
