@@ -144,7 +144,7 @@ Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting
 | Gdy | System |
 |---|---|
 | oferta zostaje oznaczona jako wysłana | dodaje zadanie „zadzwoń” po 2 dniach roboczych |
-| do końca ważności oferty zostają 3 dni | dodaje zadanie dla opiekuna |
+| do końca ważności oferty zostają 3 dni (`offers.ending_days`) | dodaje zadanie dla opiekuna na następny dzień roboczy, a gdy wypada on po końcu ważności, na dziś |
 | sprawa jest zamykana jako przegrana | wymaga powodu |
 | sprawa zostaje wygrana | dodaje Słowo „telefon po zakupie” po 14 dniach (propozycja; liczba dni w `Setting`) |
 | mija termin obiecanej odpowiedzi | oznacza sprawę jako pilną na ekranie Dziś i powiadamia właścicieli systemu |

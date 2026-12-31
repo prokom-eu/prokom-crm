@@ -13,7 +13,14 @@ from apps.offers.application.content import (
     rewritten,
     text_of,
 )
-from apps.offers.application.deadlines import reached_step, tell, told_step
+from apps.offers.application.deadlines import (
+    is_ending,
+    is_long_unsent,
+    opens_sending,
+    reached_step,
+    tell,
+    told_step,
+)
 from apps.offers.application.deputies import require_approver
 from apps.offers.application.drafts import Draft, open_draft, save_draft
 from apps.offers.application.dto import LineData, VersionData
@@ -24,6 +31,7 @@ from apps.offers.application.errors import (
     NothingToTellError,
     OfferAlreadyOpenedError,
     OfferAnswerDueError,
+    OfferChangedError,
     OfferCommentEmptyError,
     OfferCustomerChangedError,
     OfferFrozenError,
@@ -53,15 +61,17 @@ from apps.offers.application.events import (
     OFFER_ACCEPTED,
     OFFER_APPROVED,
     OFFER_CREATED,
+    OFFER_ENDING,
     OFFER_EXPIRED,
     OFFER_REJECTED,
     OFFER_RETURNED,
+    SENDING_DUE,
     UNAPPROVED_SEEN,
     VERSION_ADDED,
     VERSION_CHANGED,
     VERSION_SENT,
 )
-from apps.offers.application.leaving import require_ready_for_customer
+from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
 from apps.offers.application.rules import valid_until
 from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
@@ -86,7 +96,7 @@ from apps.offers.application.writing import (
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
 from apps.offers.domain.countdown import Reached, Step
-from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
 from apps.offers.domain.team import Part
 from apps.offers.models import (
     Approval,
@@ -95,6 +105,7 @@ from apps.offers.models import (
     OfferComment,
     OfferLine,
     OfferMember,
+    OfferVariant,
     OfferVersion,
     UnapprovedSend,
 )
@@ -196,7 +207,10 @@ def add_line(ctx: Context, *, offer_id: UUID, variant_id: UUID, line: LineData) 
     draft = open_draft(ctx, locked_offer(ctx, offer_id))
     lines = {one.variant.pk: one.lines for one in draft.saved}
     if variant_id not in lines:
-        raise OfferVariantMissingError
+        # Saving the whole offer writes the variants anew, so an older screen may name one gone.
+        if OfferVariant.objects.filter(pk=variant_id).exists():
+            raise OfferVariantMissingError
+        raise OfferChangedError
     new = added(draft.person, line, line=draft.line, day=draft.day)
     _save_lines(ctx, draft, {**lines, variant_id: (*lines[variant_id], new)}, new.pk)
     return new.pk
@@ -362,7 +376,8 @@ def ask_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     reached = reached_step(offer, question, now)
     tell(question, reached)
     save_change(offer)
-    _record(ctx, APPROVAL_ASKED.name, offer, version=draft.number, step=reached.step)
+    late = opens_sending(Step.ASKED, reached.step)
+    _record(ctx, APPROVAL_ASKED.name, offer, version=draft.number, step=reached.step, **late)
 
 
 @command(
@@ -549,7 +564,8 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
     question = waiting_question(offer)
     require_open_case(offer)
     reached = reached_step(offer, question, ctx.clock.now())
-    if offer.answer_due_at is None or reached.order <= told_step(question).order:
+    told = told_step(question)
+    if offer.answer_due_at is None or reached.order <= told.order:
         raise NothingToTellError
     tell(question, reached)
     _record(
@@ -560,7 +576,55 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
         step=reached.step,
         count=reached.count,
         answer_due_at=offer.answer_due_at.isoformat(),
+        **opens_sending(told.step, reached.step),
     )
+
+
+@command(
+    name="offers.remind_sending",
+    description="Przypomina, że zatwierdzonej oferty nikt jeszcze nie wysłał",
+    permission=OFFERS_EDIT,
+    emits=SENDING_DUE.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind_sending(ctx: Context, *, offer_id: UUID) -> None:
+    """Once for each approval, after an hour of work."""
+    offer, now = locked_offer(ctx, offer_id), ctx.clock.now()
+    if offer.state != OfferState.APPROVED:
+        raise OfferStateError(state=offer.state)
+    approval = approvals_in_force(newest_version(offer)).get()
+    if approval.unsent_told_at or not is_long_unsent(approval, now):
+        raise NothingToTellError
+    require_open_case(offer)
+    approval.unsent_told_at = now
+    approval.save()
+    _record(ctx, SENDING_DUE.name, offer, version=approval.version.number)
+
+
+@command(
+    name="offers.remind_ending",
+    description="Przypomina, że ważność oferty u klienta zaraz się kończy",
+    permission=OFFERS_EDIT,
+    emits=OFFER_ENDING.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind_ending(ctx: Context, *, offer_id: UUID) -> None:
+    """Once for each version that the customer has got."""
+    offer = locked_offer(ctx, offer_id)
+    if offer.state != OfferState.SENT:
+        raise OfferStateError(state=offer.state)
+    version = newest_version(offer)
+    if offer.ending_told_for == version.number or not is_ending(
+        version, company_day(ctx.clock.now())
+    ):
+        raise NothingToTellError
+    require_open_case(offer)
+    offer.ending_told_for = version.number
+    offer.save()
+    valid_until_day = version.valid_until.isoformat()
+    _record(ctx, OFFER_ENDING.name, offer, version=version.number, valid_until=valid_until_day)
 
 
 @command(

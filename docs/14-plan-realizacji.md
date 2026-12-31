@@ -443,7 +443,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. Trzy testy fundamentu dla każdej czynności.
 
 ### 1.15 Oferty: zatwierdzanie, czas do decyzji, praca we dwóch
-- **Status:** do zrobienia
+- **Status:** backend gotowy (PR #76, #77, #78, #80), czeka na Krystiana; zostaje podpięcie zegara po scaleniu 1.7 (`16`, S107)
 - **Zakres:** `Approval`, `ApprovalDelegate`, `UnapprovedSend`, `OfferMember`, `OfferComment`; czynności: weź ofertę, dołącz, oddaj prowadzenie, wyślij do szefa, cofnij, zatwierdź, zatwierdź i wyślij, odeślij do poprawy, „nie ma mnie”, wyślij bez szefa; unieważnienie po zmianie; licznik i powiadomienia według „Czas do decyzji” w `07-oferty.md` §3; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
 - **Poza zakresem:** progi marży, kwoty i rabatu (ADR 0016); automatyczne wysyłanie; WebSockety.
 - **Obszar:** `backend/apps/offers/`, `backend/apps/tasks/` (odbiorcy zdarzeń ofert).

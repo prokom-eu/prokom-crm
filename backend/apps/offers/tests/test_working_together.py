@@ -382,6 +382,16 @@ def test_line_is_added_at_the_end_once_and_taken_off() -> None:
     assert [*OfferLine.objects.order_by("position").values_list("position", flat=True)] == [1, 2]
 
 
+def test_line_added_from_an_older_screen_is_a_conflict_and_not_a_wrong_variant() -> None:
+    known, camera, _cable = two_lines()
+    before = OfferVariant.objects.get(version__offer=known).pk
+    # Saving the whole offer writes its variants anew.
+    write(boss(), known, saying(again(camera)))
+
+    with pytest.raises(errors.OfferChangedError):
+        add_line(as_(seller()), offer_id=known.pk, variant_id=before, line=typed("Montaż"))
+
+
 def test_line_goes_only_to_a_variant_of_this_offer() -> None:
     known, other = offer(), offer()
     foreign = OfferVariant.objects.get(version__offer=other).pk

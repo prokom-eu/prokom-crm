@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from django.conf import settings
 
-from apps.tasks.domain.deadlines import business_days_after, days_after
+from apps.tasks.domain.deadlines import business_days_after, call_before_end, days_after
 from core.calendar.business_calendar import COMPANY_ZONE, BusinessCalendar
 from core.settings.application.company import WORKING_HOURS
 
@@ -49,3 +49,20 @@ def test_after_midnight_it_is_already_the_next_day_of_the_company() -> None:
     due = business_days_after(OFFICE, after_midnight.astimezone(UTC), 1)
 
     assert due == datetime.combine(date(2027, 1, 15), time(17), COMPANY_ZONE)
+
+
+@pytest.mark.parametrize(
+    ("today", "last_day", "called"),
+    [
+        # Friday, then Monday after a weekend.
+        ("2027-01-14", "2027-01-17", "2027-01-15"),
+        ("2027-01-15", "2027-01-18", "2027-01-18"),
+        # The next business day comes after the last one, so it has to be today.
+        ("2027-01-15", "2027-01-17", "2027-01-15"),
+        ("2027-01-14", "2027-01-14", "2027-01-14"),
+    ],
+)
+def test_call_comes_before_the_offer_ends(today: str, last_day: str, called: str) -> None:
+    due = call_before_end(OFFICE, evening(today), date.fromisoformat(last_day))
+
+    assert due == datetime.combine(date.fromisoformat(called), time(17), COMPANY_ZONE)

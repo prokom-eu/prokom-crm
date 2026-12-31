@@ -192,7 +192,11 @@ def test_change_after_the_approval_undoes_it_and_says_what_has_changed(name: str
     assert [*changed.approval.changed] == expected
     event = Event.objects.filter(type="offer.version.changed").order_by("id").last()
     assert event is not None
-    assert event.payload["data"] == {"version": 1, "undone": expected}
+    assert event.payload["data"] == {
+        "version": 1,
+        "undone": expected,
+        "approved_by": str(boss().pk),
+    }
 
 
 @pytest.mark.parametrize(
