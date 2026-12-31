@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 interface Props {
   title: string;
@@ -8,10 +8,12 @@ interface Props {
   icon?: LucideIcon;
   /** Po prawej, np. znacznik stanu. */
   aside?: ReactNode;
-  href?: string;
+  href?: string | undefined;
+  /** Osoba idzie pod `href`. */
+  onLeave?: ((event: MouseEvent) => void) | undefined;
 }
 
-export function ListItem({ title, detail, icon: Icon, aside, href }: Props) {
+export function ListItem({ title, detail, icon: Icon, aside, href, onLeave }: Props) {
   const content = (
     <>
       {Icon && (
@@ -30,7 +32,11 @@ export function ListItem({ title, detail, icon: Icon, aside, href }: Props) {
   return (
     <li className="border-b border-hairline last:border-0">
       {href ? (
-        <Link href={href} className={`${layout} rounded-field`}>
+        <Link
+          href={href}
+          {...(onLeave && { onClick: onLeave })}
+          className={`${layout} rounded-field`}
+        >
           {content}
         </Link>
       ) : (

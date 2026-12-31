@@ -9,6 +9,7 @@ import { texts as capture } from "@/features/capture/texts";
 import { CommandBar } from "@/features/command-bar/components/CommandBar";
 import { useMenu } from "@/features/menu/hooks/useMenu";
 import { homeOf, isAt, moduleScreens } from "@/features/menu/lib/screens";
+import { Notifications } from "@/features/notifications/components/Notifications";
 import { Logo } from "@/shared/ui/Logo";
 
 import { texts } from "../texts";
@@ -62,6 +63,9 @@ export function TopBar({ onFeedback }: { onFeedback: () => void }) {
             {capture.button}
           </button>
         )}
+        <Notifications
+          className={`${ITEM} max-tablet:size-11.5 max-tablet:bg-neutral max-tablet:px-0`}
+        />
         <button
           type="button"
           onClick={onFeedback}
@@ -70,9 +74,10 @@ export function TopBar({ onFeedback }: { onFeedback: () => void }) {
           <MessageSquareWarning aria-hidden className="size-5" />
           <span className="max-tablet:sr-only">{texts.feedback}</span>
         </button>
-        <Link href="/wyglad" className={`${ITEM} max-tablet:hidden`}>
+        {/* why: sama ikona, żeby przy 1440 px starczyło miejsca na skróty ekranów. */}
+        <Link href="/wyglad" title={texts.appearance} className={`${ITEM} max-tablet:hidden`}>
           <Palette aria-hidden className="size-5" />
-          {texts.appearance}
+          <span className="sr-only">{texts.appearance}</span>
         </Link>
       </div>
     </header>
