@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 import time_machine
@@ -12,12 +13,15 @@ import time_machine
 from apps.offers.application import commands, errors
 from apps.offers.application.commands import mark_sent, start_version
 from apps.offers.application.leaving import require_ready_for_customer
+from apps.offers.application.queries import deputies
+from apps.offers.application.writing import offer_for_change
 from apps.offers.domain.approval import WayOut
 from apps.offers.domain.states import OfferKind, OfferState
 from apps.offers.models import Offer, OfferVersion
 from apps.offers.tests.api import Panel
 from apps.offers.tests.builders import (
     approved,
+    card,
     offer,
     saying,
     sent,
@@ -30,11 +34,14 @@ from apps.offers.tests.builders import (
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import registry
 from core.auth.models import StaffUser
-from core.auth.tests.builders import NOW
+from core.auth.tests.builders import NOW, staff
 from core.calendar.clock import FixedClock
 from core.events.domain.actor import Actor
+from core.notifications.models import Notification
 from core.permissions.application.access import AccessDeniedError
+from core.permissions.roles import Role
 from tests.company import as_, boss, seller
+from tests.events import deliver_twice
 from tests.goods import TODAY
 
 pytestmark = pytest.mark.django_db
@@ -192,6 +199,73 @@ def test_deputy_who_has_been_replaced_or_ended_does_not_approve() -> None:
     commands.end_deputy(as_(boss()), deputy_id=known_as)
     with pytest.raises(AccessDeniedError):
         commands.approve_offer(as_(piotr), offer_id=known.pk, version=3)
+
+
+@pytest.mark.parametrize("change", [{"is_active": False}, {"role": Role.SHOP}])
+def test_deputy_of_somebody_who_may_no_longer_approve_does_not_approve(
+    change: dict[str, object],
+) -> None:
+    """Nobody gives away a right that they do not have themselves any more."""
+    anna, known = seller(), waiting()
+    gone = staff("drugi-szef@example.test", role=Role.OWNER)
+    commands.set_deputy(as_(gone), person_id=anna.pk, last_day=TODAY)
+    StaffUser.objects.filter(pk=gone.pk).update(**change)
+
+    with pytest.raises(AccessDeniedError):
+        commands.approve_offer(as_(anna), offer_id=known.pk, version=3)
+
+    assert deputies(boss(), day=TODAY) == []
+    assert not card(anna, known).may_approve
+
+
+def test_right_to_approve_is_checked_once_nobody_else_can_change_the_offer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Somebody may end the deputy while the decision waits for another save of the offer."""
+    anna, known = seller(), waiting()
+    pk = commands.set_deputy(as_(boss()), person_id=anna.pk, last_day=TODAY)
+
+    def after_a_while(ctx: Context, offer_id: UUID, version: int) -> Offer:
+        locked = offer_for_change(ctx, offer_id, version)
+        commands.end_deputy(as_(boss()), deputy_id=pk)
+        return locked
+
+    monkeypatch.setattr(commands, "offer_for_change", after_a_while)
+
+    with pytest.raises(AccessDeniedError):
+        commands.approve_offer(as_(anna), offer_id=known.pk, version=3)
+
+
+def test_deputy_needs_a_fresh_second_factor_and_ending_one_does_not() -> None:
+    """A stolen session must not be enough to give away the right to approve."""
+    anna = seller()
+    given = {"person_id": str(anna.pk), "last_day": "2027-01-14"}
+    with time_machine.travel(NOW, tick=False) as clock:
+        pk = commands.set_deputy(as_(boss()), person_id=anna.pk, last_day=TODAY)
+        owner = Panel(boss())
+        clock.shift(timedelta(minutes=30))
+        refused = owner.ask("post", "/deputies", given, key="k1")
+        ended = owner.ask("post", f"/deputies/{pk}/end")
+
+    assert (refused.status_code, refused.json()["code"]) == (403, "confirmation_required")
+    assert ended.status_code == 204
+
+
+def test_every_owner_and_the_deputy_learn_about_it() -> None:
+    """Also whoever has set it: if it was not them, this is the only sign."""
+    anna, owner = seller(), boss()
+    other = staff("drugi-szef@example.test", role=Role.OWNER)
+
+    commands.set_deputy(as_(owner), person_id=anna.pk, last_day=TODAY + timedelta(days=1))
+    deliver_twice()
+
+    told = Notification.objects.filter(source="offers.tell_deputy").select_related("recipient")
+    assert {one.recipient for one in told} == {anna, owner, other}
+    assert len(told) == 3
+    assert {one.text for one in told} == {
+        f"{anna.full_name} zatwierdza oferty do 15.01.2027 włącznie. "
+        f"Zastępstwo ustawia: {owner.full_name}."
+    }
 
 
 def test_deputy_does_not_send_without_a_decision_of_its_own() -> None:

@@ -5,7 +5,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from apps.offers.application.content import may_sign
-from apps.offers.application.deputies import is_deputy
+from apps.offers.application.deputies import deputies_on
 from apps.offers.application.team import lead_of
 from apps.offers.models import Approval, Offer
 from apps.offers.permissions import OFFERS_APPROVE, OFFERS_SEND_UNAPPROVED
@@ -51,7 +51,8 @@ def people_of(offer_id: UUID, day: date) -> PeopleOfOffer:
     active = StaffUser.objects.filter(is_active=True).order_by("pk")
     team = [one for one in active if may_sign(one, line)]
     owners = [one for one in team if has_permission(one, OFFERS_APPROVE)]
-    approvers = [one for one in team if one in owners or is_deputy(one, day)]
+    named = {one.person_id for one in deputies_on(day)}
+    approvers = [one for one in team if one in owners or one.pk in named]
     return PeopleOfOffer(
         owners=owners,
         approvers=approvers,

@@ -1,11 +1,13 @@
 """Who hears about an offer (docs/07 §3). The text names the number and nothing of the customer."""
 
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
+from apps.offers.application.deputies import concerned_by_deputy
 from apps.offers.application.events import (
     APPROVAL_ASKED,
     DECISION_DUE,
+    DEPUTY_SET,
     LEAD_CHANGED,
     OFFER_APPROVED,
     OFFER_RETURNED,
@@ -124,6 +126,25 @@ def tell_lead(event: RecordedEvent, clock: Clock) -> None:
         _tell(event, people.owners, f"{who} zajmuje się ofertą {offer.number}.", clock)
     else:
         _tell(event, people.lead, f"{who} oddaje Ci prowadzenie oferty {offer.number}.", clock)
+
+
+@subscriber("offers.tell_deputy", events={DEPUTY_SET.name})
+def tell_deputy(event: RecordedEvent, clock: Clock) -> None:
+    """Also whoever has set it: if it was not them, this is the only sign."""
+    said = event.payload["data"]
+    person_id, last_day = UUID(str(said["person_id"])), date.fromisoformat(str(said["last_day"]))
+    text = (
+        f"{name_of(person_id)} zatwierdza oferty do {last_day:%d.%m.%Y} włącznie. "
+        f"Zastępstwo ustawia: {name_of(event.actor.id)}."
+    )
+    notify(
+        event,
+        recipients=concerned_by_deputy(person_id),
+        text=text,
+        clock=clock,
+        module=MODULE.code,
+        even_disabled=True,
+    )
 
 
 def _offer_of(event: RecordedEvent) -> tuple[OfferForRule, PeopleOfOffer] | None:
