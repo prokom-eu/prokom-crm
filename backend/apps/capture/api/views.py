@@ -15,6 +15,7 @@ from apps.capture.api.serializers import (
     HolderSerializer,
     NewDraftSerializer,
     RejectionSerializer,
+    ReminderHourSerializer,
 )
 from apps.capture.application.commands import (
     change_draft,
@@ -30,6 +31,7 @@ from apps.capture.application.queries import (
     forgotten_drafts,
     possible_holders,
 )
+from apps.capture.application.reminders import change_reminder_hour, reminder_hour_of
 from apps.capture.permissions import CAPTURE_OVERSEE, CAPTURE_USE
 from core.actions.api.context import context_of
 from core.api.serializers import AddedSerializer
@@ -137,3 +139,26 @@ class ForgottenDraftsView(APIView):
     def get(self, request: Request) -> Response:
         forgotten = forgotten_drafts(own_account(request), now=clock.now())
         return Response(DraftPageSerializer(forgotten).data)
+
+
+class ReminderHourView(APIView):
+    """Of the logged-in person; the address takes no identifier of anybody."""
+
+    permission_classes = (RequirePermission,)
+    required_permission = CAPTURE_USE
+
+    @documented("draft_reminder_hour", ReminderHourSerializer, problems=(401, 403, 404))
+    def get(self, request: Request) -> Response:
+        at = reminder_hour_of(own_account(request))
+        return Response(ReminderHourSerializer({"at": at}).data)
+
+    @documented(
+        "draft_reminder_hour_change",
+        None,
+        body=ReminderHourSerializer,
+        problems=(400, 401, 403, 404),
+        status=204,
+    )
+    def put(self, request: Request) -> Response:
+        change_reminder_hour(own_account(request), **data_of(request, ReminderHourSerializer))
+        return Response(status=204)

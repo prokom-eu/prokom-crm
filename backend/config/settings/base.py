@@ -124,6 +124,11 @@ CELERY_BEAT_SCHEDULE = {
         # why: when no worker runs, the queue would fill up with the same request.
         "options": {"expires": 60},
     },
+    "remind-about-drafts": {
+        "task": "capture.remind_about_drafts",
+        "schedule": timedelta(minutes=5),
+        "options": {"expires": 300},
+    },
 }
 # why: the default one keeps a file with the times of the last runs, and nothing here needs it.
 CELERY_BEAT_SCHEDULER = "celery.beat:Scheduler"

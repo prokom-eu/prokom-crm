@@ -9,6 +9,7 @@ _PROBLEMS = {
         409, "Ta część systemu jest wyłączona. Szkic zostaje na liście."
     ),
     errors.HolderWithoutAccessError: ProblemType(400, "Ta osoba nie może kończyć szkiców."),
+    errors.NothingToRemindError: ProblemType(409, "O tym szkicu nie trzeba już przypominać."),
     errors.DraftClosedError: ProblemType(409, "Ten szkic jest już zamknięty."),
     errors.DraftChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),
     errors.DraftUnchangedError: ProblemType(409, "Nic się nie zmieniło."),

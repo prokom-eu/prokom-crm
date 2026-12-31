@@ -176,6 +176,9 @@ Zasady:
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
 - Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
 - Klocka wyłączonego dla osoby nie da się użyć przez szkic.
+- Przypomnienie przychodzi raz, do osoby, która ma szkic: tego dnia, w którym szkic do niej trafił, o jej godzinie (na start 16:00). Po tej godzinie: następnego dnia roboczego. „Klient czeka dziś” przypomina po godzinie od zapisania, najpóźniej o godzinie osoby. Zmiana godziny działa od następnego szkicu.
+- Kto przejął szkic, dostaje własne przypomnienie. Zaznaczenie „klient czeka dziś” przypomina jeszcze raz, inne poprawki nie.
+- Przypomnienie to czynność automatu (`capture.remind`), którą harmonogram uruchamia co 5 minut. W powiadomieniu nie ma treści szkicu ani danych klienta.
 - Szkic dostanie tylko osoba, która może go otworzyć: ma prawo, linię i włączony klocek.
 - „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
 - Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.

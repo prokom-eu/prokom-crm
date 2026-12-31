@@ -25,6 +25,10 @@ class TwoCustomersError(DomainError, code="draft_two_customers"):
     """A new customer and a known one at the same time."""
 
 
+class NothingToRemindError(DomainError, code="draft_nothing_to_remind"):
+    """Another worker was first, or the draft has changed in the meantime."""
+
+
 class ResultTurnedOffError(DomainError, code="draft_result_turned_off"):
     """The part of the system that would keep the result is turned off for this person."""
 

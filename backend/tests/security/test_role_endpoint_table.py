@@ -78,6 +78,8 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/drafts"): SELLERS,
     ("GET", "api/v1/drafts/holders"): SELLERS,
     ("GET", "api/v1/drafts/forgotten"): {Role.OWNER.value},
+    ("GET", "api/v1/drafts/reminder-hour"): SELLERS,
+    ("PUT", "api/v1/drafts/reminder-hour"): SELLERS,
     ("GET", "api/v1/drafts/<uuid:pk>"): SELLERS,
     ("PUT", "api/v1/drafts/<uuid:pk>"): SELLERS,
     ("PUT", "api/v1/drafts/<uuid:pk>/holder"): SELLERS,

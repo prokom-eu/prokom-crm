@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import time
 from functools import partial
 from io import BytesIO
 from uuid import UUID
@@ -11,7 +12,9 @@ import pytest
 from apps.capture.application import commands, queries
 from apps.capture.application.dto import AsCase, AsCustomer, DraftData
 from apps.capture.application.errors import ResultTurnedOffError
+from apps.capture.application.reminders import change_reminder_hour, reminder_hour_of
 from apps.capture.domain.draft import DraftState
+from apps.capture.domain.reminders import USUAL_HOUR
 from apps.capture.models import Draft
 from apps.capture.tests.builders import AS_CASE, AS_CUSTOMER, CAMERAS, draft_of
 from core.actions.application.context import Context
@@ -44,6 +47,7 @@ ON_A_DRAFT: dict[str, Callable[[Context, UUID], object]] = {
     "capture.hand_over": lambda ctx, pk: commands.hand_over(
         ctx, draft_id=pk, holder_id=ctx.require_person().pk
     ),
+    "capture.remind": lambda ctx, pk: commands.remind(ctx, draft_id=pk),
     "capture.reject": lambda ctx, pk: commands.reject_draft(
         ctx, draft_id=pk, version=1, reason="Bo tak"
     ),
@@ -166,6 +170,18 @@ def test_draft_is_not_a_way_into_another_line() -> None:
 
     with pytest.raises(RecordDeniedError):
         commands.finish_draft(as_(outsider), draft_id=draft.pk, version=1, into=AS_CASE)
+
+
+def test_everybody_has_their_own_hour_of_reminders() -> None:
+    anna, ola = seller(), seller(email=OLA)
+
+    change_reminder_hour(ola, time(9))
+
+    assert reminder_hour_of(anna) == USUAL_HOUR
+    at_the_desk = staff("lada@example.test", role=Role.SHOP)
+    for ask in (reminder_hour_of, partial(change_reminder_hour, at=time(9))):
+        with pytest.raises(AccessDeniedError):
+            ask(at_the_desk)
 
 
 def test_nobody_saves_a_draft_without_the_right() -> None:

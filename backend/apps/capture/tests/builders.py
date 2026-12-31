@@ -35,3 +35,10 @@ def draft_with_everything(person: StaffUser, pk: UUID) -> None:
     Draft.objects.create(
         pk=pk, text="Kamery", author=person, holder=person, captured_at=NOW, saved_at=NOW
     )
+
+
+def forgotten_until_now(person: StaffUser) -> Draft:
+    """The time to remind about it has come."""
+    draft = draft_of(person)
+    Draft.objects.filter(pk=draft.pk).update(remind_at=NOW)
+    return draft

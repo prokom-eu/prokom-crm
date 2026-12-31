@@ -46,6 +46,8 @@ class Draft(models.Model):
     state = internal(
         models.CharField(max_length=20, choices=_choices(DraftState), default=DraftState.OPEN)
     )
+    # None: nothing planned any more, e.g. the person has already been reminded.
+    remind_at = internal(models.DateTimeField(null=True))
     # Why it was rejected.
     reason = confidential(models.CharField(max_length=300, blank=True))
     # What it has become: another app keeps it, so there is no foreign key (docs/04 §1).
@@ -74,7 +76,23 @@ class Draft(models.Model):
             models.Index(
                 fields=["holder", "captured_at"], condition=Q(state="OPEN"), name="draft_to_finish"
             ),
+            models.Index(
+                fields=["remind_at"],
+                condition=Q(state="OPEN", remind_at__isnull=False),
+                name="draft_to_remind",
+            ),
         ]
 
     def __str__(self) -> str:
         return f"Draft {self.pk}"
+
+
+class ReminderHour(models.Model):
+    """When one person wants to hear about their drafts. No row means the usual hour."""
+
+    user = internal(
+        models.OneToOneField(
+            StaffUser, primary_key=True, on_delete=models.CASCADE, related_name="+"
+        )
+    )
+    at = internal(models.TimeField())

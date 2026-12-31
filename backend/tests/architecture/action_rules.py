@@ -15,8 +15,9 @@ ACTIONS = ("application", "commands")
 REACTIONS = ("application", "reactions")
 # Views for programs. Elsewhere a view could act with rights that the person does not have.
 MACHINES = ("api", "machine_views")
+SCHEDULE = ("tasks",)
 # Building a context by hand could turn an agent into a person, or a person into an automation.
-CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_service"}
+CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_schedule", "for_service"}
 
 
 def action_violations(backend: Path) -> list[str]:
@@ -59,6 +60,8 @@ def _contexts_allowed_in(place: tuple[str, ...]) -> set[str]:
         return {"for_reaction"}
     if place == MACHINES:
         return {"for_service"}
+    if place == SCHEDULE:
+        return {"for_schedule"}
     return {"for_person"} if place[:1] == ("api",) else set()
 
 

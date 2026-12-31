@@ -84,6 +84,11 @@ class DraftSerializer(serializers.Serializer[Any]):
     customers = DraftCustomerSerializer(many=True)
 
 
+class ReminderHourSerializer(StrictSerializer):
+    # On the clock of the company, e.g. "16:00".
+    at = serializers.TimeField(format="%H:%M", input_formats=["%H:%M"])
+
+
 class DraftPageSerializer(serializers.Serializer[Any]):
     drafts = DraftSerializer(many=True)
     has_more = serializers.BooleanField()
