@@ -93,9 +93,9 @@ Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła
 | `Bundle`, `BundleItem` | nazwa; produkt albo usługa i ilość | gotowe zestawy |
 | `OfferNumber` | linia, rok, miesiąc, ostatni numer | licznik numerów |
 | `Offer` | numer, rodzaj (pełna, szybka), sprawa, klient (może być pusty), linia, stan najnowszej wersji, „klient czeka do”, `version` | należy do sprawy, ma wersje; linia ze sprawy mówi, kto ofertę widzi |
-| `OfferVersion` | numer wersji, wystawca, sposób liczenia (od netto, od brutto), ważna do, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, sumy (netto, VAT według stawek, brutto, zysk, marża), plik PDF, zamrożona (kiedy), wysłana (kiedy, kto) | po wysłaniu tylko do odczytu |
-| `OfferVariant` | nazwa, kolejność | należy do wersji |
-| `OfferLine` | kolejność, rodzaj (produkt, usługa, tekst), nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana jako (netto, brutto), cena jednostkowa netto i brutto, rabat, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
+| `OfferVersion` | numer wersji, wystawca, sposób liczenia (od netto, od brutto), ważna do, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, plik PDF, zamrożona (kiedy), wysłana (kiedy, kto) | po wysłaniu tylko do odczytu |
+| `OfferVariant` | nazwa, kolejność, sumy (netto, VAT, brutto i według stawek), **sprzedaż i koszt pozycji ze znanym zakupem, zysk, marża, narzut, liczba pozycji bez zakupu** | należy do wersji |
+| `OfferLine` | kolejność, rodzaj (produkt, usługa, tekst), produkt albo usługa z katalogu, nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana i jej rodzaj (netto, brutto), rabat, cena jednostkowa netto i brutto po rabacie, wartość, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
 | `Approval` | wersja oferty, kto prosi, kto decyduje (właściciel albo zastępca), decyzja (zatwierdzona, do poprawy), uwaga, unieważniona (kiedy, przez jaką zmianę) | jedna aktywna decyzja na wersję; nic nie usuwamy |
 | `ApprovalDelegate` | osoba, od kiedy, do kiedy, kto ustawił | zastępstwo właściciela |
 | `UnapprovedSend` | wersja oferty, kto wysłał, powód (z listy albo własny), kiedy, ile zostało do terminu, kiedy właściciel zobaczył | tylko dopisywanie; nigdy nie udaje zatwierdzenia |

@@ -40,7 +40,13 @@ VALID_DAYS = {
         read=whole_number(1, _ONE_YEAR),
     ),
 }
-SETTINGS: tuple[SettingKey[Any], ...] = (NUMBER_PATTERN, *VALID_DAYS.values())
+FRESH_COST_DAYS = SettingKey(
+    key="offers.fresh_cost_days",
+    description="Po ilu dniach cena zakupu w ofercie jest stara",
+    start=30,
+    read=whole_number(0, _ONE_YEAR),
+)
+SETTINGS: tuple[SettingKey[Any], ...] = (NUMBER_PATTERN, *VALID_DAYS.values(), FRESH_COST_DAYS)
 
 
 def valid_until(kind: OfferKind, today: date) -> date:

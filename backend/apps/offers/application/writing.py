@@ -7,14 +7,21 @@ from apps.cases.application.queries import case_card
 from apps.cases.application.work import CaseForWork, case_for_work
 from apps.customers.application.queries import customer_card
 from apps.customers.application.work import sees_customer
-from apps.offers.application.errors import OfferCaseClosedError
+from apps.offers.application.content import BuiltVariant
+from apps.offers.application.errors import (
+    OfferCaseClosedError,
+    OfferChangedError,
+    OfferFrozenError,
+)
 from apps.offers.application.rules import NUMBER_PATTERN
 from apps.offers.domain.pricing import Basis
-from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferNumber
+from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.models import Offer, OfferLine, OfferNumber, OfferVariant, OfferVersion
+from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.ids import ObjectRef
 from core.domain.lines import BusinessLine
+from core.permissions.application.records import RecordDeniedError
 from core.settings.application.queries import current
 
 
@@ -37,6 +44,41 @@ def open_case(person: StaffUser, case_id: UUID) -> CaseForWork:
     if case_card(person, case_id).row.state != "OPEN":
         raise OfferCaseClosedError
     return case
+
+
+def offer_for_change(ctx: Context, offer_id: UUID, version: int) -> Offer:
+    """Locked until the action ends. `version` is the one that the person has on the screen."""
+    offer = Offer.objects.select_for_update().filter(pk=offer_id).first()
+    if offer is None:
+        raise RecordDeniedError
+    ctx.require_object(offer)
+    if offer.version != version:
+        raise OfferChangedError
+    return offer
+
+
+def newest_version(offer: Offer) -> OfferVersion:
+    return offer.versions.select_related("issuer").order_by("-number")[0]
+
+
+def draft_of(offer: Offer) -> OfferVersion:
+    """The only version that anybody may still write in."""
+    if offer.state != OfferState.DRAFT:
+        raise OfferFrozenError
+    return newest_version(offer)
+
+
+def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
+    """Everything at once, so nothing is left of what the person has taken away."""
+    version.save()
+    version.variants.all().delete()
+    OfferVariant.objects.bulk_create([one.variant for one in variants])
+    OfferLine.objects.bulk_create([line for one in variants for line in one.lines])
+
+
+def save_change(offer: Offer) -> None:
+    offer.version += 1
+    offer.save()
 
 
 def usual_basis(person: StaffUser, kind: OfferKind, customer_id: UUID | None) -> Basis:

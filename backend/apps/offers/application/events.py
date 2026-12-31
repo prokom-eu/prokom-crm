@@ -14,5 +14,6 @@ def _event(name: str, *fields: str) -> EventType:
 
 
 OFFER_CREATED = _event("offer.created", "kind", "line", "number")
+VERSION_CHANGED = _event("offer.version.changed", "version")
 
-EVENTS = (OFFER_CREATED,)
+EVENTS = (OFFER_CREATED, VERSION_CHANGED)

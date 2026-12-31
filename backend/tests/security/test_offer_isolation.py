@@ -10,7 +10,7 @@ from apps.offers.application import commands, queries
 from apps.offers.application.dto import OfferFilters
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
-from apps.offers.tests.builders import offer
+from apps.offers.tests.builders import offer, saying, typed
 from core.actions.registry import registry
 from core.auth.models import StaffUser
 from core.auth.tests.builders import staff
@@ -20,6 +20,7 @@ from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
 from tests.company import as_, customer, seller
+from tests.goods import TODAY
 from tests.work import new_case
 
 pytestmark = pytest.mark.django_db
@@ -28,6 +29,9 @@ SHOPS = BusinessLine.SHOPS
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "offer_list": lambda user, _pk: queries.offer_list(user, OfferFilters()),
     "offer_row": queries.offer_row,
+    "offer_card": lambda user, pk: queries.offer_card(user, pk, day=TODAY),
+    "version_card": lambda user, pk: queries.version_card(user, pk, 1, day=TODAY),
+    "preview": lambda user, pk: queries.preview(user, pk, saying(typed()), day=TODAY),
 }
 
 
@@ -39,8 +43,9 @@ def test_offer_of_another_line_cannot_be_read() -> None:
     foreign, person = offer(), outsider()
 
     for pk in (foreign.pk, new_id()):
-        with pytest.raises(RecordDeniedError):
-            queries.offer_row(person, pk)
+        for name in QUERIES.keys() - {"offer_list"}:
+            with pytest.raises(RecordDeniedError):
+                QUERIES[name](person, pk)
     assert queries.offer_list(person, OfferFilters()).rows == ()
     assert queries.offer_list(person, OfferFilters(case_id=foreign.case_id)).rows == ()
 
@@ -71,6 +76,22 @@ def test_nobody_makes_an_offer_in_a_case_of_another_line() -> None:
             commands.create_offer(as_(person), case_id=case_id, kind=OfferKind.FULL)
 
     assert not Offer.objects.exists()
+
+
+def test_nobody_writes_in_an_offer_of_another_line() -> None:
+    foreign, person = offer(), outsider()
+
+    for pk in (foreign.pk, new_id()):
+        with pytest.raises(RecordDeniedError):
+            commands.edit_offer(as_(person), offer_id=pk, version=1, content=saying(typed()))
+
+    foreign.refresh_from_db()
+    assert foreign.version == 1
+
+
+def test_version_that_does_not_exist_looks_like_a_foreign_one() -> None:
+    with pytest.raises(RecordDeniedError):
+        queries.version_card(seller(), offer().pk, 2, day=TODAY)
 
 
 def test_customer_of_another_line_has_no_name_on_the_offer() -> None:

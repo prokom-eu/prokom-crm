@@ -1,18 +1,39 @@
+from decimal import Decimal
 from enum import StrEnum
 from typing import ClassVar
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.db.models import Q
 
+from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
 from core.auth.models import StaffUser
-from core.dataclass.fields import internal, public
+from core.dataclass.fields import confidential, internal, public
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 
 
 def _choices(values: type[StrEnum]) -> list[tuple[str, str]]:
     return [(value.value, value.value) for value in values]
+
+
+def _amount() -> models.DecimalField:
+    return models.DecimalField(max_digits=12, decimal_places=2)
+
+
+def _maybe_amount() -> models.DecimalField[Decimal | None, Decimal | None]:
+    return models.DecimalField(max_digits=12, decimal_places=2, null=True)
+
+
+def _maybe_percent() -> models.DecimalField[Decimal | None, Decimal | None]:
+    # why: a sale of one grosz with a large cost gives a margin of many digits.
+    return models.DecimalField(max_digits=20, decimal_places=2, null=True)
+
+
+def _every_block() -> list[str]:
+    return [one.value for one in Block]
 
 
 class OfferNumber(models.Model):
@@ -73,6 +94,18 @@ class OfferVersion(models.Model):
     issuer = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
     # The last day on which the customer may still accept it.
     valid_until = public(models.DateField())
+    layout = public(models.CharField(max_length=20, choices=_choices(Layout), default=Layout.SET))
+    # Those that are turned on.
+    blocks = internal(
+        ArrayField(
+            models.CharField(max_length=20, choices=_choices(Block)),
+            default=_every_block,
+            blank=True,
+        )
+    )
+    # why internal: the customer reads them, but they may name a person.
+    intro = internal(models.TextField(blank=True))
+    terms = internal(models.TextField(blank=True))
     created_at = internal(models.DateTimeField())
 
     class Meta:
@@ -82,3 +115,82 @@ class OfferVersion(models.Model):
 
     def __str__(self) -> str:
         return f"OfferVersion {self.pk}"
+
+
+class OfferVariant(models.Model):
+    """Lines with one sum. The sums are counted at every save, so a sent offer keeps its own."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.ForeignKey(OfferVersion, on_delete=models.CASCADE, related_name="variants")
+    )
+    position = internal(models.PositiveSmallIntegerField())
+    name = public(models.CharField(max_length=100, blank=True))
+    net = public(_amount())
+    vat = public(_amount())
+    gross = public(_amount())
+    # One entry for each VAT rate, amounts as texts.
+    by_rate = public(models.JSONField(default=list, blank=True))
+    # Of the lines whose cost is known (docs/07 §3). Empty when it cannot be counted.
+    sale_net = confidential(_maybe_amount())
+    cost_net = confidential(_maybe_amount())
+    profit = confidential(_maybe_amount())
+    margin_percent = confidential(_maybe_percent())
+    markup_percent = confidential(_maybe_percent())
+    unknown_lines = confidential(models.PositiveSmallIntegerField())
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["version", "position"], name="offer_variant_position"),
+        ]
+
+    def __str__(self) -> str:
+        return f"OfferVariant {self.pk}"
+
+
+class OfferLine(models.Model):
+    """A copy of what we sell, so a change in the catalog does not change the offer."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    variant = internal(
+        models.ForeignKey(OfferVariant, on_delete=models.CASCADE, related_name="lines")
+    )
+    position = internal(models.PositiveSmallIntegerField())
+    kind = internal(models.CharField(max_length=20, choices=_choices(LineKind)))
+    # The product or the service it was copied from; empty when somebody has typed it.
+    catalog_id = internal(models.UUIDField(null=True))
+    name = public(models.CharField(max_length=300))
+    description = public(models.TextField(blank=True))
+    parameters = public(models.JSONField(default=list, blank=True))
+    unit = public(models.CharField(max_length=20, blank=True))
+    vat_rate = public(models.CharField(max_length=4, blank=True))
+    quantity = public(models.DecimalField(max_digits=9, decimal_places=3, null=True))
+    # As somebody typed it, before the discount.
+    unit_price = public(_maybe_amount())
+    entered_as = internal(models.CharField(max_length=10, choices=_choices(Basis), blank=True))
+    discount_percent = public(models.DecimalField(max_digits=5, decimal_places=2, default=0))
+    # Counted: for one piece after the discount, and for all of them in the basis of the offer.
+    unit_net = public(_maybe_amount())
+    unit_gross = public(_maybe_amount())
+    value = public(_maybe_amount())
+    # What it costs us. Only for a person with `offers.view_cost`, never for the customer.
+    purchase_net = confidential(_maybe_amount())
+    purchase_since = confidential(models.DateField(null=True))
+    purchase_valid_to = confidential(models.DateField(null=True))
+    purchase_source = confidential(models.CharField(max_length=20, blank=True))
+    supplier = confidential(models.CharField(max_length=100, blank=True))
+    internal_note = confidential(models.TextField(blank=True))
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["variant", "position"], name="offer_line_position"),
+            models.CheckConstraint(
+                condition=Q(kind=LineKind.TEXT, unit_price=None, value=None, purchase_net=None)
+                | ~Q(kind=LineKind.TEXT)
+                & Q(quantity__gt=0, unit_price__gte=0, value__isnull=False),
+                name="offer_line_has_a_price_or_is_a_text",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"OfferLine {self.pk}"
