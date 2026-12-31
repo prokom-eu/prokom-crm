@@ -4,6 +4,7 @@ from typing import ClassVar
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 from apps.cases.domain.progress import CaseKind, CaseSource, CaseState, GateRule, Outcome
 from apps.cases.domain.screen import CaseLayout, CaseWhose
@@ -191,7 +192,7 @@ class SavedView(models.Model):
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
-            models.UniqueConstraint(fields=["user", "name"], name="saved_view_one_for_a_name"),
+            models.UniqueConstraint("user", Lower("name"), name="saved_view_one_for_a_name"),
         ]
 
     def __str__(self) -> str:

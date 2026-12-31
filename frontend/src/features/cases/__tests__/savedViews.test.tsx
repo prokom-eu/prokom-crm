@@ -5,7 +5,7 @@ import { done, refuse } from "@/features/auth/__tests__/fakeApi";
 
 import type { SavedView } from "../api";
 import { goTo } from "./address";
-import { button, column, HOTEL, openCases, page, press, SEARCH, VIEWS } from "./openCases";
+import { button, CHOICES, column, HOTEL, openCases, page, press, SEARCH, VIEWS } from "./openCases";
 
 vi.mock("next/navigation", () => import("./address"));
 
@@ -17,10 +17,13 @@ const WANTED = {
   state: "OPEN",
 } as const;
 const MINE: SavedView = { id: "v1", ...WANTED };
+const WON: SavedView = { ...MINE, id: "v2", name: "Wygrane", whose: "ALL", state: "WON" };
 const SAVE = "PUT cases/views";
 const cases = { [SEARCH]: page([HOTEL]) };
 const none = { views: [] };
 const one = { views: [MINE] };
+const two = { views: [MINE, WON] };
+const REMOVE = "Usuń widok „Moje w firmach”";
 const saved = async () => within(await screen.findByRole("radiogroup", { name: "Twoje widoki" }));
 
 beforeEach(() => {
@@ -37,8 +40,7 @@ describe("zapisane widoki", () => {
   });
 
   it("dotknięcie ustawia układ i wszystkie filtry", async () => {
-    goTo("/sprawy?stan=WON");
-    const api = openCases({ ...cases, [VIEWS]: one });
+    const api = openCases({ ...cases, [VIEWS]: { views: [WON, MINE] } });
 
     fireEvent.click((await saved()).getByRole("radio", { name: "Moje w firmach" }));
 
@@ -46,6 +48,33 @@ describe("zapisane widoki", () => {
     expect(window.location.search).toBe("?widok=list&linia=BIZNES&czyje=MINE");
     expect(api.bodies(SEARCH).at(-1)).toEqual({ line: "BIZNES", owner_id: "1" });
     expect((await saved()).getByRole("radio", { name: "Moje w firmach" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Zapisz ten widok" })).not.toBeInTheDocument();
+  });
+
+  it("z dwóch widoków z tymi samymi filtrami usuwa ten, którego ktoś dotknął", async () => {
+    const twin = { ...MINE, id: "v3", name: "Moja lista" };
+    const api = openCases({
+      ...cases,
+      [VIEWS]: { views: [MINE, twin] },
+      "DELETE cases/views/v3": done,
+    });
+    fireEvent.click((await saved()).getByRole("radio", { name: "Moja lista" }));
+
+    fireEvent.click(await button("Usuń widok „Moja lista”"));
+
+    expect(await screen.findByText("Usunięto widok „Moja lista”")).toBeVisible();
+    expect(api.bodies("DELETE cases/views/v3")).toHaveLength(1);
+  });
+
+  it("linię, której ktoś już nie ma, da się zdjąć", async () => {
+    const choices = { ...CHOICES, processes: CHOICES.processes.slice(0, 1) };
+    const shops = { ...MINE, line: "SKLEPY" };
+    openCases({ ...cases, "GET cases/choices": choices, [VIEWS]: { views: [shops] } });
+    fireEvent.click((await saved()).getByRole("radio", { name: "Moje w firmach" }));
+
+    fireEvent.click(await screen.findByRole("radio", { name: "Wszystkie linie" }));
+
+    expect(window.location.search).toBe("?widok=list&czyje=MINE");
   });
 
   it("zapisuje to, co widać, bez szukanego tekstu", async () => {
@@ -91,13 +120,13 @@ describe("zapisane widoki", () => {
     goTo("/sprawy?widok=list&linia=BIZNES&czyje=MINE");
     const api = openCases({
       ...cases,
-      [VIEWS]: [one, none],
+      [VIEWS]: [two, { views: [WON] }],
       "DELETE cases/views/v1": done,
     });
 
-    fireEvent.click(await button("Usuń ten widok"));
+    fireEvent.click(await button(REMOVE));
 
-    expect(await screen.findByText("Widok usunięty")).toBeVisible();
+    expect(await screen.findByText("Usunięto widok „Moje w firmach”")).toBeVisible();
     expect(api.bodies("DELETE cases/views/v1")).toHaveLength(1);
     expect(await button("Zapisz ten widok")).toBeVisible();
     expect(window.location.search).toBe("?widok=list&linia=BIZNES&czyje=MINE");
@@ -106,7 +135,7 @@ describe("zapisane widoki", () => {
   it("bez nich sprawy i filtry dalej działają", async () => {
     openCases({ ...cases, [VIEWS]: refuse(404, "not_found") });
 
-    expect(await screen.findByText(/Nie udało się wczytać Twoich widoków/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Wczytaj jeszcze raz" })).toBeVisible();
     expect(await column("zapytanie")).toBeVisible();
   });
 });

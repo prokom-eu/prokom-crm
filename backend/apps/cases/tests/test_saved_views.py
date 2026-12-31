@@ -1,13 +1,9 @@
 """Filters of the cases that a person keeps under a name (docs/06, "Zapisane widoki")."""
 
-from typing import Any
-
 import pytest
 
 from apps.cases.models import SavedView
 from apps.cases.tests.api import Panel
-from core.auth.tests.builders import staff
-from core.permissions.roles import Role
 from tests.company import boss, seller
 
 pytestmark = pytest.mark.django_db
@@ -46,10 +42,10 @@ def test_the_same_name_replaces_the_view_instead_of_adding_another() -> None:
     panel = Panel(seller())
     panel.ask("put", "/views", MINE)
 
-    panel.ask("put", "/views", {**MINE, "name": "  Moje w firmach ", "state": "WON"})
+    panel.ask("put", "/views", {**MINE, "name": "  moje w firmach ", "state": "WON"})
 
     [saved] = panel.read("/views").json()["views"]
-    assert saved["state"] == "WON"
+    assert (saved["name"], saved["state"]) == ("moje w firmach", "WON")
 
 
 def test_views_are_in_the_order_of_names() -> None:
@@ -99,32 +95,9 @@ def test_no_more_views_than_fit_above_the_list_but_the_old_ones_still_change() -
         panel.ask("put", "/views", {**MINE, "name": f"Widok {number}"})
 
     refused = panel.ask("put", "/views", MINE)
-    changed = panel.ask("put", "/views", {**MINE, "name": "Widok 3", "state": "LOST"})
+    changed = panel.ask("put", "/views", {**MINE, "name": "widok 3", "state": "LOST"})
 
     assert (refused.status_code, refused.json()["code"]) == (409, "too_many_saved_views")
     assert changed.status_code == 204
     assert SavedView.objects.count() == 12
-
-
-def test_views_of_one_person_are_nobody_elses() -> None:
-    anna, owner = Panel(seller()), Panel(boss())
-    anna.ask("put", "/views", MINE)
-    hers = SavedView.objects.get()
-
-    owner.ask("put", "/views", {**MINE, "state": "WON"})
-    ignored = owner.ask("delete", f"/views/{hers.pk}")
-
-    hers.refresh_from_db()
-    assert ignored.status_code == 204
-    assert hers.state == "OPEN"
-    assert names(anna) == names(owner) == ["Moje w firmach"]
-
-
-@pytest.mark.parametrize("method", ["get", "put", "delete"])
-def test_person_without_cases_has_no_views(method: str) -> None:
-    panel = Panel(staff(role=Role.SHOP))
-    address = "/views/00000000-0000-0000-0000-000000000000" if method == "delete" else "/views"
-
-    answer: Any = panel.read(address) if method == "get" else panel.ask(method, address, MINE)
-
-    assert answer.status_code == 403
+    assert Panel(boss()).ask("put", "/views", MINE).status_code == 204

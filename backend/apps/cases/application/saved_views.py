@@ -11,6 +11,7 @@ from apps.cases.domain.progress import CaseState
 from apps.cases.domain.screen import CaseLayout, CaseWhose
 from apps.cases.models import SavedView
 from apps.cases.permissions import CASES_VIEW
+from core.auth.application.locking import lock_as_seen
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.permissions.application.access import require_permission
@@ -53,17 +54,18 @@ def saved_views(user: StaffUser) -> list[ViewOnScreen]:
 
 @transaction.atomic
 def save_view(user: StaffUser, name: str, view: ViewData) -> None:
-    """The same name replaces, so saving twice leaves one view."""
+    """The same name, in any letters, replaces, so saving twice leaves one view."""
     require_permission(user, CASES_VIEW)
     # why: two windows saving at once would both see room for the last view.
-    StaffUser.objects.select_for_update(no_key=True).get(pk=user.pk)
-    others = SavedView.objects.filter(user=user).exclude(name=name)
+    lock_as_seen(user)
+    others = SavedView.objects.filter(user=user).exclude(name__iexact=name)
     if others.count() >= MOST_VIEWS:
         raise TooManySavedViewsError
     SavedView.objects.update_or_create(
         user=user,
-        name=name,
+        name__iexact=name,
         defaults={
+            "name": name,
             "layout": view.layout,
             "line": view.line or "",
             "whose": view.whose,

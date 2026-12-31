@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { ActionButton } from "@/features/forms/components/ActionButton";
 import { FormDialog } from "@/features/forms/components/FormDialog";
+import { LoadProblem } from "@/features/forms/components/LoadProblem";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { Button } from "@/shared/ui/Button";
 import { ChoiceGroup } from "@/shared/ui/ChoiceGroup";
@@ -20,14 +22,15 @@ interface Props {
 
 /** Filtry pod własną nazwą. Idą za osobą na każde urządzenie. */
 export function SavedViews({ filters, onChange }: Props) {
-  const { data: views, isError } = useQuery({
-    queryKey: queryKeys.caseViews,
-    queryFn: fetchViews,
-  });
-  if (!views) return isError ? <p>{saved.failed}</p> : null;
+  const question = useQuery({ queryKey: queryKeys.caseViews, queryFn: fetchViews });
+  const views = question.data;
+  const [touched, setTouched] = useState("");
+  if (!views) return question.isError ? <LoadProblem question={question} /> : null;
 
   const here = addressOf(filters);
-  const chosen = views.find((view) => addressOf(filtersOfView(view)) === here);
+  // why: dwa widoki mogą mieć te same filtry, a usunąć trzeba ten, którego ktoś dotknął.
+  const same = views.filter((view) => addressOf(filtersOfView(view)) === here);
+  const chosen = same.find(({ id }) => id === touched) ?? same[0];
   const isUsual = here === addressOf(NO_FILTERS);
   if (!views.length && isUsual) return null;
   return (
@@ -39,6 +42,7 @@ export function SavedViews({ filters, onChange }: Props) {
           value={chosen?.id ?? ""}
           onChange={(id) => {
             const view = views.find((one) => one.id === id);
+            setTouched(id);
             if (view) onChange(filtersOfView(view));
           }}
         />
@@ -47,10 +51,10 @@ export function SavedViews({ filters, onChange }: Props) {
         <ActionButton
           tone="quiet"
           act={() => removeView(chosen.id)}
-          done={saved.removed}
+          done={saved.removed(chosen.name)}
           refreshes={queryKeys.caseViews}
         >
-          {saved.remove}
+          {saved.remove(chosen.name)}
         </ActionButton>
       )}
       {!chosen && !isUsual && <SaveView filters={filters} />}
