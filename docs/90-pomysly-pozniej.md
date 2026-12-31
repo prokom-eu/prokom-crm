@@ -80,3 +80,4 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | wybór kolumn na liście spraw | gdy ktoś powie, której kolumny nie potrzebuje |
 | historia sprawy na jej karcie: kto i kiedy zmienił etap, opiekuna albo dane (dziennik ją ma, brakuje adresu API) | razem z pytaniem S70 (b) |
 | odpięcie klienta od sprawy przyciskiem (dziś można tylko zmienić na innego; API to umie) | gdy ktoś będzie tego potrzebował |
+| usunięcie zapisanego widoku spraw bez wybierania go (dziś wybór zmienia filtry na ekranie) | gdy ktoś dojdzie do 12 widoków |
