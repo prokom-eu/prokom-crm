@@ -9,6 +9,7 @@ import { DRAFT, drafts, LIST, openDrafts, page } from "./openDrafts";
 vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/szybko",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 

@@ -15,6 +15,7 @@ import { texts } from "../texts";
 import { DraftActions } from "./DraftActions";
 import { DraftCard } from "./DraftCard";
 import { useDraftDialog } from "./DraftDialog";
+import { FoundDraft, useFoundDraft } from "./FoundDraft";
 import { Forgotten, useForgotten } from "./Forgotten";
 import { ReminderHour } from "./ReminderHour";
 import { WaitingCards } from "./WaitingCards";
@@ -25,16 +26,22 @@ const { list } = texts;
 export function DraftsScreen() {
   const drafts = useQuery({ queryKey: queryKeys.drafts, queryFn: () => fetchDrafts() });
   const forgotten = useForgotten();
-  const rows = drafts.data?.drafts;
-  const { ask, dialog } = useDraftDialog([...(rows ?? []), ...(forgotten.data?.drafts ?? [])]);
+  const found = useFoundDraft();
+  const rows = drafts.data?.drafts.filter(({ id }) => id !== found.draft?.id);
+  const { ask, dialog } = useDraftDialog([
+    ...(found.draft ? [found.draft] : []),
+    ...(rows ?? []),
+    ...(forgotten.data?.drafts ?? []),
+  ]);
   if (isRefused(drafts.error)) return <MissingScreen />;
   return (
     <main className="flex min-w-0 flex-col gap-5 px-4 py-5 tablet:px-5">
       <ScreenHeading title={list.title} lead={list.lead} />
+      <FoundDraft {...found} ask={ask} />
       <WaitingCards />
       {drafts.isPending && <Skeleton label={list.loading} lines={6} />}
       {drafts.isError && !rows && <LoadProblem question={drafts} />}
-      {rows?.length === 0 && (
+      {drafts.data?.drafts.length === 0 && (
         <Card>
           <p className="text-ink-muted">{list.none}</p>
         </Card>

@@ -16,13 +16,13 @@ import { optionId, Results } from "./Results";
 
 interface Props {
   actions: Omit<Entry, "group">[];
-  /** Co zrobić z tekstem, do którego nic nie pasuje. */
+  /** Zapis tekstu jako nowej sprawy. Jest zawsze na końcu, więc nic nie przepada. */
   otherwise?: ((text: string) => Omit<Entry, "group">) | undefined;
   /** Skróty obok pola. Okno wyników sięga do ich końca. */
   children?: ReactNode;
 }
 
-/** Pasek u góry: na razie przejście do ekranu i proste akcje (docs/22-pasek.md §3). */
+/** Pasek u góry: klienci, sprawy, szkice, ekrany i proste akcje (docs/22-pasek.md). */
 export function CommandBar({ actions, otherwise, children }: Props) {
   const router = useRouter();
   const { data: menu } = useMenu();
@@ -36,11 +36,15 @@ export function CommandBar({ actions, otherwise, children }: Props) {
       router.push(screen.path);
     },
   }));
-  const all = [...screens, ...actions.map<Entry>((action) => ({ ...action, group: "actions" }))];
-  const { listId, input, isOpen, entries, chosen, run, open, close, field } = useCommandBar(
-    all,
-    otherwise && ((text) => ({ ...otherwise(text), group: "capture" })),
-  );
+  const bar = useCommandBar({
+    known: [...screens, ...actions.map<Entry>((action) => ({ ...action, group: "actions" }))],
+    otherwise: otherwise && ((text) => ({ ...otherwise(text), group: "capture" })),
+    go: (address) => {
+      router.push(address);
+    },
+  });
+  const { listId, input, isOpen, chosen, canSearch, open, close, field } = bar;
+  const label = canSearch ? texts.searchLabel : texts.label;
 
   return (
     <>
@@ -58,7 +62,7 @@ export function CommandBar({ actions, otherwise, children }: Props) {
       <Button
         tone="neutral"
         size="icon"
-        aria-label={texts.open}
+        aria-label={canSearch ? texts.searchOpen : texts.open}
         onClick={open}
         className="tablet:hidden"
       >
@@ -76,14 +80,14 @@ export function CommandBar({ actions, otherwise, children }: Props) {
             <input
               ref={input}
               role="combobox"
-              aria-label={texts.label}
+              aria-label={label}
               aria-expanded={isOpen}
               aria-controls={isOpen ? listId : undefined}
               aria-autocomplete="list"
               aria-activedescendant={isOpen && chosen ? optionId(listId, chosen) : undefined}
               autoComplete="off"
               enterKeyHint="go"
-              placeholder={texts.label}
+              placeholder={label}
               {...field}
               className="h-full min-w-0 flex-1 bg-transparent text-lead text-ellipsis outline-none"
             />
@@ -96,7 +100,7 @@ export function CommandBar({ actions, otherwise, children }: Props) {
           </label>
           {children}
         </div>
-        {isOpen && <Results id={listId} entries={entries} chosen={chosen} onChoose={run} />}
+        {isOpen && <Results bar={bar} label={label} />}
       </div>
     </>
   );

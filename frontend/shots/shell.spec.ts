@@ -20,6 +20,29 @@ test("rama z pełnym menu", async ({ page }) => {
   await shoot(page, "pasek", { fullPage: false });
 });
 
+// Zmyślone wyniki: w prawdziwej bazie e2e są ślady wielu przebiegów.
+const HITS = [
+  {
+    kind: "customer",
+    id: "k1",
+    title: "Pensjonat Zmyślony",
+    detail: "Anna Zmyślona, Rabka-Zdrój",
+  },
+  { kind: "customer", id: "k2", title: "Pensjonat Próbny", detail: "Nowy Targ" },
+  { kind: "case", id: "c1", title: "Kamery na parking pensjonatu", detail: "S/2027/00001" },
+  { kind: "draft", id: "d1", title: "Pan z pensjonatu pyta o rolki", detail: "Paweł Próbny" },
+];
+
+test("szukanie w pasku", async ({ page }) => {
+  await withFullMenu(page);
+  await page.route("**/api/v1/search", (route) => route.fulfill({ json: { hits: HITS } }));
+  await page.goto("/wiecej");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("pensjo");
+  await expect(page.getByRole("option", { name: /Pensjonat Zmyślony/ })).toBeVisible();
+  await shoot(page, "pasek-szukaj", { fullPage: false });
+});
+
 test("stany", async ({ page, context }) => {
   await page.route("**/api/v1/menu", (route) => route.fulfill({ json: { areas: [] } }));
   await page.goto("/");

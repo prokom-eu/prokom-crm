@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 
-const PAUSE_MS = 250;
+const USUAL_PAUSE_MS = 250;
 
 /** Wartość, która przestała się zmieniać. Szukanie nie pyta serwera po każdej literze. */
-export function useSettled<Value>(value: Value): Value {
+export function useSettled<Value>(value: Value, pause = USUAL_PAUSE_MS): Value {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => {
       setSettled(value);
-    }, PAUSE_MS);
+    }, pause);
     return () => {
       clearTimeout(timer);
     };
-  }, [value]);
+  }, [value, pause]);
   return settled;
 }

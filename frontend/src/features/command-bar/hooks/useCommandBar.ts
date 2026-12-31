@@ -10,19 +10,42 @@ import { flushSync } from "react-dom";
 
 import { useWindowKey } from "@/shared/useWindowKey";
 
-import { type Entry, find } from "../lib/find";
+import type { Hit } from "../api";
+import { arrange, type Entry, type Filter, find, type Group } from "../lib/find";
+import { entriesOf } from "../lib/hits";
+import { useHits } from "./useHits";
+
+const RECENT = 3;
+const FOUND = new Set<Group>(["recent", "customers", "cases", "drafts"]);
+
+interface Asked {
+  /** Ekrany i akcje osoby. */
+  known: Entry[];
+  /** Co zrobić z tekstem, który ma zostać zapisany. */
+  otherwise: ((text: string) => Entry) | undefined;
+  go: (address: string) => void;
+}
 
 /** Zachowanie paska: otwarcie, wybór strzałkami, wykonanie i powrót fokusu (docs/22-pasek.md §1). */
-export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry) {
+export function useCommandBar({ known, otherwise, go }: Asked) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState("");
+  const [filter, setFilter] = useState<Filter>("ALL");
   const [position, setPosition] = useState(0);
+  // why: nazwy klientów nie mają zostać w przeglądarce, więc tylko w pamięci, do odświeżenia strony.
+  const [recent, setRecent] = useState<Entry[]>([]);
+  const { hits, canSearch, isSearching, hasFailed, ask } = useHits(text);
 
-  const found = find(all, text);
-  const entries = found.length === 0 && otherwise ? [otherwise(text.trim())] : found;
+  const listOf = (found: Hit[]) => {
+    const wanted = text.trim();
+    if (!wanted) return arrange([...recent, ...known], "");
+    const saved = otherwise ? [otherwise(wanted)] : [];
+    return arrange([...entriesOf(found, go), ...find(known, wanted), ...saved], wanted, filter);
+  };
+  const entries = listOf(hits);
   const chosen = entries[Math.min(position, entries.length - 1)];
 
   const open = () => {
@@ -36,6 +59,7 @@ export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry)
     cameFrom.current = null;
     setIsOpen(false);
     setText("");
+    setFilter("ALL");
     setPosition(0);
   };
   const close = () => {
@@ -46,7 +70,19 @@ export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry)
   };
   const run = (entry: Entry) => {
     close();
+    if (FOUND.has(entry.group))
+      setRecent((before) => {
+        const others = before.filter(({ id }) => id !== entry.id);
+        return [{ ...entry, group: "recent" as const }, ...others].slice(0, RECENT);
+      });
     entry.run();
+  };
+  /** Kto szybko pisze i naciska Enter, chce pierwszego wyniku, a ten jest jeszcze w drodze. */
+  const runFirst = async () => {
+    const wanted = input.current?.value;
+    const found = await ask().catch(() => undefined);
+    const [first] = listOf(found ?? []);
+    if (first && input.current?.value === wanted) run(first);
   };
   const move = (step: number) => {
     const from = chosen ? entries.indexOf(chosen) : 0;
@@ -69,7 +105,8 @@ export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry)
         move(-1);
       },
       Enter: () => {
-        if (chosen) run(chosen);
+        if (isSearching && position === 0 && chosen?.group !== "screens") void runFirst();
+        else if (chosen) run(chosen);
       },
       Escape: close,
     };
@@ -80,6 +117,20 @@ export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry)
   };
 
   return {
+    canSearch,
+    isSearching,
+    hasFailed,
+    text: text.trim(),
+    filter,
+    choose: (wanted: Filter) => {
+      setFilter(wanted);
+      setPosition(0);
+      input.current?.focus();
+    },
+    onLeave: (event: FocusEvent) => {
+      const isInside = event.currentTarget.contains(event.relatedTarget);
+      if (!isInside && event.relatedTarget !== input.current) forget();
+    },
     listId,
     input,
     isOpen,
@@ -98,9 +149,10 @@ export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry)
         if (event.relatedTarget instanceof HTMLElement) cameFrom.current = event.relatedTarget;
         setIsOpen(true);
       },
-      onBlur: () => {
+      onBlur: ({ relatedTarget }: FocusEvent) => {
+        const isInWindow = relatedTarget?.closest(`[data-window="${listId}"]`);
         // why: przejście do innego programu też zabiera fokus, a po powrocie pasek ma czekać.
-        if (document.activeElement !== input.current) forget();
+        if (document.activeElement !== input.current && !isInWindow) forget();
       },
       onKeyDown,
     },
