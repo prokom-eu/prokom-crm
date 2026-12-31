@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BellOff } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import type { MouseEvent } from "react";
 
-import { useMe } from "@/features/account/hooks/useMe";
 import { ErrorNote } from "@/features/auth/components/ErrorNote";
 import { queryKeys } from "@/shared/api/queryKeys";
 import { formatWhen } from "@/shared/format";
@@ -15,9 +14,12 @@ import { useToast } from "@/shared/ui/Toast";
 import { useSettled } from "@/shared/useSettled";
 
 import { markRead, type Message } from "../api";
-import { useInbox } from "../hooks/useInbox";
+import { useOwnInbox } from "../hooks/useOwnInbox";
 import { addressOf } from "../lib/address";
 import { texts } from "../texts";
+
+/** Dłużej niż podwójne kliknięcie. */
+const LOOK_MS = 1000;
 
 const detailOf = ({ occurred_at, read_at }: Message) =>
   // Godzina przeczytania zdradza, że czytał ktoś inny (docs/16, S38).
@@ -28,17 +30,16 @@ const detailOf = ({ occurred_at, read_at }: Message) =>
 export function Inbox({ onLeave }: { onLeave: () => void }) {
   const client = useQueryClient();
   const toast = useToast();
-  const isMine = useSameReader();
-  const { data, error, refetch, isPending, isFetching } = useInbox();
+  const { messages, error, isChecking, isFetching, refresh } = useOwnInbox();
   const reading = useMutation({
     mutationFn: markRead,
     // Po widocznych przychodzą następne.
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.inbox }),
+    onSuccess: refresh,
   });
-  const unread = (data?.items ?? []).filter((one) => !one.read_at).map(({ id }) => id);
+  const unread = (messages ?? []).filter((one) => !one.read_at).map(({ id }) => id);
   // why: lista podmieniona pod palcem nie może zniknąć, zanim ktoś ją zobaczy.
-  const isSteady = useSettled(unread.join()) === unread.join();
-  if (isPending || !isMine) return <Skeleton label={texts.loading} lines={3} />;
+  const isSteady = useSettled(unread.join(), LOOK_MS) === unread.join();
+  if (isChecking) return <Skeleton label={texts.loading} lines={3} />;
   const open = (one: Message, { ctrlKey, metaKey, shiftKey }: MouseEvent) => {
     if (!one.read_at) reading.mutate([one.id]);
     // Karta, na której osoba już jest, ma pokazać to, o czym mówi wiadomość.
@@ -50,13 +51,13 @@ export function Inbox({ onLeave }: { onLeave: () => void }) {
     <>
       <ErrorNote error={error ?? reading.error} />
       {error && (
-        <Button tone="neutral" busy={isFetching} onClick={() => void refetch()}>
+        <Button tone="neutral" busy={isFetching} onClick={() => void refresh()}>
           {texts.retry}
         </Button>
       )}
-      {data?.items.length === 0 && <StateMessage icon={BellOff} {...texts.empty} />}
+      {!error && messages?.length === 0 && <StateMessage icon={BellOff} {...texts.empty} />}
       <ul>
-        {data?.items.map((one) => (
+        {messages?.map((one) => (
           <ListItem
             key={one.id}
             title={one.text}
@@ -86,14 +87,4 @@ export function Inbox({ onLeave }: { onLeave: () => void }) {
       )}
     </>
   );
-}
-
-/**
- * Czy skrzynkę czyta wciąż ta sama osoba. W drugim oknie mógł się zalogować ktoś inny, więc otwarcie
- * listy pyta też o osobę, a ramę wczytuje wtedy od nowa `useSamePerson`.
- */
-function useSameReader() {
-  const { data: me, isFetching } = useMe();
-  const [reader] = useState(me?.id);
-  return !isFetching && (reader === undefined || reader === me?.id);
 }

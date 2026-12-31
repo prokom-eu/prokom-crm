@@ -41,10 +41,13 @@ function changing(before: object, after: { unread: number; items: object[] }) {
 
 /** Przycisk czeka, aż lista się odświeży i chwilę postoi. */
 async function ready(list: Awaited<ReturnType<typeof openWindow>>) {
-  await waitFor(() => {
-    const mark = list.getByRole("button", { name: "Oznacz jako przeczytane" });
-    expect(mark).not.toHaveAttribute("aria-busy");
-  });
+  await waitFor(
+    () => {
+      const mark = list.getByRole("button", { name: "Oznacz jako przeczytane" });
+      expect(mark).not.toHaveAttribute("aria-busy");
+    },
+    { timeout: 3000 },
+  );
 }
 
 async function openWindow(name: RegExp | string) {
@@ -128,5 +131,39 @@ describe("powiadomienia", () => {
     });
     expect(await list.findByRole("status")).toBeVisible();
     expect(list.queryByText("Wiadomość m2")).toBeNull();
+  });
+
+  it("zmiana osoby przy otwartym oknie nie odsłania jej skrzynki po oznaczeniu", async () => {
+    let who = ME;
+    openShell({
+      ...changing(inbox(1, ABOUT_CASE), inbox(1, ACCESS)),
+      "GET auth/me": () => Response.json(who),
+    });
+    const list = await openWindow(/nowe: 1/);
+    await ready(list);
+    vi.mocked(leaveTo).mockClear();
+    who = { ...ME, id: "2" };
+
+    fireEvent.click(list.getByRole("button", { name: "Oznacz jako przeczytane" }));
+
+    await waitFor(() => {
+      expect(leaveTo).toHaveBeenCalledWith("/");
+    });
+    expect(list.queryByText("Wiadomość m2")).toBeNull();
+  });
+
+  it("gdy nie wiadomo, kto czyta, nie ma wiadomości, tylko błąd", async () => {
+    openShell({
+      [INBOX]: inbox(1, ACCESS),
+      "GET auth/me": [ME, refuse(400, "error"), ME],
+    });
+    await screen.findByTitle("Anna Testowa");
+    const list = await openWindow(/nowe: 1/);
+
+    expect(await list.findByRole("alert")).toBeVisible();
+    expect(list.queryByText("Wiadomość m2")).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: "Wczytaj ponownie" }));
+
+    expect(await list.findByText("Wiadomość m2")).toBeVisible();
   });
 });
