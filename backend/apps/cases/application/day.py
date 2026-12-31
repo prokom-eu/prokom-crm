@@ -6,7 +6,8 @@ from functools import reduce
 from operator import or_
 from uuid import UUID
 
-from django.db.models import Q, QuerySet
+from django.db.models import Case as Condition
+from django.db.models import Q, QuerySet, When
 from django.db.models.functions import Coalesce, Least
 
 from apps.cases.domain.progress import CaseKind, CaseState
@@ -68,8 +69,12 @@ def day_cases(
     whose = Q(owner=person_id) if person_id else Q(owner__isnull=False)
     waits = Q(answered_at=None) | Q(next_step_at__lt=until)
     opened = Case.objects.filter(whose | Q(owner=None) if with_free else whose, waits)
-    # The nearest term first, so a list that is too long loses the least urgent.
-    nearest = Least(Coalesce("next_step_at", "answer_by"), "answer_by")
+    # The nearest term first, so a list that is too long loses the least urgent. The term of
+    # an answer that has been given counts no more.
+    nearest = Condition(
+        When(answered_at=None, then=Least(Coalesce("next_step_at", "answer_by"), "answer_by")),
+        default="next_step_at",
+    )
     waiting = _rows(user, opened.filter(state=CaseState.OPEN).order_by(nearest, "id"))
     closed = Case.objects.filter(whose, closed_at__gte=since).order_by("-closed_at", "id")
     return DayCases(
@@ -77,17 +82,18 @@ def day_cases(
     )
 
 
-def cases_left_alone(user: StaffUser) -> tuple[CaseOfDay, ...]:
+def cases_left_alone(user: StaffUser) -> DayCases:
     """Open ones whose owner has left the company or may no longer see them."""
     if not _is_open(user):
-        return ()
+        return DayCases()
     able = people_who(CASES_VIEW)
     left = [
         Q(line=line) & ~Q(owner__in=[one.id for one in able if line in one.lines])
         for line in BusinessLine
     ]
     cases = Case.objects.filter(reduce(or_, left), state=CaseState.OPEN, owner__isnull=False)
-    return _rows(user, cases.order_by("answer_by", "id"))[:MOST]
+    left_alone = _rows(user, cases.order_by("answer_by", "id"))
+    return DayCases(waiting=left_alone[:MOST], has_more=len(left_alone) > MOST)
 
 
 def _is_open(user: StaffUser) -> bool:

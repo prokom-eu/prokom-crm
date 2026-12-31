@@ -10,9 +10,10 @@ from apps.customers.application.errors import CustomerClosedError
 from apps.customers.application.queries import current_id, family_of, names_of
 from apps.customers.domain.cards import CustomerState
 from apps.customers.models import Contact, Customer
-from apps.customers.permissions import CUSTOMERS_VIEW
+from apps.customers.permissions import CUSTOMERS_VIEW, MODULE
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
+from core.modules.application.queries import is_on
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError, visible
 
@@ -80,21 +81,33 @@ def _seen(user: StaffUser | None, customer_id: UUID) -> QuerySet[Customer]:
     return visible(user, cards) if has_permission(user, CUSTOMERS_VIEW) else cards.none()
 
 
+def _is_open(user: StaffUser) -> bool:
+    return is_on(MODULE.code, user) and has_permission(user, CUSTOMERS_VIEW)
+
+
 def named_customers(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCustomer]:
     """Only those that this person may see, under the identifiers that were asked for."""
-    if not has_permission(user, CUSTOMERS_VIEW):
+    if not _is_open(user):
         return {}
     return {asked: NamedCustomer(one.id, one.name) for asked, one in names_of(user, ids).items()}
 
 
 def phones_of(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, str]:
     """The phone of the main person, or of the first one who has any. `ids` as they are now."""
-    if not has_permission(user, CUSTOMERS_VIEW):
+    if not _is_open(user):
         return {}
     seen = visible(user, Customer.objects.filter(pk__in=ids))
     people = Contact.objects.filter(customer__in=seen).exclude(phone="")
     # The last one written under a key wins, so the main person comes at the end.
     return dict(people.order_by("is_main", "-pk").values_list("customer", "phone"))
+
+
+def phones_of_people(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, str]:
+    if not ids or not _is_open(user):
+        return {}
+    seen = visible(user, Customer.objects.all())
+    people = Contact.objects.filter(pk__in=ids, customer__in=seen).exclude(phone="")
+    return dict(people.values_list("pk", "phone"))
 
 
 def cards_of_customer(user: StaffUser, customer_id: UUID) -> set[UUID]:

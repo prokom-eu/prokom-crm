@@ -51,6 +51,8 @@ class Thing:
     customer: NamedCustomer | None = None
     has_hidden_customer: bool = False
     phone: str = field(default="", repr=False)
+    # Whom exactly it was promised to, when that is known.
+    contact_id: UUID | None = None
     case: CaseOfItem | None = None
     progress: Progress | None = None
 

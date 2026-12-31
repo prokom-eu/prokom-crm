@@ -51,6 +51,7 @@ def of_promise(promise: PromiseRow) -> Thing:
         person_id=promise.promised_by,
         person_name=promise.promised_by_name,
         customer=promise.customer,
+        contact_id=promise.contact_id,
         has_hidden_customer=promise.has_hidden_customer,
         case=_case_of(promise.case),
     )
