@@ -2082,6 +2082,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/command/parse:
+    post:
+      operationId: command_parse
+      description: Says what would happen and does nothing. The text stays out of
+        the address and the logs.
+      tags:
+      - command
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sentence'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposals'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/customers:
     post:
       operationId: customer_add
@@ -2298,6 +2338,59 @@ paths:
     post:
       operationId: customer_archive
       parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/calls:
+    post:
+      operationId: customer_note_call
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
       - in: path
         name: id
         schema:
@@ -4073,6 +4166,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    delete:
+      operationId: task_withdraw
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/problem+json:
@@ -6426,6 +6559,14 @@ components:
       required:
       - id
       - name
+    NeedsEnum:
+      enum:
+      - text
+      - at
+      type: string
+      description: |-
+        * `text` - TEXT
+        * `at` - TIME
     NewCase:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -7181,6 +7322,89 @@ components:
       - due_at
       - promised_by
       - text
+    Proposal:
+      type: object
+      properties:
+        kind:
+          type: string
+        text:
+          type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/ProposedName'
+          nullable: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/ProposedName'
+          nullable: true
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        warning:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/WarningEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        needs:
+          type: array
+          items:
+            $ref: '#/components/schemas/NeedsEnum'
+        amount:
+          allOf:
+          - $ref: '#/components/schemas/ProposedAmount'
+          nullable: true
+        number:
+          type: string
+      required:
+      - amount
+      - assignee
+      - at
+      - customer
+      - kind
+      - needs
+      - number
+      - text
+      - warning
+    Proposals:
+      type: object
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Proposal'
+      required:
+      - proposals
+    ProposedAmount:
+      type: object
+      properties:
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - gross
+      - net
+      - vat
+    ProposedName:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PurchasePrice:
       type: object
       properties:
@@ -7401,6 +7625,16 @@ components:
           format: uuid
       required:
       - id
+    Sentence:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 200
+      required:
+      - text
     ServiceData:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -7706,6 +7940,16 @@ components:
           maxLength: 200
       required:
       - text
+    WarningEnum:
+      enum:
+      - holiday
+      - weekend
+      - past
+      type: string
+      description: |-
+        * `holiday` - HOLIDAY
+        * `weekend` - WEEKEND
+        * `past` - PAST
     WholeCase:
       type: object
       description: All of it, because a field left out by mistake would clear what

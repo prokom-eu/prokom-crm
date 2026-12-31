@@ -16,6 +16,7 @@ def _event(name: str, *fields: str) -> EventType:
 TASK_ADDED = _event("task.added", "assignee_id", "due_at", "origin")
 TASK_CHANGED = _event("task.changed", "fields", "assignee_id")
 TASK_DONE = _event("task.done")
+TASK_WITHDRAWN = _event("task.withdrawn")
 PROMISE_GIVEN = _event("promise.given", "promised_by", "due_at", "origin")
 PROMISE_KEPT = _event("promise.kept")
 COMMENT_ADDED = _event("comment.added", "mentioned")
@@ -29,6 +30,7 @@ EVENTS = (
     TASK_ADDED,
     TASK_CHANGED,
     TASK_DONE,
+    TASK_WITHDRAWN,
     PROMISE_GIVEN,
     PROMISE_KEPT,
     COMMENT_ADDED,

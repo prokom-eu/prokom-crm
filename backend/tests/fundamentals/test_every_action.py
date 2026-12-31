@@ -32,6 +32,7 @@ from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, staff
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
@@ -241,6 +242,10 @@ EXAMPLES = {
         lambda: {"customer_id": customers.customer().pk},
         Customer.objects.filter(state=CustomerState.ARCHIVED).count,
     ),
+    "customers.note_call": Example(
+        lambda: {"customer_id": customers.customer().pk},
+        Event.objects.filter(type="customer.called").count,
+    ),
     "customers.assign": Example(
         lambda: {
             "customer_id": customers.customer().pk,
@@ -364,6 +369,11 @@ EXAMPLES = {
         lambda: {"task_id": tasks.task_for(customers.boss()).pk},
         Task.objects.filter(done_at__isnull=False).count,
     ),
+    "tasks.withdraw": Example(
+        # Only whoever has added it may take it back, so `person` finds the same account.
+        lambda: {"task_id": tasks.task_for(staff(role=Role.OWNER)).pk},
+        Event.objects.filter(type="task.withdrawn").count,
+    ),
     "settings.change": Example(
         lambda: {"key": IDLE_MINUTES.key, "value": 30}, Setting.objects.count
     ),
@@ -413,7 +423,9 @@ def _count(action: Action) -> tuple[int, int]:
 
 
 def person(role: Role = Role.OWNER, *, is_active: bool = True) -> Context:
-    user = staff(role=role, is_active=is_active)
+    known = StaffUser.objects.filter(email="anna@example.test")
+    known.update(role=role, is_active=is_active)
+    user = known.first() or staff(role=role, is_active=is_active)
     return Context.for_person(user, clock=CLOCK, idempotency_key="k1")
 
 

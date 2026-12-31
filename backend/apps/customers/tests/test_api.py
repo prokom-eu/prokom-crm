@@ -313,3 +313,17 @@ def test_screen_knows_whom_to_choose_and_which_cards_are_alike() -> None:
     assert len(panel.read(f"/duplicates?customer={pair.first_id}").json()["pairs"]) == 1
     assert panel.read(f"/duplicates?customer={new_id()}").json()["pairs"] == []
     assert panel.read("/duplicates?customer=x").status_code == 400
+
+
+def test_call_from_the_system_is_on_the_timeline_once() -> None:
+    hotel = customer("Hotel Halny", person=ANNA)
+    panel = Panel(boss())
+
+    for _ in range(2):
+        noted = panel.ask(
+            "post", f"/{hotel.pk}/calls", {}, key="0190f0a0-0000-7000-8000-000000000001"
+        )
+        assert noted.status_code == 204, noted.content
+
+    events = panel.read(f"/{hotel.pk}/timeline").json()["events"]
+    assert [one["type"] for one in events].count("customer.called") == 1

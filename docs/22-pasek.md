@@ -28,6 +28,8 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 
 Rozpoznawanie jest na serwerze w czystym Pythonie (`core/command/domain/`), bo zna klientów, dni robocze i uprawnienia. Rozpoznanie to **propozycja**: ekran pokazuje, co powstanie, zanim ktoś naciśnie Enter. Klocek rejestruje swoje polecenia tak samo jak prawa i pozycje menu; rdzeń nie zna klocków z nazwy.
 
+Odpowiedź to lista propozycji, najlepsza pierwsza. Jest ich więcej, gdy imię albo nazwa pasuje do dwóch lub trzech klientów; przy czterech pasek nie wybiera nikogo. Każda mówi, czego jeszcze brakuje (`needs`) i czy termin jest podejrzany (`warning`: święto, weekend, już minął).
+
 ## 3. Co rozumie
 
 | Zdanie | Wynik | Krok |
@@ -36,6 +38,7 @@ Rozpoznawanie jest na serwerze w czystym Pythonie (`core/command/domain/`), bo z
 | klient, numer sprawy albo oferty | wyniki z grupami | 1.10 |
 | „przypomnij Maria jutro o 9” | przypomnienie przy kliencie, termin w strefie Europe/Warsaw | 1.10 |
 | „zadanie dla Pawła wymienić rolki w środę” | zadanie z osobą i terminem | 1.10 |
+| „umów wizytę …” | zapis w kalendarzu | z klockiem kalendarza |
 | „zadzwoń do …” | numer do kliknięcia i ślad na osi czasu | 1.10 |
 | 10 cyfr z poprawną sumą kontrolną NIP | nowa firma z GUS albo istniejąca karta | 1.10 |
 | 9 cyfr | karta z tym numerem albo nowy szkic | 1.10 |
@@ -45,6 +48,16 @@ Rozpoznawanie jest na serwerze w czystym Pythonie (`core/command/domain/`), bo z
 | „notatka …”, „wolne 8 stycznia”, „przerwa” | klocki Moje miejsce i Czas pracy | z klockiem |
 
 Zwykłe działania („3200 + 23%”) dodajemy tylko wtedy, gdy zespół o nie poprosi.
+
+### Jak czyta zdanie
+
+- Polecenie poznaje po początku zdania. Bez prawa albo z wyłączonym klockiem to zdanie jest zwykłym tekstem do zapisania, dokładnie tak samo jak zdanie o kliencie, którego nie ma.
+- Dni: „dziś”, „jutro”, „pojutrze”, „za 3 dni”, „za tydzień”, „w środę” (zawsze następna), „4 stycznia”, „4.01”. Bez roku: najbliższa taka data. Sama godzina: najbliższa taka godzina.
+- Bez godziny przypomnienie jest na początek pracy, a zadanie na jej koniec.
+- Klient: najwięcej wspólnych słów z nazwą, skrótem albo osobą kontaktową, w dowolnej odmianie. Samo „hotel” albo „pensjonat” nikogo nie wskazuje.
+- „dla Pawła” to osoba z zespołu, a gdy takiej nie ma, zostaje w treści.
+- „Cofnij” po zadaniu usuwa je, dopóki nikt go nie zmienił ani nie zakończył, i tylko u osoby, która je dodała. Dziennik zachowuje dodanie i cofnięcie.
+- „Zadzwoń” zapisuje na osi czasu klienta, że ktoś zaczął dzwonić, a nie że klient odebrał.
 
 ## 4. Zasady
 

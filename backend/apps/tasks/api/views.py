@@ -25,6 +25,7 @@ from apps.tasks.application.commands import (
     finish_task,
     give_promise,
     keep_promise,
+    withdraw_task,
 )
 from apps.tasks.application.dto import CASE, CUSTOMER, PromiseData, TaskData
 from apps.tasks.application.queries import case_comments, case_work, my_work
@@ -86,6 +87,11 @@ class TaskView(APIView):
         given = data_of(request, ChangedTaskSerializer)
         task = TaskData(**given["task"])
         change_task(context_of(request), task_id=pk, version=given["version"], task=task)
+        return Response(status=204)
+
+    @documented("task_withdraw", None, problems=(401, 403, 404, 409), status=204)
+    def delete(self, request: Request, pk: UUID) -> Response:
+        withdraw_task(context_of(request), task_id=pk)
         return Response(status=204)
 
 

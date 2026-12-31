@@ -6,6 +6,7 @@ from apps.tasks.application.errors import (
     PromiseKeptError,
     TaskChangedError,
     TaskDoneError,
+    TaskNotNewError,
     TaskUnchangedError,
 )
 from apps.tasks.application.events import (
@@ -15,6 +16,7 @@ from apps.tasks.application.events import (
     TASK_ADDED,
     TASK_CHANGED,
     TASK_DONE,
+    TASK_WITHDRAWN,
 )
 from apps.tasks.application.writing import (
     colleagues,
@@ -130,6 +132,28 @@ def finish_task(ctx: Context, *, task_id: UUID) -> None:
         customer_id=task.customer_id,
         case_id=task.case_id,
     )
+
+
+@command(
+    name="tasks.withdraw",
+    description="Cofa zadanie dodane przez pomyłkę",
+    permission=TASKS_EDIT,
+    emits=TASK_WITHDRAWN.name,
+    idempotent=False,
+    human_only=True,
+)
+def withdraw_task(ctx: Context, *, task_id: UUID) -> None:
+    """Only by whoever has added it and before anybody touches it. The log keeps both."""
+    task = locked_task(ctx, task_id)
+    if task.created_by_id != ctx.require_person().pk or task.version > 1:
+        raise TaskNotNewError
+    ctx.record(
+        TASK_WITHDRAWN.name,
+        subject=ObjectRef("task", task.pk),
+        customer_id=task.customer_id,
+        case_id=task.case_id,
+    )
+    task.delete()
 
 
 @command(

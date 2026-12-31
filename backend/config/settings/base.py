@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "core.preferences",
     "core.files",
     "core.feedback",
+    "core.command",
     "core.search",
     # why: the first one, because the menu lists screens in the order of the apps.
     "apps.today",
