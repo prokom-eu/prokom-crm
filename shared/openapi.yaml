@@ -5080,6 +5080,8 @@ components:
           minimum: 1
         content:
           $ref: '#/components/schemas/ContentWritten'
+        takes_customer_of_case:
+          type: boolean
       required:
       - content
       - version
@@ -5468,6 +5470,8 @@ components:
         note:
           type: string
           maxLength: 2000
+        is_checked:
+          type: boolean
       required:
       - note
       - purchase_net
@@ -6291,9 +6295,12 @@ components:
           nullable: true
         rejected_because:
           type: string
+        customer_changed:
+          type: boolean
       required:
       - accepted_variant_id
       - content
+      - customer_changed
       - rejected_because
       - row
     OfferBasis:

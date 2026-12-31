@@ -82,13 +82,8 @@ class OfferView(APIView):
         require_permission(own_account(request), OFFERS_EDIT)
         given = data_of(request, ChangedOfferSerializer)
         content = content_of(given["content"])
-        ctx = context_of(request)
-        return saved(
-            self,
-            request,
-            pk,
-            lambda: edit_offer(ctx, offer_id=pk, version=given["version"], content=content),
-        )
+        ctx, written = context_of(request), {**given, "content": content}
+        return saved(self, request, pk, lambda: edit_offer(ctx, offer_id=pk, **written))
 
 
 class OfferPreviewView(APIView):

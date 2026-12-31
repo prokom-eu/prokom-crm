@@ -71,12 +71,21 @@ def create_offer(ctx: Context, *, case_id: UUID, kind: OfferKind) -> UUID:
     idempotent=False,
     human_only=True,
 )
-def edit_offer(ctx: Context, *, offer_id: UUID, version: int, content: VersionData) -> None:
+def edit_offer(
+    ctx: Context,
+    *,
+    offer_id: UUID,
+    version: int,
+    content: VersionData,
+    takes_customer_of_case: bool = False,
+) -> None:
+    """The customer stays, also when the case has got another one, until somebody says so."""
     person = ctx.require_person()
     offer = offer_for_change(ctx, offer_id, version)
     draft = draft_of(offer)
-    # The case may have got another customer since the last save.
-    offer.customer_id = open_case(person, offer.case_id).customer_id
+    case = open_case(person, offer.case_id)
+    if takes_customer_of_case:
+        offer.customer_id = case.customer_id
     today, line = company_day(ctx.clock.now()), BusinessLine(offer.line)
     save_content(draft, built(person, draft, content, line=line, day=today))
     save_change(offer)

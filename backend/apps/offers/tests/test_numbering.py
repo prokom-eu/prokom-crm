@@ -41,6 +41,9 @@ def test_company_may_choose_another_pattern() -> None:
         "{line}/{year}/{month}/{number}/{",
         "Numer oferty: {line}/{year}/{month}/{number}",
         "{line}<{year}>{month}/{number}",
+        # 100 in January and 1000 in the month "1" would read the same.
+        "{line}/{year}/{number}{month}",
+        "{line}/{year}/{number}0{month}",
     ],
 )
 def test_pattern_that_could_repeat_a_number_or_spoil_a_page_is_refused(text: str) -> None:

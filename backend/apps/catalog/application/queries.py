@@ -114,10 +114,14 @@ def _found(text: str) -> QuerySet[Product]:
 
 
 def _on_day(product_id: UUID, day: date) -> PurchasePrice | None:
-    in_force = PurchasePrice.objects.filter(product=product_id, valid_from__lte=day).filter(
+    return _newest_first(prices_in_force(day).filter(product=product_id)).first()
+
+
+def prices_in_force(day: date) -> QuerySet[PurchasePrice]:
+    """Of every product. Two of them may overlap; then the newest one counts."""
+    return PurchasePrice.objects.filter(valid_from__lte=day).filter(
         Q(valid_to=None) | Q(valid_to__gte=day)
     )
-    return _newest_first(in_force).first()
 
 
 def _newest_first(prices: QuerySet[PurchasePrice]) -> QuerySet[PurchasePrice]:

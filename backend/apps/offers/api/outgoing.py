@@ -168,6 +168,8 @@ class OfferSerializer(serializers.Serializer[Any]):
     accepted_variant_id = serializers.UUIDField(allow_null=True)
     # What the customer said when they last refused.
     rejected_because = serializers.CharField()
+    # The case has another customer than the offer; somebody has to decide whose it is.
+    customer_changed = serializers.BooleanField()
 
 
 class OfferProblemSerializer(ProblemSerializer):

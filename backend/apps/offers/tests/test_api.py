@@ -12,8 +12,8 @@ from apps.offers.tests.builders import card, offer, sent, without_costs
 from core.auth.tests.builders import NOW
 from core.domain.ids import new_id
 from core.events.models import Event
-from tests.company import boss, seller
-from tests.work import led_by, why_won
+from tests.company import boss, customer, seller
+from tests.work import give_customer, led_by, why_won
 
 pytestmark = pytest.mark.django_db
 
@@ -230,3 +230,40 @@ def test_accepted_offer_answers_with_a_reason_why_nothing_more_happens() -> None
     late = panel.ask("post", f"/{known.pk}/reject", {"version": 4})
 
     assert (late.status_code, late.json()["code"]) == (409, "offer_state")
+
+
+def test_offer_goes_to_the_new_customer_of_the_case_when_the_person_says_so() -> None:
+    known, panel = offer(), Panel(boss())
+    school = customer("Szkoła (przykład)")
+    give_customer(known.case_id, school.pk)
+    address, body = f"/{known.pk}", {"content": content(boss().pk, line())}
+
+    kept = panel.ask("put", address, {"version": 1, **body}).json()
+    taken = panel.ask("put", address, {"version": 2, "takes_customer_of_case": True, **body}).json()
+
+    assert (kept["row"]["customer"], kept["customer_changed"]) == (None, True)
+    assert (taken["row"]["customer"]["id"], taken["customer_changed"]) == (str(school.pk), False)
+
+
+def test_offer_valid_for_more_than_a_year_is_refused_with_a_reason() -> None:
+    known, panel = offer(), Panel(boss())
+
+    answer = panel.ask(
+        "post", f"/{known.pk}/preview", content(boss().pk, line(), valid_until="2028-01-15")
+    )
+
+    assert (answer.status_code, answer.json()["code"]) == (400, "offer_valid_too_long")
+    assert answer.json()["title"] == "Oferta może być ważna najwyżej rok."
+
+
+def test_checked_cost_gets_the_date_of_today() -> None:
+    known, panel = offer(), Panel(boss())
+    costs = {"purchase_net": "60.00", "supplier": "", "valid_to": None, "note": ""}
+
+    seen = panel.ask(
+        "post",
+        f"/{known.pk}/preview",
+        content(boss().pk, line(costs={**costs, "is_checked": True})),
+    )
+
+    assert seen.json()["variants"][0]["lines"][0]["costs"]["since"] == "2027-01-14"

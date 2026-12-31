@@ -17,6 +17,10 @@ class OfferTextTooLongError(DomainError, code="offer_text_too_long"):
     pass
 
 
+class OfferValidTooLongError(DomainError, code="offer_valid_too_long"):
+    """Nobody promises a price for longer than a year."""
+
+
 class OfferIssuerError(DomainError, code="offer_issuer"):
     """This person does not prepare offers of this line."""
 

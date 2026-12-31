@@ -2,12 +2,16 @@
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
-from apps.catalog.application.queries import product_card, service_list
-from apps.catalog.application.work import CostOnDay, product_cost, service_cost
-from apps.offers.application.dto import CostsData, LineData, VariantData, VersionData
+from apps.catalog.application.work import (
+    CostOnDay,
+    ToCopy,
+    products_to_copy,
+    services_to_copy,
+)
+from apps.offers.application.dto import CostsData, LineData, VersionData
 from apps.offers.application.errors import (
     CatalogItemMissingError,
     OfferCurrencyError,
@@ -16,6 +20,7 @@ from apps.offers.application.errors import (
     OfferLinePriceMissingError,
     OfferLineUnknownError,
     OfferTextTooLongError,
+    OfferValidTooLongError,
 )
 from apps.offers.domain.content import Block, LineKind, require_variants_fit
 from apps.offers.domain.pricing import Basis, Line, Profit, Purchase, profit_of, totals_of
@@ -25,10 +30,10 @@ from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.domain.money import InvalidAmountError, Money, vat_rate_on
 from core.permissions.application.access import has_line, has_permission, require_permission
-from core.permissions.application.records import RecordDeniedError
 
 LONGEST_NAME, LONGEST_UNIT, LONGEST_VARIANT, LONGEST_SUPPLIER = 300, 20, 100, 100
 LONGEST_DESCRIPTION, LONGEST_NOTE, LONGEST_PAGE_TEXT = 5000, 2000, 10_000
+_LONGEST_VALID = timedelta(days=365)
 _ZLOTY = "PLN"
 # As in the catalog, for a cost that a person has typed.
 _BY_HAND = "MANUAL"
@@ -42,13 +47,6 @@ class BuiltVariant:
     lines: tuple[OfferLine, ...]
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _Author:
-    person: StaffUser
-    line: BusinessLine
-    day: date
-
-
 def built(
     person: StaffUser, version: OfferVersion, content: VersionData, *, line: BusinessLine, day: date
 ) -> list[BuiltVariant]:
@@ -56,15 +54,16 @@ def built(
     require_variants_fit(content.layout, len(content.variants))
     if any(line.costs for variant in content.variants for line in variant.lines):
         require_permission(person, OFFERS_VIEW_COST)
-    _write_page(version, content, line=line)
-    author = _Author(person=person, line=line, day=day)
-    known = _known_lines(version, content.variants)
+    _write_page(version, content, line=line, day=day)
+    written = [line for variant in content.variants for line in variant.lines]
+    known = _known_lines(version, written)
+    catalog = _from_catalog(person, written, line=line, day=day)
     return [
         counted(
             version,
             position,
             name=text_of(one.name, longest=LONGEST_VARIANT),
-            lines=[_line(author, written, known) for written in one.lines],
+            lines=[_line(written, known, catalog, day=day) for written in one.lines],
             day=day,
         )
         for position, one in enumerate(content.variants, start=1)
@@ -156,7 +155,11 @@ def _profit(lines: Sequence[Line], basis: Basis) -> Profit | None:
         return None
 
 
-def _write_page(version: OfferVersion, content: VersionData, *, line: BusinessLine) -> None:
+def _write_page(
+    version: OfferVersion, content: VersionData, *, line: BusinessLine, day: date
+) -> None:
+    if content.valid_until > day + _LONGEST_VALID:
+        raise OfferValidTooLongError
     version.layout, version.basis = content.layout, content.basis
     version.issuer = _issuer(content.issuer_id, line)
     version.valid_until = content.valid_until
@@ -172,11 +175,9 @@ def _issuer(issuer_id: UUID, line: BusinessLine) -> StaffUser:
     return issuer
 
 
-def _known_lines(
-    version: OfferVersion, variants: Iterable[VariantData]
-) -> Mapping[UUID, OfferLine]:
+def _known_lines(version: OfferVersion, written: Iterable[LineData]) -> Mapping[UUID, OfferLine]:
     known = OfferLine.objects.filter(variant__version=version).in_bulk()
-    kept = [line for variant in variants for line in variant.lines if line.id]
+    kept = [line for line in written if line.id]
     if len({line.id for line in kept}) != len(kept):
         raise OfferLineUnknownError
     for line in kept:
@@ -186,9 +187,30 @@ def _known_lines(
     return known
 
 
-def _line(author: _Author, written: LineData, known: Mapping[UUID, OfferLine]) -> OfferLine:
-    # A saved line keeps its copy; only a new one asks the catalog.
-    line = known[written.id] if written.id else _new_line(author, written)
+def _from_catalog(
+    person: StaffUser, written: Iterable[LineData], *, line: BusinessLine, day: date
+) -> Mapping[UUID, ToCopy]:
+    """A saved line keeps its copy, so only the new ones ask. Each list is read once."""
+    new = [(one.kind, one.catalog_id) for one in written if one.id is None]
+    products = {pk for kind, pk in new if kind is LineKind.PRODUCT and pk}
+    services = {pk for kind, pk in new if kind is LineKind.SERVICE and pk}
+    found = {
+        **(products_to_copy(person, products, day=day) if products else {}),
+        **(services_to_copy(person, services, day=day, line=line) if services else {}),
+    }
+    if found.keys() != products | services:
+        raise CatalogItemMissingError
+    return found
+
+
+def _line(
+    written: LineData,
+    known: Mapping[UUID, OfferLine],
+    catalog: Mapping[UUID, ToCopy],
+    *,
+    day: date,
+) -> OfferLine:
+    line = known[written.id] if written.id else _new_line(written, catalog)
     line.name = text_of(written.name or ("" if written.id else line.name), longest=LONGEST_NAME)
     if not line.name:
         raise OfferLineNameMissingError
@@ -197,7 +219,7 @@ def _line(author: _Author, written: LineData, known: Mapping[UUID, OfferLine]) -
         longest=LONGEST_DESCRIPTION,
     )
     if written.costs:
-        _write_costs(line, written.costs, author.day)
+        _write_costs(line, written.costs, day)
     if line.kind != LineKind.TEXT:
         _write_price(line, written)
     return line
@@ -214,49 +236,18 @@ def _write_price(line: OfferLine, written: LineData) -> None:
         raise OfferLinePriceMissingError
 
 
-def _new_line(author: _Author, written: LineData) -> OfferLine:
-    match written.kind, written.catalog_id:
-        case LineKind.PRODUCT, UUID() as product_id:
-            return _product(author, product_id)
-        case LineKind.SERVICE, UUID() as service_id:
-            return _service(author, service_id)
-        case _:
-            return OfferLine(kind=written.kind)
-
-
-def _product(author: _Author, product_id: UUID) -> OfferLine:
-    try:
-        product = product_card(author.person, product_id, day=author.day)
-    except RecordDeniedError as error:
-        raise CatalogItemMissingError from error
-    line = OfferLine(
-        kind=LineKind.PRODUCT,
-        catalog_id=product.id,
-        name=product.name,
-        unit=product.unit,
-        vat_rate=product.vat_rate,
-        parameters=[[one.name, one.value] for one in product.parameters],
-    )
-    _copy_cost(line, product_cost(product.id, author.day))
-    return line
-
-
-def _service(author: _Author, service_id: UUID) -> OfferLine:
-    on_the_list = service_list(author.person, day=author.day, line=author.line)
-    service = next((one for one in on_the_list if one.id == service_id), None)
-    if service is None:
-        raise CatalogItemMissingError
-    line = OfferLine(
-        kind=LineKind.SERVICE,
-        catalog_id=service.id,
-        name=service.name,
-        description=service.description,
-        unit=service.unit,
-        vat_rate=service.vat_rate,
-        unit_price=service.net.amount,
-        entered_as=Basis.NET,
-    )
-    _copy_cost(line, service_cost(service.id, author.day))
+def _new_line(written: LineData, catalog: Mapping[UUID, ToCopy]) -> OfferLine:
+    line = OfferLine(kind=written.kind)
+    if written.kind is LineKind.TEXT or written.catalog_id is None:
+        return line
+    source = catalog[written.catalog_id]
+    line.catalog_id = source.id
+    line.name, line.description = source.name, source.description
+    line.parameters = [[name, value] for name, value in source.parameters]
+    line.unit, line.vat_rate = source.unit, source.vat_rate
+    if source.net:
+        line.unit_price, line.entered_as = source.net.amount, Basis.NET
+    _copy_cost(line, source.cost)
     return line
 
 
@@ -276,9 +267,9 @@ def _write_costs(line: OfferLine, costs: CostsData, day: date) -> None:
     line.supplier = text_of(costs.supplier, longest=LONGEST_SUPPLIER)
     line.purchase_valid_to = costs.valid_to
     amount = _zlotys(costs.purchase_net).amount if costs.purchase_net else None
-    if amount != line.purchase_net:
+    # why: the screen sends the same amount back with every save, so by itself it says nothing.
+    if amount != line.purchase_net or costs.is_checked:
         line.purchase_net = amount
-        # why: a corrected cost is as fresh as the day on which somebody has checked it.
         line.purchase_since = None if amount is None else day
         line.purchase_source = "" if amount is None else _BY_HAND
 

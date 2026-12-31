@@ -4,6 +4,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from uuid import UUID
 
+from apps.cases.domain.progress import CaseState
 from apps.cases.models import Case
 from apps.cases.permissions import CASES_VIEW
 from core.auth.models import StaffUser
@@ -20,6 +21,7 @@ class CaseForWork:
     line: BusinessLine
     customer_id: UUID | None
     owner_id: UUID | None
+    is_open: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +46,14 @@ def case_for_work(user: StaffUser, case_id: UUID) -> CaseForWork:
     return _for_work(visible(user, Case.objects.filter(pk=case_id)).first())
 
 
+def case_for_change(user: StaffUser, case_id: UUID) -> CaseForWork:
+    """Locked until the end of the action that asks: it adds something that needs an open case."""
+    if not has_permission(user, CASES_VIEW):
+        raise RecordDeniedError
+    seen = visible(user, Case.objects.filter(pk=case_id))
+    return _for_work(seen.select_for_update(no_key=True, of=("self",)).first())
+
+
 def case_for_rule(case_id: UUID) -> CaseForWork:
     """For an automation, which has no records of its own. Never for an answer to a person."""
     return _for_work(Case.objects.filter(pk=case_id).first())
@@ -53,7 +63,12 @@ def _for_work(case: Case | None) -> CaseForWork:
     if case is None:
         raise RecordDeniedError
     return CaseForWork(
-        case.pk, case.number, BusinessLine(case.line), case.customer_id, case.owner_id
+        id=case.pk,
+        number=case.number,
+        line=BusinessLine(case.line),
+        customer_id=case.customer_id,
+        owner_id=case.owner_id,
+        is_open=case.state == CaseState.OPEN,
     )
 
 

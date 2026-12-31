@@ -5,7 +5,6 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 import apps.offers.domain.content
-import apps.offers.models
 import core.domain.ids
 
 
@@ -31,7 +30,7 @@ class Migration(migrations.Migration):
                     max_length=20,
                 ),
                 blank=True,
-                default=apps.offers.models._every_block,
+                default=apps.offers.domain.content.every_block,
                 size=None,
             ),
         ),
