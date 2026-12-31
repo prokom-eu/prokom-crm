@@ -19,6 +19,9 @@ export const isRefusal = (error: unknown): error is ApiProblem =>
 
 export const isLoggedOut = (error: unknown) => error instanceof ApiProblem && error.status === 401;
 
+/** Serwer ma już wszystko. */
+export const isSent = ({ draftId, photos }: Waiting) => !!draftId && photos.length === 0;
+
 /** Najpierw teksty, bo zdjęcie przy słabym zasięgu idzie minutami, a klient może czekać dziś. */
 export function nextStep(waiting: Waiting[], tried: Set<string>): Step | undefined {
   const note = waiting.find(({ key, draftId, refusal }) => !draftId && !refusal && !tried.has(key));

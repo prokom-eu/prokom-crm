@@ -175,7 +175,7 @@ Zasady:
 - Każdy zapis najpierw trafia do pamięci przeglądarki (IndexedDB), a dopiero potem na serwer. Znika stamtąd, gdy serwer potwierdzi tekst i wszystkie zdjęcia. Wysyła się sam: po wejściu do panelu, po powrocie sieci i co minutę. Przerwane wysyłanie zaczyna od tego, co jeszcze nie doszło.
 - Najpierw idą teksty, potem zdjęcia, bo zdjęcie przy słabym zasięgu trwa minutami. Kłopot z jednym zapisem albo zdjęciem nie zatrzymuje następnych.
 - Kolejka należy do osoby. Panel nie pokaże i nie wyśle zapisu kogoś innego, kto pracował na tym samym urządzeniu. Każdy zapis niesie identyfikator autora, więc gdy w międzyczasie zaloguje się ktoś inny, serwer odmówi (`draft_of_other_person`), a zapis poczeka na autora.
-- Wysyłanie w tle nie przedłuża sesji. Gdy się skończy, panel prosi o ponowne logowanie, a przed wylogowaniem mówi, ile zapisów zostanie na urządzeniu.
+- Wysyłanie w tle, także odświeżenie listy po nim, nie przedłuża sesji. Pracą jest samo kliknięcie „Zapisz”. Gdy się skończy, panel prosi o ponowne logowanie, a przed wylogowaniem mówi, ile zapisów zostanie na urządzeniu.
 - Zapis, którego serwer nie przyjął, zostaje na liście z powodem. Można spróbować jeszcze raz albo usunąć go z urządzenia, po potwierdzeniu. Zły format i za duży plik panel odrzuca od razu, w oknie.
 - Gdy przeglądarka nie pozwala nic zachować, panel prosi, żeby nie zamykać strony, dopóki zapis się nie wyśle. Okna prywatnego nie da się rozpoznać: tam pamięć działa, ale znika razem z oknem.
 - Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
