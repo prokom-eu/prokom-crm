@@ -78,9 +78,9 @@ Uwagi projektowe:
 
 | Obiekt | Najważniejsze pola | Powiązania |
 |---|---|---|
-| `Draft` | autor, tekst, telefon, NIP, załączniki (zdjęcie, nagranie), rozpoznany rodzaj, czego brakuje, kto dokończy, „klient czeka dziś”, stan (otwarty, dokończony, odrzucony z powodem), w co się zmienił (`ObjectRef`), czas zapisu na urządzeniu, identyfikator z urządzenia | zmienia się w klienta, sprawę, ofertę albo zadanie |
+| `Draft` | autor, tekst, telefon tak, jak go wpisano, zdjęcia i PDF jako pliki szkicu, kto dokończy, „klient czeka dziś”, stan (otwarty, dokończony, odrzucony z powodem), w co się zmienił (`ObjectRef`), czas zapisu na urządzeniu, kiedy przypomnieć. NIP, znany klient i to, czego brakuje, liczą się przy odczycie | zmienia się w klienta, sprawę, ofertę albo zadanie |
 
-Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła kolejkę po odzyskaniu zasięgu. Szkic nigdy nie znika sam.
+Identyfikator z urządzenia jest kluczem idempotencji zapisu i chroni przed podwójnym zapisem, gdy telefon wysyła kolejkę po odzyskaniu zasięgu. Szkic nigdy nie znika sam.
 
 ## 6. Katalog i oferty (`apps/catalog`, `apps/offers`)
 
@@ -91,15 +91,16 @@ Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła
 | `ServiceItem` | nazwa, opis, linia (pusta: wszystkie), jednostka, stawka VAT | Cennik usług |
 | `ServiceRate` | usługa, cena netto, koszt firmy, przewidywany czas, znacznik „przykładowa”, `valid_from` | nowa stawka to nowy wiersz; obowiązuje najnowsza z datą nie późniejszą niż dany dzień |
 | `Bundle`, `BundleItem` | nazwa; produkt albo usługa i ilość | gotowe zestawy |
-| `Offer` | numer, sprawa, klient (może być pusty), linia, wystawca, rodzaj (pełna, szybka), sposób liczenia (od netto, od brutto), stan, ważna do, „klient czeka do”, rodzaj (pełna, szybka) | należy do sprawy, ma wersje |
-| `OfferVersion` | numer wersji, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, sumy (netto, VAT według stawek, brutto, zysk, marża), plik PDF, zamrożona (kiedy), wysłana (kiedy, kto) | po wysłaniu tylko do odczytu |
-| `OfferVariant` | nazwa, kolejność | należy do wersji |
-| `OfferLine` | kolejność, rodzaj (produkt, usługa, tekst), nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana jako (netto, brutto), cena jednostkowa netto i brutto, rabat, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
-| `Approval` | wersja oferty, kto prosi, kto decyduje (właściciel albo zastępca), decyzja (zatwierdzona, do poprawy), uwaga, unieważniona (kiedy, przez jaką zmianę) | jedna aktywna decyzja na wersję; nic nie usuwamy |
-| `ApprovalDelegate` | osoba, od kiedy, do kiedy, kto ustawił | zastępstwo właściciela |
-| `UnapprovedSend` | wersja oferty, kto wysłał, powód (z listy albo własny), kiedy, ile zostało do terminu, kiedy właściciel zobaczył | tylko dopisywanie; nigdy nie udaje zatwierdzenia |
-| `OfferMember` | oferta, osoba, rola (prowadzi, pomaga) | dokładnie jeden prowadzący |
-| `OfferComment` | oferta, autor, treść, pozycja (opcjonalnie) | wewnętrzne; nigdy w publicznym serializerze |
+| `OfferNumber` | linia, rok, miesiąc, ostatni numer | licznik numerów |
+| `Offer` | numer, rodzaj (pełna, szybka), sprawa, klient (może być pusty), linia, stan najnowszej wersji, przyjęty wariant, co powiedział klient przy odmowie, „klient czeka do” (`answer_due_at`) i czy godzinę podał klient, `version` | należy do sprawy, ma wersje; linia ze sprawy mówi, kto ofertę widzi |
+| `OfferVersion` | numer wersji, wystawca, sposób liczenia (od netto, od brutto), ważna do, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, plik PDF, klient, który ją dostał, wysłana i od tej chwili zamrożona (kiedy, kto) | po wysłaniu tylko do odczytu, pilnuje tego także baza |
+| `OfferVariant` | nazwa, kolejność, sumy (netto, VAT, brutto i według stawek), **sprzedaż i koszt pozycji ze znanym zakupem, zysk, marża, narzut, liczba pozycji bez zakupu** | należy do wersji |
+| `OfferLine` | kolejność, `version` (liczy zmiany tej pozycji), rodzaj (produkt, usługa, tekst), produkt albo usługa z katalogu, nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana i jej rodzaj (netto, brutto), rabat, cena jednostkowa netto i brutto po rabacie, wartość, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
+| `Approval` | wersja oferty, kto prosi i kiedy, kto decyduje (właściciel albo zastępca) i kiedy, decyzja (zatwierdzona, do poprawy, cofnięta przez zespół, ominięta przez wysłanie bez szefa), uwaga, kto i kiedy ją otworzył, ostatni krok licznika, unieważniona (kiedy, przez kogo, co się zmieniło) | jedna aktywna decyzja na wersję; nic nie usuwamy |
+| `ApprovalDelegate` | osoba, pierwszy i ostatni dzień, kto i kiedy ustawił, zakończone wcześniej | zastępstwo właściciela |
+| `UnapprovedSend` | wersja oferty, kto wysłał, powód (z listy albo własny), kiedy, jaki był wtedy termin, kto i kiedy zobaczył | tylko dopisywanie; nigdy nie udaje zatwierdzenia |
+| `OfferMember` | oferta, osoba, rola (prowadzi, pomaga), od kiedy | najwyżej jeden prowadzący; bez niego oferta jest do wzięcia |
+| `OfferComment` | oferta, autor, treść, kiedy, pozycja (opcjonalnie) | wewnętrzne; nigdy w publicznym serializerze |
 
 Trzy decyzje, które warto rozumieć:
 

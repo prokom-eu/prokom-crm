@@ -5,13 +5,25 @@ A new action without an example here stops CI. Made-up actions show that the che
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
+from datetime import timedelta
 
 import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.capture.application.dto import DraftData
+from apps.capture.models import Draft
+from apps.capture.permissions import MODULE as CAPTURE
+from apps.capture.tests.builders import (
+    AS_CUSTOMER,
+    CAMERAS,
+    draft_of,
+    finished_as_task,
+    forgotten_until_now,
+)
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
+from apps.cases.permissions import MODULE as CASES
 from apps.cases.tests import builders as cases
 from apps.catalog.application.dto import ImportedProduct, ItemData, ProductData, ServiceData
 from apps.catalog.models import Bundle, Product, PurchasePrice, ServiceItem, ServiceRate
@@ -21,6 +33,21 @@ from apps.customers.domain.cards import AddressKind, CustomerState
 from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
+from apps.offers.application.commands import set_deputy
+from apps.offers.domain.approval import WithoutReason
+from apps.offers.domain.states import OfferKind
+from apps.offers.models import (
+    Approval,
+    ApprovalDelegate,
+    Offer,
+    OfferComment,
+    OfferLine,
+    OfferMember,
+    OfferVariant,
+    OfferVersion,
+    UnapprovedSend,
+)
+from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
 from apps.tasks.tests import builders as tasks
@@ -28,7 +55,8 @@ from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
-from core.auth.tests.builders import CLOCK, staff
+from core.auth.models import StaffUser
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
 from core.events.domain.actor import Actor
@@ -39,12 +67,15 @@ from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
+from core.modules.registry import modules
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
 from core.proposals.models import Proposal
 from core.proposals.tests import builders as proposals
 from core.settings.models import Setting
+from tests.goods import TODAY
+from tests.work import why_won
 
 pytestmark = pytest.mark.django_db
 MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
@@ -57,13 +88,70 @@ class Example:
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
     count_records: Callable[[], int]
-    # More than one when the action runs another one, which records its own.
+    # More than one only when the action calls others: each of them leaves its own.
     events: int = 1
 
 
 def _new_case() -> dict[str, object]:
     cases.start_data()
     return {"line": BusinessLine.BUSINESS, "kind": CaseKind.SALE, "case": cases.ASKED}
+
+
+def _waiting_offer() -> dict[str, object]:
+    return {"offer_id": offers.waiting().pk, "version": 3}
+
+
+def _offer_without_owner() -> dict[str, object]:
+    sender = staff("bez-szefa@example.test", role=Role.OWNER)
+    return {"offer_id": offers.without_owner(sender=sender).pk, "number": 1}
+
+
+def _late_offer() -> dict[str, object]:
+    known = offers.waiting()
+    Offer.objects.filter(pk=known.pk).update(answer_due_at=NOW)
+    return {"offer_id": known.pk}
+
+
+def _line_of_an_offer() -> dict[str, object]:
+    known = offers.written()
+    line_id, line_version = offers.line_seen(known)
+    return {"offer_id": known.pk, "line_id": line_id, "line_version": line_version}
+
+
+def _changed_line() -> dict[str, object]:
+    known = _line_of_an_offer()
+    line = offers.typed("Inna kamera", id=known.pop("line_id"))
+    return {**known, "line": line}
+
+
+def _place_for_a_line() -> dict[str, object]:
+    known = offers.written()
+    variant = OfferVariant.objects.get(version__offer=known)
+    return {"offer_id": known.pk, "variant_id": variant.pk, "line": offers.typed()}
+
+
+def _unsent_offer() -> dict[str, object]:
+    known = offers.approved()
+    Approval.objects.update(decided_at=NOW - timedelta(days=1))
+    return {"offer_id": known.pk}
+
+
+def _ending_offer() -> dict[str, object]:
+    return {"offer_id": offers.ending().pk}
+
+
+def _new_deputy() -> dict[str, object]:
+    return {"person_id": staff("zastepca@example.test").pk, "last_day": TODAY}
+
+
+def _deputy_to_end() -> dict[str, object]:
+    person_id = staff("zastepca@example.test").pk
+    boss = customers.as_(customers.boss())
+    return {"deputy_id": set_deputy(boss, person_id=person_id, last_day=TODAY)}
+
+
+def _sent_offer() -> dict[str, object]:
+    return {"offer_id": offers.sent().pk, "version": 3}
 
 
 EXAMPLES = {
@@ -137,6 +225,39 @@ EXAMPLES = {
         },
         ServiceRate.objects.count,
     ),
+    "capture.change": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "version": 1,
+            "draft": DraftData(text="Dwie kamery"),
+        },
+        Draft.objects.filter(version=2).count,
+    ),
+    "capture.finish": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "into": AS_CUSTOMER},
+        Customer.objects.count,
+        events=2,
+    ),
+    "capture.hand_over": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "holder_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Draft.objects.filter(holder__email="nowa@example.test").count,
+    ),
+    "capture.reject": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "reason": "Pomyłka"},
+        Draft.objects.exclude(reason="").count,
+    ),
+    "capture.remind": Example(
+        lambda: {"draft_id": forgotten_until_now(customers.boss()).pk},
+        Draft.objects.filter(remind_at=None).count,
+    ),
+    "capture.reopen": Example(
+        lambda: {"draft_id": finished_as_task(customers.boss()).pk},
+        Draft.objects.filter(state="OPEN").count,
+    ),
+    "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
     "cases.assign": Example(
         lambda: {
             "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
@@ -169,6 +290,10 @@ EXAMPLES = {
             "case": replace(cases.ASKED, title="Zmieniona"),
         },
         Case.objects.filter(title="Zmieniona").count,
+    ),
+    "cases.miss_answer": Example(
+        lambda: {"case_id": cases.forgotten().pk},
+        Case.objects.filter(answer_missed_at__isnull=False).count,
     ),
     "cases.note_answer": Example(
         lambda: {"case_id": cases.led_by(customers.seller(email="ola@example.test")).pk},
@@ -208,6 +333,10 @@ EXAMPLES = {
     "customers.archive": Example(
         lambda: {"customer_id": customers.customer().pk},
         Customer.objects.filter(state=CustomerState.ARCHIVED).count,
+    ),
+    "customers.note_call": Example(
+        lambda: {"customer_id": customers.customer().pk},
+        Event.objects.filter(type="customer.called").count,
     ),
     "customers.assign": Example(
         lambda: {
@@ -293,6 +422,95 @@ EXAMPLES = {
     "modules.switch": Example(
         lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
     ),
+    "offers.create": Example(
+        lambda: {"case_id": cases.new_case().pk, "kind": OfferKind.FULL}, Offer.objects.count
+    ),
+    "offers.ask_approval": Example(
+        lambda: {"offer_id": offers.written().pk, "version": 2}, Approval.objects.count
+    ),
+    "offers.withdraw_approval": Example(
+        _waiting_offer, Approval.objects.filter(decision="WITHDRAWN").count
+    ),
+    "offers.approve": Example(_waiting_offer, Offer.objects.filter(state="APPROVED").count),
+    "offers.approve_and_send": Example(_waiting_offer, Offer.objects.filter(state="SENT").count),
+    "offers.return": Example(
+        lambda: {**_waiting_offer(), "note": "Popraw cenę"},
+        Approval.objects.filter(decision="RETURNED").count,
+    ),
+    "offers.send_unapproved": Example(
+        lambda: {**_waiting_offer(), "reason": WithoutReason.NO_ANSWER},
+        UnapprovedSend.objects.count,
+    ),
+    "offers.note_unapproved_seen": Example(
+        _offer_without_owner, UnapprovedSend.objects.filter(seen_at__isnull=False).count
+    ),
+    "offers.note_opening": Example(
+        lambda: {"offer_id": offers.waiting().pk},
+        Approval.objects.filter(opened_at__isnull=False).count,
+    ),
+    "offers.set_answer_due": Example(
+        lambda: {"offer_id": offers.offer().pk, "answer_due_at": NOW + timedelta(hours=1)},
+        Offer.objects.filter(answer_due_is_exact=True).count,
+    ),
+    "offers.remind_decision": Example(
+        _late_offer, Approval.objects.filter(told_step="OVERDUE").count
+    ),
+    "offers.save_line": Example(_changed_line, OfferLine.objects.filter(name="Inna kamera").count),
+    "offers.add_line": Example(_place_for_a_line, OfferLine.objects.count),
+    "offers.remove_line": Example(_line_of_an_offer, lambda: -OfferLine.objects.count()),
+    "offers.take": Example(
+        lambda: {"offer_id": offers.free_offer().pk}, OfferMember.objects.filter(part="LEAD").count
+    ),
+    "offers.join": Example(
+        lambda: {"offer_id": offers.free_offer().pk}, OfferMember.objects.filter(part="HELP").count
+    ),
+    "offers.hand_over": Example(
+        lambda: {
+            "offer_id": offers.offer().pk,
+            "person_id": customers.seller(email="prowadzi@example.test").pk,
+        },
+        OfferMember.objects.filter(part="HELP").count,
+    ),
+    "offers.comment": Example(
+        lambda: {"offer_id": offers.offer().pk, "text": "Zapytać o montaż"},
+        OfferComment.objects.count,
+    ),
+    "offers.remind_sending": Example(
+        _unsent_offer, Approval.objects.filter(unsent_told_at__isnull=False).count
+    ),
+    "offers.remind_ending": Example(
+        _ending_offer, Offer.objects.filter(ending_told_for__isnull=False).count
+    ),
+    "offers.set_deputy": Example(_new_deputy, ApprovalDelegate.objects.count),
+    "offers.end_deputy": Example(
+        _deputy_to_end, ApprovalDelegate.objects.filter(ended_at__isnull=False).count
+    ),
+    "offers.accept": Example(
+        lambda: {**_sent_offer(), "reason_id": why_won()},
+        Offer.objects.filter(state="ACCEPTED").count,
+        events=2,
+    ),
+    "offers.copy": Example(
+        lambda: {"offer_id": offers.sent().pk, "case_id": cases.new_case().pk},
+        Offer.objects.count,
+    ),
+    "offers.expire": Example(
+        lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
+    ),
+    "offers.mark_sent": Example(
+        lambda: {"offer_id": offers.written().pk, "version": 2},
+        Offer.objects.filter(state="SENT").count,
+    ),
+    "offers.reject": Example(_sent_offer, Offer.objects.filter(state="REJECTED").count),
+    "offers.start_version": Example(_sent_offer, OfferVersion.objects.count),
+    "offers.edit_version": Example(
+        lambda: {
+            "offer_id": offers.offer().pk,
+            "version": 1,
+            "content": offers.saying(offers.typed()),
+        },
+        OfferLine.objects.count,
+    ),
     "comments.add": Example(
         lambda: {"case_id": cases.new_case().pk, "text": "Klient woli środę"},
         Comment.objects.count,
@@ -350,6 +568,11 @@ EXAMPLES = {
         lambda: {"task_id": tasks.task_for(customers.boss()).pk},
         Task.objects.filter(done_at__isnull=False).count,
     ),
+    "tasks.withdraw": Example(
+        # Only whoever has added it may take it back, so `person` finds the same account.
+        lambda: {"task_id": tasks.task_for(staff(role=Role.OWNER)).pk},
+        Event.objects.filter(type="task.withdrawn").count,
+    ),
     "settings.change": Example(
         lambda: {"key": IDLE_MINUTES.key, "value": 30}, Setting.objects.count
     ),
@@ -365,6 +588,10 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
+    # why: the examples have replaced the modules. A draft goes only to who has this one, and
+    # an offer asks for the name of its case.
+    modules.register(CAPTURE)
+    modules.register(CASES)
     proposals.register_proposable(monkeypatch)
 
 
@@ -393,12 +620,18 @@ class Trial:
         return records - self.before[0], events - self.before[1]
 
 
+def _expected(action: Action) -> tuple[int, int]:
+    return 1, EXAMPLES[action.info.name].events
+
+
 def _count(action: Action) -> tuple[int, int]:
     return EXAMPLES[action.info.name].count_records(), Event.objects.count()
 
 
 def person(role: Role = Role.OWNER, *, is_active: bool = True) -> Context:
-    user = staff(role=role, is_active=is_active)
+    known = StaffUser.objects.filter(email="anna@example.test")
+    known.update(role=role, is_active=is_active)
+    user = known.first() or staff(role=role, is_active=is_active)
     return Context.for_person(user, clock=CLOCK, idempotency_key="k1")
 
 
@@ -446,7 +679,7 @@ def test_every_action_records_its_event(action: Action) -> None:
     event = Event.objects.order_by("id").last()
     assert event
     assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
-    assert trial.added() == (1, EXAMPLES[action.info.name].events)
+    assert trial.added() == _expected(action)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
@@ -469,7 +702,7 @@ def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
     first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert trial.added() == (1, EXAMPLES[action.info.name].events)
+    assert trial.added() == _expected(action)
 
 
 @pytest.mark.parametrize(

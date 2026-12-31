@@ -118,8 +118,8 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`rama nie ma błędów dostępności: ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
-    await expect(page.getByRole("main").getByRole("link", { name: "Oferty" })).toBeVisible();
+    await page.goto("/dzis");
+    await expect(page.getByRole("region", { name: "Wymaga reakcji" })).toBeVisible();
     expect(await problemsOn(page)).toEqual([]);
 
     await page.keyboard.press("Control+k");

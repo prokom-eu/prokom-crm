@@ -10,20 +10,42 @@ import { flushSync } from "react-dom";
 
 import { useWindowKey } from "@/shared/useWindowKey";
 
-import { type Entry, find } from "../lib/find";
+import { type Entry, type Filter, isOrder, isScreenFirst, keyOf } from "../lib/find";
+import { type Known, useEntries } from "./useEntries";
+import { useSeen } from "./useSeen";
 
 /** Zachowanie paska: otwarcie, wybór strzałkami, wykonanie i powrót fokusu (docs/22-pasek.md §1). */
-export function useCommandBar(all: Entry[]) {
+export function useCommandBar(known: Known) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState("");
-  const [position, setPosition] = useState(0);
+  const [filter, setFilter] = useState<Filter>("ALL");
+  /** Wybrana strzałkami. Pozycja, a nie jej numer: wyniki przychodzą później i przesuwają listę. */
+  const [picked, setPicked] = useState<string>();
+  /** Każdy ruch unieważnia Enter, który czeka na wyniki. */
+  const moves = useRef(0);
+  const write = (wanted: string) => {
+    setText(wanted);
+    pick(undefined);
+  };
+  const { entries, askFirst, remember, dialog, ...search } = useEntries(known, {
+    text,
+    filter,
+    isOpen,
+    write,
+  });
 
-  const entries = find(all, text);
-  const chosen = entries[Math.min(position, entries.length - 1)];
+  const isInWindow = (element: Element | null) =>
+    Boolean(element?.closest(`[data-window="${listId}"]`));
+  const chosen = entries.find((entry) => keyOf(entry) === picked) ?? entries[0];
+  const { mayEnter, mayTap } = useSeen(entries, chosen);
 
+  const pick = (entry: Entry | undefined) => {
+    moves.current += 1;
+    setPicked(entry && keyOf(entry));
+  };
   const open = () => {
     // why: na telefonie pole pojawia się dopiero po otwarciu, a ukryte nie przyjmie fokusu.
     flushSync(() => {
@@ -35,7 +57,8 @@ export function useCommandBar(all: Entry[]) {
     cameFrom.current = null;
     setIsOpen(false);
     setText("");
-    setPosition(0);
+    setFilter("ALL");
+    pick(undefined);
   };
   const close = () => {
     const back = cameFrom.current;
@@ -44,12 +67,27 @@ export function useCommandBar(all: Entry[]) {
     forget();
   };
   const run = (entry: Entry) => {
+    // Przykład tylko wpisuje się w pole.
+    if (entry.group === "examples") {
+      entry.run();
+      input.current?.focus();
+      return;
+    }
     close();
+    remember(entry);
     entry.run();
+  };
+  /** Kto szybko pisze i naciska Enter, chce pierwszego wyniku, a ten jest jeszcze w drodze. */
+  const runFirst = async () => {
+    moves.current += 1;
+    const move = moves.current;
+    const first = await askFirst();
+    // why: czynność zapisuje się dopiero po Enterze na propozycji, którą ktoś zobaczył.
+    if (first && !isOrder(first) && moves.current === move) run(first);
   };
   const move = (step: number) => {
     const from = chosen ? entries.indexOf(chosen) : 0;
-    setPosition((from + step + entries.length) % Math.max(entries.length, 1));
+    pick(entries[(from + step + entries.length) % entries.length]);
   };
 
   useWindowKey((event) => {
@@ -68,7 +106,10 @@ export function useCommandBar(all: Entry[]) {
         move(-1);
       },
       Enter: () => {
-        if (chosen) run(chosen);
+        // Przytrzymany klawisz nie jest drugą decyzją.
+        if (event.repeat) return;
+        if (search.isSearching && !picked && !isScreenFirst(entries, text)) void runFirst();
+        else if (chosen && mayEnter(chosen)) run(chosen);
       },
       Escape: close,
     };
@@ -79,27 +120,47 @@ export function useCommandBar(all: Entry[]) {
   };
 
   return {
+    ...search,
+    dialog,
+    text: text.trim(),
+    filter,
+    choose: (wanted: Filter) => {
+      setFilter(wanted);
+      pick(undefined);
+      input.current?.focus();
+    },
+    window: {
+      onBlur: ({ currentTarget, relatedTarget }: FocusEvent) => {
+        // Tak jak w polu: przejście do innego programu nie zamyka.
+        const stays = currentTarget.contains(relatedTarget ?? document.activeElement);
+        if (!stays && relatedTarget !== input.current) forget();
+      },
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key === "Escape") close();
+      },
+    },
     listId,
     input,
     isOpen,
     entries,
     chosen,
+    mayTap,
     run,
     open,
     close,
     field: {
       value: text,
       onChange: (event: ChangeEvent<HTMLInputElement>) => {
-        setText(event.target.value);
-        setPosition(0);
+        write(event.target.value);
       },
       onFocus: (event: FocusEvent) => {
-        if (event.relatedTarget instanceof HTMLElement) cameFrom.current = event.relatedTarget;
+        const from = event.relatedTarget;
+        if (from instanceof HTMLElement && !isInWindow(from)) cameFrom.current = from;
         setIsOpen(true);
       },
-      onBlur: () => {
+      onBlur: ({ relatedTarget }: FocusEvent) => {
         // why: przejście do innego programu też zabiera fokus, a po powrocie pasek ma czekać.
-        if (document.activeElement !== input.current) forget();
+        if (document.activeElement !== input.current && !isInWindow(relatedTarget)) forget();
       },
       onKeyDown,
     },

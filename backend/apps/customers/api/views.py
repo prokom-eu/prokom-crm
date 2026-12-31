@@ -28,6 +28,7 @@ from apps.customers.application.commands import (
     assign_owner,
     create_customer,
     edit_customer,
+    note_call,
 )
 from apps.customers.application.dto import CardData, CustomerFilters, CustomerName, PersonData
 from apps.customers.application.queries import (
@@ -144,6 +145,24 @@ class CustomerArchiveView(APIView):
     def post(self, request: Request, pk: UUID) -> Response:
         data_of(request)
         archive_customer(context_of(request), customer_id=pk)
+        return Response(status=204)
+
+
+class CustomerCallsView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = CUSTOMERS_EDIT
+
+    @documented(
+        "customer_note_call",
+        None,
+        body=EmptySerializer,
+        problems=(400, 401, 404, 409),
+        status=204,
+        with_key=True,
+    )
+    def post(self, request: Request, pk: UUID) -> Response:
+        data_of(request)
+        note_call(context_of(request), customer_id=pk)
         return Response(status=204)
 
 

@@ -13,6 +13,13 @@ export const texts = {
     newText: "Zadanie dla kogoś innego trafi na listę tej osoby, nie na Twoją.",
     hidden: "Nie widzisz tego klienta",
   },
+  proposed: {
+    check: "Sprawdź, zanim dodasz: czegoś w tym zdaniu brakuje albo coś nie jest pewne.",
+    unknown:
+      "Nie wiadomo, czy zadanie się zapisało, bo zabrakło odpowiedzi. Dodaj jeszcze raz: to samo zadanie nie powstanie dwa razy.",
+    customerHint: "Nie musisz go podawać.",
+    noCustomer: "Bez klienta",
+  },
   tasks: {
     title: "Zadania",
     none: "Nic nie czeka na zrobienie.",

@@ -99,10 +99,11 @@ Godziny firmy, które liczą się do obietnic: poniedziałek–piątek 9:00–17
 
 ### Tablica i lista
 
-Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Każdy zapisuje własne filtry i kolumny. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
+Dwa równorzędne widoki tych samych danych: tablica etapów (przeciąganie zmienia etap i sprawdza warunki) i lista z filtrami. Oba pytają ten sam adres (`POST /api/v1/cases/search`), więc przy tych samych filtrach pokazują te same sprawy. Etapy, warunki i powody zamknięcia daje `GET /api/v1/cases/choices`.
 
 - Linie mają różne etapy, więc przy „Wszystkie linie” każdy proces ma własną tablicę, jedna pod drugą. Proces bez spraw nie zajmuje miejsca.
 - Filtry (linia, czyje, stan) i wybór widoku są w adresie strony: zostają po odświeżeniu i można je wysłać koledze. Szukanego tekstu w adresie nie ma, bo może być nazwiskiem.
+- **Zapisane widoki:** układ i filtry da się zapisać pod własną nazwą (`GET`, `PUT` i `DELETE /api/v1/cases/views`). Są na koncie, więc działają na każdym urządzeniu, i widzi je tylko ich autor. Szukanego tekstu nie zapisujemy. Ta sama nazwa (bez względu na wielkość liter) zastępuje widok, a najwięcej jest 12 na osobę. To wygląd ekranu, nie czynność, więc nie ma wpisu w dzienniku.
 - Przeciągnięta karta przechodzi od razu. Gdy serwer odmówi, wraca, a okno mówi, czego brakuje. Warunek, o którym wie tylko człowiek („klient zaakceptował ofertę”), potwierdza się w tym samym oknie.
 - Przycisk „Przenieś” na karcie i w wierszu listy robi to samo co przeciąganie: dla klawiatury i telefonu.
 - Sprawa do wzięcia ma przycisk „Biorę” i nie da się jej przenieść, dopóki nikt jej nie prowadzi.
@@ -143,11 +144,13 @@ Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting
 | Gdy | System |
 |---|---|
 | oferta zostaje oznaczona jako wysłana | dodaje zadanie „zadzwoń” po 2 dniach roboczych |
-| do końca ważności oferty zostają 3 dni | dodaje zadanie dla opiekuna |
+| do końca ważności oferty zostają 3 dni (`offers.ending_days`) | dodaje zadanie dla opiekuna na następny dzień roboczy, a gdy wypada on po końcu ważności, na dziś |
 | sprawa jest zamykana jako przegrana | wymaga powodu |
 | sprawa zostaje wygrana | dodaje Słowo „telefon po zakupie” po 14 dniach (propozycja; liczba dni w `Setting`) |
 | mija termin obiecanej odpowiedzi | oznacza sprawę jako pilną na ekranie Dziś i powiadamia właścicieli systemu |
 | mija termin Słowa | pokazuje je na ekranie Dziś u osoby, która obiecała |
+
+Termin obiecanej odpowiedzi sprawdza harmonogram co 5 minut (`cases.miss_answer`). Każda sprawa daje jedno powiadomienie, także ta, której nikt jeszcze nie wziął. W powiadomieniu jest tylko numer sprawy. Gdy ktoś odpowie albo zamknie sprawę, zanim wiadomość wyjdzie, wiadomości nie ma. Nie ma jej też przy sprawie spóźnionej o ponad dobę ani zapisanej już po terminie, żeby zaległości nie zasypały innych ostrzeżeń; obie są na ekranie Dziś. Odnotowanie nie podnosi wersji sprawy, więc nikt nie traci tego, co właśnie wpisuje.
 
 ## 4. Szybki zapis (`apps/capture`)
 
@@ -165,8 +168,32 @@ Zasady:
 - Rozpoznane dane mają oznaczenie „sprawdź”. Zdjęcie i nagranie zostają obok do czasu potwierdzenia.
 - Nagrywamy własną notatkę, nie rozmowę z klientem.
 - Odczyt zdjęć i nagrań przez AI dochodzi dopiero po umowie powierzenia danych. Do tego czasu są załącznikami, a tekst pochodzi z dyktowania na klawiaturze telefonu.
-- Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia. „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
-- Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu.
+- Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia (skrót wejdzie w fali 2; do tego czasu szkic czeka na liście „Do uzupełnienia”). „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
+- Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu, a odrzucony szkic zostaje w bazie.
+- Szkic widzi autor, ten, kto ma go dokończyć, i właściciel systemu. Kto oddał dalej cudzy szkic, już go nie widzi. Szybki zapis ma prawo `capture.use`; na start mają je handlowiec i serwisant.
+- Identyfikator z urządzenia to klucz idempotencji czynności `capture.save`. Ten sam szkic wysłany drugi raz zwraca pierwszy wynik; ten sam identyfikator z inną treścią jest odrzucany.
+- Szkic z kolejki pamięta chwilę napisania. Gdy zegar telefonu się myli (przyszłość albo ponad 60 dni wstecz), system bierze chwilę zapisu, a szkicu nie odrzuca. Trzy dni liczą się od napisania.
+- Numer telefonu zapisuje się tak, jak ktoś go wpisał, także z błędem. Telefony i NIP-y system znajduje w numerze i w tekście przy każdym odczycie; nie zapisuje ich przy szkicu. Rozpoznaje tylko zwykłe układy cyfr (np. `600 000 000`, `18 000 00 00`, `123-456-32-18`) i nie skleja numeru z liczbą obok: „600 000 00” i „3 kamery” to nie telefon. Klientów z tym numerem podaje tylko tych, których osoba może widzieć, i nigdy nie wybiera za człowieka.
+- Zapis jest oknem nad każdym ekranem, a nie osobnym adresem: bez zasięgu przeglądarka nie otworzyłaby następnej strony. Okno zamknięte przez pomyłkę pamięta tekst do końca wizyty w panelu.
+- Każdy zapis najpierw trafia do pamięci przeglądarki (IndexedDB), a dopiero potem na serwer. Znika stamtąd, gdy serwer potwierdzi tekst i wszystkie zdjęcia. Wysyła się sam: po wejściu do panelu, po powrocie sieci i co minutę. Przerwane wysyłanie zaczyna od tego, co jeszcze nie doszło.
+- Najpierw idą teksty, potem zdjęcia, bo zdjęcie przy słabym zasięgu trwa minutami. Kłopot z jednym zapisem albo zdjęciem nie zatrzymuje następnych.
+- Kolejka należy do osoby. Panel nie pokaże i nie wyśle zapisu kogoś innego, kto pracował na tym samym urządzeniu. Każdy zapis niesie identyfikator autora, więc gdy w międzyczasie zaloguje się ktoś inny, serwer odmówi (`draft_of_other_person`), a zapis poczeka na autora.
+- Wysyłanie w tle, także odświeżenie listy po nim, nie przedłuża sesji. Pracą jest samo kliknięcie „Zapisz”. Gdy się skończy, panel prosi o ponowne logowanie, a przed wylogowaniem mówi, ile zapisów zostanie na urządzeniu.
+- Zapis, którego serwer nie przyjął, zostaje na liście z powodem. Można spróbować jeszcze raz albo usunąć go z urządzenia, po potwierdzeniu. Zły format i za duży plik panel odrzuca od razu, w oknie.
+- Gdy przeglądarka nie pozwala nic zachować, panel prosi, żeby nie zamykać strony, dopóki zapis się nie wyśle. Okna prywatnego nie da się rozpoznać: tam pamięć działa, ale znika razem z oknem.
+- Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
+- Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
+- Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
+- Okno „Dokończ” pokazuje obok pola cały tekst i zdjęcia szkicu, a przy rozpoznanym numerze i NIP pisze „sprawdź”. Klienta zawsze wskazuje człowiek. Zmiana rodzaju albo klienta nie kasuje tego, co już wpisane. Zadanie i klient nie mają opisu, więc okno mówi, że reszta tekstu tam nie przejdzie (S88).
+- Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
+- Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
+- Przypomnienie przychodzi raz, do osoby, która ma szkic: tego dnia, w którym szkic do niej trafił, o jej godzinie (na start 16:00). Po tej godzinie: następnego dnia roboczego. „Klient czeka dziś” przypomina po godzinie od zapisania, a gdy godzina osoby jest wcześniej, to o niej. Zmiana godziny działa od następnego szkicu.
+- Kto przejął szkic, dostaje własne przypomnienie. Zaznaczenie „klient czeka dziś” przypomina jeszcze raz. Odznaczenie i inne poprawki niczego nie przesuwają.
+- Przypomnienie to czynność automatu (`capture.remind`), którą harmonogram uruchamia co 5 minut. W powiadomieniu nie ma treści szkicu ani danych klienta.
+- Szkic dostanie tylko osoba, która może go otworzyć: ma prawo, linię i włączony klocek.
+- „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
+- Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.
+- NIP rozpoznaje na razie tylko klienta, którego już mamy. Dane z GUS dojdą razem z krokiem 1.2.
 
 Gotowe, gdy szef zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic nie znika bez decyzji.
 
@@ -176,10 +203,20 @@ Klocek tylko do odczytu: składa widok z zapytań klocków `cases`, `tasks` i `c
 
 - Pokazuje, komu i w czym trzeba dziś pomóc. Nie pokazuje sprzedaży ani zysku.
 - Układ: jedna karta najpilniejszej sprawy z licznikiem i gotową wiadomością, najwyżej cztery kafle, reszta w liście. Kolejność to pilność (`17-wyglad.md` §6).
-- Pasek „Wymaga reakcji” jest stały i nie da się go ukryć: sprawy po terminie odpowiedzi, przeterminowane Słowa, szkice „klient czeka dziś”.
+- Pasek „Wymaga reakcji” jest stały i nie da się go ukryć: sprawy po terminie odpowiedzi, przeterminowane Słowa, szkice „klient czeka dziś”. Własne spóźnione zadanie albo następny krok jest na górze kolejki, ale paska nie zapala, bo nie czeka na nie klient.
 - Gdy wszystko jest załatwione, ekran to mówi i pokazuje jutro i niczego nie wymyśla na siłę.
-- Każdy widzi swoje sprawy. Właściciel systemu może przełączyć widok na osobę albo całą firmę.
+- Każdy widzi swoje sprawy, a do tego sprawy swoich linii, których nikt jeszcze nie wziął: pomaga ten, kto pierwszy. Właściciel systemu może przełączyć widok na osobę albo całą firmę.
+- W widoku całej firmy właściciel ma listę „Sprawy bez czynnego opiekuna”: opiekun odszedł albo stracił linię. System sam ich nie przepisuje.
+- W widoku jednej osoby właściciel widzi tylko to, co jest jej. Sprawy niczyje są w jego własnym widoku i w widoku firmy. Osoba, która odeszła, nie ma swojego dnia: jej rzeczy są w widoku firmy.
+- Kto bierze sprawę, dostaje jako pierwszy krok odpowiedź w obiecanym czasie. To jeden termin, więc wzięcie nie zmienia pilności. Po odpowiedzi ten krok zostaje, dopóki ktoś nie ustali następnego.
+- „Dziś” kończy się na jutrze, czyli na końcu następnego dnia roboczego: w piątek widać też weekend i poniedziałek.
+- „Zrobione dziś” to zadania i Słowa, które dana osoba dziś zakończyła, i dziś zamknięte sprawy, które prowadzi (także gdy zamknął je kto inny).
 - Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (plansza `Teren`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
+
+- Przycisk przy rzeczy zależy od tego, na czym stoi: „Biorę”, „Klient dostał odpowiedź”, „Dalej: następny etap”, „Zrobione”, „Dotrzymane” albo „Dokończ”. Ostatni etap nie ma „Dalej”: sprawę zamyka się na jej karcie.
+- Gotowa wiadomość jest tylko tam, gdzie to klient czeka na nas. To ogólny tekst do poprawienia i skopiowania. Nie ma w nim tytułu sprawy ani treści obietnicy, bo to nasze notatki, a panel niczego nie wysyła. Termin naszego następnego kroku nigdy nie staje się w niej obietnicą odpowiedzi.
+- Otwarty ekran sam sprawdza nowe rzeczy co 2 minuty. Nie przedłuża to sesji i nie zabiera wiadomości, którą ktoś właśnie pisze.
+- Kto ma ekran Dziś, widzi go zamiast startu, także na pierwszym miejscu paska telefonu.
 
 Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko układa.
 

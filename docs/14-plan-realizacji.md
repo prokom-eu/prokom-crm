@@ -314,9 +314,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Komentarz ma autora, źródło, klienta i klasę danych (element 7 fundamentu).
 
 ### 1.6 Sprawy: tablica i lista (ekran)
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #59, #62, #63, #64)
 - **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `Sprawy`, `Sprawa`, `Zadania` (lista zadań; projekty z akceptacją dopiero w fali 1B).
-- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`.
+- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`; zapisane widoki także w `backend/apps/cases/`.
 - **Zależy od:** 1.4, 1.5, 0.6.
 - **KA:**
   1. Przeciągnięcie na etap z niespełnionym warunkiem cofa kartę i mówi, czego brakuje.
@@ -326,7 +326,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 1440 i 390 px w PR.
 
 ### 1.7 Szybki zapis: szkice
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #65, #66, #67)
 - **Cel:** zapis sprawy w kilka sekund, bez wymaganych pól.
 - **Zakres:** `Draft`, załączniki, rozpoznanie bez AI (NIP, znany telefon), lista „Do uzupełnienia”, przekazanie, dokończenie jako klient, sprawa albo zadanie, odrzucenie z powodem, przypomnienia.
 - **Poza zakresem:** odczyt zdjęć i nagrań przez AI, skrót Siri, zapis mailem.
@@ -341,9 +341,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Szkic starszy niż 3 dni jest w zapytaniu dla właścicieli systemu.
 
 ### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #71, #73, #74)
 - **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `T-Zapis`), wejście z paska u góry („Nowa sprawa: …”), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
-- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`.
+- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`, przyciski w `frontend/src/features/shell/` i `command-bar/`, pozycja w menu w `backend/apps/capture/permissions.py`.
 - **Zależy od:** 1.7, 0.6.
 - **KA:**
   1. Od dotknięcia przycisku do zapisanego szkicu z tekstem: najwyżej 3 dotknięcia.
@@ -353,11 +353,11 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 390 px w PR.
 
 ### 1.9 Ekran Dziś
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #75, #79)
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
 - **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
-- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
+- **Obszar:** `backend/apps/today/`, zapytania `application/day.py` w `cases`, `tasks` i `capture`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
 - **Zależy od:** 1.5, 1.7, 0.6.
 - **Dokument:** `06-klienci-sprawy.md` §5, `17-wyglad.md` §6.
 - **KA:**
@@ -368,7 +368,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty porównane z `Main`, `T-Dzis`, `Teren`. Kafle z kwotami z planszy `Main` nie wchodzą w tej fali.
 
 ### 1.10 Pierwsza część: wyszukiwarka, dane ćwiczebne, odbiór
-- **Status:** do zrobienia
+- **Status:** czeka na Krystiana (PR #81, #82, #83, #84, #85, #86; ścieżka z `docs/odbiory/fala-1a-pierwsza-czesc.md`, a KA 2 zamknie krok 1.2, bo ścieżka 3 idzie bez GUS)
 - **Cel:** pierwsza część działa od zapisu szkicu do zamkniętej sprawy.
 - **Zakres:** pasek u góry według `22-pasek.md` (klienci, sprawy, szkice i polecenia oznaczone krokiem 1.10), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
 - **Obszar:** `backend/core/search/` i `backend/core/command/` (prowadzący), `frontend/src/features/command-bar/`, `frontend/e2e/`.
@@ -428,7 +428,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   4. Ostrzeżenie „cena poniżej zakupu” ma przypadek grosz poniżej, równo i grosz powyżej.
 
 ### 1.14 Oferty: model, wersje, numeracja, stany
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #68, #69, #70, #72)
 - **Zakres:** `Offer`, `OfferVersion`, `OfferVariant`, `OfferLine`; czynności: utwórz, edytuj wersję, przelicz (podgląd), kopiuj dla innego klienta, oznacz wysłaną, nowa wersja, „Klient bierze”, odrzucona, wygaśnięcie; numeracja; `version` do edycji równoległej.
 - **Obszar:** `backend/apps/offers/`.
 - **Zależy od:** 1.13, 1.12, 1.4.
@@ -443,7 +443,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. Trzy testy fundamentu dla każdej czynności.
 
 ### 1.15 Oferty: zatwierdzanie, czas do decyzji, praca we dwóch
-- **Status:** do zrobienia
+- **Status:** backend gotowy (PR #76, #77, #78, #80), czeka na Krystiana; zostaje podpięcie zegara po scaleniu 1.7 (`16`, S107)
 - **Zakres:** `Approval`, `ApprovalDelegate`, `UnapprovedSend`, `OfferMember`, `OfferComment`; czynności: weź ofertę, dołącz, oddaj prowadzenie, wyślij do szefa, cofnij, zatwierdź, zatwierdź i wyślij, odeślij do poprawy, „nie ma mnie”, wyślij bez szefa; unieważnienie po zmianie; licznik i powiadomienia według „Czas do decyzji” w `07-oferty.md` §3; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
 - **Poza zakresem:** progi marży, kwoty i rabatu (ADR 0016); automatyczne wysyłanie; WebSockety.
 - **Obszar:** `backend/apps/offers/`, `backend/apps/tasks/` (odbiorcy zdarzeń ofert).
@@ -451,7 +451,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Dokument:** `07-oferty.md` §3 i §4, ADR 0016.
 - **Podział na PR:** (a) zatwierdzanie i zastępstwo, (b) wysłanie bez szefa i licznik, (c) prowadzący, pomagający i zapis per pozycja, (d) powiadomienia i przypomnienia.
 - **KA:**
-  1. Bez zatwierdzenia bieżącej wersji API odrzuca wysłanie, publiczny link i czysty PDF pełnej oferty. Test w `backend/tests/security/` sprawdza każdą z tych trzech dróg.
+  1. Bez zatwierdzenia bieżącej wersji API odrzuca wysłanie, publiczny link i czysty PDF pełnej oferty. Test w `backend/tests/security/` sprawdza każdą z tych trzech dróg. **Spełnione częściowo:** przez API sprawdzamy oznaczenie jako wysłana, bo linku i PDF jeszcze nie ma; dla nich test sprawdza samą funkcję, którą muszą wywołać. Resztę domyka KA 6 kroku 1.16.
   2. Zatwierdza tylko osoba z prawem `offers.approve` albo zastępca w dniach zastępstwa; czynność jest `human_only`. Dzień po końcu zastępstwa jest odmowa.
   3. Wysłanie bez szefa wymaga prawa `offers.send_unapproved` i niepustego powodu; czynność jest `human_only`. W tej samej transakcji powstaje wpis i zlecenie powiadomienia właściciela.
   4. Żadne zadanie okresowe nie wysyła oferty. Test przesuwa zegar za termin i sprawdza, że oferta nadal jest „u szefa”.
@@ -460,12 +460,13 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. „Do poprawy” wymaga uwagi. Oferta u szefa nie daje się edytować przez zespół; prowadzący może ją cofnąć. Decyzja właściciela i wysłanie bez szefa kliknięte naraz dają jeden wynik i jedno wysłanie.
   8. Gdy dwie osoby naraz klikną „Biorę”, prowadzącym zostaje jedna, a druga widzi, kto wziął.
   9. Dwie osoby zmieniają różne pozycje naraz i obie zmiany zostają. Ta sama pozycja: druga osoba dostaje konflikt z obiema wartościami.
-  10. Osoba bez prawa `offers.view_cost` widzi ostrzeżenia bez kwot.
+  10. Osoba bez prawa `offers.view_cost` widzi bez kwot tylko te ostrzeżenia, które nie zależą od wpisanej ceny. O cenie poniżej zakupu nie dowiaduje się nigdy (założenie do decyzji, `16`, S64).
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
 - **Status:** do zrobienia
 - **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
+- **Z kroku 1.15:** publiczny link i czysty PDF wywołują `require_ready_for_customer` (`apps/offers/application/leaving.py`), a `backend/tests/security/test_offer_leaving.py` dostaje próbę każdej z tych dróg przez API. „Zatwierdź i wyślij” wysyła wtedy także maila.
 - **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.
 - **Obszar:** `backend/apps/offers/` (PDF, publiczne API), `frontend/src/app/(strefa)/oferta/`.
 - **Zależy od:** 1.14.
@@ -476,10 +477,12 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   3. Dwa tokeny różnych klientów nie dają dostępu do cudzych ofert (test izolacji).
   4. Wysłanie maila jest czynnością `human_only` i wymaga oferty w stanie „gotowa”.
   5. `security-reviewer` nie zgłasza uwag blokujących.
+  6. Bez zatwierdzenia bieżącej wersji API odmawia publicznego linku i czystego PDF pełnej oferty; po zmianie zatwierdzonej oferty odmawia znowu (dokończenie KA 1 z 1.15). Każda z tych dróg ma próbę przez API w `backend/tests/security/test_offer_leaving.py`.
 
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
 - **Zakres:** lista ofert z etapami i prowadzącym według `Oferty`, edytor według `OfertaEdytor` z obecnością drugiej osoby i rozmową, decyzja właściciela z licznikiem według `OfertaSzef` i `T-Zgoda`, wysłanie bez szefa według `OfertaEdytor` i `T-BezSzefa`, podgląd dla klienta `P-Oferta`, telefon `T-Oferty`; pozycje z katalogu i cennika, oba układy, bloki szablonu. Komunikaty według `OfertaObieg`.
+- **Z kroku 1.15:** obecność na ekranie (kto jest w ofercie i którą pozycję zmienia) powstaje razem z ekranem; backend daje prowadzącego, pomagających i zapis per pozycja.
 - **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(zespol)/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.
 - **KA:**

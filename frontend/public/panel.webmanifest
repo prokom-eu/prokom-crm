@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "PRO-KOM System",
+  "short_name": "PRO-KOM",
+  "description": "Klienci, sprawy i zadania PRO-KOM",
+  "lang": "pl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b5e2a",
+  "theme_color": "#1b5e2a",
+  "icons": [
+    { "src": "/ikony/panel-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ikony/panel-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/ikony/panel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

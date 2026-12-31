@@ -103,7 +103,7 @@ include_external_packages = true
 id = "domain-is-pure"
 name = "domain-is-pure"
 type = "forbidden"
-source_modules = ["core.domain", "core.auth.domain", "core.events.domain", "core.actions.domain", "core.files.domain", "apps.*.domain"]
+source_modules = ["core.domain", "core.auth.domain", "core.command.domain", "core.events.domain", "core.actions.domain", "core.files.domain", "apps.*.domain"]
 forbidden_modules = [
     "django",
     "rest_framework",
@@ -127,7 +127,7 @@ forbidden_modules = [
 id = "layers"
 name = "layers"
 type = "layers"
-containers = ["core", "core.actions", "core.auth", "core.events", "core.feedback", "core.files", "core.modules", "core.notifications", "core.permissions", "core.preferences", "core.proposals", "core.search", "core.settings", "apps.*"]
+containers = ["core", "core.actions", "core.auth", "core.command", "core.events", "core.feedback", "core.files", "core.modules", "core.notifications", "core.permissions", "core.preferences", "core.proposals", "core.search", "core.settings", "apps.*"]
 # Nawiasy: warstwa opcjonalna. `|`: warstwy niezależne od siebie.
 layers = [
     "(api)",

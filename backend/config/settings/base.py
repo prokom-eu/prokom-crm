@@ -43,13 +43,18 @@ INSTALLED_APPS = [
     "core.preferences",
     "core.files",
     "core.feedback",
+    "core.command",
     "core.search",
+    # why: the first one, because the menu lists screens in the order of the apps.
+    "apps.today",
     "core.proposals",
     "apps.bridge",
     "apps.customers",
     "apps.catalog",
     "apps.cases",
     "apps.tasks",
+    "apps.capture",
+    "apps.offers",
 ]
 
 MIDDLEWARE = [
@@ -124,6 +129,16 @@ CELERY_BEAT_SCHEDULE = {
         # why: when no worker runs, the queue would fill up with the same request.
         "options": {"expires": 60},
     },
+    "watch-answers": {
+        "task": "cases.watch_answers",
+        "schedule": timedelta(minutes=5),
+        "options": {"expires": 300},
+    },
+    "remind-about-drafts": {
+        "task": "capture.remind_about_drafts",
+        "schedule": timedelta(minutes=5),
+        "options": {"expires": 300},
+    },
 }
 # why: the default one keeps a file with the times of the last runs, and nothing here needs it.
 CELERY_BEAT_SCHEDULER = "celery.beat:Scheduler"
@@ -150,10 +165,24 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "AddressKind": "apps.customers.domain.cards.AddressKind",
         "BusinessLine": "core.domain.lines.BusinessLine",
+        "CaseLayout": "apps.cases.domain.screen.CaseLayout",
+        "CaseWhose": "apps.cases.domain.screen.CaseWhose",
         "CaseKind": "apps.cases.domain.progress.CaseKind",
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",
         "GateRule": "apps.cases.domain.progress.GateRule",
+        "OfferApprovalChange": "apps.offers.domain.approval.Change",
+        "OfferApprovalDecision": "apps.offers.domain.approval.Decision",
+        "OfferDecisionStep": "apps.offers.domain.countdown.Step",
+        "OfferBasis": "apps.offers.domain.pricing.Basis",
+        "OfferBlock": "apps.offers.domain.content.Block",
+        "OfferKind": "apps.offers.domain.states.OfferKind",
+        "OfferLayout": "apps.offers.domain.content.Layout",
+        "OfferLineKind": "apps.offers.domain.content.LineKind",
+        "OfferLineWarning": "apps.offers.domain.pricing.LineWarning",
+        "OfferWithoutReason": "apps.offers.domain.approval.WithoutReason",
+        "OfferPart": "apps.offers.domain.team.Part",
+        "OfferState": "apps.offers.domain.states.OfferState",
         "Origin": "apps.tasks.domain.kinds.Origin",
         "Outcome": "apps.cases.domain.progress.Outcome",
         "ConsentSource": "apps.customers.domain.cards.ConsentSource",
@@ -161,5 +190,7 @@ SPECTACULAR_SETTINGS = {
         "CustomerSource": "apps.customers.domain.cards.CustomerSource",
         "CustomerState": "apps.customers.domain.cards.CustomerState",
         "PriceSource": "apps.catalog.domain.kinds.PriceSource",
+        "DraftMissing": "apps.capture.domain.draft.Missing",
+        "DayItemKind": "apps.today.application.dto.ItemKind",
     },
 }
