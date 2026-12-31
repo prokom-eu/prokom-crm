@@ -23,6 +23,7 @@ export const queryKeys = {
   customerTimeline: (id: string) => ["customers", "timeline", id],
   duplicates: (customer?: string) => ["customers", "duplicates", customer],
   enrollment: ["auth", "enrollment"],
+  inbox: ["notifications"],
   me: ["me"],
   menu: ["menu"],
   passkeys: ["me", "passkeys"],
