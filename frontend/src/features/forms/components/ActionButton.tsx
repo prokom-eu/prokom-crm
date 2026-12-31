@@ -6,7 +6,10 @@ import { useToast } from "@/shared/ui/Toast";
 
 import { adviceFromServer, isOutdated } from "../lib/advice";
 
-interface Props extends Pick<ComponentProps<typeof Button>, "tone" | "size" | "aria-label"> {
+interface Props extends Pick<
+  ComponentProps<typeof Button>,
+  "tone" | "size" | "className" | "aria-label"
+> {
   act: () => Promise<unknown>;
   /** Co powiedzieć po udanej czynności, gdy sam ekran tego nie pokaże. */
   done?: string;

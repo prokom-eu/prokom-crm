@@ -4,8 +4,10 @@ from typing import ClassVar
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 from apps.cases.domain.progress import CaseKind, CaseSource, CaseState, GateRule, Outcome
+from apps.cases.domain.screen import CaseLayout, CaseWhose
 from core.auth.models import StaffUser
 from core.dataclass.fields import confidential, internal
 from core.domain.ids import new_id
@@ -131,6 +133,8 @@ class Case(models.Model):
     # The answer promised to the customer, and the first one given.
     answer_by = internal(models.DateTimeField())
     answered_at = internal(models.DateTimeField(null=True))
+    # When the system noticed that the promised time had passed, so it says so only once.
+    answer_missed_at = internal(models.DateTimeField(null=True))
     state = internal(
         models.CharField(max_length=20, choices=_choices(CaseState), default=CaseState.OPEN)
     )
@@ -168,8 +172,38 @@ class Case(models.Model):
             models.Index(
                 fields=["customer_id"], condition=Q(customer_id__isnull=False), name="case_customer"
             ),
+            # The schedule asks every few minutes, and almost no case is late.
+            models.Index(
+                fields=["answer_by"],
+                condition=Q(
+                    state=CaseState.OPEN, answered_at__isnull=True, answer_missed_at__isnull=True
+                ),
+                name="case_waits_for_answer",
+            ),
         ]
 
     def __str__(self) -> str:
         # why: this text ends up in logs, and the title may name a person.
         return f"Case {self.pk}"
+
+
+class SavedView(models.Model):
+    """Filters of the cases that one person keeps under a name. Nobody else sees them."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    user = internal(models.ForeignKey(StaffUser, on_delete=models.CASCADE, related_name="+"))
+    # Written by hand, so it may name a customer.
+    name = confidential(models.CharField(max_length=60))
+    layout = internal(models.CharField(max_length=20, choices=_choices(CaseLayout)))
+    # Empty: all the lines that the person has.
+    line = internal(models.CharField(max_length=20, choices=_choices(BusinessLine), blank=True))
+    whose = internal(models.CharField(max_length=20, choices=_choices(CaseWhose)))
+    state = internal(models.CharField(max_length=20, choices=_choices(CaseState)))
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint("user", Lower("name"), name="saved_view_one_for_a_name"),
+        ]
+
+    def __str__(self) -> str:
+        return f"SavedView {self.pk}"
