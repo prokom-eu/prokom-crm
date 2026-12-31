@@ -24,15 +24,19 @@ export function useForgotten() {
 
 interface Props {
   forgotten: ReturnType<typeof useForgotten>;
+  /** Ten jest już na górze ekranu. */
+  except: string;
   ask: Ask;
 }
 
 /** Dla właściciela systemu: cudze szkice, których nikt nie dokończył od trzech dni. */
-export function Forgotten({ forgotten, ask }: Props) {
+export function Forgotten({ forgotten, except, ask }: Props) {
   const { data: me } = useMe();
   if (forgotten.isError && !forgotten.data) return <LoadProblem question={forgotten} />;
   // Własne ma już wyżej, na swojej liście.
-  const others = forgotten.data?.drafts.filter(({ holder_id }) => holder_id !== me?.id) ?? [];
+  const others =
+    forgotten.data?.drafts.filter(({ id, holder_id }) => holder_id !== me?.id && id !== except) ??
+    [];
   if (others.length === 0) return null;
   return (
     <section className="flex flex-col gap-4.5">

@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 
 import type { useCommandBar } from "../hooks/useCommandBar";
 import type { Entry } from "../lib/find";
+import { useSettled } from "@/shared/useSettled";
+
 import { texts } from "../texts";
 import { Keys } from "./Keys";
 
@@ -27,7 +29,7 @@ export function Results({ bar, label }: { bar: CommandBarState; label: string })
         // why: kliknięcie w okno zabrałoby fokus polu i zamknęło okno, zanim zadziała wybór.
         event.preventDefault();
       }}
-      onBlur={bar.onLeave}
+      {...bar.window}
       className="surface-window appear absolute inset-x-0 top-full mt-2.5 flex max-h-[calc(100dvh-7rem)] flex-col rounded-card p-2.5"
     >
       {canSearch && text && <Filters bar={bar} />}
@@ -65,19 +67,23 @@ export function Results({ bar, label }: { bar: CommandBarState; label: string })
 
 /** Zamontowane stale, żeby czytnik ekranu powiedział o zmianie. */
 function Message({ bar }: { bar: CommandBarState }) {
-  const { entries, canSearch, isSearching, hasFailed } = bar;
+  const { entries, canSearch, hasFailed, text: wanted } = bar;
+  // Szybka odpowiedź nie potrzebuje komunikatu, a okno nie skacze przy każdej literze.
+  const isSlow = useSettled(bar.isSearching, SLOW_MS) && bar.isSearching;
   const nothing = canSearch ? texts.nothingFound : texts.nothing;
   const text =
-    (isSearching && texts.searching) ||
+    (isSlow && texts.searching) ||
     (hasFailed && texts.failed) ||
-    (entries.length === 0 && nothing);
+    (!bar.isSearching && entries.length === 0 && nothing);
+  const count = !bar.isSearching && wanted ? texts.count(entries.length) : null;
   return (
     <p role="status" className={text ? "px-3.5 py-2 text-small text-ink-muted" : "sr-only"}>
-      {text}
+      {text || count}
     </p>
   );
 }
 
+const SLOW_MS = 300;
 const FILTERS = ["ALL", "customers", "cases", "drafts", "screens"] as const;
 
 function Filters({ bar }: { bar: CommandBarState }) {

@@ -43,6 +43,10 @@ test("pasek znajduje klienta z literówką, jego sprawę i szkic", async ({ page
     expect(await overflowing(page)).toEqual([]);
   }
 
+  // Skróty stoją obok pola, a Tab ma prowadzić do filtrów, a nie zamykać okno.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Wszystko" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/klienci\/[0-9a-f-]{36}$/);
 

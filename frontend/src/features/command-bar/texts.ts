@@ -7,6 +7,7 @@ export const texts = {
   nothing: "Nie ma takiego ekranu. Spróbuj innego słowa.",
   nothingFound: "Nic takiego tu nie ma. Spróbuj innego słowa.",
   searching: "Szukam",
+  count: (found: number) => `Do wyboru: ${String(found)}`,
   failed: "Nie udało się przeszukać klientów i spraw. Ekrany działają.",
   groups: {
     recent: "Ostatnio",

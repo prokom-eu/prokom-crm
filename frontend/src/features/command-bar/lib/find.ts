@@ -48,16 +48,21 @@ export function find(entries: Entry[], text: string): Entry[] {
     .sort((one, other) => Number(isFirst(other)) - Number(isFirst(one)));
 }
 
+/** Ktoś pisze nazwę ekranu, więc ten ekran jest pierwszy. */
+export function isScreenFirst(entries: Entry[], text: string) {
+  const isFirst = startsWell(text);
+  return text.trim() !== "" && entries.some((one) => one.group === "screens" && isFirst(one));
+}
+
 /**
  * Wszystko, co widać, grupa po grupie, bo strzałki idą tak, jak na ekranie.
  * Ekran, którego nazwa zaczyna się od wpisanego tekstu, jest przed wynikami z serwera: nie może
  * uciec spod Entera, gdy one przyjdą chwilę później.
  */
 export function arrange(entries: Entry[], text: string, filter: Filter = "ALL"): Entry[] {
-  const isFirst = startsWell(text);
-  const leads =
-    text.trim() !== "" && entries.some((one) => one.group === "screens" && isFirst(one));
-  const order = leads ? ["screens", ...GROUPS.filter((one) => one !== "screens")] : GROUPS;
+  const order = isScreenFirst(entries, text)
+    ? ["screens", ...GROUPS.filter((one) => one !== "screens")]
+    : GROUPS;
   return order
     .filter((group) => filter === "ALL" || group === filter || group === "capture")
     .flatMap((group) => entries.filter((entry) => entry.group === group));
