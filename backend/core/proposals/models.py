@@ -50,6 +50,8 @@ class Proposal(models.Model):
     corrections = confidential(models.JSONField(default=dict))
     # The record that the accepted action has made.
     result_id = internal(models.UUIDField(null=True))
+    # It may name a customer, so one day it has to go (docs/09 §2). Empty until the term is set.
+    keep_until = internal(models.DateField(null=True))
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

@@ -14,7 +14,12 @@ from core.modules.tests.builders import turn
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError, visible
 from core.permissions.roles import Role
-from core.proposals.application.commands import accept_proposal, make_proposal, reject_proposal
+from core.proposals.application.commands import (
+    InvalidAuthorError,
+    accept_proposal,
+    make_proposal,
+    reject_proposal,
+)
 from core.proposals.application.errors import ProposalDecidedError, ProposalModuleOffError
 from core.proposals.models import Decision, Proposal
 from core.proposals.registry import (
@@ -220,6 +225,17 @@ def test_only_listed_actions_can_be_proposed(anna: StaffUser) -> None:
     """`access.change` exists and the code could name it, but nobody has said it may be proposed."""
     with pytest.raises(UnknownProposableError):
         make_proposal(as_(anna), action="access.change", content={}, author="a.b", basis=BASIS)
+
+
+def test_author_is_a_code_because_the_log_keeps_it(anna: StaffUser) -> None:
+    with pytest.raises(InvalidAuthorError):
+        make_proposal(
+            as_(anna),
+            action="feedback.send",
+            content=CONTENT,
+            author="Jan 600 000 000",
+            basis=BASIS,
+        )
 
 
 def test_second_description_of_one_action_is_refused() -> None:
