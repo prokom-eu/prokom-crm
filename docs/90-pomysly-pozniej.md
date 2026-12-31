@@ -80,3 +80,6 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | wybór kolumn na liście spraw | gdy ktoś powie, której kolumny nie potrzebuje |
 | historia sprawy na jej karcie: kto i kiedy zmienił etap, opiekuna albo dane (dziennik ją ma, brakuje adresu API) | razem z pytaniem S70 (b) |
 | odpięcie klienta od sprawy przyciskiem (dziś można tylko zmienić na innego; API to umie) | gdy ktoś będzie tego potrzebował |
+| powód odrzucenia propozycji AI (jedno pole do wyboru), żeby było widać, co model czyta źle | razem z pierwszym ekranem propozycji |
+| polecenie, które uruchamia zestaw 20 maili na prawdziwym modelu i pokazuje trafienia (dziś `quality_of` z powłoki Django) | razem z adapterem pierwszego dostawcy |
+| przyjęcie propozycji od razu z opiekunem i następnym krokiem, bez osobnego „Biorę” | razem z pierwszym ekranem propozycji |

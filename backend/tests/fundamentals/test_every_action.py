@@ -5,9 +5,15 @@ A new action without an example here stops CI. Made-up actions show that the che
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
+from decimal import Decimal
+from uuid import UUID
 
 import pytest
 
+from apps.ai_gateway.application.commands import begin_call
+from apps.ai_gateway.application.ports import Usage
+from apps.ai_gateway.models import AiCall
+from apps.ai_gateway.permissions import MODULE as AI
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
@@ -39,6 +45,8 @@ from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
+from core.modules.registry import modules
+from core.modules.tests.builders import turn
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -66,7 +74,26 @@ def _new_case() -> dict[str, object]:
     return {"line": BusinessLine.BUSINESS, "kind": CaseKind.SALE, "case": cases.ASKED}
 
 
+def _question() -> dict[str, object]:
+    turn("ai_gateway", on=True)
+    return {
+        "purpose": "mail.read",
+        "sources": ["mail:example"],
+        "model": "fake",
+        "worst_cost": Decimal("0.05"),
+    }
+
+
+def _started_call() -> UUID:
+    return begin_call(customers.as_(customers.boss()), **_question())  # type: ignore[arg-type]  # why: inputs of any action are `object` here
+
+
 EXAMPLES = {
+    "ai_gateway.begin_call": Example(_question, AiCall.objects.count),
+    "ai_gateway.finish_call": Example(
+        lambda: {"call_id": _started_call(), "usage": Usage(10, 5, Decimal("0.01"))},
+        AiCall.objects.filter(state="ANSWERED").count,
+    ),
     "bridge.accept_batch": Example(
         lambda: {"client_id": computer().pk, "batch": batch(), "program_version": "0.1.0"},
         StagedRecord.objects.count,
@@ -366,6 +393,8 @@ def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
     proposals.register_proposable(monkeypatch)
+    # why: the examples above bring made-up modules in place of the real ones.
+    modules.register(AI)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

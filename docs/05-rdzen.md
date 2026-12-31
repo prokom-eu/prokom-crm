@@ -148,7 +148,7 @@ Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zap
 Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
 
 - testy fundamentu (każda czynność odmawia bez prawa, każda zapisuje zdarzenie),
-- bramka AI (lista tego, co agent może zaproponować),
+- propozycje (§9): czynność, którą wolno zaproponować, musi być w rejestrze i na osobnej liście `proposables`,
 - dokumentacja czynności generowana do `docs/` na żądanie.
 
 Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa dane, ma znacznik `human_only=True`. Sprawca rodzaju `AGENT` albo `AUTOMATION` dostaje odmowę niezależnie od praw.
@@ -164,7 +164,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 - Każde pole modelu ma klasę, także techniczne, bo test nie zgadnie, które pole niesie dane osobowe albo handlowe. Adnotacja otacza pole: `email = confidential(models.EmailField())` (`core/dataclass/fields.py`: `public`, `internal`, `confidential`, `never_for_ai`). Nie zmienia bazy.
 - Test przechodzi po wszystkich modelach i nazywa pole bez klasy (`tests/architecture/data_classes.py`). Tabel samego Django nie adnotujemy, więc żadne ich pole nie wyjdzie do AI.
-- Rekord zamienia się w dane dla modelu AI tylko przez `fields_for_ai(record, allowed=...)`. Funkcja oddaje pola z dozwolonych klas, pomija pole bez klasy i odmawia, gdy ktoś dopuści „nigdy dla AI”. Rekord z własną klasą (`data_class` w zdarzeniu) wychodzi tylko wtedy, gdy ta klasa jest dozwolona; pusta klasa to odmowa. Treść zdarzenia (`payload`) nie wychodzi tą drogą wcale: reakcja dostaje ją razem z klasą (`RecordedEvent.data_class`), a o podaniu jej agentowi zdecyduje krok 1.11. Od kroku 1.11 woła ją bramka.
+- Rekord zamienia się w dane dla modelu AI tylko przez `fields_for_ai(record, allowed=...)`. Funkcja oddaje pola z dozwolonych klas, pomija pole bez klasy i odmawia, gdy ktoś dopuści „nigdy dla AI”. Rekord z własną klasą (`data_class` w zdarzeniu) wychodzi tylko wtedy, gdy ta klasa jest dozwolona; pusta klasa to odmowa. Treść zdarzenia (`payload`) nie wychodzi tą drogą wcale: reakcja dostaje ją razem z klasą (`RecordedEvent.data_class`), a o podaniu jej agentowi zdecydujemy, gdy pierwszy agent będzie jej potrzebował. Woła ją tylko bramka AI, a ta dopuszcza dziś klasy publiczne i wewnętrzne (`10` §3).
 - Logi maskują telefon i e-mail niezależnie od klasy. Z błędów bazy wycinają wartości (`DETAIL`, `CONTEXT`, `LINE`, „invalid input”), bo Postgres dopisuje do nich cały odrzucony wiersz, np. cenę zakupu. Nie obejmuje to logów samego Postgresa: na serwerze ustawiamy `log_error_verbosity=terse`, `log_min_error_statement=panic` i angielskie komunikaty (krok 0.15).
 
 ## 6. Moduły (`core/modules`)
