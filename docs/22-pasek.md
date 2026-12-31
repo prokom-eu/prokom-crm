@@ -7,11 +7,15 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 - Ctrl K albo dotknięcie ustawia kursor. Strzałki wybierają, Enter wykonuje, Escape zamyka i wraca do miejsca, w którym była osoba.
 - Okno wyników zaczyna się równo z polem, a kończy równo z ostatnim skrótem w górnym menu (decyzja Krystiana z 29.12.2026, szerzej niż na planszach). Bez skrótów pole i okno sięgają do przycisków po prawej, najwyżej 1040 px. Na telefonie pasek otwiera lupa, a okno ma szerokość ekranu.
 - Skróty w górnym menu to na razie cztery pierwsze ekrany osoby.
-- Od kroku 0.6 pasek zna tylko ekrany osoby i akcję „Wyślij uwagę”, a od 1.8 także „Nowa sprawa: …”, która otwiera Szybki zapis z wpisanym tekstem. Filtry dojdą razem z wynikami, które mają filtrować (1.10).
+- Od kroku 0.6 pasek zna tylko ekrany osoby i akcję „Wyślij uwagę”, a od 1.8 także „Nowa sprawa: …”, która otwiera Szybki zapis z wpisanym tekstem. Od 1.10 zna też klientów, sprawy i szkice, a z nimi pojawiają się filtry.
 - Pusty pasek pokazuje jedną rzecz do zrobienia teraz, ostatnio otwarte i cztery przykłady zdań.
-- Filtry: Wszystko, Akcje, Klienci, Dokumenty, Ekrany.
-- Kolejność grup: odpowiedź, czynność, klienci, dokumenty, ekrany, „Nowa sprawa”.
-- „Nowa sprawa: …” jest zawsze, gdy nic innego nie pasuje. To wejście do Szybkiego zapisu (`06-klienci-sprawy.md` §4): tekst nigdy nie przepada.
+- „Ostatnio otwarte” to trzej ostatni klienci albo sprawy otwarte z paska. Zostają tylko w pamięci strony i znikają po jej odświeżeniu, żeby nazwy klientów nie leżały w przeglądarce.
+- Filtry: Wszystko, Klienci, Sprawy, Szkice, Ekrany, widoczne po wpisaniu tekstu. Akcje i Dokumenty dojdą z poleceniami i ofertami.
+- Kolejność grup: odpowiedź, czynność, klienci, sprawy, szkice, dokumenty, ekrany, „Nowa sprawa”. Wyjątek: ekran, którego nazwa zaczyna się od wpisanego tekstu, jest pierwszy, żeby wyniki z serwera nie podmieniły Entera.
+- Enter naciśnięty, zanim przyjdą wyniki, czeka na nie najwyżej 3 sekundy i otwiera pierwszy. Każdy następny ruch go unieważnia. Bez sieci działa od razu na tym, co jest: ekrany i „Nowa sprawa”.
+- Tekstu dłuższego niż 200 znaków pasek nie szuka: to wklejony mail, czyli „Nowa sprawa”.
+- Szkic otwiera się na ekranie „Do uzupełnienia” (`?szkic=`), także cudzy, jeśli osoba ma do niego prawo. Szkic dokończony i szkic bez prawa mówią to samo.
+- „Nowa sprawa: …” jest zawsze na końcu, a gdy nic innego nie pasuje, jest jedyna. To wejście do Szybkiego zapisu (`06-klienci-sprawy.md` §4): tekst nigdy nie przepada.
 - Dyktowanie: klawiatura telefonu. Własny mikrofon dopiero po osobnej decyzji.
 
 ## 2. Podział pracy

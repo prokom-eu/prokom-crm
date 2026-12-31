@@ -10,6 +10,7 @@ const push = vi.fn();
 vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/szybko",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push }),
 }));
 

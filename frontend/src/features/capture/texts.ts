@@ -128,6 +128,9 @@ export const texts = {
     notAll: "Pokazuję pierwsze 100. Dokończ je, a pojawią się następne.",
     by: (name: string, when: string) => `${name}, ${when}`,
     noText: "Szkic bez tekstu",
+    found: "Znaleziony szkic",
+    gone: "Ten szkic nie czeka już na dokończenie.",
+    foundLoading: "Wczytuję szkic",
     file: "Pobierz",
   },
 } as const;

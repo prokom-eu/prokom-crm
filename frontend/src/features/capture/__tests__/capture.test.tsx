@@ -8,6 +8,7 @@ import { openCapture, openPanel, SAVE, save, write } from "./openCapture";
 vi.mock("../storage", () => import("./fakeStore"));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/sprawy",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -124,14 +125,16 @@ describe("pasek u góry", () => {
     expect(await screen.findByLabelText(TEXT)).toHaveValue("Hotel chce kamery");
   });
 
-  it("gdy coś pasuje, nie zasłania tego", async () => {
+  it("gdy coś pasuje, zapis nowej sprawy jest dopiero pod tym", async () => {
     openPanel();
     await within(screen.getByRole("navigation", { name: "Skróty" })).findByRole("button");
     fireEvent.focus(bar());
 
     type("oferty");
 
-    expect(screen.getAllByRole("option")).toHaveLength(1);
-    expect(screen.queryByText(/Nowa sprawa/)).not.toBeInTheDocument();
+    const [first, last, ...others] = screen.getAllByRole("option");
+    expect(first).toHaveTextContent("Oferty");
+    expect(last).toHaveTextContent("Nowa sprawa: oferty");
+    expect(others).toEqual([]);
   });
 });

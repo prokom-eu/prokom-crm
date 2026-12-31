@@ -1,40 +1,46 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CornerDownLeft } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { CornerDownLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
 
+import type { useCommandBar } from "../hooks/useCommandBar";
 import type { Entry } from "../lib/find";
+import { useSettled } from "@/shared/useSettled";
+
 import { texts } from "../texts";
+import { Keys } from "./Keys";
 
-interface Props {
-  id: string;
-  entries: Entry[];
-  chosen: Entry | undefined;
-  onChoose: (entry: Entry) => void;
-}
+type CommandBarState = ReturnType<typeof useCommandBar>;
 
-export const optionId = (listId: string, entry: Entry) => `${listId}-${entry.id}`;
+export const optionId = (listId: string, entry: Entry) => `${listId}-${entry.group}-${entry.id}`;
 
-/** Okno pod paskiem. Fokus zostaje w polu, więc nic tu nie bierze go do siebie. */
-export function Results({ id, entries, chosen, onChoose }: Props) {
-  const groups = (["screens", "actions", "capture"] as const)
-    .map((group) => ({ group, inside: entries.filter((entry) => entry.group === group) }))
-    .filter(({ inside }) => inside.length > 0);
+/** Okno pod paskiem. Fokus zostaje w polu, więc wybór wyniku nie bierze go do siebie. */
+export function Results({ bar, label }: { bar: CommandBarState; label: string }) {
+  const { listId, entries, chosen, text, canSearch, isSearching } = bar;
+  const groups = [...new Set(entries.map(({ group }) => group))].map((group) => ({
+    group,
+    inside: entries.filter((entry) => entry.group === group),
+  }));
   return (
     <div
       role="presentation"
+      data-window={listId}
       onMouseDown={(event) => {
         // why: kliknięcie w okno zabrałoby fokus polu i zamknęło okno, zanim zadziała wybór.
         event.preventDefault();
       }}
+      {...bar.window}
       className="surface-window appear absolute inset-x-0 top-full mt-2.5 flex max-h-[calc(100dvh-7rem)] flex-col rounded-card p-2.5"
     >
-      {entries.length === 0 ? (
-        <p role="status" className="px-3.5 py-5 text-ink-muted">
-          {texts.nothing}
-        </p>
-      ) : (
-        <div id={id} role="listbox" aria-label={texts.label} className="min-h-0 overflow-y-auto">
+      {canSearch && text && <Filters bar={bar} />}
+      {entries.length > 0 && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          aria-busy={isSearching}
+          className="min-h-0 overflow-y-auto"
+        >
           {groups.map(({ group, inside }) => (
             <div key={group} role="group" aria-label={texts.groups[group]} className="pb-1.5">
               <p aria-hidden className="px-3.5 pt-2 pb-1.5 text-small font-name text-ink-muted">
@@ -43,17 +49,59 @@ export function Results({ id, entries, chosen, onChoose }: Props) {
               {inside.map((entry) => (
                 <Option
                   key={entry.id}
-                  id={optionId(id, entry)}
+                  id={optionId(listId, entry)}
                   entry={entry}
                   isChosen={entry === chosen}
-                  onChoose={onChoose}
+                  onChoose={bar.run}
                 />
               ))}
             </div>
           ))}
         </div>
       )}
+      <Message bar={bar} />
       <Keys />
+    </div>
+  );
+}
+
+/** Zamontowane stale, żeby czytnik ekranu powiedział o zmianie. */
+function Message({ bar }: { bar: CommandBarState }) {
+  const { entries, canSearch, hasFailed, text: wanted } = bar;
+  // Szybka odpowiedź nie potrzebuje komunikatu, a okno nie skacze przy każdej literze.
+  const isSlow = useSettled(bar.isSearching, SLOW_MS) && bar.isSearching;
+  const nothing = canSearch ? texts.nothingFound : texts.nothing;
+  const text =
+    (isSlow && texts.searching) ||
+    (hasFailed && texts.failed) ||
+    (!bar.isSearching && entries.length === 0 && nothing);
+  const count = !bar.isSearching && wanted ? texts.count(entries.length) : null;
+  return (
+    <p role="status" className={text ? "px-3.5 py-2 text-small text-ink-muted" : "sr-only"}>
+      {text || count}
+    </p>
+  );
+}
+
+const SLOW_MS = 300;
+const FILTERS = ["ALL", "customers", "cases", "drafts", "screens"] as const;
+
+function Filters({ bar }: { bar: CommandBarState }) {
+  return (
+    <div role="group" aria-label={texts.filter} className="flex flex-wrap gap-1.5 px-1 pt-1 pb-1.5">
+      {FILTERS.map((one) => (
+        <button
+          key={one}
+          type="button"
+          aria-pressed={bar.filter === one}
+          onClick={() => {
+            bar.choose(one);
+          }}
+          className="press min-h-11 rounded-pill bg-neutral px-3.5 text-label font-name aria-pressed:bg-primary aria-pressed:text-on-primary"
+        >
+          {one === "ALL" ? texts.all : texts.groups[one]}
+        </button>
+      ))}
     </div>
   );
 }
@@ -100,34 +148,5 @@ function Option({ id, entry, isChosen, onChoose }: OptionProps) {
         <CornerDownLeft className="size-4" />
       </span>
     </div>
-  );
-}
-
-function Key({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex h-7 min-w-7 items-center justify-center rounded-icon border border-hairline px-2 text-caption font-name text-ink">
-      {children}
-    </span>
-  );
-}
-
-function Keys() {
-  return (
-    <p
-      aria-hidden
-      className="mt-1 hidden items-center gap-1.5 border-t border-hairline px-3 pt-3 pb-1 text-small text-ink-muted tablet:flex"
-    >
-      <Key>
-        <ArrowUp className="size-3.5" />
-      </Key>
-      <Key>
-        <ArrowDown className="size-3.5" />
-      </Key>
-      <span className="mr-3.5">{texts.keys.choose}</span>
-      <Key>Enter</Key>
-      <span className="mr-3.5">{texts.keys.run}</span>
-      <Key>Esc</Key>
-      <span>{texts.keys.close}</span>
-    </p>
   );
 }

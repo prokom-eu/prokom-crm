@@ -172,7 +172,7 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `Pasek-Start` | Pasek: zanim cokolwiek napiszesz | 0.6 |
 | `Pasek-Zlec` | Pasek: zlecenie jednym zdaniem | 1.10 |
 | `Pasek-Pytaj` | Pasek: pytanie i odpowiedź | 1.10; odpowiedzi z liczbami w fali 2 |
-| `Pasek-Szukaj` | Pasek: jeden wyraz, wszystkie wyniki | 0.6 |
+| `Pasek-Szukaj` | Pasek: jeden wyraz, wszystkie wyniki | 0.6; klienci, sprawy i szkice 1.10 |
 | `Montaze` | Montaże: stanowisko instalatora | fala 3 |
 | `Warsztat` | Warsztat: tablica Rabki i Zakopanego | fala 3 |
 | `Naprawa` | Karta naprawy: test, klient, odbiór | fala 3 |

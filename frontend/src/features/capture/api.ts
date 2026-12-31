@@ -51,6 +51,9 @@ export const server: Server = {
 export const fetchDrafts = (asking: Asking = { isInBackground: false }) =>
   answerOf(api.GET("/api/v1/drafts", within(NOTE_TIME, asking)));
 
+export const fetchDraft = (id: string) =>
+  answerOf(api.GET("/api/v1/drafts/{id}", { params: { path: { id } } }));
+
 /** Tylko dla właścicieli systemu: czego nikt nie dokończył od trzech dni. */
 export const fetchForgotten = () => answerOf(api.GET("/api/v1/drafts/forgotten"));
 
