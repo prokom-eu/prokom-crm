@@ -124,7 +124,7 @@ def deputies(user: StaffUser, *, day: date) -> list[DeputyShown]:
             one.last_day,
             one.set_by.full_name,
         )
-        for one in deputies_on(day).select_related("person", "set_by").order_by("set_at")
+        for one in deputies_on(day)
     ]
 
 
@@ -181,8 +181,7 @@ def _seen(user: StaffUser, offer: Offer, version: OfferVersion, day: date) -> Se
         return Seen.COSTS
     if version.sent_at:
         return Seen.NOTHING
-    # why not for an approver: while it waits they write in it, so they could try one price after
-    # another. An approved offer goes back to a draft with the first change.
+    # While somebody writes, the warnings would only show that there is a cost and how old it is.
     waits_for_others = offer.state == OfferState.WAITING and not may_approve(user, day)
     is_closed = waits_for_others or offer.state == OfferState.APPROVED
     return Seen.WARNINGS if is_closed else Seen.NOTHING

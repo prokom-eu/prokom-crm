@@ -1,8 +1,10 @@
 """Who hears about an offer (docs/07 §3). The text names the number and nothing of the customer."""
 
-from datetime import datetime
+from datetime import date, datetime
+from uuid import UUID
 
-from apps.offers.application.events import VERSION_SENT
+from apps.offers.application.deputies import concerned_by_deputy
+from apps.offers.application.events import DEPUTY_SET, VERSION_SENT
 from apps.offers.application.work import offer_for_rule
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.permissions import MODULE
@@ -39,6 +41,25 @@ def tell_sent_without_owner(event: RecordedEvent, clock: Clock) -> None:
         ),
         clock=clock,
         module=MODULE.code,
+    )
+
+
+@subscriber("offers.tell_deputy", events={DEPUTY_SET.name})
+def tell_deputy(event: RecordedEvent, clock: Clock) -> None:
+    """Also whoever has set it: if it was not them, this is the only sign."""
+    said = event.payload["data"]
+    person_id, last_day = UUID(str(said["person_id"])), date.fromisoformat(str(said["last_day"]))
+    text = (
+        f"{name_of(person_id)} zatwierdza oferty do {last_day:%d.%m.%Y} włącznie. "
+        f"Zastępstwo ustawia: {name_of(event.actor.id)}."
+    )
+    notify(
+        event,
+        recipients=concerned_by_deputy(person_id),
+        text=text,
+        clock=clock,
+        module=MODULE.code,
+        even_disabled=True,
     )
 
 

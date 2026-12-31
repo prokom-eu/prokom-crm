@@ -58,6 +58,11 @@ class LineWarning(StrEnum):
     OLD_PURCHASE_PRICE = "OLD_PURCHASE_PRICE"
 
 
+# why: any warning that compares the price with the cost tells the cost to whoever changes the
+# price, to a grosz. A new warning is not here until somebody decides that it does not (S64).
+TELLS_NO_COST = frozenset({LineWarning.NO_PURCHASE_PRICE, LineWarning.OLD_PURCHASE_PRICE})
+
+
 @dataclass(frozen=True, slots=True)
 class Purchase:
     """What one piece costs the company, net. For a service it is the cost from the price list."""

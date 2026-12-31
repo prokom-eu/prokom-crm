@@ -37,6 +37,7 @@ from apps.offers.application.queries import decided_by_deputies, deputies, sent_
 from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT, OFFERS_SEND_UNAPPROVED
 from core.actions.api.context import context_of
 from core.auth.api.base import data_of, documented, own_account
+from core.auth.api.sessions import require_confirmation
 from core.permissions.api.permissions import RequirePermission
 
 _PROBLEMS = (400, 401, 404)
@@ -175,10 +176,12 @@ class DeputiesView(APIView):
         "offer_set_deputy",
         DeputySerializer(many=True),
         body=NewDeputySerializer,
-        problems=(400, 401, 409),
+        problems=(400, 401, 403, 409),
         with_key=True,
     )
     def post(self, request: Request) -> Response:
+        # why: a stolen session must not be enough to give away the right to approve.
+        require_confirmation(request._request)
         set_deputy(context_of(request), **data_of(request, NewDeputySerializer))
         return self._now(request)
 
@@ -193,6 +196,7 @@ class DeputyEndingView(APIView):
 
     @documented("offer_end_deputy", None, problems=(401, 403, 409), status=204)
     def post(self, request: Request, pk: UUID) -> Response:
+        # No confirmation: it only takes a right away, and that has to be quick.
         end_deputy(context_of(request), deputy_id=pk)
         return Response(status=204)
 

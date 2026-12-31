@@ -21,7 +21,14 @@ from apps.offers.application.rules import FRESH_COST_DAYS
 from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.countdown import Step
-from apps.offers.domain.pricing import Basis, Line, LineWarning, Purchase, warnings_of
+from apps.offers.domain.pricing import (
+    TELLS_NO_COST,
+    Basis,
+    Line,
+    LineWarning,
+    Purchase,
+    warnings_of,
+)
 from apps.offers.models import Approval, OfferLine, OfferVariant, OfferVersion, UnapprovedSend
 from core.domain.money import VAT_RATES, Money
 from core.settings.application.queries import current
@@ -31,8 +38,7 @@ class Seen(Enum):
     """How much of the costs a person gets."""
 
     NOTHING = auto()
-    # why: with a price that the person can still change, a warning would tell the exact cost
-    # after several tries (docs/16, S64). So only while the owner has the offer.
+    # Only those that say the same whatever the price is (docs/16, S64).
     WARNINGS = auto()
     COSTS = auto()
 
@@ -88,7 +94,7 @@ def _variant(one: BuiltVariant, *, fresh_since: date, seen: Seen) -> VariantShow
             _line(
                 line,
                 costs=_costs(line, fresh_since) if seen is Seen.COSTS else None,
-                warnings=_in_order(line, fresh_since) if seen is Seen.WARNINGS else None,
+                warnings=_without_cost(line, fresh_since) if seen is Seen.WARNINGS else None,
             )
             for line in one.lines
         ),
@@ -139,6 +145,10 @@ def _costs(line: OfferLine, fresh_since: date) -> CostsShown:
         note=line.internal_note,
         warnings=_in_order(line, fresh_since),
     )
+
+
+def _without_cost(line: OfferLine, fresh_since: date) -> tuple[LineWarning, ...]:
+    return tuple(one for one in _in_order(line, fresh_since) if one in TELLS_NO_COST)
 
 
 def _in_order(line: OfferLine, fresh_since: date) -> tuple[LineWarning, ...]:
