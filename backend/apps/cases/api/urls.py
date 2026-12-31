@@ -9,6 +9,7 @@ from apps.cases.api.change_views import (
     CaseStageView,
     CaseTakingView,
 )
+from apps.cases.api.saved_views import SavedViewsView, SavedViewView
 from apps.cases.api.views import (
     CaseChoicesView,
     CaseOwnersView,
@@ -22,6 +23,8 @@ urlpatterns = [
     path("cases/search", CaseSearchView.as_view()),
     path("cases/choices", CaseChoicesView.as_view()),
     path("cases/owners", CaseOwnersView.as_view()),
+    path("cases/views", SavedViewsView.as_view()),
+    path("cases/views/<uuid:pk>", SavedViewView.as_view()),
     path("cases/<uuid:pk>", CaseView.as_view()),
     path("cases/<uuid:pk>/take", CaseTakingView.as_view()),
     path("cases/<uuid:pk>/owner", CaseOwnerView.as_view()),
