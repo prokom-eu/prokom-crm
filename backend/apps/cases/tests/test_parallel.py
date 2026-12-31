@@ -3,9 +3,11 @@
 import pytest
 
 from apps.cases.application.commands import create_case, take_case
-from apps.cases.application.errors import CaseTakenError
-from apps.cases.domain.progress import CaseKind
-from apps.cases.models import Case
+from apps.cases.application.errors import CaseTakenError, TooManySavedViewsError
+from apps.cases.application.saved_views import MOST_VIEWS, ViewData, save_view
+from apps.cases.domain.progress import CaseKind, CaseState
+from apps.cases.domain.screen import CaseLayout, CaseWhose
+from apps.cases.models import Case, SavedView
 from apps.cases.tests.builders import ASKED, new_case, start_data
 from core.domain.lines import BusinessLine
 from tests.company import as_, boss, seller
@@ -43,3 +45,18 @@ def test_one_of_two_people_takes_the_case() -> None:
     refused = [one for one in results if isinstance(one, CaseTakenError)]
     assert case.owner in {first, second}
     assert [one.details["owner"] for one in refused] == [case.owner.full_name]
+
+
+def test_views_saved_at_once_do_not_pass_the_limit() -> None:
+    anna = seller()
+    view = ViewData(layout=CaseLayout.LIST, line=None, whose=CaseWhose.MINE, state=CaseState.OPEN)
+    for number in range(MOST_VIEWS - 1):
+        save_view(anna, f"Widok {number}", view)
+
+    results = at_the_same_moment(
+        lambda: save_view(anna, "Pierwszy", view),
+        lambda: save_view(anna, "Drugi", view),
+    )
+
+    assert SavedView.objects.count() == MOST_VIEWS
+    assert [type(one) for one in results if one is not None] == [TooManySavedViewsError]

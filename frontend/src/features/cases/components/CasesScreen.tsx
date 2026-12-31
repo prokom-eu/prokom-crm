@@ -23,6 +23,7 @@ import { texts } from "../texts";
 import { CaseFilters } from "./CaseFilters";
 import { CaseViews } from "./CaseViews";
 import { NewCase } from "./NewCase";
+import { SavedViews } from "./SavedViews";
 
 export function CasesScreen() {
   const { data: me } = useMe();
@@ -60,6 +61,7 @@ export function CasesScreen() {
         typed={typed}
         onType={setTyped}
       />
+      <SavedViews filters={filters} onChange={change} />
       <p role="status" className="sr-only">
         {!isSearching && rows && texts.shown(rows.length)}
       </p>

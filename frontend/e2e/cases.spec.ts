@@ -60,3 +60,26 @@ test("sprawa przechodzi między etapami myszą i klawiaturą, w obu widokach", a
   await page.reload();
   await expect(page.getByRole("radio", { name: "Lista" })).toBeChecked();
 });
+
+test("zapisany widok wraca po ponownym wejściu, a po usunięciu znika", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Długi wyraz bez spacji nie może wyjść poza telefon.
+  const name = `Moja lista ${"x".repeat(45)}`;
+  await logIn(page.request, await personWithPhone({ role: "OWNER" }));
+  await page.goto("/sprawy?widok=list&czyje=MINE");
+  await page.getByRole("button", { name: "Zapisz ten widok" }).click();
+  await page.getByLabel("Nazwa").fill(name);
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  const saved = page.getByRole("radiogroup", { name: "Twoje widoki" }).getByRole("radio", { name });
+  await expect(saved).toBeChecked();
+  await fitsEverywhere(page);
+
+  await page.goto("/sprawy");
+  await expect(saved).not.toBeChecked();
+  await saved.click();
+  await expect(page.getByRole("radio", { name: "Lista", exact: true })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Moje", exact: true })).toBeChecked();
+
+  await page.getByRole("button", { name: `Usuń ten widok: ${name}` }).click();
+  await expect(saved).toBeHidden();
+});
