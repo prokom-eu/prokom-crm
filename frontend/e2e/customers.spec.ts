@@ -14,7 +14,8 @@ async function fitsEverywhere(page: Page) {
   }
 }
 
-test("szef dodaje klienta, poprawia adres i łączy podwójną kartę", async ({ page }) => {
+/** Ścieżka 3 z docs/11 §5. Danych z GUS jeszcze nie ma, więc nazwę wpisuje człowiek. */
+test("nowy klient po NIP, ostrzeżenie o podwójnej karcie i jej połączenie", async ({ page }) => {
   await logIn(page.request, await personWithPhone({ role: "OWNER" }));
   const nip = madeUpNip();
   const name = `Pensjonat Próbny z bardzo długą nazwą ${nip}`;
@@ -37,9 +38,17 @@ test("szef dodaje klienta, poprawia adres i łączy podwójną kartę", async ({
 
   await fillNewCustomer(page, `${name} bis`, nip);
   await page.getByRole("button", { name: "Dodaj klienta" }).click();
+  await expect(page.getByRole("heading", { name: `${name} bis`, level: 1 })).toBeVisible();
+  const second = page.url();
   await page.getByRole("link", { name: "Sprawdź karty" }).click();
+  await expect(page.getByText(/Zgadza się: .*ten sam NIP/)).toBeVisible();
   await expect(page.getByRole("radiogroup", { name: "Nazwa", exact: true })).toBeVisible();
   await fitsEverywhere(page);
   await page.getByRole("button", { name: "To ta sama, połącz karty" }).click();
   await expect(page.getByText("Nie ma podwójnych kart")).toBeVisible();
+
+  // Stary adres drugiej karty prowadzi do tej, która została.
+  await page.goto(second);
+  await expect(page.getByRole("heading", { name, level: 1, exact: true })).toBeVisible();
+  await expect(page.getByText("Rabka-Zdrój")).toBeVisible();
 });
