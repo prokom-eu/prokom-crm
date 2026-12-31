@@ -32,6 +32,15 @@ export const texts = {
       "Klienci, sprawy i oferty pojawią się tu, gdy właściciel włączy pierwszy moduł. Na razie ustaw wygląd po swojemu.",
   },
   more: { title: "Więcej", lead: "Wszystko, co należy do Twojego stanowiska." },
+  install: {
+    title: "Panel na ekranie telefonu",
+    text: "Otwiera się jak aplikacja, bez paska przeglądarki. Za pierwszym razem poprosi o logowanie.",
+    iphone: { title: "iPhone (Safari)", how: "Udostępnij, a potem „Do ekranu początkowego”." },
+    android: {
+      title: "Android (Chrome)",
+      how: "Menu z trzema kropkami, a potem „Dodaj do ekranu głównego”.",
+    },
+  },
   missing: {
     title: "Nie ma tu takiego ekranu",
     text: "Adres jest nieaktualny albo nie masz dostępu. Jeśli potrzebujesz tego ekranu do pracy, zapytaj właściciela.",

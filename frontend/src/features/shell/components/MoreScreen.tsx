@@ -1,6 +1,6 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import { Smartphone, UserRound } from "lucide-react";
 
 import { useMe } from "@/features/account/hooks/useMe";
 import { ScreenTiles } from "@/features/menu/components/ScreenTiles";
@@ -29,6 +29,20 @@ export function MoreScreen() {
           </ul>
         </Card>
       )}
+      <HowToInstall />
     </main>
   );
 }
+
+/** Znika w panelu otwartym z ekranu telefonu. */
+const HowToInstall = () => (
+  <Card className="[@media(display-mode:standalone)]:hidden">
+    <h2 className="text-heading font-bold">{texts.install.title}</h2>
+    <p className="mt-1 text-ink-muted">{texts.install.text}</p>
+    <ul>
+      {[texts.install.iphone, texts.install.android].map(({ title, how }) => (
+        <ListItem key={title} icon={Smartphone} title={title} detail={how} />
+      ))}
+    </ul>
+  </Card>
+);
