@@ -32,7 +32,8 @@ from apps.customers.models import Address, Consent, Contact, Customer, CustomerM
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer
+from apps.offers.models import Offer, OfferLine
+from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
 from apps.tasks.tests import builders as tasks
@@ -348,6 +349,14 @@ EXAMPLES = {
     ),
     "offers.create": Example(
         lambda: {"case_id": cases.new_case().pk, "kind": OfferKind.FULL}, Offer.objects.count
+    ),
+    "offers.edit_version": Example(
+        lambda: {
+            "offer_id": offers.offer().pk,
+            "version": 1,
+            "content": offers.saying(offers.typed()),
+        },
+        OfferLine.objects.count,
     ),
     "comments.add": Example(
         lambda: {"case_id": cases.new_case().pk, "text": "Klient woli środę"},

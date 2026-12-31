@@ -9,14 +9,18 @@ from core.permissions.application.access import lines_switched_on
 from core.permissions.application.records import RecordRule
 from core.permissions.registry import Permission
 from core.permissions.roles import Role
+from core.permissions.switches import SwitchKind
 
 OFFERS_VIEW = "offers.view"
 OFFERS_EDIT = "offers.edit"
+OFFERS_VIEW_COST = "offers.view_cost"
 # The screen comes in step 1.17, and a place in the menu with it.
 MODULE = Module("offers", "Oferty", on_from_start=True)
 PERMISSIONS = (
     Permission(OFFERS_VIEW, "Oferty", {Role.SALES}),
     Permission(OFFERS_EDIT, "Przygotowanie ofert", {Role.SALES}),
+    # The same switch as for costs in the catalog, so one person has one switch.
+    Permission(OFFERS_VIEW_COST, "Ceny zakupu", {Role.SALES}, switch=SwitchKind.PURCHASE_PRICES),
 )
 
 

@@ -1,19 +1,31 @@
 from collections.abc import Sequence
+from datetime import date
 from uuid import UUID
 
 from django.db.models import Prefetch, QuerySet
 
 from apps.cases.application.work import named_cases
 from apps.customers.application.work import named_customers
-from apps.offers.application.dto import OfferFilters, OfferPage, OfferRow
+from apps.offers.application.content import BuiltVariant, built
+from apps.offers.application.dto import (
+    OfferCard,
+    OfferFilters,
+    OfferPage,
+    OfferRow,
+    VersionData,
+    VersionShown,
+)
+from apps.offers.application.shown import profit_shown, version_shown
+from apps.offers.application.writing import customer_changed, draft_of
+from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Offer, OfferVersion
-from apps.offers.permissions import OFFERS_VIEW
+from apps.offers.models import Offer, OfferLine, OfferVariant, OfferVersion
+from apps.offers.permissions import OFFERS_EDIT, OFFERS_VIEW, OFFERS_VIEW_COST
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
-from core.permissions.application.access import require_permission
-from core.permissions.application.records import get_visible, visible
+from core.permissions.application.access import has_permission, require_permission
+from core.permissions.application.records import RecordDeniedError, get_visible, visible
 
 PAGE = 100
 
@@ -34,9 +46,53 @@ def offer_row(user: StaffUser, offer_id: UUID) -> OfferRow:
     return _rows(user, [get_visible(user, _with_versions(), offer_id)])[0]
 
 
+def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
+    """With the newest version. `day` says which costs are already old."""
+    row = offer_row(user, offer_id)
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    case = row.case
+    return OfferCard(
+        row,
+        version_card(user, offer_id, row.version_number, day=day),
+        customer_changed=case is not None and customer_changed(offer, case.customer_id),
+    )
+
+
+def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> VersionShown:
+    """Also an older one, exactly as the customer got it."""
+    require_permission(user, OFFERS_VIEW)
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    in_order = Prefetch("lines", OfferLine.objects.order_by("position"))
+    variants = OfferVariant.objects.order_by("position").prefetch_related(in_order)
+    versions = offer.versions.select_related("issuer")
+    version = versions.prefetch_related(Prefetch("variants", variants)).filter(number=number)
+    if (found := version.first()) is None:
+        raise RecordDeniedError
+    return version_shown(
+        found,
+        [BuiltVariant(one, tuple(one.lines.all())) for one in found.variants.all()],
+        day=day,
+        with_costs=has_permission(user, OFFERS_VIEW_COST),
+    )
+
+
+def preview(user: StaffUser, offer_id: UUID, content: VersionData, *, day: date) -> VersionShown:
+    """What saving would give. The screen never counts anything itself."""
+    require_permission(user, OFFERS_EDIT)
+    offer = get_visible(user, Offer.objects.all(), offer_id)
+    draft = draft_of(offer)
+    variants = built(user, draft, content, line=BusinessLine(offer.line), day=day)
+    shows_costs = has_permission(user, OFFERS_VIEW_COST)
+    return version_shown(draft, variants, day=day, with_costs=shows_costs)
+
+
 def _with_versions() -> QuerySet[Offer]:
-    newest_first = OfferVersion.objects.select_related("issuer").order_by("-number")
-    return Offer.objects.prefetch_related(Prefetch("versions", newest_first))
+    # A list does not show the long texts.
+    without_texts = OfferVersion.objects.defer("intro", "terms")
+    newest_first = without_texts.select_related("issuer").order_by("-number")
+    in_order = OfferVariant.objects.order_by("position")
+    with_sums = newest_first.prefetch_related(Prefetch("variants", in_order))
+    return Offer.objects.prefetch_related(Prefetch("versions", with_sums))
 
 
 def _found(offers: QuerySet[Offer], filters: OfferFilters) -> QuerySet[Offer]:
@@ -53,6 +109,7 @@ def _found(offers: QuerySet[Offer], filters: OfferFilters) -> QuerySet[Offer]:
 def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
     cases = named_cases(user, {one.case_id for one in offers})
     customers = named_customers(user, {one.customer_id for one in offers if one.customer_id})
+    shows_costs = has_permission(user, OFFERS_VIEW_COST)
     return [
         OfferRow(
             id=one.pk,
@@ -66,6 +123,9 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
             issuer_id=newest.issuer_id,
             issuer_name=newest.issuer.full_name,
             basis=Basis(newest.basis),
+            net=the_only.net if the_only else None,
+            gross=the_only.gross if the_only else None,
+            profit=profit_shown(the_only) if the_only and shows_costs else None,
             version_number=newest.number,
             valid_until=newest.valid_until,
             created_at=one.created_at,
@@ -73,4 +133,10 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
         for one in offers
         # Sliced in memory, because the prefetch has already read all of them.
         for newest in list(one.versions.all())[:1]
+        for the_only in [_only_variant(newest)]
     ]
+
+
+def _only_variant(version: OfferVersion) -> OfferVariant | None:
+    """A comparison has no common sum, also with one variant."""
+    return version.variants.all()[0] if version.layout == Layout.SET else None

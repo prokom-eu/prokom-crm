@@ -1,13 +1,28 @@
 """Offers for tests. Companies, people and amounts are made up."""
 
+from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from apps.offers.application.commands import create_offer
+from apps.offers.application.commands import create_offer, edit_offer
+from apps.offers.application.dto import (
+    LineData,
+    LineShown,
+    OfferCard,
+    VariantData,
+    VersionData,
+)
+from apps.offers.application.queries import offer_card
+from apps.offers.domain.content import Layout, LineKind
+from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
+from core.permissions.models import AccessSwitch
+from core.permissions.switches import SwitchKind
 from tests.company import as_, boss
+from tests.goods import TODAY, pln
 from tests.work import led_by
 
 
@@ -22,3 +37,72 @@ def offer(
 ) -> Offer:
     """In a new case that this person leads; without anybody named, the owner of the company."""
     return offer_in(led_by(owner or boss(), line).pk, kind)
+
+
+def without_costs(user: StaffUser) -> StaffUser:
+    AccessSwitch.objects.create(user=user, kind=SwitchKind.PURCHASE_PRICES, enabled=False)
+    return user
+
+
+def typed(name: str = "Kamera ćwiczebna", price: str = "100.00", **fields: Any) -> LineData:
+    """A line that somebody has written by hand."""
+    wanted = {
+        "kind": LineKind.PRODUCT,
+        "unit": "szt.",
+        "vat_rate": "23",
+        "unit_price": pln(price),
+        **fields,
+    }
+    return LineData(name=name, **wanted)
+
+
+def copied(catalog_id: UUID, price: str = "150.00", **fields: Any) -> LineData:
+    """A product added from the catalog by one click."""
+    wanted = {"kind": LineKind.PRODUCT, "unit_price": pln(price), **fields}
+    return LineData(catalog_id=catalog_id, **wanted)
+
+
+def again(line: LineShown, **changes: Any) -> LineData:
+    """A line that the screen sends back, with what somebody has changed."""
+    wanted = {
+        "id": line.id,
+        "kind": line.kind,
+        "name": line.name,
+        "description": line.description,
+        "unit": line.unit,
+        "vat_rate": line.vat_rate,
+        "quantity": line.quantity or Decimal(1),
+        "unit_price": None if line.unit_price is None else pln(str(line.unit_price)),
+        "entered_as": line.entered_as or Basis.NET,
+        "discount_percent": line.discount_percent,
+        **changes,
+    }
+    return LineData(**wanted)
+
+
+def saying(*lines: LineData, **fields: Any) -> VersionData:
+    """One set with these lines."""
+    wanted = {
+        "layout": Layout.SET,
+        "basis": Basis.NET,
+        "issuer_id": boss().pk,
+        "valid_until": TODAY,
+        "variants": (VariantData(lines=lines),),
+        **fields,
+    }
+    return VersionData(**wanted)
+
+
+def write(user: StaffUser, known: Offer, content: VersionData) -> OfferCard:
+    """Saved from a fresh screen."""
+    known.refresh_from_db()
+    edit_offer(as_(user), offer_id=known.pk, version=known.version, content=content)
+    return card(user, known)
+
+
+def card(user: StaffUser, known: Offer) -> OfferCard:
+    return offer_card(user, known.pk, day=TODAY)
+
+
+def lines_of(shown: OfferCard) -> tuple[LineShown, ...]:
+    return tuple(line for variant in shown.content.variants for line in variant.lines)

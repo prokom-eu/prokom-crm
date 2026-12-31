@@ -116,7 +116,7 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 - Wartości 15 i 5 minut są w Ustawieniach.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` nie dostaje żadnego ostrzeżenia: zmieniając cenę w podglądzie, odczytałaby z niego dokładny zakup (`16`, S64).
 
 ### Dwie osoby nad jedną ofertą
 
@@ -165,8 +165,21 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 |---|---|---|
 | `offers.view` | oferty swoich linii | handlowiec |
 | `offers.edit` | zakładanie i przygotowanie ofert w sprawach swoich linii | handlowiec |
+| `offers.view_cost` | zakup, hurtownia, notatka wewnętrzna, ostrzeżenia, zysk, marża i narzut | handlowiec albo przełącznik „ceny zakupu” osoby |
 
 Czynności na ofertach robi tylko człowiek: każda ustala cenę albo mówi coś klientowi.
+
+### Pisanie oferty
+
+- Zapis obejmuje całą treść szkicu naraz i liczy sumy. Podgląd liczy tym samym kodem i niczego nie zapisuje. Ekran sam niczego nie liczy.
+- Zapis podaje `version` oferty z ekranu. Gdy ktoś zapisał wcześniej, drugi zapis jest odmową i nic nie nadpisuje.
+- Nowa pozycja z katalogu bierze nazwę, jednostkę, stawkę VAT, parametry, a usługa także opis i cenę z Cennika. To, co ktoś wpisał, ma pierwszeństwo. Od zapisu pozycja żyje sama: zmiana w katalogu jej nie rusza.
+- Koszt kopiuje się z katalogu zawsze, także gdy pozycję dodaje osoba bez prawa do kosztów: ona go nie widzi, a właściciel zna zysk. Nazwa hurtowni się nie kopiuje, wpisuje ją osoba z prawem. Zakup w innej walucie kopiuje się jako nieznany (`16`, S103).
+- Osoba bez `offers.view_cost` dostaje odpowiedź bez kosztów, ostrzeżeń i zysku, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
+- Klient oferty nie zmienia się sam, gdy ktoś zmieni klienta sprawy. Karta mówi o tym (`customer_changed`), a zapis przenosi ofertę na klienta sprawy tylko wtedy, gdy osoba wyraźnie to zaznaczy (`takes_customer_of_case`). Zapisuje wtedy treść, którą ma na ekranie, więc widzi wstęp przed zmianą. Połączone karty to nadal ten sam klient.
+- Ważność to najwyżej rok od dnia zapisu.
+- Ekran odsyła koszt przy każdym zapisie, więc ta sama kwota nie odświeża daty zakupu. Odświeża ją zaznaczenie „sprawdzone dziś” (`is_checked`) albo inna kwota.
+- Cena zakupu jest stara po `offers.fresh_cost_days` dniach (na start 30).
 
 ### Układy
 

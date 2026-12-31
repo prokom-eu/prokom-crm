@@ -107,6 +107,7 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
             "modules.manage",
             "offers.edit",
             "offers.view",
+            "offers.view_cost",
             "search.use",
             "settings.manage",
             "tasks.edit",
