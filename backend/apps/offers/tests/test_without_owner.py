@@ -7,6 +7,7 @@ from uuid import UUID
 
 import pytest
 import time_machine
+from structlog.testing import capture_logs
 
 from apps.offers.application import errors, schedule
 from apps.offers.application.commands import (
@@ -17,9 +18,10 @@ from apps.offers.application.commands import (
     remind_decision,
     send_unapproved,
     set_answer_due,
+    set_deputy,
     start_version,
 )
-from apps.offers.application.queries import sent_without_owner
+from apps.offers.application.queries import decided_by_deputies, sent_without_owner
 from apps.offers.application.schedule import remind_due
 from apps.offers.domain.approval import Decision, WithoutReason
 from apps.offers.domain.countdown import Step
@@ -52,7 +54,7 @@ from core.permissions.roles import Role
 from core.settings.application.commands import change_setting
 from tests.company import as_, boss, seller
 from tests.events import deliver_twice
-from tests.work import led_by
+from tests.work import closed, led_by
 
 pytestmark = pytest.mark.django_db
 TOLD = "offers.tell_sent_without_owner"
@@ -325,7 +327,7 @@ def test_deadline_comes_from_the_case_until_the_customer_has_an_answer() -> None
     write(boss(), waits, saying(typed(), valid_until=NOW.date() + timedelta(days=5)))
     ask_approval(as_(boss()), offer_id=waits.pk, version=2)
     approve_and_send(as_(boss()), offer_id=waits.pk, version=3)
-    type(case).objects.filter(pk=case.pk).update(answered_at=case.reported_at)
+    # The first promise of the case is still there: nobody has marked the case as answered.
     tomorrow = replace(as_(boss()), clock=FixedClock(NOW + timedelta(days=1)))
 
     start_version(tomorrow, offer_id=waits.pk, version=4)
@@ -333,6 +335,29 @@ def test_deadline_comes_from_the_case_until_the_customer_has_an_answer() -> None
     waits.refresh_from_db()
     # A new version is a new question.
     assert waits.answer_due_at == datetime.fromisoformat("2027-01-15T11:00:00+01:00")
+
+
+def test_offer_of_a_closed_case_waits_in_silence() -> None:
+    known = waiting()
+    Offer.objects.filter(pk=known.pk).update(case_id=closed(boss()).pk)
+
+    with capture_logs() as logged:
+        remind_due(clock_says(NOW + timedelta(hours=1)))
+
+    assert (due_events(), logged) == ([], [])
+    with pytest.raises(errors.OfferCaseClosedError):
+        remind_decision(clock_says(NOW + timedelta(hours=1)), offer_id=known.pk)
+
+
+def test_offer_sent_without_a_decision_is_not_a_decision_of_the_deputy() -> None:
+    """The owner reads about it on the list of those sent without them."""
+    piotr = second_owner()
+    set_deputy(as_(boss()), person_id=piotr.pk, last_day=NOW.date())
+
+    without_owner(sender=piotr)
+
+    assert decided_by_deputies(boss()) == []
+    assert len(sent_without_owner(boss())) == 1
 
 
 def test_team_sees_when_the_owner_has_opened_the_offer() -> None:

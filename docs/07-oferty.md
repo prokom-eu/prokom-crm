@@ -125,8 +125,8 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 | po terminie | przypomnienie co 30 minut pracy | oferta na górze ekranu Dziś, na czerwono |
 
 - Liczymy w godzinach pracy firmy, chyba że klient podał konkretną godzinę.
-- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, oraz przy nowej wersji, liczymy obietnicę linii od teraz. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
-- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz.
+- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, liczymy obietnicę linii od teraz. Przy nowej wersji zawsze od teraz, bo pierwsza obietnica dotyczyła pierwszej oferty. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
+- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz. O ofercie w zamkniętej sprawie nie przypomina.
 - Gdy przy wysłaniu do właściciela zostało mniej niż 15 minut, kroki, które minęły, łączą się w jedno powiadomienie.
 - Wartości 15 i 5 minut są w Ustawieniach (`offers.decision_soon_minutes`, `offers.decision_last_minutes`).
 - Kroki liczy `domain/countdown.py`, a `remind_due` w `application/schedule.py` zapisuje zdarzenie `offer.decision.due`. Uruchamianie co minutę czeka na wzór zadań według zegara (`16`, S107).

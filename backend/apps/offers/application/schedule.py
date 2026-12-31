@@ -10,7 +10,7 @@ import structlog
 from celery.exceptions import SoftTimeLimitExceeded
 
 from apps.offers.application.commands import remind_decision
-from apps.offers.application.errors import NothingToTellError
+from apps.offers.application.errors import NothingToTellError, OfferCaseClosedError
 from apps.offers.domain.states import OfferState, OfferStateError
 from apps.offers.models import Offer
 from core.actions.application.context import Context
@@ -27,8 +27,8 @@ def remind_due(ctx: Context) -> None:
     for offer_id in waiting.order_by("answer_due_at").values_list("pk", flat=True)[:_MOST_AT_ONCE]:
         try:
             remind_decision(ctx, offer_id=offer_id)
-        except NothingToTellError, OfferStateError:
-            # Not yet, or somebody has just decided.
+        except NothingToTellError, OfferStateError, OfferCaseClosedError:
+            # Not yet, or somebody has just decided, or nobody waits any more.
             continue
         except SoftTimeLimitExceeded:
             raise

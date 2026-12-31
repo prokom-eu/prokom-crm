@@ -51,14 +51,15 @@ from apps.offers.application.writing import (
     draft_of,
     locked_offer,
     move,
+    new_answer_due,
     new_offer,
     newest_version,
     offer_for_change,
     open_case,
-    promised_answer,
     ref,
     require_complete,
     require_in_force,
+    require_open_case,
     require_sent_once,
     save_change,
     save_content,
@@ -392,6 +393,7 @@ def remind_decision(ctx: Context, *, offer_id: UUID) -> None:
     """Each step once. After the deadline the offer still waits: nothing here sends it."""
     offer = locked_offer(ctx, offer_id)
     question = waiting_question(offer)
+    require_open_case(offer)
     reached = reached_step(offer, question, ctx.clock.now())
     if offer.answer_due_at is None or reached.order <= told_step(question).order:
         raise NothingToTellError
@@ -496,8 +498,8 @@ def start_version(ctx: Context, *, offer_id: UUID, version: int) -> None:
         created_at=now,
     )
     save_content(new, copied(old, new, day=today, same_customer=same_customer))
-    # The customer waits again.
-    offer.answer_due_at = promised_answer(OfferKind(offer.kind), case, now)
+    # The customer waits again. The promise of the case was about the first offer, so it is over.
+    offer.answer_due_at = new_answer_due(OfferKind(offer.kind), case.line, now)
     offer.answer_due_is_exact = False
     save_change(offer)
     _record(ctx, VERSION_ADDED.name, offer, version=new.number)
