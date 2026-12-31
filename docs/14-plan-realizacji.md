@@ -341,9 +341,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Szkic starszy niż 3 dni jest w zapytaniu dla właścicieli systemu.
 
 ### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #71, #73, #74)
 - **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `T-Zapis`), wejście z paska u góry („Nowa sprawa: …”), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
-- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`.
+- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`, przyciski w `frontend/src/features/shell/` i `command-bar/`, pozycja w menu w `backend/apps/capture/permissions.py`.
 - **Zależy od:** 1.7, 0.6.
 - **KA:**
   1. Od dotknięcia przycisku do zapisanego szkicu z tekstem: najwyżej 3 dotknięcia.
