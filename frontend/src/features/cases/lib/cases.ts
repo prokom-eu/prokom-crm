@@ -75,6 +75,7 @@ export function dueOf(row: CaseRow, now = new Date()): Due {
 }
 
 /** Do kogo należy sprawa na pierwszy rzut oka: klient, a bez niego sam temat. */
-export const nameOf = ({ customer, title }: CaseRow) => customer?.name ?? title;
+export const nameOf = ({ customer, title }: Pick<CaseRow, "customer" | "title">) =>
+  customer?.name ?? title;
 
 export const caseAddress = (id: string) => `/sprawy/${id}`;

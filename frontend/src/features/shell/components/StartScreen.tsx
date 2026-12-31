@@ -2,11 +2,13 @@
 
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
 import { ScreenTiles } from "@/features/menu/components/ScreenTiles";
 import { useMenu } from "@/features/menu/hooks/useMenu";
-import { moduleScreens, START } from "@/features/menu/lib/screens";
+import { homeOf, moduleScreens, START } from "@/features/menu/lib/screens";
 import { Button } from "@/shared/ui/Button";
 import { StateMessage } from "@/shared/ui/StateMessage";
 
@@ -14,11 +16,17 @@ import { texts } from "../texts";
 import { MenuFailed } from "./MenuFailed";
 import { ScreenHeading } from "./ScreenHeading";
 
-/** Ekran „Dziś” zastąpi go w kroku 1.9. Do tego czasu prowadzi do tego, co osoba już ma. */
+/** Kto ma ekran „Dziś”, idzie prosto do niego. Pozostałych start prowadzi do ich ekranów. */
 export function StartScreen() {
   const { data: me } = useMe();
   const { data: menu } = useMenu();
+  const router = useRouter();
+  const home = homeOf(menu).path;
+  useEffect(() => {
+    if (home !== START.path) router.replace(home);
+  }, [router, home]);
   const screens = moduleScreens(menu).filter(({ path }) => path !== START.path);
+  if (home !== START.path) return null;
   return (
     <main className="flex flex-col gap-5 px-4 py-5 tablet:px-5">
       <ScreenHeading

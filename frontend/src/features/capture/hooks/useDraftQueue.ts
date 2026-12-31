@@ -13,7 +13,10 @@ const TRY_EVERY = 60_000;
 /** Lista na ekranie dostaje nowy szkic, ale samo wysyłanie w tle nie udaje pracy człowieka. */
 async function showSent(client: QueryClient, asking: Asking) {
   const { drafts: queryKey } = queryKeys;
-  if (!asking.isInBackground) return client.invalidateQueries({ queryKey });
+  if (!asking.isInBackground) {
+    void client.invalidateQueries({ queryKey: queryKeys.day });
+    return client.invalidateQueries({ queryKey });
+  }
   await client.invalidateQueries({ queryKey, refetchType: "none" });
   const shown = client.getQueryCache().find({ queryKey, type: "active" });
   if (!shown) return;

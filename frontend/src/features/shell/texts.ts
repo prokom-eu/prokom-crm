@@ -14,7 +14,7 @@ export const texts = {
     retry: "Wczytaj ponownie",
     empty: "Nie masz jeszcze włączonych modułów. Pojawią się tu same, gdy właściciel je włączy.",
   },
-  phone: { title: "Skróty", start: "Start", more: "Więcej" },
+  phone: { title: "Skróty", more: "Więcej" },
   shortcuts: "Najczęstsze ekrany",
   account: "Moje konto",
   appearance: "Wygląd",

@@ -8,14 +8,17 @@ import { useToast } from "@/shared/ui/Toast";
 import { type CaseRow, changeStage, type GateRule } from "../api";
 import { texts } from "../texts";
 
+/** Tyle o sprawie wystarczy, żeby zmienić jej etap. */
+export type Movable = Pick<CaseRow, "id" | "version" | "stage_id" | "customer" | "title">;
+
 export interface Move {
-  row: CaseRow;
+  row: Movable;
   stage: { id: string; name: string };
   confirmed: GateRule[];
 }
 /** Otwarte okno zmiany etapu. `refused`: poprzednia próba i dlaczego się nie udała. */
 export interface Asked {
-  row: CaseRow;
+  row: Movable;
   refused?: Move & { error: Error };
 }
 const MOVING = [...queryKeys.cases, "move"];
@@ -51,6 +54,6 @@ export function useMove() {
       return move ? { ...row, stage_id: move.stage.id } : row;
     });
   /** Nowa wersja sprawy przyjdzie dopiero po zapisie, więc do tego czasu karty nie wolno ruszyć. */
-  const isMoving = ({ id }: CaseRow) => moving.some(({ row }) => row.id === id);
+  const isMoving = ({ id }: Pick<Movable, "id">) => moving.some(({ row }) => row.id === id);
   return { asked, ask: setAsked, move: mutate, isMoving, placed };
 }

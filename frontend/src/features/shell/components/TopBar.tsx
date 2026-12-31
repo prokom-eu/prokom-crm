@@ -8,7 +8,7 @@ import { useCapture } from "@/features/capture/components/CaptureProvider";
 import { texts as capture } from "@/features/capture/texts";
 import { CommandBar } from "@/features/command-bar/components/CommandBar";
 import { useMenu } from "@/features/menu/hooks/useMenu";
-import { isAt, moduleScreens, START } from "@/features/menu/lib/screens";
+import { homeOf, isAt, moduleScreens } from "@/features/menu/lib/screens";
 import { Logo } from "@/shared/ui/Logo";
 
 import { texts } from "../texts";
@@ -84,7 +84,7 @@ function Shortcuts() {
   const pathname = usePathname();
   const { data: menu } = useMenu();
   const screens = moduleScreens(menu)
-    .filter(({ path }) => path !== START.path)
+    .filter(({ path }) => path !== homeOf(menu).path)
     .slice(0, SHORTCUTS);
   if (screens.length === 0) return null;
   return (

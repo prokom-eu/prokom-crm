@@ -13,6 +13,10 @@ export const queryKeys = {
   caseSearch: (asked: object) => ["cases", "search", asked],
   /** Wszystko z katalogu naraz. */
   catalog: ["catalog"],
+  /** Kolejka dnia zmienia się razem ze sprawami i zadaniami. */
+  day: ["cases", "day"],
+  dayOf: (whose: string) => ["cases", "day", whose],
+  dayPeople: ["day-people"],
   customer: (id: string) => ["customers", "card", id],
   /** Wszystko o klientach naraz. */
   customers: ["customers"],
