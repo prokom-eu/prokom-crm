@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { problemsOn } from "./support/accessibility";
 import { inDays } from "./support/case";
 import { madeUpNip } from "./support/customer";
+import { finishOf } from "./support/draft";
 import { brokenNumbers, overflowing } from "./support/layout";
 import { logIn, personWithPhone } from "./support/person";
 
@@ -29,7 +30,7 @@ test("szkic staje się sprawą z nowym klientem bez przepisywania danych", async
   const nip = madeUpNip();
   const text = `Kamery na parking dla NIP ${nip}`;
   await capture(page, text);
-  await card(page, text).getByRole("button", { name: "Dokończ" }).click();
+  await (await finishOf(card(page, text))).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("O co chodzi")).toHaveValue(text);
   await dialog.getByRole("radio", { name: "Biznes", exact: true }).click();
@@ -59,7 +60,7 @@ test("szkic staje się zadaniem, a pomyłkę odrzuca się z powodem", async ({ p
   await page.getByRole("dialog").getByRole("button", { name: "Odrzuć" }).click();
   await expect(card(page, "asdf")).toBeHidden();
 
-  await card(page, "Oddzwonić").getByRole("button", { name: "Dokończ" }).click();
+  await (await finishOf(card(page, "Oddzwonić"))).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "Zadanie" }).click();
   await dialog.getByLabel("Do kiedy").fill(inDays(1));
