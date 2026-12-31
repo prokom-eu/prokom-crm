@@ -1,12 +1,25 @@
-"""Cases for tests of the apps that work on them (why here: `tests/company.py`)."""
+"""Cases, tasks and drafts for tests of the apps that work on them (why: `tests/company.py`)."""
 
 from datetime import datetime
 from uuid import UUID
 
+from apps.capture.tests.builders import draft_of
 from apps.cases.models import Case
-from apps.cases.tests.builders import closed, led_by, new_case, start_data, won
+from apps.cases.tests.builders import closed, led_by, new_case, new_fault, start_data, won
+from apps.tasks.tests.builders import promise_of, task_for
 
-__all__ = ["all_cases", "closed", "led_by", "new_case", "start_data", "won"]
+__all__ = [
+    "all_cases",
+    "closed",
+    "draft_of",
+    "led_by",
+    "new_case",
+    "new_fault",
+    "promise_of",
+    "start_data",
+    "task_for",
+    "won",
+]
 
 
 def all_cases() -> list[tuple[UUID | None, datetime, UUID | None]]:

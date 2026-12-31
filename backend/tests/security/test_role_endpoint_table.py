@@ -17,6 +17,7 @@ from apps.catalog.tests.builders import catalog_with_everything
 from apps.customers.tests.builders import customer_with_everything
 from apps.tasks.permissions import MODULE as TASKS
 from apps.tasks.tests.builders import work_with_everything
+from apps.today.permissions import MODULE as TODAY
 from core.api.public_endpoints import MACHINE_ENDPOINTS
 from core.auth.models import Passkey, StaffUser
 from core.auth.tests.browser import Browser, enrolled_phone
@@ -77,6 +78,10 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/catalog/bundles"): AT_THE_DESK,
     ("POST", "api/v1/catalog/bundles"): SELLERS,
     ("PUT", "api/v1/catalog/bundles/<uuid:pk>"): SELLERS,
+    ("GET", "api/v1/today"): SELLERS,
+    ("GET", "api/v1/today/people"): {Role.OWNER.value},
+    ("GET", "api/v1/today/company"): {Role.OWNER.value},
+    ("GET", "api/v1/today/people/<uuid:pk>"): {Role.OWNER.value},
     ("GET", "api/v1/drafts"): SELLERS,
     ("POST", "api/v1/drafts"): SELLERS,
     ("GET", "api/v1/drafts/holders"): SELLERS,
@@ -191,6 +196,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     modules.register(CASES)
     modules.register(TASKS)
     modules.register(CAPTURE)
+    modules.register(TODAY)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -219,6 +225,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         case_with_everything(user, passkey.pk)
         work_with_everything(user, passkey.pk)
         draft_with_everything(user, passkey.pk)
+        StaffUser.objects.create(pk=passkey.pk, email="dzien@example.test", role=Role.OWNER)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value

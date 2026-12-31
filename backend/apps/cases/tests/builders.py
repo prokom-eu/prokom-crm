@@ -57,6 +57,15 @@ def led_by(owner: StaffUser, line: BusinessLine = BusinessLine.BUSINESS, **data:
     return Case.objects.get(pk=added)
 
 
+def new_fault(**data: Any) -> Case:
+    """Something does not work. Its stages are not decided yet, so a test needs its own."""
+    line, kind = BusinessLine.BUSINESS, CaseKind.REQUEST
+    pipeline = Pipeline.objects.create(line=line, kind=kind, name="Zgłoszenia")
+    Stage.objects.create(pipeline=pipeline, position=1, name="nowe")
+    added: UUID = create_case(as_(boss()), line=line, kind=kind, case=replace(ASKED, **data))
+    return Case.objects.get(pk=added)
+
+
 def stage(name: str, line: BusinessLine = BusinessLine.BUSINESS) -> Stage:
     return Stage.objects.get(name=name, pipeline__line=line)
 

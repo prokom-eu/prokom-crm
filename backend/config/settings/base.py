@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "core.files",
     "core.feedback",
     "core.search",
+    # why: the first one, because the menu lists screens in the order of the apps.
+    "apps.today",
     "apps.bridge",
     "apps.customers",
     "apps.catalog",
@@ -169,5 +171,6 @@ SPECTACULAR_SETTINGS = {
         "CustomerState": "apps.customers.domain.cards.CustomerState",
         "PriceSource": "apps.catalog.domain.kinds.PriceSource",
         "DraftMissing": "apps.capture.domain.draft.Missing",
+        "DayItemKind": "apps.today.application.dto.ItemKind",
     },
 }

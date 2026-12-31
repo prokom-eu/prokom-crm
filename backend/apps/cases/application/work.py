@@ -5,9 +5,10 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from apps.cases.models import Case
-from apps.cases.permissions import CASES_VIEW
+from apps.cases.permissions import CASES_VIEW, MODULE
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
+from core.modules.application.queries import is_on
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError, visible
 
@@ -32,7 +33,7 @@ class NamedCase:
 
 def named_cases(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, NamedCase]:
     """Only those that this person may see."""
-    if not has_permission(user, CASES_VIEW):
+    if not is_on(MODULE.code, user) or not has_permission(user, CASES_VIEW):
         return {}
     cases = visible(user, Case.objects.filter(pk__in=ids))
     return {one.pk: NamedCase(one.pk, one.number, one.title, one.customer_id) for one in cases}

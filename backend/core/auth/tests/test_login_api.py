@@ -108,6 +108,8 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
             "settings.manage",
             "tasks.edit",
             "tasks.view",
+            "today.oversee",
+            "today.view",
         ],
         "lines": [],
     }
