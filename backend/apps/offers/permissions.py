@@ -16,6 +16,7 @@ OFFERS_EDIT = "offers.edit"
 OFFERS_VIEW_COST = "offers.view_cost"
 OFFERS_SEND = "offers.send"
 OFFERS_APPROVE = "offers.approve"
+OFFERS_SEND_UNAPPROVED = "offers.send_unapproved"
 # The screen comes in step 1.17, and a place in the menu with it.
 MODULE = Module("offers", "Oferty", on_from_start=True)
 PERMISSIONS = (
@@ -24,6 +25,8 @@ PERMISSIONS = (
     Permission(OFFERS_SEND, "Wysłanie oferty", {Role.SALES}),
     # Only the owner of the company; a deputy gets it for some days (`deputies.py`).
     Permission(OFFERS_APPROVE, "Zatwierdzanie ofert", set()),
+    # Whom else it concerns is an open question (docs/16, K22).
+    Permission(OFFERS_SEND_UNAPPROVED, "Wysłanie oferty bez szefa", set()),
     # The same switch as for costs in the catalog, so one person has one switch.
     Permission(OFFERS_VIEW_COST, "Ceny zakupu", {Role.SALES}, switch=SwitchKind.PURCHASE_PRICES),
 )

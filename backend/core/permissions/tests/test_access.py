@@ -59,6 +59,7 @@ def person(role: Role) -> StaffUser:
                 "offers.approve",
                 "offers.edit",
                 "offers.send",
+                "offers.send_unapproved",
                 "offers.view",
                 "offers.view_cost",
                 "customers.export",

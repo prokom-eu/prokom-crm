@@ -2,19 +2,21 @@
 
 import inspect
 from collections.abc import Callable
+from datetime import timedelta
 from uuid import UUID
 
 import pytest
 
 from apps.offers.application import commands, queries
 from apps.offers.application.dto import OfferFilters
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
 from apps.offers.tests.builders import offer, saying, sent, typed
 from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
-from core.auth.tests.builders import staff
+from core.auth.tests.builders import NOW, staff
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.permissions.application.access import AccessDeniedError
@@ -34,8 +36,11 @@ QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "version_card": lambda user, pk: queries.version_card(user, pk, 1, day=TODAY),
     "deputies": lambda user, _pk: queries.deputies(user, day=TODAY),
     "decided_by_deputies": lambda user, _pk: queries.decided_by_deputies(user),
+    "sent_without_owner": lambda user, _pk: queries.sent_without_owner(user),
     "preview": lambda user, pk: queries.preview(user, pk, saying(typed()), day=TODAY),
 }
+
+OF_NO_OFFER = {"offer_list", "deputies", "decided_by_deputies", "sent_without_owner"}
 
 
 def outsider() -> StaffUser:
@@ -46,7 +51,7 @@ def test_offer_of_another_line_cannot_be_read() -> None:
     foreign, person = offer(), outsider()
 
     for pk in (foreign.pk, new_id()):
-        for name in QUERIES.keys() - {"offer_list", "deputies", "decided_by_deputies"}:
+        for name in QUERIES.keys() - OF_NO_OFFER:
             with pytest.raises(RecordDeniedError):
                 QUERIES[name](person, pk)
     assert queries.offer_list(person, OfferFilters()).rows == ()
@@ -105,6 +110,17 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, version=3
     ),
     "offers.return": lambda ctx, pk: commands.return_offer(ctx, offer_id=pk, version=3, note="Źle"),
+    "offers.send_unapproved": lambda ctx, pk: commands.send_unapproved(
+        ctx, offer_id=pk, version=3, reason=WithoutReason.NO_ANSWER
+    ),
+    "offers.note_unapproved_seen": lambda ctx, pk: commands.note_unapproved_seen(
+        ctx, offer_id=pk, number=1
+    ),
+    "offers.note_opening": lambda ctx, pk: commands.note_opening(ctx, offer_id=pk),
+    "offers.set_answer_due": lambda ctx, pk: commands.set_answer_due(
+        ctx, offer_id=pk, answer_due_at=NOW + timedelta(hours=1)
+    ),
+    "offers.remind_decision": lambda ctx, pk: commands.remind_decision(ctx, offer_id=pk),
     "offers.copy": lambda ctx, pk: commands.copy_offer(
         ctx, offer_id=pk, case_id=new_case(SHOPS).pk
     ),
@@ -118,6 +134,10 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
 }
 
 
+# The owner of the company sees every line, and nobody else has these rights.
+ONLY_OWNER = {"offers.send_unapproved", "offers.note_unapproved_seen"}
+
+
 @pytest.mark.parametrize("name", CHANGES)
 def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
     foreign, person = sent(), outsider()
@@ -125,7 +145,7 @@ def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
     commands.set_deputy(as_(boss()), person_id=person.pk, last_day=TODAY)
 
     for pk in (foreign.pk, new_id()):
-        with pytest.raises(RecordDeniedError):
+        with pytest.raises(AccessDeniedError if name in ONLY_OWNER else RecordDeniedError):
             CHANGES[name](as_(person), pk)
 
     foreign.refresh_from_db()
@@ -160,12 +180,15 @@ def test_customer_of_another_line_has_no_name_on_the_offer() -> None:
     assert queries.offer_row(anna, known.pk).customer is None
 
 
-def test_only_expiring_is_open_to_a_machine() -> None:
+def test_only_expiring_and_reminding_are_open_to_a_machine() -> None:
     """Every other one sets a price or speaks to the customer (docs/05 §4).
 
-    An expired offer only says what the calendar says already.
+    These two only say what the clock says already.
     """
     of_offers = [one.info for one in registry if one.info.name.startswith("offers.")]
 
     assert of_offers
-    assert {info.name for info in of_offers if not info.human_only} == {"offers.expire"}
+    assert {info.name for info in of_offers if not info.human_only} == {
+        "offers.expire",
+        "offers.remind_decision",
+    }

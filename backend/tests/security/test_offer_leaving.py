@@ -16,7 +16,17 @@ from apps.offers.domain.approval import WayOut
 from apps.offers.domain.states import OfferKind, OfferState
 from apps.offers.models import Offer, OfferVersion
 from apps.offers.tests.api import Panel
-from apps.offers.tests.builders import approved, offer, saying, sent, typed, waiting, write, written
+from apps.offers.tests.builders import (
+    approved,
+    offer,
+    saying,
+    sent,
+    typed,
+    waiting,
+    without_owner,
+    write,
+    written,
+)
 from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import registry
 from core.auth.models import StaffUser
@@ -81,6 +91,16 @@ def test_approval_of_one_version_says_nothing_about_the_next(way: WayOut) -> Non
         require_ready_for_customer(known.versions.get(number=2), way)
 
 
+@pytest.mark.parametrize("way", WayOut)
+def test_version_sent_without_the_owner_is_open_and_the_next_one_is_not(way: WayOut) -> None:
+    known = without_owner()
+    start_version(as_(boss()), offer_id=known.pk, version=4)
+
+    require_ready_for_customer(known.versions.get(number=1), way)
+    with pytest.raises(errors.OfferNotApprovedError):
+        require_ready_for_customer(known.versions.get(number=2), way)
+
+
 @pytest.mark.parametrize("prepared", [written, waiting])
 def test_seller_gets_a_refusal_from_the_api(prepared: object) -> None:
     known = prepared()  # type: ignore[operator]  # why: one of two builders
@@ -118,6 +138,7 @@ def test_only_one_place_marks_a_version_as_sent() -> None:
 
 
 def _writes_sent_at(function: ast.FunctionDef) -> bool:
+    others = {"VersionShown", "UnapprovedShown", "UnapprovedSend.objects.create"}
     return any(
         (
             isinstance(one, ast.Attribute)
@@ -125,9 +146,9 @@ def _writes_sent_at(function: ast.FunctionDef) -> bool:
             and isinstance(one.ctx, ast.Store)
         )
         or (
-            isinstance(one, ast.keyword)
-            and one.arg == "sent_at"
-            and function.name != "version_shown"
+            isinstance(one, ast.Call)
+            and ast.unparse(one.func) not in others
+            and any(given.arg == "sent_at" for given in one.keywords)
         )
         for one in ast.walk(function)
     )
@@ -186,11 +207,16 @@ def test_deputy_does_not_send_without_a_decision_of_its_own() -> None:
 def test_no_machine_decides_or_sends() -> None:
     machine = Context(
         actor=Actor.automated("offers.nightly"),
-        granted={"offers.edit", "offers.approve", "offers.send"},
+        granted={"offers.edit", "offers.approve", "offers.send", "offers.send_unapproved"},
         clock=as_(boss()).clock,
     )
     known = waiting()
 
-    for name in ("offers.approve", "offers.approve_and_send", "offers.mark_sent"):
+    for name in (
+        "offers.approve",
+        "offers.approve_and_send",
+        "offers.mark_sent",
+        "offers.send_unapproved",
+    ):
         with pytest.raises(HumanOnlyError):
             registry.get(name)(machine, offer_id=known.pk, version=3)

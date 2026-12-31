@@ -12,6 +12,7 @@ from apps.offers.application.commands import (
     create_offer,
     edit_offer,
     mark_sent,
+    send_unapproved,
 )
 from apps.offers.application.content import counted
 from apps.offers.application.dto import (
@@ -23,6 +24,7 @@ from apps.offers.application.dto import (
 )
 from apps.offers.application.queries import offer_card
 from apps.offers.application.writing import save_content
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind
@@ -154,6 +156,16 @@ def waiting(owner: StaffUser | None = None, *lines: LineData, **fields: Any) -> 
 def approved(owner: StaffUser | None = None, *lines: LineData, **fields: Any) -> Offer:
     known = waiting(owner, *lines, **fields)
     approve_offer(as_(boss()), offer_id=known.pk, version=3)
+    known.refresh_from_db()
+    return known
+
+
+def without_owner(owner: StaffUser | None = None, sender: StaffUser | None = None) -> Offer:
+    """At the customer, though nobody has approved it; the fourth save."""
+    known = waiting(owner)
+    send_unapproved(
+        as_(sender or boss()), offer_id=known.pk, version=3, reason=WithoutReason.NO_ANSWER
+    )
     known.refresh_from_db()
     return known
 

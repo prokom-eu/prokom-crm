@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 from uuid import UUID
 
@@ -16,6 +16,8 @@ from apps.offers.application.dto import (
     OfferFilters,
     OfferPage,
     OfferRow,
+    SentWithoutOwner,
+    UnapprovedShown,
     VersionData,
     VersionShown,
 )
@@ -24,13 +26,21 @@ from apps.offers.application.shown import (
     approval_shown,
     profit_shown,
     sender_of,
+    unapproved_shown,
     version_shown,
 )
 from apps.offers.application.writing import customer_changed, draft_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Approval, Offer, OfferLine, OfferVariant, OfferVersion
+from apps.offers.models import (
+    Approval,
+    Offer,
+    OfferLine,
+    OfferVariant,
+    OfferVersion,
+    UnapprovedSend,
+)
 from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT, OFFERS_VIEW, OFFERS_VIEW_COST
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
@@ -68,6 +78,7 @@ def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
         rejected_because=offer.rejected_because,
         customer_changed=case is not None and customer_changed(offer, case.customer_id),
         approval=_last_question(offer, row.version_number),
+        unapproved=_without_owner(offer, row.version_number),
         may_approve=may_approve(user, day),
     )
 
@@ -121,9 +132,7 @@ def decided_by_deputies(user: StaffUser) -> list[DeputyDecision]:
     """What the owner reads after coming back, the newest first."""
     require_permission(user, OFFERS_APPROVE)
     found = _with_people(Approval.objects.filter(as_deputy=True)).order_by("-decided_at")[:PAGE]
-    wanted = {one.version.offer_id for one in found}
-    offers = visible(user, _with_versions()).filter(pk__in=wanted)
-    rows = {one.id: one for one in _rows(user, list(offers))}
+    rows = _rows_of(user, {one.version.offer_id for one in found})
     return [
         DeputyDecision(rows[one.version.offer_id], approval_shown(one))
         for one in found
@@ -131,8 +140,34 @@ def decided_by_deputies(user: StaffUser) -> list[DeputyDecision]:
     ]
 
 
+def sent_without_owner(user: StaffUser) -> list[SentWithoutOwner]:
+    """Those that nobody has marked as seen, the newest first."""
+    require_permission(user, OFFERS_APPROVE)
+    unseen = _unapproved().filter(seen_at=None).order_by("-sent_at")[:PAGE]
+    rows = _rows_of(user, {one.version.offer_id for one in unseen})
+    return [
+        SentWithoutOwner(rows[one.version.offer_id], unapproved_shown(one))
+        for one in unseen
+        if one.version.offer_id in rows
+    ]
+
+
+def _rows_of(user: StaffUser, wanted: Collection[UUID]) -> dict[UUID, OfferRow]:
+    offers = visible(user, _with_versions()).filter(pk__in=wanted)
+    return {one.id: one for one in _rows(user, list(offers))}
+
+
+def _unapproved() -> QuerySet[UnapprovedSend]:
+    return UnapprovedSend.objects.select_related("version", "sent_by", "seen_by")
+
+
+def _without_owner(offer: Offer, number: int) -> UnapprovedShown | None:
+    found = _unapproved().filter(version__offer=offer, version__number=number).first()
+    return unapproved_shown(found) if found else None
+
+
 def _with_people(approvals: QuerySet[Approval]) -> QuerySet[Approval]:
-    return approvals.select_related("version", "asked_by", "decided_by", "undone_by")
+    return approvals.select_related("version", "asked_by", "decided_by", "opened_by", "undone_by")
 
 
 def _last_question(offer: Offer, number: int) -> ApprovalShown | None:
@@ -195,6 +230,8 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
             profit=profit_shown(the_only) if the_only and shows_costs else None,
             version_number=newest.number,
             valid_until=newest.valid_until,
+            answer_due_at=one.answer_due_at,
+            answer_due_is_exact=one.answer_due_is_exact,
             created_at=one.created_at,
         )
         for one in offers

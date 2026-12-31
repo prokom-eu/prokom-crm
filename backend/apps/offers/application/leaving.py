@@ -9,7 +9,7 @@ from django.db.models import QuerySet
 from apps.offers.application.errors import OfferNotApprovedError
 from apps.offers.domain.approval import Decision, WayOut
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Approval, OfferVersion
+from apps.offers.models import Approval, OfferVersion, UnapprovedSend
 
 
 def approvals_in_force(version: OfferVersion) -> QuerySet[Approval]:
@@ -17,7 +17,12 @@ def approvals_in_force(version: OfferVersion) -> QuerySet[Approval]:
 
 
 def require_ready_for_customer(version: OfferVersion, way: WayOut) -> None:
-    """Refuses unless somebody has agreed to exactly this version."""
+    """Refuses unless somebody has agreed to exactly this version.
+
+    The one exception leaves a record of its own: sent without the owner, with a reason.
+    """
     if version.offer.kind == OfferKind.QUICK or approvals_in_force(version).exists():
+        return
+    if UnapprovedSend.objects.filter(version=version).exists():
         return
     raise OfferNotApprovedError(way=way)

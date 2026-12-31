@@ -105,6 +105,9 @@ Gdy właściciel nie odpowiada, a klient czeka, osoba z prawem `offers.send_unap
 - Powód jest obowiązkowy: „Szef w trasie”, „Nie odbiera”, „Klient czeka”, „Ustalone telefonicznie” albo własny tekst.
 - Właściciel dostaje w tej samej chwili powiadomienie z ofertą, powodem i godziną. Oferta zostaje na liście „Wysłane bez Ciebie”, dopóki nie oznaczy jej jako widzianej.
 - Wpis w dzienniku jest trwały. To osobny rodzaj decyzji, a nie zatwierdzenie.
+- Drogą „bez szefa” wychodzi tylko oferta, która czeka na decyzję. Czekające pytanie dostaje decyzję `BYPASSED`, a wysłanie osobny wpis `UnapprovedSend`.
+- Powiadomienie podaje numer, osobę, godzinę i powód z listy. Własne słowa zostają przy ofercie, bo mogą nazywać klienta.
+- Z listy „Wysłane bez Ciebie” zdejmuje ofertę osoba z prawem `offers.approve`, ale nigdy ta, która ją wysłała.
 - Prawo działa w każdej chwili. Pięć minut przed terminem system sam proponuje ten krok.
 - **System nigdy nie wysyła sam.** Właściciel może właśnie poprawiać cenę, a błędnej oferty nie da się cofnąć ze skrzynki klienta.
 
@@ -121,8 +124,11 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 | po terminie | przypomnienie co 30 minut pracy | oferta na górze ekranu Dziś, na czerwono |
 
 - Liczymy w godzinach pracy firmy, chyba że klient podał konkretną godzinę.
+- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, oraz przy nowej wersji, liczymy obietnicę linii od teraz. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
+- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz.
 - Gdy przy wysłaniu do właściciela zostało mniej niż 15 minut, kroki, które minęły, łączą się w jedno powiadomienie.
-- Wartości 15 i 5 minut są w Ustawieniach.
+- Wartości 15 i 5 minut są w Ustawieniach (`offers.decision_soon_minutes`, `offers.decision_last_minutes`).
+- Kroki liczy `domain/countdown.py`, a `remind_due` w `application/schedule.py` zapisuje zdarzenie `offer.decision.due`. Uruchamianie co minutę czeka na wzór zadań według zegara (`16`, S107).
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
 Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` widzi te ostrzeżenia bez kwot i tylko wtedy, gdy oferta jest u właściciela albo już zatwierdzona. Przy pisaniu i w podglądzie nie dostaje ich wcale: zmieniając cenę, odczytałaby z nich dokładny zakup (`16`, S64).
@@ -183,9 +189,10 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 | `offers.edit` | zakładanie i przygotowanie ofert w sprawach swoich linii | handlowiec |
 | `offers.send` | oznaczenie oferty jako wysłanej | handlowiec |
 | `offers.approve` | zatwierdzanie ofert i wskazanie zastępcy | tylko właściciel systemu; zastępca w dniach zastępstwa |
+| `offers.send_unapproved` | wysłanie czekającej oferty bez szefa, z powodem | tylko właściciel systemu, do decyzji (`16`, K22) |
 | `offers.view_cost` | zakup, hurtownia, notatka wewnętrzna, ostrzeżenia, zysk, marża i narzut | handlowiec albo przełącznik „ceny zakupu” osoby |
 
-Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią coś klientowi. Wyjątkiem jest oznaczenie wygasłej: mówi tylko to, co wynika z kalendarza.
+Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią coś klientowi. Wyjątkiem jest oznaczenie wygasłej i przypomnienie o decyzji: mówią tylko to, co wynika z zegara.
 
 ### Pisanie oferty
 

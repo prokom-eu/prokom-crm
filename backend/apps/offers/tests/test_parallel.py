@@ -9,13 +9,17 @@ from apps.offers.application.commands import (
     create_offer,
     edit_offer,
     reject_offer,
+    send_unapproved,
     withdraw_approval,
 )
 from apps.offers.application.errors import OfferChangedError
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferLine
+from apps.offers.models import Approval, Offer, OfferLine, UnapprovedSend
 from apps.offers.tests.builders import offer, saying, sent, typed, waiting
+from core.auth.tests.builders import staff
 from core.events.models import Event
+from core.permissions.roles import Role
 from tests.company import as_, boss
 from tests.parallel import at_the_same_moment
 from tests.work import new_case, why_won
@@ -83,3 +87,21 @@ def test_owner_decides_and_the_team_takes_back_at_once_and_one_wins() -> None:
     is_out = results[0] is None
     assert known.state == ("SENT" if is_out else "DRAFT")
     assert Event.objects.filter(type="offer.version.sent").count() == is_out
+
+
+def test_owner_decides_and_somebody_sends_without_them_at_once_and_it_goes_out_once() -> None:
+    """KA 7 of step 1.15."""
+    owner, other, known = boss(), staff("drugi@example.test", role=Role.OWNER), waiting()
+
+    results = at_the_same_moment(
+        lambda: approve_and_send(as_(owner), offer_id=known.pk, version=3),
+        lambda: send_unapproved(
+            as_(other), offer_id=known.pk, version=3, reason=WithoutReason.CUSTOMER_WAITS
+        ),
+    )
+
+    assert [isinstance(one, OfferChangedError) for one in results].count(True) == 1
+    assert Event.objects.filter(type="offer.version.sent").count() == 1
+    is_without = results[1] is None
+    assert UnapprovedSend.objects.count() == is_without
+    assert Approval.objects.get().decision == ("BYPASSED" if is_without else "APPROVED")

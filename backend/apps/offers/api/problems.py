@@ -35,6 +35,16 @@ _PROBLEMS = {
         409, "Sprawa ma teraz innego klienta niż ta oferta. Przygotuj ofertę dla niego."
     ),
     errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
+    errors.OfferReasonMissingError: ProblemType(400, "Napisz, dlaczego wysyłasz bez szefa."),
+    errors.OfferAnswerDueError: ProblemType(
+        400, "Podaj godzinę, która dopiero będzie, najwyżej za 90 dni."
+    ),
+    errors.OfferAlreadyOpenedError: ProblemType(409, "Szef już otworzył tę ofertę."),
+    errors.UnapprovedSeenError: ProblemType(409, "Tej oferty nie ma już na liście."),
+    errors.OwnUnapprovedError: ProblemType(
+        409, "Tę ofertę wysłałeś bez szefa, więc oznacza ją ktoś inny."
+    ),
+    errors.NothingToTellError: ProblemType(409, "Nie ma o czym przypomnieć."),
     errors.DeputyError: ProblemType(400, "Ta osoba nie może zatwierdzać ofert w zastępstwie."),
     errors.DeputyDaysError: ProblemType(400, "Zastępstwo trwa najwyżej 60 dni, licząc od dziś."),
     errors.DeputyMissingError: ProblemType(409, "Tego zastępstwa już nie ma."),

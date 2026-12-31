@@ -91,3 +91,27 @@ class OfferStillValidError(DomainError, code="offer_still_valid"):
 
 class OfferVariantMissingError(DomainError, code="offer_variant_missing"):
     """Nobody said which of the compared variants the customer takes."""
+
+
+class NothingToTellError(DomainError, code="offer_nothing_to_tell"):
+    """No new step of the countdown has come."""
+
+
+class OfferAlreadyOpenedError(DomainError, code="offer_already_opened"):
+    """Only the first time counts."""
+
+
+class OfferReasonMissingError(DomainError, code="offer_reason_missing"):
+    """Another reason than those on the list needs words."""
+
+
+class OfferAnswerDueError(DomainError, code="offer_answer_due"):
+    """The customer waits until some moment ahead, and not longer than for three months."""
+
+
+class UnapprovedSeenError(DomainError, code="offer_unapproved_seen"):
+    """Nothing to mark: it went out with an approval, or somebody has already seen it."""
+
+
+class OwnUnapprovedError(DomainError, code="offer_unapproved_own"):
+    """Whoever has sent an offer without the owner does not take it off the list of the owner."""

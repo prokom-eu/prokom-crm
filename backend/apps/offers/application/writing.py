@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.db.models import Exists, OuterRef, Prefetch
 
+from apps.cases.application.answer_time import answer_by
 from apps.cases.application.commands import close_case
 from apps.cases.application.errors import InvalidOutcomeReasonError
 from apps.cases.application.queries import case_card, reasons
@@ -99,6 +100,7 @@ def new_offer(ctx: Context, case: CaseForWork, kind: OfferKind) -> tuple[Offer, 
         case_id=case.id,
         customer_id=case.customer_id,
         line=case.line,
+        answer_due_at=promised_answer(kind, case, now),
         created_by=person,
         created_at=now,
     )
@@ -111,6 +113,13 @@ def new_offer(ctx: Context, case: CaseForWork, kind: OfferKind) -> tuple[Offer, 
         created_at=now,
     )
     return offer, first
+
+
+def promised_answer(kind: OfferKind, case: CaseForWork, now: datetime) -> datetime | None:
+    """A quick offer is given at once. Later ones of a case get the time of a new question."""
+    if kind == OfferKind.QUICK:
+        return None
+    return case.answer_by or answer_by(case.line, now)
 
 
 def newest_version(offer: Offer) -> OfferVersion:

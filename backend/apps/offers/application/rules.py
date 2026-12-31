@@ -46,7 +46,27 @@ FRESH_COST_DAYS = SettingKey(
     start=30,
     read=whole_number(0, _ONE_YEAR),
 )
-SETTINGS: tuple[SettingKey[Any], ...] = (NUMBER_PATTERN, *VALID_DAYS.values(), FRESH_COST_DAYS)
+_ONE_DAY_OF_WORK = 480
+SOON_MINUTES = SettingKey(
+    key="offers.decision_soon_minutes",
+    description="Ile minut przed terminem pilnie przypomnieć szefowi o ofercie",
+    start=15,
+    read=whole_number(1, _ONE_DAY_OF_WORK),
+)
+LAST_MINUTES = SettingKey(
+    key="offers.decision_last_minutes",
+    description="Ile minut przed terminem zaproponować wysłanie oferty bez szefa",
+    start=5,
+    read=whole_number(1, _ONE_DAY_OF_WORK),
+)
+OVERDUE_EVERY = 30
+SETTINGS: tuple[SettingKey[Any], ...] = (
+    NUMBER_PATTERN,
+    *VALID_DAYS.values(),
+    FRESH_COST_DAYS,
+    SOON_MINUTES,
+    LAST_MINUTES,
+)
 
 
 def valid_until(kind: OfferKind, today: date) -> date:

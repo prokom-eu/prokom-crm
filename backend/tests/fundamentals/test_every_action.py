@@ -5,6 +5,7 @@ A new action without an example here stops CI. Made-up actions show that the che
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
+from datetime import timedelta
 
 import pytest
 
@@ -22,8 +23,16 @@ from apps.customers.models import Address, Consent, Contact, Customer, CustomerM
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
 from apps.offers.application.commands import set_deputy
+from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferLine, OfferVersion
+from apps.offers.models import (
+    Approval,
+    ApprovalDelegate,
+    Offer,
+    OfferLine,
+    OfferVersion,
+    UnapprovedSend,
+)
 from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
@@ -32,7 +41,7 @@ from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
-from core.auth.tests.builders import CLOCK, staff
+from core.auth.tests.builders import CLOCK, NOW, staff
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
 from core.events.domain.actor import Actor
@@ -72,6 +81,17 @@ def _new_case() -> dict[str, object]:
 
 def _waiting_offer() -> dict[str, object]:
     return {"offer_id": offers.waiting().pk, "version": 3}
+
+
+def _offer_without_owner() -> dict[str, object]:
+    sender = staff("bez-szefa@example.test", role=Role.OWNER)
+    return {"offer_id": offers.without_owner(sender=sender).pk, "number": 1}
+
+
+def _late_offer() -> dict[str, object]:
+    known = offers.waiting()
+    Offer.objects.filter(pk=known.pk).update(answer_due_at=NOW)
+    return {"offer_id": known.pk}
 
 
 def _new_deputy() -> dict[str, object]:
@@ -329,6 +349,24 @@ EXAMPLES = {
     "offers.return": Example(
         lambda: {**_waiting_offer(), "note": "Popraw cenę"},
         Approval.objects.filter(decision="RETURNED").count,
+    ),
+    "offers.send_unapproved": Example(
+        lambda: {**_waiting_offer(), "reason": WithoutReason.NO_ANSWER},
+        UnapprovedSend.objects.count,
+    ),
+    "offers.note_unapproved_seen": Example(
+        _offer_without_owner, UnapprovedSend.objects.filter(seen_at__isnull=False).count
+    ),
+    "offers.note_opening": Example(
+        lambda: {"offer_id": offers.waiting().pk},
+        Approval.objects.filter(opened_at__isnull=False).count,
+    ),
+    "offers.set_answer_due": Example(
+        lambda: {"offer_id": offers.offer().pk, "answer_due_at": NOW + timedelta(hours=1)},
+        Offer.objects.filter(answer_due_is_exact=True).count,
+    ),
+    "offers.remind_decision": Example(
+        _late_offer, Approval.objects.filter(told_step="OVERDUE").count
     ),
     "offers.set_deputy": Example(_new_deputy, ApprovalDelegate.objects.count),
     "offers.end_deputy": Example(

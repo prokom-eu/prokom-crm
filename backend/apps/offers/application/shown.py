@@ -13,14 +13,16 @@ from apps.offers.application.dto import (
     LineShown,
     ProfitShown,
     RateShown,
+    UnapprovedShown,
     VariantShown,
     VersionShown,
 )
 from apps.offers.application.rules import FRESH_COST_DAYS
-from apps.offers.domain.approval import Change, Decision
+from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
+from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis, Line, LineWarning, Purchase, warnings_of
-from apps.offers.models import Approval, OfferLine, OfferVariant, OfferVersion
+from apps.offers.models import Approval, OfferLine, OfferVariant, OfferVersion, UnapprovedSend
 from core.domain.money import VAT_RATES, Money
 from core.settings.application.queries import current
 
@@ -167,7 +169,23 @@ def approval_shown(one: Approval) -> ApprovalShown:
         decided_at=one.decided_at,
         as_deputy=one.as_deputy,
         note=one.note,
+        opened_by_name=one.opened_by.full_name if one.opened_by else None,
+        opened_at=one.opened_at,
+        step=Step(one.told_step),
         undone_by_name=one.undone_by.full_name if one.undone_by else None,
         undone_at=one.undone_at,
         changed=tuple(map(Change, one.changed)),
+    )
+
+
+def unapproved_shown(one: UnapprovedSend) -> UnapprovedShown:
+    return UnapprovedShown(
+        number=one.version.number,
+        reason=WithoutReason(one.reason),
+        words=one.words,
+        sent_by_name=one.sent_by.full_name,
+        sent_at=one.sent_at,
+        answer_due_at=one.answer_due_at,
+        seen_by_name=one.seen_by.full_name if one.seen_by else None,
+        seen_at=one.seen_at,
     )

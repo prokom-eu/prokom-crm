@@ -9,6 +9,19 @@ class Decision(StrEnum):
     RETURNED = "RETURNED"
     # Taken back by the team before anybody has decided.
     WITHDRAWN = "WITHDRAWN"
+    # Somebody has sent the offer without waiting. Never an approval.
+    BYPASSED = "BYPASSED"
+
+
+class WithoutReason(StrEnum):
+    """Why an offer has gone out without the owner of the company."""
+
+    ON_THE_ROAD = "ON_THE_ROAD"
+    NO_ANSWER = "NO_ANSWER"
+    CUSTOMER_WAITS = "CUSTOMER_WAITS"
+    BY_PHONE = "BY_PHONE"
+    # Then in the words of whoever sends it.
+    OTHER = "OTHER"
 
 
 class Change(StrEnum):

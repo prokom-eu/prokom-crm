@@ -5,8 +5,9 @@ from uuid import UUID
 
 from apps.cases.application.work import NamedCase
 from apps.customers.application.work import NamedCustomer
-from apps.offers.domain.approval import Change, Decision
+from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
+from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
 from core.domain.lines import BusinessLine
@@ -188,6 +189,9 @@ class OfferRow:
     # The newest one: 2 means that the offer has already been corrected once.
     version_number: int
     valid_until: date
+    # Until when the customer waits; None for a quick offer. Exact: the customer named the hour.
+    answer_due_at: datetime | None
+    answer_due_is_exact: bool
     created_at: datetime
 
 
@@ -209,6 +213,10 @@ class ApprovalShown:
     decided_at: datetime | None
     as_deputy: bool
     note: str = field(repr=False)
+    opened_by_name: str | None = field(repr=False)
+    opened_at: datetime | None
+    # How far the countdown to the deadline has come.
+    step: Step
     # What somebody has changed after the approval, which is why it no longer counts.
     undone_by_name: str | None = field(repr=False)
     undone_at: datetime | None
@@ -231,6 +239,26 @@ class DeputyDecision:
     approval: ApprovalShown
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UnapprovedShown:
+    """A version that has gone out without the owner of the company."""
+
+    number: int
+    reason: WithoutReason
+    words: str = field(repr=False)
+    sent_by_name: str = field(repr=False)
+    sent_at: datetime
+    answer_due_at: datetime | None
+    seen_by_name: str | None = field(repr=False)
+    seen_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class SentWithoutOwner:
+    offer: OfferRow
+    unapproved: UnapprovedShown
+
+
 @dataclass(frozen=True, slots=True)
 class OfferCard:
     row: OfferRow
@@ -242,5 +270,7 @@ class OfferCard:
     customer_changed: bool
     # None when nobody has asked yet about the newest version.
     approval: ApprovalShown | None
+    # Of the newest version.
+    unapproved: UnapprovedShown | None
     # May this person decide today?
     may_approve: bool
