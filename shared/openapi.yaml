@@ -1403,6 +1403,119 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/cases/views:
+    get:
+      operationId: case_views
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViews'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: case_view_save
+      description: The same name replaces the view.
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewSavedView'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/views/{id}:
+    delete:
+      operationId: case_view_remove
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/catalog/bundles:
     get:
       operationId: catalog_bundles
@@ -2082,6 +2195,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/command/parse:
+    post:
+      operationId: command_parse
+      description: Says what would happen and does nothing. The text stays out of
+        the address and the logs.
+      tags:
+      - command
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sentence'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposals'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/customers:
     post:
       operationId: customer_add
@@ -2298,6 +2451,59 @@ paths:
     post:
       operationId: customer_archive
       parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/customers/{id}/calls:
+    post:
+      operationId: customer_note_call
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
       - in: path
         name: id
         schema:
@@ -3043,6 +3249,493 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/drafts:
+    get:
+      operationId: drafts
+      tags:
+      - drafts
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftPage'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: draft_save
+      description: The key is the identifier of the draft on the device.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewDraft'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/{id}:
+    get:
+      operationId: draft
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: draft_change
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedDraft'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/{id}/finish:
+    post:
+      operationId: draft_finish
+      description: Gives the identifier of what the draft has become.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishedDraft'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/{id}/holder:
+    put:
+      operationId: draft_hand_over
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Holder'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/{id}/reject:
+    post:
+      operationId: draft_reject
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rejection'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/forgotten:
+    get:
+      operationId: drafts_forgotten
+      tags:
+      - drafts
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftPage'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/holders:
+    get:
+      operationId: draft_possible_holders
+      tags:
+      - drafts
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftHolders'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/drafts/reminder-hour:
+    get:
+      operationId: draft_reminder_hour
+      description: Of the logged-in person; the address takes no identifier of anybody.
+      tags:
+      - drafts
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderHour'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: draft_reminder_hour_change
+      description: Of the logged-in person; the address takes no identifier of anybody.
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderHour'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/feedback:
     post:
       operationId: feedback_send
@@ -3356,6 +4049,1717 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers:
+    post:
+      operationId: offer_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOffer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}:
+    get:
+      operationId: offer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: offer_edit
+      description: Everything that the offer says, also what stays the same. Answers
+        with what is saved.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedOffer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/accept:
+    post:
+      operationId: offer_accept
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Accepted'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/answer-due:
+    put:
+      operationId: offer_set_answer_due
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerDue'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval:
+    post:
+      operationId: offer_ask_approval
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/approve:
+    post:
+      operationId: offer_approve
+      description: A deputy too, so the right to approve is checked by the action
+        and not here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/opened:
+    post:
+      operationId: offer_note_opening
+      description: The screen calls it once, when somebody who may decide opens a
+        waiting offer.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/return:
+    post:
+      operationId: offer_return
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Returned'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/send:
+    post:
+      operationId: offer_approve_and_send
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/approval/withdraw:
+    post:
+      operationId: offer_withdraw_approval
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/comments:
+    get:
+      operationId: offer_comments
+      description: The newest first; `?before=` brings older ones.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferCommentPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: offer_comment_add
+      description: 'Never for the customer: these answers have serializers of their
+        own.'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentWritten'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/copy:
+    post:
+      operationId: offer_copy
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Copied'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/hand-over:
+    post:
+      operationId: offer_hand_over
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandedOver'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/join:
+    post:
+      operationId: offer_join
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/lines:
+    post:
+      operationId: offer_line_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: offer_line_save
+      description: One line; `line.id` says which. A conflict brings what is saved
+        and what was sent.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferLineProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/lines/remove:
+    post:
+      operationId: offer_line_remove
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemovedLine'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferLineProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/preview:
+    post:
+      operationId: offer_preview
+      description: What saving would give. Saves nothing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentWritten'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferVersion'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/reject:
+    post:
+      operationId: offer_reject
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rejected'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/sent:
+    post:
+      operationId: offer_mark_sent
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/sent-without-owner:
+    post:
+      operationId: offer_send_unapproved
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SentUnapproved'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/sent-without-owner/seen:
+    post:
+      operationId: offer_note_unapproved_seen
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeenUnapproved'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/take:
+    post:
+      operationId: offer_take
+      description: Whoever comes second gets the offer with the name of the first
+        one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/versions:
+    post:
+      operationId: offer_start_version
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferChange'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/versions/{number}:
+    get:
+      operationId: offer_version
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferVersion'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/deputies:
+    get:
+      operationId: offer_deputies
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deputy'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: offer_set_deputy
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewDeputy'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deputy'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/deputies/{id}/end:
+    post:
+      operationId: offer_end_deputy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/deputies/decisions:
+    get:
+      operationId: offer_deputy_decisions
+      description: The newest hundred.
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeputyDecision'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/search:
+    post:
+      operationId: offer_search
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferSearch'
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/sent-without-owner:
+    get:
+      operationId: offer_sent_without_owner
+      description: The newest hundred that nobody has marked as seen.
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SentWithoutOwner'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/promises:
     post:
       operationId: promise_give
@@ -3460,6 +5864,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/search:
+    post:
+      operationId: search
+      description: 'In the body, not in the address: a phone of a customer would stay
+        in the logs.'
+      tags:
+      - search
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Wanted'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hits'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/tasks:
     post:
       operationId: task_add
@@ -3546,6 +5990,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    delete:
+      operationId: task_withdraw
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/problem+json:
@@ -3800,6 +6284,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/today:
+    get:
+      operationId: my_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/company:
+    get:
+      operationId: company_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/people:
+    get:
+      operationId: people_of_day
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeopleOfDay'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/today/people/{id}:
+    get:
+      operationId: day_of_person
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - today
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
 components:
   schemas:
     About:
@@ -3812,6 +6431,27 @@ components:
         customer_id:
           type: string
           format: uuid
+    Accepted:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason_id:
+          type: string
+          format: uuid
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
+        why:
+          type: string
+          maxLength: 500
+      required:
+      - reason_id
+      - version
     ActorKindEnum:
       enum:
       - human
@@ -3851,6 +6491,19 @@ components:
           format: uuid
       required:
       - id
+    AddedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - line
+      - variant_id
     Address:
       type: object
       properties:
@@ -3909,6 +6562,74 @@ components:
           type: string
           format: date-time
           nullable: true
+    AnswerDue:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        answer_due_at:
+          type: string
+          format: date-time
+      required:
+      - answer_due_at
+    Approval:
+      type: object
+      properties:
+        asked_by_name:
+          type: string
+        asked_at:
+          type: string
+          format: date-time
+        decision:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferApprovalDecision'
+          - $ref: '#/components/schemas/NullEnum'
+        decided_by_name:
+          type: string
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        as_deputy:
+          type: boolean
+        note:
+          type: string
+        opened_by_name:
+          type: string
+          nullable: true
+        opened_at:
+          type: string
+          format: date-time
+          nullable: true
+        step:
+          $ref: '#/components/schemas/OfferDecisionStep'
+        undone_by_name:
+          type: string
+          nullable: true
+        undone_at:
+          type: string
+          format: date-time
+          nullable: true
+        changed:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferApprovalChange'
+      required:
+      - as_deputy
+      - asked_at
+      - asked_by_name
+      - changed
+      - decided_at
+      - decided_by_name
+      - decision
+      - note
+      - opened_at
+      - opened_by_name
+      - step
+      - undone_at
+      - undone_by_name
     Batch:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4178,6 +6899,14 @@ components:
         * `REQUEST` - REQUEST
         * `TENDER` - TENDER
         * `COMPLAINT` - COMPLAINT
+    CaseLayout:
+      enum:
+      - board
+      - list
+      type: string
+      description: |-
+        * `board` - BOARD
+        * `list` - LIST
     CaseOwner:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4344,6 +7073,16 @@ components:
         * `WON` - WON
         * `LOST` - LOST
         * `CANCELLED` - CANCELLED
+    CaseWhose:
+      enum:
+      - ALL
+      - MINE
+      - FREE
+      type: string
+      description: |-
+        * `ALL` - ALL
+        * `MINE` - MINE
+        * `FREE` - FREE
     CaseWork:
       type: object
       properties:
@@ -4440,6 +7179,19 @@ components:
       required:
       - card
       - version
+    ChangedDraft:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        draft:
+          $ref: '#/components/schemas/WholeDraft'
+      required:
+      - draft
+      - version
     ChangedNextStep:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4452,6 +7204,21 @@ components:
           $ref: '#/components/schemas/NextStep'
       required:
       - next_step
+      - version
+    ChangedOffer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        content:
+          $ref: '#/components/schemas/ContentWritten'
+        takes_customer_of_case:
+          type: boolean
+      required:
+      - content
       - version
     ChangedPerson:
       type: object
@@ -4658,6 +7425,20 @@ components:
       required:
       - comments
       - has_more
+    CommentWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+        line_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - text
     Consent:
       type: object
       properties:
@@ -4736,6 +7517,119 @@ components:
         * `BY_EMAIL` - BY_EMAIL
         * `WEBSITE` - WEBSITE
         * `PORTAL` - PORTAL
+    ContentWritten:
+      type: object
+      description: Everything that the offer says, also what stays the same.
+      properties:
+        layout:
+          $ref: '#/components/schemas/OfferLayout'
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        issuer_id:
+          type: string
+          format: uuid
+        valid_until:
+          type: string
+          format: date
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferBlock'
+        intro:
+          type: string
+          maxLength: 10000
+        terms:
+          type: string
+          maxLength: 10000
+        cheaper_way:
+          type: string
+          maxLength: 300
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantWritten'
+          maxItems: 3
+      required:
+      - basis
+      - blocks
+      - cheaper_way
+      - intro
+      - issuer_id
+      - layout
+      - terms
+      - valid_until
+      - variants
+    Copied:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        case_id:
+          type: string
+          format: uuid
+      required:
+      - case_id
+    Costs:
+      type: object
+      properties:
+        purchase_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        since:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+        supplier:
+          type: string
+        note:
+          type: string
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferLineWarning'
+      required:
+      - note
+      - purchase_net
+      - since
+      - source
+      - supplier
+      - valid_to
+      - warnings
+    CostsWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        purchase_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        supplier:
+          type: string
+          maxLength: 100
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 2000
+        is_checked:
+          type: boolean
+      required:
+      - note
+      - purchase_net
+      - supplier
+      - valid_to
     Customer:
       type: object
       properties:
@@ -4892,6 +7786,480 @@ components:
         * `ACTIVE` - ACTIVE
         * `MERGED` - MERGED
         * `ARCHIVED` - ARCHIVED
+    Day:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayItem'
+        reaction:
+          $ref: '#/components/schemas/DayReaction'
+        done:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoneItem'
+        left_alone:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeftCase'
+        has_more:
+          type: boolean
+      required:
+      - done
+      - has_more
+      - items
+      - left_alone
+      - reaction
+    DayCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - number
+      - title
+    DayCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    DayItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DayItemKind'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        step:
+          type: string
+        situation:
+          $ref: '#/components/schemas/SituationEnum'
+        until:
+          type: string
+          format: date-time
+        needs_reaction:
+          type: boolean
+        person_id:
+          type: string
+          format: uuid
+          nullable: true
+        person_name:
+          type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/DayCustomer'
+          nullable: true
+        has_hidden_customer:
+          type: boolean
+        phone:
+          type: string
+        case:
+          allOf:
+          - $ref: '#/components/schemas/DayCase'
+          nullable: true
+        progress:
+          allOf:
+          - $ref: '#/components/schemas/DayProgress'
+          nullable: true
+      required:
+      - case
+      - customer
+      - has_hidden_customer
+      - id
+      - kind
+      - needs_reaction
+      - person_id
+      - person_name
+      - phone
+      - progress
+      - situation
+      - step
+      - title
+      - until
+    DayItemKind:
+      enum:
+      - CASE
+      - TASK
+      - PROMISE
+      - DRAFT
+      type: string
+      description: |-
+        * `CASE` - CASE
+        * `TASK` - TASK
+        * `PROMISE` - PROMISE
+        * `DRAFT` - DRAFT
+    DayProgress:
+      type: object
+      properties:
+        version:
+          type: integer
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        stage_id:
+          type: string
+          format: uuid
+        is_answered:
+          type: boolean
+      required:
+      - is_answered
+      - kind
+      - line
+      - stage_id
+      - version
+    DayReaction:
+      type: object
+      properties:
+        answers:
+          type: integer
+        promises:
+          type: integer
+        drafts:
+          type: integer
+      required:
+      - answers
+      - drafts
+      - promises
+    Deputy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        person_id:
+          type: string
+          format: uuid
+        person_name:
+          type: string
+        first_day:
+          type: string
+          format: date
+        last_day:
+          type: string
+          format: date
+        set_by_name:
+          type: string
+      required:
+      - first_day
+      - id
+      - last_day
+      - person_id
+      - person_name
+      - set_by_name
+    DeputyDecision:
+      type: object
+      properties:
+        offer:
+          $ref: '#/components/schemas/OfferRow'
+        approval:
+          $ref: '#/components/schemas/Approval'
+      required:
+      - approval
+      - offer
+    DoneItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DayItemKind'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        case_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - case_id
+      - id
+      - kind
+      - title
+    Draft:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        state:
+          $ref: '#/components/schemas/DraftStateEnum'
+        text:
+          type: string
+        phone:
+          type: string
+        waits_today:
+          type: boolean
+        captured_at:
+          type: string
+          format: date-time
+        author_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        holder_id:
+          type: string
+          format: uuid
+        holder_name:
+          type: string
+        reason:
+          type: string
+        result:
+          allOf:
+          - $ref: '#/components/schemas/DraftResult'
+          nullable: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftFile'
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftMissing'
+        nips:
+          type: array
+          items:
+            type: string
+        phones:
+          type: array
+          items:
+            type: string
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftCustomer'
+      required:
+      - author_id
+      - author_name
+      - captured_at
+      - customers
+      - files
+      - holder_id
+      - holder_name
+      - id
+      - missing
+      - nips
+      - phone
+      - phones
+      - reason
+      - result
+      - state
+      - text
+      - version
+      - waits_today
+    DraftAsCase:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        kind:
+          $ref: '#/components/schemas/CaseKind'
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        customer_id:
+          type: string
+          format: uuid
+        new_customer:
+          $ref: '#/components/schemas/DraftAsCustomer'
+        owner_id:
+          type: string
+          format: uuid
+        next_step:
+          $ref: '#/components/schemas/DraftNextStep'
+      required:
+      - kind
+      - line
+      - title
+    DraftAsCustomer:
+      type: object
+      description: Only what is known after a short call; the rest is added on the
+        card.
+      properties:
+        kind:
+          $ref: '#/components/schemas/CustomerKind'
+        name:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+        nip:
+          type: string
+          maxLength: 40
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 40
+        email:
+          type: string
+          maxLength: 254
+        owner_id:
+          type: string
+          format: uuid
+      required:
+      - kind
+      - lines
+      - name
+    DraftAsTask:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        title:
+          type: string
+          maxLength: 300
+        assignee_id:
+          type: string
+          format: uuid
+        due_at:
+          type: string
+          format: date-time
+        case_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+      required:
+      - assignee_id
+      - due_at
+      - title
+    DraftCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    DraftFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        media_type:
+          type: string
+      required:
+      - id
+      - media_type
+      - name
+    DraftHolder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessLine'
+      required:
+      - id
+      - lines
+      - name
+    DraftHolders:
+      type: object
+      properties:
+        holders:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftHolder'
+      required:
+      - holders
+    DraftMissing:
+      enum:
+      - NEED
+      - CONTACT
+      type: string
+      description: |-
+        * `NEED` - NEED
+        * `CONTACT` - CONTACT
+    DraftNextStep:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 300
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - text
+    DraftPage:
+      type: object
+      properties:
+        drafts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Draft'
+        has_more:
+          type: boolean
+      required:
+      - drafts
+      - has_more
+    DraftResult:
+      type: object
+      properties:
+        kind:
+          type: string
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - kind
+    DraftStateEnum:
+      enum:
+      - OPEN
+      - FINISHED
+      - REJECTED
+      type: string
+      description: |-
+        * `OPEN` - OPEN
+        * `FINISHED` - FINISHED
+        * `REJECTED` - REJECTED
     DuplicatePair:
       type: object
       properties:
@@ -4933,6 +8301,22 @@ components:
       required:
       - secret
       - uri
+    FinishedDraft:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        customer:
+          $ref: '#/components/schemas/DraftAsCustomer'
+        case:
+          $ref: '#/components/schemas/DraftAsCase'
+        task:
+          $ref: '#/components/schemas/DraftAsTask'
+      required:
+      - version
     Gate:
       type: object
       properties:
@@ -4968,6 +8352,16 @@ components:
         * `HAS_DEPOSIT` - HAS_DEPOSIT
         * `HAS_AGREED_DATE` - HAS_AGREED_DATE
         * `HAS_SIGNED_PROTOCOL` - HAS_SIGNED_PROTOCOL
+    HandedOver:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        person_id:
+          type: string
+          format: uuid
+      required:
+      - person_id
     Happened:
       type: object
       properties:
@@ -5008,6 +8402,42 @@ components:
           type: string
       required:
       - status
+    Hit:
+      type: object
+      properties:
+        kind:
+          type: string
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        detail:
+          type: string
+      required:
+      - detail
+      - id
+      - kind
+      - title
+    Hits:
+      type: object
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hit'
+      required:
+      - hits
+    Holder:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        holder_id:
+          type: string
+          format: uuid
+      required:
+      - holder_id
     Import:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5095,6 +8525,84 @@ components:
       required:
       - id
       - name
+    LeftCase:
+      type: object
+      properties:
+        case:
+          $ref: '#/components/schemas/DayCase'
+        owner_name:
+          type: string
+      required:
+      - case
+      - owner_name
+    LineParameter:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - value
+    LineWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        catalog_id:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/OfferLineKind'
+        name:
+          type: string
+          maxLength: 300
+        description:
+          type: string
+          maxLength: 5000
+        unit:
+          type: string
+          maxLength: 20
+        vat_rate:
+          type: string
+          maxLength: 4
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        entered_as:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferBasis'
+          - $ref: '#/components/schemas/NullEnum'
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        costs:
+          $ref: '#/components/schemas/CostsWritten'
+      required:
+      - description
+      - discount_percent
+      - entered_as
+      - kind
+      - name
+      - quantity
+      - unit
+      - unit_price
+      - vat_rate
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5138,6 +8646,20 @@ components:
       - lines
       - permissions
       - role
+    Member:
+      type: object
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        part:
+          $ref: '#/components/schemas/OfferPart'
+      required:
+      - name
+      - part
+      - person_id
     Menu:
       type: object
       properties:
@@ -5251,6 +8773,18 @@ components:
       required:
       - id
       - name
+    NeedsEnum:
+      enum:
+      - text
+      - at
+      - assignee
+      - number
+      type: string
+      description: |-
+        * `text` - TEXT
+        * `at` - TIME
+        * `assignee` - PERSON
+        * `number` - NUMBER
     NewCase:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5321,6 +8855,40 @@ components:
       required:
       - card
       - owner_id
+    NewDeputy:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        last_day:
+          type: string
+          format: date
+      required:
+      - last_day
+      - person_id
+    NewDraft:
+      type: object
+      description: 'Nothing is required: it has to be saved in a few seconds.'
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+        phone:
+          type: string
+          maxLength: 50
+        waits_today:
+          type: boolean
+        captured_at:
+          type: string
+          format: date-time
+        author_id:
+          type: string
+          format: uuid
+      required:
+      - author_id
     NewFeedback:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5353,6 +8921,21 @@ components:
       - file
       - owner_id
       - owner_kind
+    NewOffer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        is_to_take:
+          type: boolean
+      required:
+      - case_id
+      - kind
     NewPasskey:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5392,6 +8975,30 @@ components:
       required:
       - rate
       - valid_from
+    NewSavedView:
+      type: object
+      description: 'Without the searched text: it is often a name of a person.'
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        layout:
+          $ref: '#/components/schemas/CaseLayout'
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        whose:
+          $ref: '#/components/schemas/CaseWhose'
+        state:
+          $ref: '#/components/schemas/CaseState'
+      required:
+      - layout
+      - line
+      - name
+      - state
+      - whose
     NewService:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5460,6 +9067,651 @@ components:
     NullEnum:
       enum:
       - null
+    Offer:
+      type: object
+      properties:
+        row:
+          $ref: '#/components/schemas/OfferRow'
+        content:
+          $ref: '#/components/schemas/OfferVersion'
+        accepted_variant_id:
+          type: string
+          format: uuid
+          nullable: true
+        rejected_because:
+          type: string
+        customer_changed:
+          type: boolean
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        approval:
+          allOf:
+          - $ref: '#/components/schemas/Approval'
+          nullable: true
+        unapproved:
+          allOf:
+          - $ref: '#/components/schemas/Unapproved'
+          nullable: true
+        may_approve:
+          type: boolean
+      required:
+      - accepted_variant_id
+      - approval
+      - content
+      - customer_changed
+      - may_approve
+      - members
+      - rejected_because
+      - row
+      - unapproved
+    OfferApprovalChange:
+      enum:
+      - LINES
+      - PRICES
+      - DISCOUNT
+      - COSTS
+      - VALIDITY
+      - TERMS
+      - PAGE
+      - CUSTOMER
+      type: string
+      description: |-
+        * `LINES` - LINES
+        * `PRICES` - PRICES
+        * `DISCOUNT` - DISCOUNT
+        * `COSTS` - COSTS
+        * `VALIDITY` - VALIDITY
+        * `TERMS` - TERMS
+        * `PAGE` - PAGE
+        * `CUSTOMER` - CUSTOMER
+    OfferApprovalDecision:
+      enum:
+      - APPROVED
+      - RETURNED
+      - WITHDRAWN
+      - BYPASSED
+      type: string
+      description: |-
+        * `APPROVED` - APPROVED
+        * `RETURNED` - RETURNED
+        * `WITHDRAWN` - WITHDRAWN
+        * `BYPASSED` - BYPASSED
+    OfferBasis:
+      enum:
+      - NET
+      - GROSS
+      type: string
+      description: |-
+        * `NET` - NET
+        * `GROSS` - GROSS
+    OfferBlock:
+      enum:
+      - CHEAPER_WAY
+      - INTRO
+      - SUMMARY
+      - TERMS
+      - HOW_TO_ORDER
+      - CUSTOMER
+      - CONTACT
+      type: string
+      description: |-
+        * `CHEAPER_WAY` - CHEAPER_WAY
+        * `INTRO` - INTRO
+        * `SUMMARY` - SUMMARY
+        * `TERMS` - TERMS
+        * `HOW_TO_ORDER` - HOW_TO_ORDER
+        * `CUSTOMER` - CUSTOMER
+        * `CONTACT` - CONTACT
+    OfferCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - number
+      - title
+    OfferChange:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
+    OfferComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        text:
+          type: string
+        line_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author_id
+      - author_name
+      - created_at
+      - id
+      - line_id
+      - text
+    OfferCommentPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferComment'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    OfferCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    OfferDecisionStep:
+      enum:
+      - ASKED
+      - HALF
+      - SOON
+      - LAST
+      - OVERDUE
+      type: string
+      description: |-
+        * `ASKED` - ASKED
+        * `HALF` - HALF
+        * `SOON` - SOON
+        * `LAST` - LAST
+        * `OVERDUE` - OVERDUE
+    OfferKind:
+      enum:
+      - FULL
+      - QUICK
+      type: string
+      description: |-
+        * `FULL` - FULL
+        * `QUICK` - QUICK
+    OfferLayout:
+      enum:
+      - SET
+      - COMPARISON
+      type: string
+      description: |-
+        * `SET` - SET
+        * `COMPARISON` - COMPARISON
+    OfferLine:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/OfferLineKind'
+        catalog_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineParameter'
+        unit:
+          type: string
+        vat_rate:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        entered_as:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferBasis'
+          - $ref: '#/components/schemas/NullEnum'
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+        unit_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        costs:
+          $ref: '#/components/schemas/Costs'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferLineWarning'
+      required:
+      - catalog_id
+      - description
+      - discount_percent
+      - entered_as
+      - id
+      - kind
+      - name
+      - parameters
+      - quantity
+      - unit
+      - unit_gross
+      - unit_net
+      - unit_price
+      - value
+      - vat_rate
+      - version
+    OfferLineKind:
+      enum:
+      - PRODUCT
+      - SERVICE
+      - TEXT
+      type: string
+      description: |-
+        * `PRODUCT` - PRODUCT
+        * `SERVICE` - SERVICE
+        * `TEXT` - TEXT
+    OfferLineProblem:
+      type: object
+      description: Both values, so the person chooses which one stays.
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        retry_after:
+          type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Missing'
+        owner:
+          type: string
+        current:
+          $ref: '#/components/schemas/Offer'
+        current_line:
+          allOf:
+          - $ref: '#/components/schemas/OfferLine'
+          nullable: true
+        written_line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - code
+      - status
+      - title
+      - type
+    OfferLineWarning:
+      enum:
+      - BELOW_PURCHASE
+      - NO_PURCHASE_PRICE
+      - OLD_PURCHASE_PRICE
+      type: string
+      description: |-
+        * `BELOW_PURCHASE` - BELOW_PURCHASE
+        * `NO_PURCHASE_PRICE` - NO_PURCHASE_PRICE
+        * `OLD_PURCHASE_PRICE` - OLD_PURCHASE_PRICE
+    OfferPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferRow'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    OfferPart:
+      enum:
+      - LEAD
+      - HELP
+      type: string
+      description: |-
+        * `LEAD` - LEAD
+        * `HELP` - HELP
+    OfferProblem:
+      type: object
+      description: Problem Details, the only format of errors (docs/03 §6).
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        retry_after:
+          type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Missing'
+        owner:
+          type: string
+        current:
+          $ref: '#/components/schemas/Offer'
+      required:
+      - code
+      - status
+      - title
+      - type
+    OfferRow:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        number:
+          type: string
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        state:
+          $ref: '#/components/schemas/OfferState'
+        case:
+          allOf:
+          - $ref: '#/components/schemas/OfferCase'
+          nullable: true
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/OfferCustomer'
+          nullable: true
+        issuer_id:
+          type: string
+          format: uuid
+        issuer_name:
+          type: string
+        sent_by_name:
+          type: string
+          nullable: true
+        lead_id:
+          type: string
+          format: uuid
+          nullable: true
+        lead_name:
+          type: string
+          nullable: true
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        profit:
+          $ref: '#/components/schemas/Profit'
+        version_number:
+          type: integer
+        valid_until:
+          type: string
+          format: date
+        answer_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        answer_due_is_exact:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - answer_due_at
+      - answer_due_is_exact
+      - basis
+      - case
+      - created_at
+      - customer
+      - gross
+      - id
+      - issuer_id
+      - issuer_name
+      - kind
+      - lead_id
+      - lead_name
+      - line
+      - net
+      - number
+      - sent_by_name
+      - state
+      - valid_until
+      - version
+      - version_number
+    OfferSearch:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        state:
+          $ref: '#/components/schemas/OfferState'
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        case_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 40
+        after:
+          type: string
+          format: uuid
+    OfferState:
+      enum:
+      - DRAFT
+      - WAITING
+      - APPROVED
+      - SENT
+      - ACCEPTED
+      - REJECTED
+      - EXPIRED
+      type: string
+      description: |-
+        * `DRAFT` - DRAFT
+        * `WAITING` - WAITING
+        * `APPROVED` - APPROVED
+        * `SENT` - SENT
+        * `ACCEPTED` - ACCEPTED
+        * `REJECTED` - REJECTED
+        * `EXPIRED` - EXPIRED
+    OfferVariant:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferLine'
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        by_rate:
+          type: array
+          items:
+            $ref: '#/components/schemas/RateSum'
+        profit:
+          $ref: '#/components/schemas/Profit'
+      required:
+      - by_rate
+      - gross
+      - id
+      - lines
+      - name
+      - net
+      - vat
+    OfferVersion:
+      type: object
+      properties:
+        number:
+          type: integer
+        layout:
+          $ref: '#/components/schemas/OfferLayout'
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        issuer_id:
+          type: string
+          format: uuid
+        issuer_name:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferBlock'
+        intro:
+          type: string
+        terms:
+          type: string
+        cheaper_way:
+          type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/OfferCustomer'
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_by_name:
+          type: string
+          nullable: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferVariant'
+      required:
+      - basis
+      - blocks
+      - cheaper_way
+      - customer
+      - intro
+      - issuer_id
+      - issuer_name
+      - layout
+      - number
+      - sent_at
+      - sent_by_name
+      - terms
+      - valid_until
+      - variants
+    OfferWithoutReason:
+      enum:
+      - ON_THE_ROAD
+      - NO_ANSWER
+      - CUSTOMER_WAITS
+      - BY_PHONE
+      - OTHER
+      type: string
+      description: |-
+        * `ON_THE_ROAD` - ON_THE_ROAD
+        * `NO_ANSWER` - NO_ANSWER
+        * `CUSTOMER_WAITS` - CUSTOMER_WAITS
+        * `BY_PHONE` - BY_PHONE
+        * `OTHER` - OTHER
     Origin:
       enum:
       - PERSON
@@ -5566,6 +9818,15 @@ components:
           additionalProperties: {}
       required:
       - publicKey
+    PeopleOfDay:
+      type: object
+      properties:
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonOfDay'
+      required:
+      - people
     Person:
       type: object
       properties:
@@ -5619,6 +9880,17 @@ components:
           maxLength: 254
         is_main:
           type: boolean
+    PersonOfDay:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PossibleOwner:
       type: object
       properties:
@@ -5899,6 +10171,43 @@ components:
       - unit
       - vat_rate
       - version
+    Profit:
+      type: object
+      properties:
+        profit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        margin_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+          nullable: true
+        markup_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+          nullable: true
+        sale_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        cost_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unknown_lines:
+          type: integer
+      required:
+      - cost_net
+      - margin_percent
+      - markup_percent
+      - profit
+      - sale_net
+      - unknown_lines
     Promise:
       type: object
       properties:
@@ -5966,6 +10275,92 @@ components:
       - due_at
       - promised_by
       - text
+    Proposal:
+      type: object
+      properties:
+        kind:
+          type: string
+        text:
+          type: string
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/ProposedName'
+          nullable: true
+        person:
+          type: string
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/ProposedName'
+          nullable: true
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        warning:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/WarningEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        needs:
+          type: array
+          items:
+            $ref: '#/components/schemas/NeedsEnum'
+        amount:
+          allOf:
+          - $ref: '#/components/schemas/ProposedAmount'
+          nullable: true
+        number:
+          type: string
+      required:
+      - amount
+      - assignee
+      - at
+      - customer
+      - kind
+      - needs
+      - number
+      - person
+      - text
+      - warning
+    Proposals:
+      type: object
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Proposal'
+      required:
+      - proposals
+    ProposedAmount:
+      type: object
+      properties:
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - gross
+      - net
+      - vat
+    ProposedName:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PurchasePrice:
       type: object
       properties:
@@ -6028,6 +10423,28 @@ components:
       - cost_net
       - minutes
       - net
+    RateSum:
+      type: object
+      properties:
+        vat_rate:
+          type: string
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - gross
+      - net
+      - vat
+      - vat_rate
     Read:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6084,6 +10501,43 @@ components:
             type: string
       required:
       - codes
+    Rejected:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        why:
+          type: string
+          maxLength: 500
+      required:
+      - version
+    Rejection:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - reason
+      - version
+    ReminderHour:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        at:
+          type: string
+          format: time
+      required:
+      - at
     RemovedAddress:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6098,6 +10552,20 @@ components:
       required:
       - customer_id
       - version
+    RemovedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line_id:
+          type: string
+          format: uuid
+        line_version:
+          type: integer
+          minimum: 1
+      required:
+      - line_id
+      - line_version
     Reopening:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6115,6 +10583,20 @@ components:
       required:
       - next_step
       - version
+    Returned:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - note
+      - version
     RoleEnum:
       enum:
       - OWNER
@@ -6127,6 +10609,54 @@ components:
         * `SALES` - SALES
         * `SHOP` - SHOP
         * `TIME_ONLY` - TIME_ONLY
+    SavedLine:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        line_version:
+          type: integer
+          minimum: 1
+        line:
+          $ref: '#/components/schemas/LineWritten'
+      required:
+      - line
+      - line_version
+    SavedView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        layout:
+          $ref: '#/components/schemas/CaseLayout'
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        whose:
+          $ref: '#/components/schemas/CaseWhose'
+        state:
+          $ref: '#/components/schemas/CaseState'
+      required:
+      - id
+      - layout
+      - line
+      - name
+      - state
+      - whose
+    SavedViews:
+      type: object
+      properties:
+        views:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedView'
+      required:
+      - views
     Search:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6154,6 +10684,16 @@ components:
       description: |-
         * `ACTIVE` - ACTIVE
         * `ARCHIVED` - ARCHIVED
+    SeenUnapproved:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        number:
+          type: integer
+          minimum: 1
+      required:
+      - number
     SentFeedback:
       type: object
       properties:
@@ -6162,6 +10702,42 @@ components:
           format: uuid
       required:
       - id
+    SentUnapproved:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          $ref: '#/components/schemas/OfferWithoutReason'
+        words:
+          type: string
+          maxLength: 500
+      required:
+      - reason
+      - version
+    SentWithoutOwner:
+      type: object
+      properties:
+        offer:
+          $ref: '#/components/schemas/OfferRow'
+        unapproved:
+          $ref: '#/components/schemas/Unapproved'
+      required:
+      - offer
+      - unapproved
+    Sentence:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 200
+      required:
+      - text
     ServiceData:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6268,6 +10844,24 @@ components:
         * `enrollment` - enrollment
         * `second_factor` - second_factor
         * `logged_in` - logged_in
+    SituationEnum:
+      enum:
+      - LATE
+      - FAULT
+      - SOON
+      - ANSWER
+      - TODAY
+      - DRAFT
+      - TOMORROW
+      type: string
+      description: |-
+        * `LATE` - LATE
+        * `FAULT` - FAULT
+        * `SOON` - SOON
+        * `ANSWER` - ANSWER
+        * `TODAY` - TODAY
+        * `DRAFT` - DRAFT
+        * `TOMORROW` - TOMORROW
     Stage:
       type: object
       properties:
@@ -6421,6 +11015,40 @@ components:
           type: string
       required:
       - token
+    Unapproved:
+      type: object
+      properties:
+        number:
+          type: integer
+        reason:
+          $ref: '#/components/schemas/OfferWithoutReason'
+        words:
+          type: string
+        sent_by_name:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+        answer_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        seen_by_name:
+          type: string
+          nullable: true
+        seen_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - answer_due_at
+      - number
+      - reason
+      - seen_at
+      - seen_by_name
+      - sent_at
+      - sent_by_name
+      - words
     UndoableMerge:
       type: object
       properties:
@@ -6439,6 +11067,46 @@ components:
           type: integer
       required:
       - unread
+    VariantWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineWritten'
+          maxItems: 200
+      required:
+      - lines
+      - name
+    Wanted:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        text:
+          type: string
+          maxLength: 200
+      required:
+      - text
+    WarningEnum:
+      enum:
+      - holiday
+      - weekend
+      - past
+      - after_hours
+      - unsure
+      type: string
+      description: |-
+        * `holiday` - HOLIDAY
+        * `weekend` - WEEKEND
+        * `past` - PAST
+        * `after_hours` - AFTER_HOURS
+        * `unsure` - UNSURE
     WholeCase:
       type: object
       description: All of it, because a field left out by mistake would clear what
@@ -6466,6 +11134,23 @@ components:
       - estimated_net
       - source
       - title
+    WholeDraft:
+      type: object
+      description: All of it, because a field left out by mistake would clear what
+        somebody has written.
+      properties:
+        text:
+          type: string
+          maxLength: 5000
+        phone:
+          type: string
+          maxLength: 50
+        waits_today:
+          type: boolean
+      required:
+      - phone
+      - text
+      - waits_today
     WholeProduct:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

@@ -12,6 +12,8 @@ from core.search.registry import SearchSource, search_sources
 
 # why: one letter fits almost everything and makes the database read whole tables.
 SHORTEST = 2
+# why: a pasted mail is not a question, and each of its words would cost the database a comparison.
+LONGEST = 200
 FROM_ONE_SOURCE = 5
 
 
@@ -19,6 +21,7 @@ FROM_ONE_SOURCE = 5
 class Hit:
     record: ObjectRef
     title: str
+    detail: str = ""
 
 
 class ForeignRecordsError(TypeError):
@@ -50,4 +53,4 @@ def _hits(user: StaffUser, source: SearchSource, wanted: str) -> Iterator[Hit]:
     if found.query.is_sliced:
         raise SourceCutsTooEarlyError(source.kind)
     for record in visible(user, found)[:FROM_ONE_SOURCE]:
-        yield Hit(ObjectRef(source.kind, record.pk), source.title(record))
+        yield Hit(ObjectRef(source.kind, record.pk), source.title(record), source.detail(record))

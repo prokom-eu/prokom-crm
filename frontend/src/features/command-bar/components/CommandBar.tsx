@@ -16,12 +16,14 @@ import { optionId, Results } from "./Results";
 
 interface Props {
   actions: Omit<Entry, "group">[];
+  /** Zapis tekstu jako nowej sprawy. Jest zawsze na końcu, więc nic nie przepada. */
+  otherwise?: ((text: string) => Omit<Entry, "group">) | undefined;
   /** Skróty obok pola. Okno wyników sięga do ich końca. */
   children?: ReactNode;
 }
 
-/** Pasek u góry: na razie przejście do ekranu i proste akcje (docs/22-pasek.md §3). */
-export function CommandBar({ actions, children }: Props) {
+/** Pasek u góry: klienci, sprawy, szkice, ekrany i proste akcje (docs/22-pasek.md). */
+export function CommandBar({ actions, otherwise, children }: Props) {
   const router = useRouter();
   const { data: menu } = useMenu();
   const screens = screensOf(menu).map<Entry>((screen) => ({
@@ -34,11 +36,19 @@ export function CommandBar({ actions, children }: Props) {
       router.push(screen.path);
     },
   }));
-  const all = [...screens, ...actions.map<Entry>((action) => ({ ...action, group: "actions" }))];
-  const { listId, input, isOpen, entries, chosen, run, open, close, field } = useCommandBar(all);
+  const bar = useCommandBar({
+    known: [...screens, ...actions.map<Entry>((action) => ({ ...action, group: "actions" }))],
+    otherwise: otherwise && ((text) => ({ ...otherwise(text), group: "capture" })),
+    go: (address) => {
+      router.push(address);
+    },
+  });
+  const { listId, input, isOpen, chosen, canSearch, open, close, field } = bar;
+  const label = canSearch ? texts.searchLabel : texts.label;
 
   return (
     <>
+      {bar.dialog}
       {isOpen && (
         // why: zamyka dopiero kliknięcie. Gdyby tło znikało wcześniej, dotknięcie trafiłoby w to, co pod nim.
         <div
@@ -53,7 +63,7 @@ export function CommandBar({ actions, children }: Props) {
       <Button
         tone="neutral"
         size="icon"
-        aria-label={texts.open}
+        aria-label={canSearch ? texts.searchOpen : texts.open}
         onClick={open}
         className="tablet:hidden"
       >
@@ -71,14 +81,16 @@ export function CommandBar({ actions, children }: Props) {
             <input
               ref={input}
               role="combobox"
-              aria-label={texts.label}
+              aria-label={label}
               aria-expanded={isOpen}
               aria-controls={isOpen ? listId : undefined}
               aria-autocomplete="list"
-              aria-activedescendant={isOpen && chosen ? optionId(listId, chosen) : undefined}
+              aria-activedescendant={
+                isOpen && chosen ? optionId(listId, bar.entries, chosen) : undefined
+              }
               autoComplete="off"
               enterKeyHint="go"
-              placeholder={texts.label}
+              placeholder={label}
               {...field}
               className="h-full min-w-0 flex-1 bg-transparent text-lead text-ellipsis outline-none"
             />
@@ -89,9 +101,10 @@ export function CommandBar({ actions, children }: Props) {
               {texts.shortcut}
             </span>
           </label>
+          {/* why: przed skrótami, żeby Tab z pola prowadził do filtrów, a nie zamykał okna. */}
+          {isOpen && <Results bar={bar} label={label} />}
           {children}
         </div>
-        {isOpen && <Results id={listId} entries={entries} chosen={chosen} onChoose={run} />}
       </div>
     </>
   );

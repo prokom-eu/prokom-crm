@@ -7,6 +7,9 @@ urlpatterns = [
     path("api/v1/", include("apps.catalog.api.urls")),
     path("api/v1/", include("apps.cases.api.urls")),
     path("api/v1/", include("apps.tasks.api.urls")),
+    path("api/v1/", include("apps.capture.api.urls")),
+    path("api/v1/", include("apps.today.api.urls")),
+    path("api/v1/", include("apps.offers.api.urls")),
     # Programs come in here, people never do (core/api/machines.py).
     path("api/bridge/v1/", include("apps.bridge.api.machine_urls")),
 ]

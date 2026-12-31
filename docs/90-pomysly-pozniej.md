@@ -75,11 +75,14 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | poprawianie parametrów produktu na ekranie (dziś zostają takie, jak w pliku) | gdy ktoś poprosi o zmianę parametru, którego nie da się poprawić w pliku katalogu |
 | wynik szukania w katalogu zostaje po powrocie z karty produktu (tekst w adresie) | gdy handlowcy zgłoszą, że wpisują drugi raz to samo |
 | nowa stawka usługi ostrzega, gdy ktoś zmienił ją w tym samym czasie (`version` w API stawki) | gdy stawki zacznie ustalać więcej niż jedna osoba |
-| limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | razem z kolejką bez zasięgu (krok 1.8) |
+| limit czasu żądania w panelu, żeby okno dało się zamknąć przy zawieszonej sieci | kolejka Szybkiego zapisu już go ma (1.8); reszta panelu, gdy ktoś zgłosi zawieszone okno |
 | suma kwot przy etapie na tablicy spraw (liczy serwer, nie ekran) | gdy sprawy mają wpisane wartości i ktoś o nią zapyta |
 | wybór kolumn na liście spraw | gdy ktoś powie, której kolumny nie potrzebuje |
 | historia sprawy na jej karcie: kto i kiedy zmienił etap, opiekuna albo dane (dziennik ją ma, brakuje adresu API) | razem z pytaniem S70 (b) |
+| tekst w otwartym oknie Szybkiego zapisu przetrwa zamknięcie karty przez telefon, np. gdy aparat zabierze pamięć (dziś trzyma go tylko otwarta strona) | gdy ktoś zgłosi, że zapis zniknął przy robieniu zdjęcia |
 | odpięcie klienta od sprawy przyciskiem (dziś można tylko zmienić na innego; API to umie) | gdy ktoś będzie tego potrzebował |
+| autor zdjęcia przy wysyłaniu z kolejki (`author_id` w `POST /files`, jak przy tekście szkicu): dziś, gdy w trakcie wysyłania zaloguje się właściciel, zdjęcie zapisze się jako dodane przez niego | razem z następną zmianą w plikach (`core/files`) |
+| usunięcie zapisanego widoku spraw bez wybierania go (dziś wybór zmienia filtry na ekranie) | gdy ktoś dojdzie do 12 widoków |
 | powód odrzucenia propozycji AI (jedno pole do wyboru), żeby było widać, co model czyta źle | razem z pierwszym ekranem propozycji |
 | polecenie, które uruchamia zestaw 20 maili na prawdziwym modelu i pokazuje trafienia (dziś `quality_of` z powłoki Django) | razem z adapterem pierwszego dostawcy |
 | przyjęcie propozycji od razu z opiekunem i następnym krokiem, bez osobnego „Biorę” | razem z pierwszym ekranem propozycji |

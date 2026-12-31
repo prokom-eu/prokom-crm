@@ -36,10 +36,10 @@ export function CaseActions({ row, isMoving, onMove }: Props) {
   );
 }
 
-type Look = Pick<ComponentProps<typeof Button>, "tone" | "size">;
+type Look = Pick<ComponentProps<typeof Button>, "tone" | "size" | "className">;
 
 /** „Biorę”: kto pierwszy, ten prowadzi, a drugi od razu wie, kto to. */
-export const TakeCase = ({ row, ...look }: { row: CaseRow } & Look) => (
+export const TakeCase = ({ row, ...look }: { row: Pick<CaseRow, "id" | "title"> } & Look) => (
   <ActionButton
     {...look}
     act={() => takeCase(row.id)}

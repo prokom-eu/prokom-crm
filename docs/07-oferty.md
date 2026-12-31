@@ -87,7 +87,17 @@ Pełna oferta czeka na zatwierdzenie właściciela systemu, niezależnie od kwot
 | Właściciel widzi wszystko | oferty na każdym etapie, z zakupem, zyskiem, rozmową i historią zmian, także szkice i szybkie oferty |
 | Decyzje | „Zatwierdź i wyślij”, „Tylko zatwierdź”, „Do poprawy” z uwagą, „Popraw sam”, „Dołącz do pracy” |
 | Oferta samego właściciela | wysyła ją od razu; zdarzenie zapisuje, że zatwierdził ją autor |
-| Zastępstwo | właściciel klika „Nie ma mnie” i podaje datę powrotu; zatwierdza wtedy Krystian. Po powrocie właściciel widzi listę zatwierdzonych ofert |
+| Zastępstwo | właściciel klika „Nie ma mnie” i podaje datę powrotu; zatwierdza wtedy wskazana osoba (na start Krystian). Po powrocie właściciel widzi listę zatwierdzonych ofert |
+
+Jak to działa w systemie:
+
+- Do właściciela idzie tylko oferta, którą dałoby się wysłać: otwarta sprawa z tym samym klientem, ważność, wystawca, pozycja z ceną w każdym wariancie. Nikt nie zatwierdza na darmo.
+- Unieważnia zmiana pozycji, ceny, rabatu, ważności, warunków, tekstów strony, wystawcy, kosztu i klienta. Nie unieważnia zmiana notatki wewnętrznej ani zaznaczenie, że cenę zakupu ktoś dziś sprawdził. System zapisuje, co się zmieniło.
+- Dopóki oferta jest u właściciela, pisze w niej tylko on albo zastępca („Popraw sam”). Zespół może ją cofnąć.
+- „Zatwierdź i wyślij” to dziś zatwierdzenie i oznaczenie jako wysłana. Mail z PDF i linkiem dochodzi w kroku 1.16.
+- Zastępstwo zaczyna się w dniu ustawienia i obejmuje cały ostatni dzień, najwyżej 60 dni. Zastępca zatwierdza oferty swoich linii. Zatwierdza osobnym kliknięciem, także własną ofertę, bo właściciel czyta potem te decyzje. Każdy z prawem `offers.approve` może zastępstwo zakończyć.
+- Wskazanie zastępcy oddaje prawo zatwierdzania, więc wymaga świeżego potwierdzenia tożsamości, a wiadomość dostają zastępca i wszyscy właściciele, także ten, który je ustawił. Zakończenie potwierdzenia nie wymaga, bo tylko odbiera prawo. Zastępstwo przestaje działać także wtedy, gdy osoba, która je ustawiła, straci konto albo prawo `offers.approve`.
+- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Dziś istnieje pierwsza droga; link i PDF z kroku 1.16 muszą ją wywołać (`WayOut.LINK`, `WayOut.CLEAN_PDF`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
 
 ### Wysłanie bez szefa
 
@@ -96,6 +106,9 @@ Gdy właściciel nie odpowiada, a klient czeka, osoba z prawem `offers.send_unap
 - Powód jest obowiązkowy: „Szef w trasie”, „Nie odbiera”, „Klient czeka”, „Ustalone telefonicznie” albo własny tekst.
 - Właściciel dostaje w tej samej chwili powiadomienie z ofertą, powodem i godziną. Oferta zostaje na liście „Wysłane bez Ciebie”, dopóki nie oznaczy jej jako widzianej.
 - Wpis w dzienniku jest trwały. To osobny rodzaj decyzji, a nie zatwierdzenie.
+- Drogą „bez szefa” wychodzi tylko oferta, która czeka na decyzję. Czekające pytanie dostaje decyzję `BYPASSED`, a wysłanie osobny wpis `UnapprovedSend`.
+- Powiadomienie podaje numer, osobę, godzinę i powód z listy. Własne słowa zostają przy ofercie, bo mogą nazywać klienta.
+- Z listy „Wysłane bez Ciebie” zdejmuje ofertę osoba z prawem `offers.approve`, ale nigdy ta, która ją wysłała.
 - Prawo działa w każdej chwili. Pięć minut przed terminem system sam proponuje ten krok.
 - **System nigdy nie wysyła sam.** Właściciel może właśnie poprawiać cenę, a błędnej oferty nie da się cofnąć ze skrzynki klienta.
 
@@ -112,19 +125,28 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 | po terminie | przypomnienie co 30 minut pracy | oferta na górze ekranu Dziś, na czerwono |
 
 - Liczymy w godzinach pracy firmy, chyba że klient podał konkretną godzinę.
+- Termin na start to obiecany czas odpowiedzi w sprawie. Gdy klient dostał już pierwszą odpowiedź, liczymy obietnicę linii od teraz. Przy nowej wersji zawsze od teraz, bo pierwsza obietnica dotyczyła pierwszej oferty. Szybka oferta terminu nie ma. Godzinę podaną przez klienta wpisuje się ręcznie (najwyżej 90 dni naprzód). Gdy oferta jest u właściciela, zmienia ją tylko prowadzący albo osoba, która zatwierdza. To nie jest zapis oferty, więc nie przeszkadza właścicielowi, który właśnie decyduje, a licznik rusza od nowa.
+- Czas liczy się od oddania oferty właścicielowi. Połowa odpada, gdy wypadałaby razem z „15 minut przed” albo po nim. Każdy krok system mówi raz. Gdy wiadomość „Szef nie zdążył” wypadła (oferta oddana po terminie, przerwa w pracy systemu), osoba z prawem wysłania bez szefa dostaje ją z pierwszym przypomnieniem po terminie. O ofercie w zamkniętej sprawie nie przypomina.
 - Gdy przy wysłaniu do właściciela zostało mniej niż 15 minut, kroki, które minęły, łączą się w jedno powiadomienie.
-- Wartości 15 i 5 minut są w Ustawieniach.
+- Wartości 15 i 5 minut są w Ustawieniach (`offers.decision_soon_minutes`, `offers.decision_last_minutes`).
+- Kroki liczy `domain/countdown.py`. Dwie funkcje w `application/schedule.py` zapisują zdarzenia i nigdy nie wysyłają oferty: `remind_due` (co minutę: decyzje i zatwierdzone, a niewysłane) i `watch_validity` (co rano: kończąca się ważność i wygasanie). Ich uruchamianie czeka na wzór zadań według zegara (`16`, S107).
+- Powiadomienia (`application/reactions.py`) dostaje: o decyzji każdy z prawem zatwierdzania i zastępca, o końcu czasu także osoba z prawem wysłania bez szefa, o wyniku i o tym, że ktoś inny wysłał ofertę, prowadzący (a gdy go nie ma, osoba, która oddała ofertę), o cofniętym zatwierdzeniu prowadzący i osoba, która zatwierdziła, o „Biorę” właściciele, o oddaniu prowadzenia osoba, której je oddano, także gdy wiadomość dochodzi z opóźnieniem. Nikt nie dostaje wiadomości o tym, co sam zrobił, a to samo zdarzenie doręczone dwa razy pokazuje się raz.
+- Powiadomienie podaje numer oferty i godzinę. Bez kwot, bez klienta i bez treści uwag.
+- O zatwierdzonej ofercie, której nikt nie wysłał, system przypomina raz, po godzinie pracy, i tylko w otwartej sprawie.
+- Trzy dni przed końcem ważności (`offers.ending_days`) opiekun sprawy dostaje zadanie. Raz dla każdej wersji, nie dla sprawy zamkniętej i nie dla oferty, która od początku miała tak krótką ważność.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` dostaje je bez kwot.
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` nigdy nie dowiaduje się, że cena jest poniżej zakupu: ani na ekranie, ani w podglądzie, ani w błędzie, ani w powiadomieniu. Takie ostrzeżenie porównuje wpisaną cenę z kosztem, więc jeden produkt dodany wiele razy z różnymi cenami zdradza zakup co do grosza. Dostaje tylko dwa ostrzeżenia, które od ceny nie zależą: brak ceny zakupu i stara cena zakupu. I to dopiero wtedy, gdy oferta jest u właściciela (zastępca, który może ją wtedy poprawiać, po zatwierdzeniu) albo już zatwierdzona (`16`, S64). Nowe ostrzeżenie jest dla takiej osoby ukryte, dopóki ktoś nie dopisze go do `TELLS_NO_COST` w `domain/pricing.py`.
 
 ### Dwie osoby nad jedną ofertą
 
 - Oferta ma jedną osobę prowadzącą i dowolną liczbę pomagających. Na liście zawsze widać, kto prowadzi. Nowe zapytanie bierze się przyciskiem „Biorę”, a właściciel dostaje wiadomość, kto się nim zajął.
-- Zapis jest osobny dla każdej pozycji i wymaga zgodnego `version`. Gdy ktoś był szybszy, ekran pokazuje obie wartości i pyta, którą zostawić. Nic nie znika po cichu.
-- Ekran odświeża się co kilka sekund i pokazuje, kto jest w ofercie i którą pozycję zmienia. Bez WebSocketów: osobny kanał dochodzi dopiero, gdy to nie wystarczy.
-- Rozmowa o ofercie jest wewnętrzna i nigdy nie trafia do klienta.
-- Gdy oferta jest u właściciela, zespół jej nie edytuje. Prowadzący może ją cofnąć do poprawy.
+- Prowadzi osoba, która założyła ofertę, chyba że zostawiła ją do wzięcia (`is_to_take`). Prowadzenie oddaje prowadzący albo osoba z prawem zatwierdzania, tylko komuś, kto pracuje z ofertami tej linii; poprzedni prowadzący zostaje pomagającym. Prowadzący, którego konto jest wyłączone albo który nie pracuje już z ofertami tej linii, liczy się jak nieobecny: jego ofertę można wziąć jak wolną. Rola nie zmienia praw: pozycje może zmieniać każdy z linii.
+- Zapis jest osobny dla każdej pozycji i wymaga zgodnego `version` tej pozycji. Gdy ktoś był szybszy, odpowiedź 409 niesie obie wartości (`current_line` i `written_line`), a ekran pyta, którą zostawić. Zdjęta pozycja to też konflikt, z pustym `current_line`. Dopisanie pozycji do wariantu, którego już nie ma (ktoś zapisał w tym czasie całą ofertę), także daje 409 z aktualną ofertą. Nic nie znika po cichu.
+- Zapis pozycji przelicza sumy całej oferty i podbija jej `version`. Zapis całej treści (układ, teksty, kolejność) z ekranu sprzed tej zmiany jest więc odmową. Każdy zapis przechodzi przez te same zabezpieczenia: oferta u szefa, unieważnienie zatwierdzenia, zamrożona wersja (`application/drafts.py`).
+- Ekran odświeża się co kilka sekund i pokazuje, kto jest w ofercie i którą pozycję zmienia (obecność dochodzi z ekranem w kroku 1.17). Bez WebSocketów: osobny kanał dochodzi dopiero, gdy to nie wystarczy.
+- Rozmowa o ofercie jest wewnętrzna i nigdy nie trafia do klienta. Czyta ją każdy, kto widzi ofertę, także bez prawa do kosztów, więc cen zakupu się w niej nie pisze (`16`, S113). Wpis może dotyczyć jednej pozycji.
+- Gdy oferta jest u właściciela, zespół jej nie edytuje. Cofnąć ją do poprawy może prowadzący albo osoba, która zatwierdza, a gdy nikt nie prowadzi, każdy z linii.
 
 ### Etapy i komunikaty
 
@@ -151,11 +173,45 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 
 - Z „u szefa” do „wysłana” prowadzi także droga „bez szefa”: tylko z prawem `offers.send_unapproved` i z powodem.
 - Wersja wysłana jest zamrożona razem z sumami i plikiem PDF. Zmiana tworzy nową wersję w stanie „szkic”, a stara zostaje w historii.
-- Numer należy do oferty, nie do wersji. Wzór numeru jest ustawieniem; propozycja: `BIZ/2027/01/014`, licznik osobny dla linii i miesiąca (`16-otwarte-kwestie.md`).
-- Ważność: propozycja startowa to 14 dni, a dla telefonów i szybkiej oferty 7 dni. Wartości są w ustawieniach. Po terminie oferta przechodzi w „wygasła” zadaniem okresowym.
-- Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Akceptacja z linku wchodzi w fali 2.
-- Zaakceptowana oferta oznacza sprawę jako wygraną i zapisuje zdarzenie `offer.accepted`. Zlecenie powstanie z niego w fali 3.
-- Pole „tańsze wyjście”: jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca je włączy.
+- Zamrożenia pilnuje także baza (wyzwalacze na wersji, wariantach i pozycjach). Po wysłaniu nie wolno zmienić żadnego pola wersji. To, co dzieje się później (stan, przyjęty wariant, słowa klienta przy odmowie), należy do oferty. Plik PDF z kroku 1.16 musi więc powstać przed oznaczeniem jako wysłana albo mieć osobną tabelę.
+- Oferta zawsze należy do sprawy: z niej bierze klienta i linię. W zamkniętej sprawie oferta nie powstanie. Szybka oferta przy ladzie ma sprawę bez klienta.
+- Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc ani bez znaku `/`, `.`, `_` albo `-` między nimi, bo numery mogłyby się powtórzyć.
+- Wszystko, co czyta klient, należy do wersji: pozycje, wystawca, sposób liczenia, ważność. Dzięki temu nowa wersja nie zmienia starej. Wystawcą jest na początku osoba, która założyła ofertę.
+- Ważność liczymy w dniach kalendarzowych, razem z ostatnim dniem: na start 14 dni (`offers.valid_days_full`), a dla szybkiej oferty 7 (`offers.valid_days_quick`). Telefony mają mieć 7 dni; do czasu decyzji (`16`, S101) wpisuje się to ręcznie. Po ostatnim dniu oferty nie da się już wysłać ani przyjąć, a czynność `offers.expire` oznacza ją jako wygasłą. Uruchamia ją `watch_validity`, która czeka na podpięcie do zegara (`16`, S107).
+- Wysłać można ofertę z otwartej sprawy, w której każdy wariant ma choć jedną pozycję z ceną. Pełna oferta potrzebuje do tego zgody właściciela (§3), szybka nie. Oznacza ją jako wysłaną każdy z prawem `offers.send`. Gdy robi to osoba z prawem `offers.approve`, samo wysłanie jest zgodą.
+- Gdy sprawa ma innego klienta niż oferta, wysłanie jest odmową (409, `offer_customer_changed`): najpierw ktoś zapisuje szkic dla nowego klienta. Tak samo „Klient bierze”: sprawy nie wygra się ofertą, którą dostał ktoś inny. Wyjątek: oferta wysłana bez klienta (lada), a kartę klienta ktoś założył później. Wysłana wersja pamięta klienta, który ją dostał, i kto ją wysłał.
+- Wystawca musi mieć prawo do ofert tej linii także w chwili wysłania.
+- Nową wersję zakłada się z oferty wysłanej, odrzuconej albo wygasłej. Bierze całą treść poprzedniej, z kosztami i ich datami, i dostaje nową ważność. Gdy dawny wystawca nie ma już prawa do tych ofert, wystawcą zostaje osoba, która zakłada wersję. Gdy sprawa ma już innego klienta, wersja jest dla niego i traci to samo, co kopia: wstęp, notatki i pozycje tekstowe.
+- Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Przy porównaniu wskazuje wariant. Akceptacja z linku wchodzi w fali 2.
+- Zaakceptowana oferta oznacza sprawę jako wygraną (z powodem z listy, jak przy każdym zamknięciu) i zapisuje zdarzenie `offer.accepted`. Jedno bez drugiego nie powstaje. Zlecenie powstanie z niego w fali 3.
+- Odrzucenie zapisuje jedno zdanie, co powiedział klient, i nie zamyka sprawy: można przygotować nową wersję.
+- Kopia trafia do innej sprawy, z własnym numerem. Zostają pozycje, warunki i koszty. Wstęp, notatki wewnętrzne i pozycje tekstowe się nie kopiują, bo mogą nazywać poprzedniego klienta, a sposób liczenia wybiera nowy klient.
+- Pole „tańsze wyjście” (`cheaper_way`): jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca włączy blok `CHEAPER_WAY`; na początku jest wyłączony.
+
+### Prawa
+
+| Prawo | Co daje | Kto ma |
+|---|---|---|
+| `offers.view` | oferty swoich linii | handlowiec |
+| `offers.edit` | zakładanie i przygotowanie ofert w sprawach swoich linii | handlowiec |
+| `offers.send` | oznaczenie oferty jako wysłanej | handlowiec |
+| `offers.approve` | zatwierdzanie ofert i wskazanie zastępcy | tylko właściciel systemu; zastępca w dniach zastępstwa |
+| `offers.send_unapproved` | wysłanie czekającej oferty bez szefa, z powodem | tylko właściciel systemu, do decyzji (`16`, K22) |
+| `offers.view_cost` | zakup, hurtownia, notatka wewnętrzna, ostrzeżenia, zysk, marża i narzut | handlowiec albo przełącznik „ceny zakupu” osoby |
+
+Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią coś klientowi. Wyjątkiem jest oznaczenie wygasłej i przypomnienie o decyzji: mówią tylko to, co wynika z zegara.
+
+### Pisanie oferty
+
+- Zapis obejmuje całą treść szkicu naraz i liczy sumy. Podgląd liczy tym samym kodem i niczego nie zapisuje. Ekran sam niczego nie liczy.
+- Zapis podaje `version` oferty z ekranu. Gdy ktoś zapisał wcześniej, drugi zapis jest odmową (409) i nic nie nadpisuje, a odpowiedź niesie w `current` to, co jest teraz zapisane.
+- Nowa pozycja z katalogu bierze nazwę, jednostkę, stawkę VAT, parametry, a usługa także opis i cenę z Cennika. To, co ktoś wpisał, ma pierwszeństwo. Od zapisu pozycja żyje sama: zmiana w katalogu jej nie rusza.
+- Koszt kopiuje się z katalogu zawsze, także gdy pozycję dodaje osoba bez prawa do kosztów: ona go nie widzi, a właściciel zna zysk. Nazwa hurtowni się nie kopiuje, wpisuje ją osoba z prawem. Zakup w innej walucie kopiuje się jako nieznany (`16`, S103).
+- Osoba bez `offers.view_cost` dostaje odpowiedź bez pól kosztu, ostrzeżeń i zysku (nie ma ich wcale, a nie są puste; dwa ostrzeżenia, które nie zależą od ceny, opisuje §3), także w podglądzie i przy konflikcie, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
+- Klient oferty nie zmienia się sam, gdy ktoś zmieni klienta sprawy. Karta mówi o tym (`customer_changed`), a zapis przenosi ofertę na klienta sprawy tylko wtedy, gdy osoba wyraźnie to zaznaczy (`takes_customer_of_case`). Zapisuje wtedy treść, którą ma na ekranie, więc widzi wstęp przed zmianą. Połączone karty to nadal ten sam klient.
+- Ważność to najwyżej rok od dnia zapisu.
+- Ekran odsyła koszt przy każdym zapisie, więc ta sama kwota nie odświeża daty zakupu. Odświeża ją zaznaczenie „sprawdzone dziś” (`is_checked`) albo inna kwota.
+- Cena zakupu jest stara po `offers.fresh_cost_days` dniach (na start 30).
 
 ### Układy
 

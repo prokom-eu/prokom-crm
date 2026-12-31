@@ -1,0 +1,145 @@
+from core.domain.errors import DomainError
+
+
+class OfferCaseClosedError(DomainError, code="offer_case_closed"):
+    """Nobody prepares an offer in a case that is over."""
+
+
+class OfferChangedError(DomainError, code="offer_changed"):
+    """Somebody has saved it in the meantime."""
+
+
+class OfferFrozenError(DomainError, code="offer_frozen"):
+    """The customer has this version, so a change needs a new one."""
+
+
+class OfferWaitingError(DomainError, code="offer_waiting"):
+    """The owner of the company reads it now, so the team does not write in it."""
+
+
+class OfferNotApprovedError(DomainError, code="offer_not_approved"):
+    """Carries `way`: how somebody wanted to give it to the customer."""
+
+
+class OfferNeedsNoApprovalError(DomainError, code="offer_needs_no_approval"):
+    """A quick offer goes out at once."""
+
+
+class OfferNoteMissingError(DomainError, code="offer_note_missing"):
+    """Nobody can correct an offer without knowing what is wrong."""
+
+
+class DeputyError(DomainError, code="offer_deputy"):
+    """This person does not prepare offers, or already approves them."""
+
+
+class DeputyDaysError(DomainError, code="offer_deputy_days"):
+    """The last day has already passed or is too far away."""
+
+
+class DeputyMissingError(DomainError, code="offer_deputy_missing"):
+    """Somebody has already ended it, or it was never there."""
+
+
+class OfferTextTooLongError(DomainError, code="offer_text_too_long"):
+    pass
+
+
+class OfferCustomerChangedError(DomainError, code="offer_customer_changed"):
+    """The case has got another customer, so somebody has to say whose the offer is."""
+
+
+class OfferValidTooLongError(DomainError, code="offer_valid_too_long"):
+    """Nobody promises a price for longer than a year."""
+
+
+class OfferIssuerError(DomainError, code="offer_issuer"):
+    """This person does not prepare offers of this line."""
+
+
+class OfferLineUnknownError(DomainError, code="offer_line_unknown"):
+    """This version has no such line, or it came twice."""
+
+
+class OfferLineNameMissingError(DomainError, code="offer_line_name_missing"):
+    pass
+
+
+class OfferLinePriceMissingError(DomainError, code="offer_line_price_missing"):
+    pass
+
+
+class OfferCurrencyError(DomainError, code="offer_currency"):
+    """Offers are in zlotys."""
+
+
+class CatalogItemMissingError(DomainError, code="offer_catalog_item_missing"):
+    """The catalog has no such product, or the price list of this line no such service."""
+
+
+class OfferEmptyError(DomainError, code="offer_empty"):
+    """A variant has nothing to pay for."""
+
+
+class OfferOutdatedError(DomainError, code="offer_outdated"):
+    """The last day of this offer has passed."""
+
+
+class OfferStillValidError(DomainError, code="offer_still_valid"):
+    """The customer may still accept it today."""
+
+
+class OfferVariantMissingError(DomainError, code="offer_variant_missing"):
+    """Nobody said which of the compared variants the customer takes."""
+
+
+class NothingToTellError(DomainError, code="offer_nothing_to_tell"):
+    """No new step of the countdown has come."""
+
+
+class OfferAlreadyOpenedError(DomainError, code="offer_already_opened"):
+    """Only the first time counts."""
+
+
+class OfferReasonMissingError(DomainError, code="offer_reason_missing"):
+    """Another reason than those on the list needs words."""
+
+
+class OfferAnswerDueError(DomainError, code="offer_answer_due"):
+    """The customer waits until some moment ahead, and not longer than for three months."""
+
+
+class UnapprovedSeenError(DomainError, code="offer_unapproved_seen"):
+    """Nothing to mark: it went out with an approval, or somebody has already seen it."""
+
+
+class OwnUnapprovedError(DomainError, code="offer_unapproved_own"):
+    """Whoever has sent an offer without the owner does not take it off the list of the owner."""
+
+
+class OfferTooManyLinesError(DomainError, code="offer_too_many_lines"):
+    pass
+
+
+class OfferLineChangedError(DomainError, code="offer_line_changed"):
+    """Somebody has changed this line or taken it off, since the person last saw it."""
+
+
+class OfferTakenError(DomainError, code="offer_taken"):
+    """Somebody else leads it. The answer brings the offer, and with it their name."""
+
+
+class OfferUnchangedError(DomainError, code="offer_unchanged"):
+    """This person already does what they ask for."""
+
+
+class OfferNotLeadError(DomainError, code="offer_not_lead"):
+    """Only whoever leads the offer decides about it, or whoever approves."""
+
+
+class OfferPersonError(DomainError, code="offer_person"):
+    """Not somebody who works with offers of this line."""
+
+
+class OfferCommentEmptyError(DomainError, code="offer_comment_empty"):
+    pass

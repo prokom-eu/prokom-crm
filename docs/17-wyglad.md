@@ -113,7 +113,9 @@ W fali 1A stanowisko wybiera układ z ekranów, które już istnieją (krok 1.19
 
 ### Telefon
 
-Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
+Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej, a przycisk zapisu jest w środku. Kto nie ma Szybkiego zapisu, nie widzi przycisku. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
+
+Panel da się dodać do ekranu telefonu (`frontend/public/panel.webmanifest`): otwiera się jak aplikacja, bez paska przeglądarki. Znak to „P” z logo z linią, w środkowych 80%, bo Android przycina ikony. Jak to zrobić, mówi ekran „Więcej”. iPhone trzyma taką aplikację osobno od Safari: trzeba się w niej zalogować, a zapisy czekające w Safari do niej nie przejdą, więc najpierw mają się wysłać. Android z Chrome dzieli z przeglądarką logowanie i zapisy. Manifest nie ma skrótów, bo jest jeden dla wszystkich, a skrót dostałaby też osoba bez prawa do ekranu. Strefa klienta nie ma manifestu. Bez zasięgu otwarty panel działa, a zamknięty się nie wczyta (S86).
 
 ### Strefy i wejście
 
@@ -140,15 +142,17 @@ Liczy ją domena (`apps/today/domain/urgency.py`), ekran tylko układa. Skala od
 | termin minął (odpowiedź, Słowo, zadanie) | 1,0 |
 | nowe zgłoszenie awarii bez pierwszej odpowiedzi | 0,9 |
 | termin dziś, zostało mniej niż 2 godziny pracy | 0,9 |
-| nowe zapytanie bez odpowiedzi | od 0,5 do 1,0, rośnie liniowo do końca czasu obiecanego dla linii |
+| nowe zapytanie bez odpowiedzi | od 0,5 do 1,0, rośnie liniowo z czasem pracy do końca czasu obiecanego dla linii |
 | termin dziś | 0,7 |
 | szkic „klient czeka dziś” | 0,7 |
-| termin jutro | 0,4, na końcu kolejki, przygaszone |
+| termin do końca następnego dnia roboczego | 0,4, na końcu kolejki, przygaszone |
 | sprawa załatwiona dziś | 0, schodzi z kolejki |
 
-Przy równej pilności wcześniejszy termin jest wyżej.
+Przy równej pilności wcześniejszy termin jest wyżej. Rzecz, która czeka z dwóch powodów (odpowiedź i następny krok), bierze pilniejszy z nich.
 
 Ekran pokazuje jedną najpilniejszą sprawę jako kartę główną z licznikiem czasu, kolejne cztery jako kafle i resztę jako listę. Czytnik ekranu dostaje zwykłą listę w tej samej kolejności. „Działa” piszemy tylko o sprzęcie, który nadzorujemy; w innym razie „bez zgłoszeń”.
+
+Plansza `Main` pokazuje pilność jako góry, a `Teren` osobny ekran jednej sprawy. U nas pilność to karta główna z licznikiem i kolejność listy, bo góry nie mówią nic czytnikowi i nie mieszczą długich nazw. Na telefonie karta główna z jednym dużym przyciskiem jest na górze tego samego ekranu.
 
 Kafle z kwotami (zysk, należności, cel) są na planszy `Main` pokazane jako możliwość. W fali 1A ekran Dziś nie pokazuje kwot. Kafel z kwotą wchodzi w 1B, jest domyślnie wyłączony i wymaga prawa.
 
@@ -168,7 +172,7 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `Pasek-Start` | Pasek: zanim cokolwiek napiszesz | 0.6 |
 | `Pasek-Zlec` | Pasek: zlecenie jednym zdaniem | 1.10 |
 | `Pasek-Pytaj` | Pasek: pytanie i odpowiedź | 1.10; odpowiedzi z liczbami w fali 2 |
-| `Pasek-Szukaj` | Pasek: jeden wyraz, wszystkie wyniki | 0.6 |
+| `Pasek-Szukaj` | Pasek: jeden wyraz, wszystkie wyniki | 0.6; klienci, sprawy i szkice 1.10 |
 | `Montaze` | Montaże: stanowisko instalatora | fala 3 |
 | `Warsztat` | Warsztat: tablica Rabki i Zakopanego | fala 3 |
 | `Naprawa` | Karta naprawy: test, klient, odbiór | fala 3 |
