@@ -83,3 +83,6 @@ Spis u klienta, nadzór urządzeń (gotowy program, próba na dwóch lub trzech 
 | odpięcie klienta od sprawy przyciskiem (dziś można tylko zmienić na innego; API to umie) | gdy ktoś będzie tego potrzebował |
 | autor zdjęcia przy wysyłaniu z kolejki (`author_id` w `POST /files`, jak przy tekście szkicu): dziś, gdy w trakcie wysyłania zaloguje się właściciel, zdjęcie zapisze się jako dodane przez niego | razem z następną zmianą w plikach (`core/files`) |
 | usunięcie zapisanego widoku spraw bez wybierania go (dziś wybór zmienia filtry na ekranie) | gdy ktoś dojdzie do 12 widoków |
+| powód odrzucenia propozycji AI (jedno pole do wyboru), żeby było widać, co model czyta źle | razem z pierwszym ekranem propozycji |
+| polecenie, które uruchamia zestaw 20 maili na prawdziwym modelu i pokazuje trafienia (dziś `quality_of` z powłoki Django) | razem z adapterem pierwszego dostawcy |
+| przyjęcie propozycji od razu z opiekunem i następnym krokiem, bez osobnego „Biorę” | razem z pierwszym ekranem propozycji |

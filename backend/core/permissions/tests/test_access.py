@@ -39,6 +39,7 @@ def person(role: Role) -> StaffUser:
             Role.OWNER,
             {
                 "access.manage",
+                "ai_gateway.use",
                 "bridge.deliver",
                 "bridge.manage",
                 "capture.oversee",

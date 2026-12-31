@@ -50,6 +50,7 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | wpis czasu | `TimeEntry` | start, koniec, przerwa (klocek Czas pracy) |
 | zdarzenie | `Event` | zapis, że coś się stało: co, kto, kiedy, człowiek, automat czy agent |
 | czynność | `Action` (funkcja w `application/commands.py`) | przypadek użycia, np. „wyślij ofertę”; używa go ekran i AI |
+| pytanie do AI | `AiCall` | jedno wywołanie modelu: kto, po co, o jakich rekordach, za ile; bez treści |
 | propozycja | `Proposal` | podpowiedź automatu lub AI: na czym się opiera, kto ją przyjął, co zmienił |
 | pracownik | `StaffUser` | konto w panelu |
 | konto klienta | `PortalAccount` | konto w Strefie; osobny model i osobna sesja |

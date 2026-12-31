@@ -89,7 +89,7 @@ def assign_case(ctx: Context, *, case_id: UUID, owner_id: UUID) -> None:
     ctx.record("case.assigned", subject=case.ref, before={"owner": before}, after={"owner": owner_id})
 ```
 
-Dekorator `@command` otwiera transakcję, sprawdza uprawnienie, obsługuje klucz idempotencji i pilnuje, żeby czynność zapisała zadeklarowane zdarzenie. Rejestr czynności jest listą tego, co system potrafi: korzysta z niego bramka AI i testy fundamentu.
+Dekorator `@command` otwiera transakcję, sprawdza uprawnienie, obsługuje klucz idempotencji i pilnuje, żeby czynność zapisała zadeklarowane zdarzenie. Rejestr czynności jest listą tego, co system potrafi: korzystają z niego propozycje i testy fundamentu.
 
 Odczyt to funkcje w `application/queries.py`. Zwracają DTO, nie modele, i same dbają o `select_related` i `prefetch_related`.
 

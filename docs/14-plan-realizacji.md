@@ -384,7 +384,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. Polecenie zapisuje się dopiero po Enterze na pokazanej propozycji; czynność odwracalna ma „Cofnij”.
 
 ### 1.11 Cienki przekrój AI
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #88, #89)
 - **Cel:** dowód, że fundament AI działa, zanim powstanie jakakolwiek funkcja AI.
 - **Zakres:** `Proposal`, klocek `ai_gateway` w najprostszej wersji (port, `FakeAi`, filtr klas danych, zapis wywołania, limit, wyłącznik), przepływ z `10-ai-fundament.md` §5, zestaw 20 zmyślonych maili, testy fundamentu 2, 5, 6, 8 i 10.
 - **Poza zakresem:** ekran dla zespołu, prawdziwa skrzynka, prawdziwe dane.
