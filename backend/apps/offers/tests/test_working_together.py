@@ -1,6 +1,7 @@
 """Two people over one offer (docs/07 §3; KA 8 and 9 of step 1.15)."""
 
 from collections.abc import Iterator
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -12,6 +13,7 @@ from apps.offers.application import errors
 from apps.offers.application.commands import (
     add_comment,
     add_line,
+    ask_approval,
     copy_offer,
     edit_offer,
     hand_over,
@@ -19,6 +21,7 @@ from apps.offers.application.commands import (
     mark_sent,
     remove_line,
     save_line,
+    set_answer_due,
     start_version,
     take_offer,
     withdraw_approval,
@@ -53,7 +56,9 @@ from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
+from core.permissions.models import AccessSwitch
 from core.permissions.roles import Role
+from core.permissions.switches import SwitchKind
 from tests.company import as_, boss, seller
 from tests.goods import pln
 from tests.parallel import at_the_same_moment
@@ -148,6 +153,47 @@ def test_offer_of_somebody_who_has_left_can_be_taken() -> None:
     take_offer(as_(other), offer_id=known.pk)
 
     assert offer_row(other, known.pk).lead_id == other.pk
+
+
+def _off_the_line(person: StaffUser) -> None:
+    AccessSwitch.objects.filter(user=person, kind=SwitchKind.LINE).update(enabled=False)
+
+
+def test_offer_of_somebody_moved_to_another_line_can_be_taken() -> None:
+    anna, peter, known = seller(), piotr(), free_offer()
+    take_offer(as_(anna), offer_id=known.pk)
+    _off_the_line(anna)
+
+    take_offer(as_(peter), offer_id=known.pk)
+
+    assert offer_row(peter, known.pk).lead_id == peter.pk
+
+
+def test_offer_of_somebody_moved_to_another_line_may_be_taken_back_by_the_others() -> None:
+    anna, peter, known = seller(), piotr(), waiting()
+    hand_over(as_(boss()), offer_id=known.pk, person_id=anna.pk)
+    _off_the_line(anna)
+
+    withdraw_approval(as_(peter), offer_id=known.pk, version=3)
+
+    assert offer_row(peter, known.pk).state is OfferState.DRAFT
+
+
+def test_deadline_that_the_owner_races_against_is_moved_only_by_the_lead_or_the_owner() -> None:
+    anna, peter, known = seller(), piotr(), offer()
+    hand_over(as_(boss()), offer_id=known.pk, person_id=anna.pk)
+    hours = [NOW + timedelta(hours=more) for more in range(2, 6)]
+    # While nobody decides yet, anybody from the line writes down what the customer has said.
+    set_answer_due(as_(peter), offer_id=known.pk, answer_due_at=hours[0])
+    write(anna, known, saying(typed()))
+    ask_approval(as_(anna), offer_id=known.pk, version=2)
+
+    with pytest.raises(errors.OfferNotLeadError):
+        set_answer_due(as_(peter), offer_id=known.pk, answer_due_at=hours[1])
+    set_answer_due(as_(anna), offer_id=known.pk, answer_due_at=hours[2])
+    set_answer_due(as_(boss()), offer_id=known.pk, answer_due_at=hours[3])
+
+    assert offer_row(anna, known.pk).answer_due_at == hours[3]
 
 
 def test_helper_joins_once_and_the_lead_goes_to_a_colleague() -> None:

@@ -63,7 +63,7 @@ from apps.offers.application.events import (
 )
 from apps.offers.application.leaving import require_ready_for_customer
 from apps.offers.application.rules import valid_until
-from apps.offers.application.team import colleague, lead_of, make_lead, require_lead
+from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
     about,
     chosen_variant,
@@ -234,8 +234,7 @@ def take_offer(ctx: Context, *, offer_id: UUID) -> None:
     lead = lead_of(offer)
     if lead == person:
         raise OfferUnchangedError
-    # why: an offer of somebody who has left the company would wait for ever.
-    if lead and lead.is_active:
+    if lead_at_work(offer):
         raise OfferTakenError
     _give_lead(ctx, offer, person, previous=lead)
 
@@ -525,6 +524,9 @@ def set_answer_due(ctx: Context, *, offer_id: UUID, answer_due_at: datetime) -> 
         raise OfferFrozenError
     if offer.kind == OfferKind.QUICK or not now < answer_due_at <= now + _LONGEST_WAIT:
         raise OfferAnswerDueError
+    if offer.state == OfferState.WAITING:
+        # The owner races against it, so a helper does not move it behind their backs.
+        require_lead(offer, ctx.require_person(), now)
     offer.answer_due_at, offer.answer_due_is_exact = answer_due_at, True
     offer.save()
     if offer.state == OfferState.WAITING:
