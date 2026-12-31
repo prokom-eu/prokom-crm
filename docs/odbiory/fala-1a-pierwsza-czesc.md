@@ -91,7 +91,6 @@ Pytania z opcjami i rekomendacją są w `docs/16-otwarte-kwestie.md`: S81 (Szybk
 
 ## 6. Ryzyka i dług
 
-- Powiadomienia powstają na serwerze, ale panel jeszcze ich nie pokazuje (S36). Do czasu tego ekranu liczy się „Dziś”.
 - Szukanie i polecenia nie mają limitu zapytań na osobę (S89). Trzeba go dodać przed wejściem do sieci publicznej, w kroku 0.15.
 - Panel otworzy się bez zasięgu tylko wtedy, gdy był już otwarty (S86).
 - Dane ćwiczebne starzeją się razem z bazą (S96).
