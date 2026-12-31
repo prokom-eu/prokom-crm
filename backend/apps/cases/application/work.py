@@ -2,8 +2,10 @@
 
 from collections.abc import Collection
 from dataclasses import dataclass, field
+from datetime import datetime
 from uuid import UUID
 
+from apps.cases.domain.progress import CaseState
 from apps.cases.models import Case
 from apps.cases.permissions import CASES_VIEW, MODULE
 from core.auth.models import StaffUser
@@ -11,6 +13,9 @@ from core.domain.lines import BusinessLine
 from core.modules.application.queries import is_on
 from core.permissions.application.access import has_permission
 from core.permissions.application.records import RecordDeniedError, visible
+
+# The rest waits for the next round.
+_MOST_AT_ONCE = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +53,23 @@ def case_for_work(user: StaffUser, case_id: UUID) -> CaseForWork:
 def case_for_rule(case_id: UUID) -> CaseForWork:
     """For an automation, which has no records of its own. Never for an answer to a person."""
     return _for_work(Case.objects.filter(pk=case_id).first())
+
+
+def late_without_answer(now: datetime) -> list[UUID]:
+    """Those that the system has not noticed yet, from the longest waiting one."""
+    late = Case.objects.filter(
+        state=CaseState.OPEN,
+        answered_at__isnull=True,
+        answer_missed_at__isnull=True,
+        answer_by__lte=now,
+    )
+    return [*late.order_by("answer_by").values_list("pk", flat=True)[:_MOST_AT_ONCE]]
+
+
+def number_if_waiting(case_id: UUID) -> str | None:
+    """Empty when somebody has answered or closed it before the message went out."""
+    waiting = Case.objects.filter(pk=case_id, state=CaseState.OPEN, answered_at__isnull=True)
+    return waiting.values_list("number", flat=True).first()
 
 
 def _for_work(case: Case | None) -> CaseForWork:

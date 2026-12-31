@@ -127,6 +127,11 @@ CELERY_BEAT_SCHEDULE = {
         # why: when no worker runs, the queue would fill up with the same request.
         "options": {"expires": 60},
     },
+    "watch-answers": {
+        "task": "cases.watch_answers",
+        "schedule": timedelta(minutes=5),
+        "options": {"expires": 300},
+    },
     "remind-about-drafts": {
         "task": "capture.remind_about_drafts",
         "schedule": timedelta(minutes=5),

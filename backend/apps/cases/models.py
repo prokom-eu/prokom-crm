@@ -131,6 +131,8 @@ class Case(models.Model):
     # The answer promised to the customer, and the first one given.
     answer_by = internal(models.DateTimeField())
     answered_at = internal(models.DateTimeField(null=True))
+    # When the system noticed that the promised time had passed, so it says so only once.
+    answer_missed_at = internal(models.DateTimeField(null=True))
     state = internal(
         models.CharField(max_length=20, choices=_choices(CaseState), default=CaseState.OPEN)
     )
@@ -167,6 +169,14 @@ class Case(models.Model):
             models.Index(fields=["owner", "state"], name="case_owner_state"),
             models.Index(
                 fields=["customer_id"], condition=Q(customer_id__isnull=False), name="case_customer"
+            ),
+            # The schedule asks every few minutes, and almost no case is late.
+            models.Index(
+                fields=["answer_by"],
+                condition=Q(
+                    state=CaseState.OPEN, answered_at__isnull=True, answer_missed_at__isnull=True
+                ),
+                name="case_waits_for_answer",
             ),
         ]
 

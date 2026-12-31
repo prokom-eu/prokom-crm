@@ -213,6 +213,10 @@ EXAMPLES = {
         },
         Case.objects.filter(title="Zmieniona").count,
     ),
+    "cases.miss_answer": Example(
+        lambda: {"case_id": cases.forgotten().pk},
+        Case.objects.filter(answer_missed_at__isnull=False).count,
+    ),
     "cases.note_answer": Example(
         lambda: {"case_id": cases.led_by(customers.seller(email="ola@example.test")).pk},
         Case.objects.filter(answered_at__isnull=False).count,
