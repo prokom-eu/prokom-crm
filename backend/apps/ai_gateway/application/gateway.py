@@ -28,10 +28,10 @@ from core.dataclass.classes import DataClass
 from core.domain.errors import DomainError
 from core.modules.application.queries import is_on
 
-# why: confidential data waits for the contract with a provider and Krystian's decision (docs/16,
-# S115). Until then a real mail, a purchase price or a note cannot leave, whoever asks.
 logger = structlog.get_logger(__name__)
 
+# why: confidential data waits for the contract with a provider and Krystian's decision (docs/16,
+# S115). Until then a real mail, a purchase price or a note cannot leave, whoever asks.
 MAY_LEAVE = frozenset({DataClass.PUBLIC, DataClass.INTERNAL})
 LONGEST_TEXT = 20_000
 _ORIGIN = re.compile(r"[a-z_]+:[A-Za-z0-9_-]{1,80}")
