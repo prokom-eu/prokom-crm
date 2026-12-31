@@ -95,3 +95,7 @@ class InvalidAnswerTimeError(DomainError, code="case_invalid_answer_time"):
 
 class InvalidOutcomeReasonError(DomainError, code="case_invalid_reason"):
     """Not on the list, no longer used, or meant for another outcome."""
+
+
+class TooManySavedViewsError(DomainError, code="too_many_saved_views"):
+    """They would no longer fit above the list."""
