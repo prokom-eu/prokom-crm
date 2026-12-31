@@ -6,16 +6,18 @@ interface Props<Value extends string> {
   options: { value: Value; label: string }[];
   start: readonly Value[];
   error?: string | undefined;
+  /** Gdy ktoś inny ma pamiętać odpowiedź. */
+  onChange?: (chosen: readonly Value[]) => void;
 }
 
 /** Kilka odpowiedzi naraz. W formularzu to jedno pole z wartościami po przecinku (`readMany`). */
 export function ManyField<Value extends string>(props: Props<Value>) {
-  const { label, name, options, start, error } = props;
+  const { label, name, options, start, error, onChange } = props;
   const [chosen, setChosen] = useState<readonly Value[]>(start);
   const toggle = (value: Value) => {
-    setChosen((before) =>
-      before.includes(value) ? before.filter((one) => one !== value) : [...before, value],
-    );
+    const now = chosen.includes(value) ? chosen.filter((one) => one !== value) : [...chosen, value];
+    setChosen(now);
+    onChange?.(now);
   };
   return (
     <fieldset className="min-w-0">

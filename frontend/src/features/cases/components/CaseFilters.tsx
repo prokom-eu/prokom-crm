@@ -22,7 +22,10 @@ interface Props {
 export function CaseFilters({ filters, onChange, processes, typed, onType }: Props) {
   // Na telefonie filtry zajęłyby cały pierwszy ekran.
   const [isOpen, setIsOpen] = useState(false);
-  const lines = [...new Set(processes.map(({ line }) => line))];
+  // Linia z zapisanego widoku zostaje do wyboru także wtedy, gdy ktoś już jej nie ma:
+  // inaczej nie dałoby się jej zdjąć.
+  const picked = filters.line === "ALL" ? [] : [filters.line];
+  const lines = [...new Set([...processes.map(({ line }) => line), ...picked])];
   const active = [filters.line !== "ALL", filters.whose !== "ALL", filters.state !== "OPEN"];
   return (
     <div className="flex flex-wrap items-end gap-3">

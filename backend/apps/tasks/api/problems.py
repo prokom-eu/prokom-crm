@@ -13,6 +13,9 @@ _PROBLEMS = {
     errors.TaskDoneError: ProblemType(409, "To zadanie jest już zrobione."),
     errors.TaskChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),
     errors.TaskUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
+    errors.TaskNotNewError: ProblemType(
+        409, "Tego zadania nie da się już cofnąć. Możesz je zmienić albo zakończyć."
+    ),
     errors.PromiseKeptError: ProblemType(409, "Ta obietnica jest już dotrzymana."),
 }
 

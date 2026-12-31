@@ -90,3 +90,13 @@ export const undoMerge = (id: string) =>
 
 export const dismissPair = (id: string) =>
   answerOf(api.POST("/api/v1/customers/duplicates/{id}/dismiss", { params: at(id) }));
+
+/** Ślad na osi czasu, że ktoś dzwoni. Czy klient odebrał, system nie wie. */
+export const noteCall = (id: string, key: string) =>
+  answerOf(
+    api.POST("/api/v1/customers/{id}/calls", {
+      params: { path: { id }, header: { "Idempotency-Key": key } },
+      // why: zaraz potem otwiera się telefon i przeglądarka może przerwać zwykłe zapytanie.
+      keepalive: true,
+    }),
+  );

@@ -9,15 +9,15 @@ import { Button } from "@/shared/ui/Button";
 import { ChoiceGroup } from "@/shared/ui/ChoiceGroup";
 import { Dialog } from "@/shared/ui/Dialog";
 
-import type { CaseRow, GateRule, Process } from "../api";
-import type { Asked, Move } from "../hooks/useMove";
+import type { GateRule, Process } from "../api";
+import type { Asked, Movable, Move } from "../hooks/useMove";
 import { nameOf } from "../lib/cases";
 import { CONFIRMED, texts } from "../texts";
 
 interface Props {
   asked: Asked;
   /** Sprawa z odświeżonej listy. Pusta: nie ma jej już w tym widoku. */
-  current: CaseRow | undefined;
+  current: Movable | undefined;
   processes: Process[];
   isMoving: boolean;
   onMove: (move: Move) => void;

@@ -16,6 +16,7 @@ from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
+from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
 from tests.company import ANNA, MARIA, as_, customer, seller
 from tests.work import led_by
@@ -249,3 +250,44 @@ def test_database_knows_who_finished() -> None:
         Task.objects.filter(pk=task.pk).update(done_at=NOW)
     with pytest.raises(IntegrityError), transaction.atomic():
         Promise.objects.filter(pk=promise.pk).update(kept_at=NOW)
+
+
+def test_task_added_by_mistake_disappears_and_the_log_keeps_it() -> None:
+    anna = seller()
+    task = task_for(anna)
+
+    commands.withdraw_task(as_(anna), task_id=task.pk)
+
+    assert not Task.objects.exists()
+    assert list(Event.objects.order_by("id").values_list("type", "subject_id")) == [
+        ("task.added", task.pk),
+        ("task.withdrawn", task.pk),
+    ]
+
+
+def test_only_a_fresh_task_of_the_same_person_is_withdrawn() -> None:
+    anna, ola = seller(), seller(email="ola@example.test")
+    case = led_by(anna).pk
+    fresh, done = task_for(anna, case), task_for(anna, case)
+    commands.finish_task(as_(ola), task_id=done.pk)
+
+    for person, task in ((ola, fresh), (anna, done)):
+        with pytest.raises(errors.TaskNotNewError):
+            commands.withdraw_task(as_(person), task_id=task.pk)
+
+    assert Task.objects.count() == 2
+
+
+def test_task_is_withdrawn_only_right_after_it_was_added() -> None:
+    anna = seller()
+    old, fresh = task_for(anna), task_for(anna)
+    Task.objects.filter(pk=old.pk).update(created_at=NOW - timedelta(minutes=10, seconds=1))
+    Task.objects.filter(pk=fresh.pk).update(created_at=NOW - timedelta(minutes=10))
+
+    with pytest.raises(errors.TaskNotNewError):
+        commands.withdraw_task(as_(anna), task_id=old.pk)
+    commands.withdraw_task(as_(anna), task_id=fresh.pk)
+
+    assert [*Task.objects.all()] == [old]
+    withdrawn = Event.objects.get(type="task.withdrawn")
+    assert withdrawn.payload["before"]["assignee_id"] == str(anna.pk)

@@ -28,6 +28,8 @@ MERGE_UNDONE = _event("customer.merge.undone", "from_id")
 DUPLICATE_DISMISSED = _event("customer.duplicate.dismissed")
 CONSENT_GIVEN = _event("customer.consent.given", "channel", "purpose", "source")
 CONSENT_WITHDRAWN = _event("customer.consent.withdrawn", "channel", "purpose")
+# Somebody has started to call from the system. It does not say that anybody answered.
+CUSTOMER_CALLED = _event("customer.called")
 
 EVENTS = (
     CUSTOMER_CREATED,
@@ -44,4 +46,5 @@ EVENTS = (
     DUPLICATE_DISMISSED,
     CONSENT_GIVEN,
     CONSENT_WITHDRAWN,
+    CUSTOMER_CALLED,
 )
