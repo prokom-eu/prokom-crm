@@ -4,6 +4,12 @@ import { expect } from "vitest";
 import { WITH_CAPTURE } from "@/features/capture/__tests__/openCapture";
 import { ME, openShell } from "@/features/shell/__tests__/openShell";
 
+const [first, ...others] = WITH_CAPTURE.areas;
+const TASKS = { module: "tasks", label: "Zadania", path: "/zadania" };
+/** Menu osoby, która ma też Zadania. */
+export const WITH_TASKS = {
+  areas: [{ ...first, items: [...(first?.items ?? []), TASKS] }, ...others],
+};
 export const SEARCH = "POST search";
 export const hit = (kind: string, id: string, title: string, detail = "") => ({
   kind,

@@ -1,11 +1,21 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refuse } from "@/features/auth/__tests__/fakeApi";
-import { WITH_CAPTURE } from "@/features/capture/__tests__/openCapture";
 import { CASE, day, LATER } from "@/features/today/__tests__/openToday";
 
-import { bar, hits, HOTEL, names, openBar, PARSE, SEARCH, type, understood } from "./openBar";
+import {
+  bar,
+  hits,
+  HOTEL,
+  names,
+  openBar,
+  PARSE,
+  SEARCH,
+  type,
+  understood,
+  WITH_TASKS,
+} from "./openBar";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -16,11 +26,6 @@ beforeEach(() => {
   push.mockClear();
 });
 const RIGHTS = ["today.view", "tasks.edit", "customers.edit"];
-const [first, ...others] = WITH_CAPTURE.areas;
-const TASKS = { module: "tasks", label: "Zadania", path: "/zadania" };
-const WITH_TASKS = {
-  areas: [{ ...first, items: [...(first?.items ?? []), TASKS] }, ...others],
-};
 const AMOUNT = { amount: { net: "1200.00", vat: "276.00", gross: "1476.00" } };
 
 describe("pusty pasek", () => {
@@ -73,6 +78,8 @@ describe("kwota", () => {
     type(text);
     const answer = await screen.findByRole("group", { name: "Odpowiedź" });
     expect(answer).toHaveTextContent(/1\s200,00\szł netto to 1\s476,00\szł brutto/);
+    // Dopiero po chwili na ekranie, jak każda propozycja.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
     fireEvent.click(screen.getAllByRole("option")[0] as HTMLElement);
 
     await waitFor(() => {
