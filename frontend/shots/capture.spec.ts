@@ -22,6 +22,11 @@ test("Szybki zapis i lista do uzupełnienia", async ({ page, context }) => {
   await save("601 000 000");
   await expect(page.getByText(/^Zapisane\. Dokończysz/)).toBeHidden({ timeout: 15_000 });
   await shoot(page, "szybko-lista");
+  await page.getByRole("button", { name: "Dokończ" }).first().click();
+  await page.getByRole("radio", { name: "Biznes", exact: true }).click();
+  await page.getByRole("radio", { name: "Nowy klient" }).click();
+  await shoot(page, "szybko-dokoncz", { fullPage: false });
+  await page.keyboard.press("Escape");
   await open.click();
   await page
     .getByLabel("Kto i czego potrzebuje")

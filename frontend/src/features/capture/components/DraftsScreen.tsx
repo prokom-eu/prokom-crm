@@ -12,7 +12,10 @@ import { Skeleton } from "@/shared/ui/Skeleton";
 
 import { fetchDrafts } from "../api";
 import { texts } from "../texts";
+import { DraftActions } from "./DraftActions";
 import { DraftCard } from "./DraftCard";
+import { Forgotten } from "./Forgotten";
+import { ReminderHour } from "./ReminderHour";
 import { WaitingCards } from "./WaitingCards";
 
 const { list } = texts;
@@ -36,11 +39,15 @@ export function DraftsScreen() {
       {rows && rows.length > 0 && (
         <ul aria-label={list.title} className="grid items-start gap-4.5 desktop:grid-cols-2">
           {rows.map((draft) => (
-            <DraftCard key={draft.id} draft={draft} />
+            <DraftCard key={draft.id} draft={draft}>
+              <DraftActions draft={draft} />
+            </DraftCard>
           ))}
         </ul>
       )}
       {drafts.data?.has_more && <p>{list.notAll}</p>}
+      <Forgotten />
+      <ReminderHour />
     </main>
   );
 }
