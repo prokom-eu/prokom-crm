@@ -113,7 +113,7 @@ def deputies(user: StaffUser, *, day: date) -> list[DeputyShown]:
             one.last_day,
             one.set_by.full_name,
         )
-        for one in deputies_on(day).select_related("person", "set_by").order_by("set_at")
+        for one in deputies_on(day)
     ]
 
 

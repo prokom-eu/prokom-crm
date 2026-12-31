@@ -218,8 +218,8 @@ def withdraw_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     human_only=True,
 )
 def approve_offer(ctx: Context, *, offer_id: UUID, version: int) -> None:
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     question = waiting_question(offer)
     require_complete(person, offer, question.version, now)
     decide(question, Decision.APPROVED, person, now)
@@ -239,8 +239,8 @@ def approve_offer(ctx: Context, *, offer_id: UUID, version: int) -> None:
 def approve_and_send(ctx: Context, *, offer_id: UUID, version: int) -> None:
     """One event, the same as of any other sending; it says that the decision came with it."""
     ctx.require_right(OFFERS_SEND)
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     decide(waiting_question(offer), Decision.APPROVED, person, now)
     _send(ctx, offer, "WITH_SENDING")
 
@@ -254,8 +254,8 @@ def approve_and_send(ctx: Context, *, offer_id: UUID, version: int) -> None:
     human_only=True,
 )
 def return_offer(ctx: Context, *, offer_id: UUID, version: int, note: str) -> None:
-    person, now = _approver(ctx), ctx.clock.now()
     offer = offer_for_change(ctx, offer_id, version)
+    person, now = _approver(ctx), ctx.clock.now()
     question = waiting_question(offer)
     if not (remark := text_of(note, longest=LONGEST_REMARK)):
         raise OfferNoteMissingError
@@ -281,6 +281,8 @@ def set_deputy(ctx: Context, *, person_id: UUID, last_day: date) -> UUID:
     if person is None or not has_permission(person, OFFERS_EDIT):
         raise DeputyError
     now = ctx.clock.now()
+    # Two at once would not see each other, and both people could approve.
+    StaffUser.objects.select_for_update(no_key=True).get(pk=owner.pk)
     ApprovalDelegate.objects.filter(set_by=owner, ended_at=None).update(ended_at=now)
     added = ApprovalDelegate.objects.create(
         person=person, first_day=today, last_day=last_day, set_by=owner, set_at=now
@@ -441,6 +443,7 @@ def _send(ctx: Context, offer: Offer, how: str) -> None:
 
 
 def _approver(ctx: Context) -> StaffUser:
+    """Asked once the offer is locked: while it was not, somebody may have ended the deputy."""
     person = ctx.require_person()
     require_approver(person, company_day(ctx.clock.now()))
     return person

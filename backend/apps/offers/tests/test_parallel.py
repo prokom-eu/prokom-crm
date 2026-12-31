@@ -9,14 +9,16 @@ from apps.offers.application.commands import (
     create_offer,
     edit_offer,
     reject_offer,
+    set_deputy,
     withdraw_approval,
 )
 from apps.offers.application.errors import OfferChangedError
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferLine
+from apps.offers.models import ApprovalDelegate, Offer, OfferLine
 from apps.offers.tests.builders import offer, saying, sent, typed, waiting
 from core.events.models import Event
-from tests.company import as_, boss
+from tests.company import as_, boss, seller
+from tests.goods import TODAY
 from tests.parallel import at_the_same_moment
 from tests.work import new_case, why_won
 
@@ -83,3 +85,17 @@ def test_owner_decides_and_the_team_takes_back_at_once_and_one_wins() -> None:
     is_out = results[0] is None
     assert known.state == ("SENT" if is_out else "DRAFT")
     assert Event.objects.filter(type="offer.version.sent").count() == is_out
+
+
+def test_owner_who_names_two_deputies_at_once_has_one() -> None:
+    owner, people = boss(), [seller(), seller(email="piotr@example.test")]
+
+    results = at_the_same_moment(
+        *[
+            lambda person=person: set_deputy(as_(owner), person_id=person.pk, last_day=TODAY)
+            for person in people
+        ]
+    )
+
+    assert ApprovalDelegate.objects.count() == len(set(results)) == 2
+    assert ApprovalDelegate.objects.filter(ended_at=None).count() == 1
