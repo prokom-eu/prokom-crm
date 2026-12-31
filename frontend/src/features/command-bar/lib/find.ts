@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 
 /** Kolejność grup w oknie (docs/22-pasek.md §1). */
 export const GROUPS = [
+  "answer",
+  "todo",
+  "start",
   "recent",
+  "examples",
   "customers",
   "cases",
   "drafts",
@@ -11,7 +15,7 @@ export const GROUPS = [
   "capture",
 ] as const;
 export type Group = (typeof GROUPS)[number];
-export type Filter = "ALL" | "customers" | "cases" | "drafts" | "screens";
+export type Filter = "ALL" | "actions" | "customers" | "cases" | "drafts" | "screens";
 
 export interface Entry {
   id: string;
@@ -19,6 +23,8 @@ export interface Entry {
   label: string;
   detail?: string | undefined;
   icon: ReactNode;
+  /** Co zrobi Enter, gdy to nie jest samo otwarcie. */
+  verb?: string | undefined;
   run: () => void;
 }
 
@@ -54,6 +60,14 @@ export function isScreenFirst(entries: Entry[], text: string) {
   return text.trim() !== "" && entries.some((one) => one.group === "screens" && isFirst(one));
 }
 
+/** Zapisuje coś albo dzwoni, więc wymaga Entera na pokazanej propozycji (docs/22 §2). */
+export const isOrder = ({ group }: Entry) => group === "todo" || group === "answer";
+
+function isShown(group: string, filter: Filter) {
+  if (filter === "ALL" || group === filter || group === "capture") return true;
+  return filter === "actions" && (group === "todo" || group === "answer");
+}
+
 /**
  * Wszystko, co widać, grupa po grupie, bo strzałki idą tak, jak na ekranie.
  * Ekran, którego nazwa zaczyna się od wpisanego tekstu, jest przed wynikami z serwera: nie może
@@ -64,6 +78,6 @@ export function arrange(entries: Entry[], text: string, filter: Filter = "ALL"):
     ? ["screens", ...GROUPS.filter((one) => one !== "screens")]
     : GROUPS;
   return order
-    .filter((group) => filter === "ALL" || group === filter || group === "capture")
+    .filter((group) => isShown(group, filter))
     .flatMap((group) => entries.filter((entry) => entry.group === group));
 }

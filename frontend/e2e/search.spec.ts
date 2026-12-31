@@ -14,6 +14,23 @@ const ask = async (page: Page, text: string) => {
 const result = (page: Page, group: string) =>
   page.getByRole("group", { name: group, exact: true }).getByRole("option");
 
+test("zdanie w pasku dodaje zadanie dopiero po Enterze i da się je cofnąć", async ({ page }) => {
+  await logIn(page.request, await personWithPhone({ role: "OWNER" }));
+  const what = `sprawdzić kopie ${madeUpNip()}`;
+  await page.goto("/zadania");
+
+  await ask(page, `przypomnij ${what} jutro o 9`);
+  await expect(result(page, "Zrób")).toContainText(`Przypomnij: ${what}`);
+  await expect(result(page, "Zrób")).toContainText(/jutro.09:00/);
+  expect(await problemsOn(page)).toEqual([]);
+  await expect(page.getByRole("main").getByText(what)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByText(what)).toBeVisible();
+
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(page.getByRole("main").getByText(what)).toHaveCount(0);
+});
+
 test("pasek znajduje klienta z literówką, jego sprawę i szkic", async ({ page }) => {
   await logIn(page.request, await personWithPhone({ role: "OWNER" }));
   const nip = madeUpNip();

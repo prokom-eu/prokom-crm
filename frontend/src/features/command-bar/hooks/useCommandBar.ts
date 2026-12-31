@@ -10,24 +10,13 @@ import { flushSync } from "react-dom";
 
 import { useWindowKey } from "@/shared/useWindowKey";
 
-import type { Hit } from "../api";
-import { arrange, type Entry, type Filter, find, isScreenFirst } from "../lib/find";
-import { entriesOf } from "../lib/hits";
-import { useHits } from "./useHits";
-import { useRecent } from "./useRecent";
+import { type Entry, type Filter, isOrder, isScreenFirst } from "../lib/find";
+import { type Known, useEntries } from "./useEntries";
 
 const keyOf = ({ group, id }: Entry) => `${group}/${id}`;
 
-interface Asked {
-  /** Ekrany i akcje osoby. */
-  known: Entry[];
-  /** Co zrobić z tekstem, który ma zostać zapisany. */
-  otherwise: ((text: string) => Entry) | undefined;
-  go: (address: string) => void;
-}
-
 /** Zachowanie paska: otwarcie, wybór strzałkami, wykonanie i powrót fokusu (docs/22-pasek.md §1). */
-export function useCommandBar({ known, otherwise, go }: Asked) {
+export function useCommandBar(known: Known) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
@@ -38,18 +27,19 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
   const [picked, setPicked] = useState<string>();
   /** Każdy ruch unieważnia Enter, który czeka na wyniki. */
   const moves = useRef(0);
-  const { recent, remember } = useRecent();
-  const { hits, ask, ...search } = useHits(text);
+  const write = (wanted: string) => {
+    setText(wanted);
+    pick(undefined);
+  };
+  const { entries, askFirst, remember, dialog, ...search } = useEntries(known, {
+    text,
+    filter,
+    isOpen,
+    write,
+  });
 
   const isInWindow = (element: Element | null) =>
     Boolean(element?.closest(`[data-window="${listId}"]`));
-  const listOf = (found: Hit[]) => {
-    const wanted = text.trim();
-    if (!wanted) return arrange([...recent, ...known], "");
-    const saved = otherwise ? [otherwise(wanted)] : [];
-    return arrange([...entriesOf(found, go), ...find(known, wanted), ...saved], wanted, filter);
-  };
-  const entries = listOf(hits);
   const chosen = entries.find((entry) => keyOf(entry) === picked) ?? entries[0];
 
   const pick = (entry: Entry | undefined) => {
@@ -77,6 +67,12 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
     forget();
   };
   const run = (entry: Entry) => {
+    // Przykład tylko wpisuje się w pole.
+    if (entry.group === "examples") {
+      entry.run();
+      input.current?.focus();
+      return;
+    }
     close();
     remember(entry);
     entry.run();
@@ -85,8 +81,9 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
   const runFirst = async () => {
     moves.current += 1;
     const move = moves.current;
-    const [first] = listOf((await ask().catch(() => undefined)) ?? []);
-    if (first && moves.current === move) run(first);
+    const first = await askFirst();
+    // why: czynność zapisuje się dopiero po Enterze na propozycji, którą ktoś zobaczył.
+    if (first && !isOrder(first) && moves.current === move) run(first);
   };
   const move = (step: number) => {
     const from = chosen ? entries.indexOf(chosen) : 0;
@@ -122,6 +119,7 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
 
   return {
     ...search,
+    dialog,
     text: text.trim(),
     filter,
     choose: (wanted: Filter) => {
@@ -150,8 +148,7 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
     field: {
       value: text,
       onChange: (event: ChangeEvent<HTMLInputElement>) => {
-        setText(event.target.value);
-        pick(undefined);
+        write(event.target.value);
       },
       onFocus: (event: FocusEvent) => {
         const from = event.relatedTarget;

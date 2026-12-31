@@ -21,6 +21,7 @@ test("na telefonie wszystko mieści się w ekranie, a pasek jest pod lupą", asy
 
   await page.getByRole("button", { name: "Szukaj", exact: true }).click();
   await expect(bar(page)).toBeFocused();
+  await bar(page).fill("a");
   // Okno jest nad paskiem na dole, więc widać je do samego końca.
   await page.getByRole("option", { name: "Wygląd" }).scrollIntoViewIfNeeded();
   await page.getByRole("option", { name: "Wygląd" }).click();

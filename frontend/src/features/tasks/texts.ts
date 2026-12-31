@@ -11,6 +11,7 @@ export const texts = {
     broken: "Niedotrzymane obietnice",
     new: "Nowe zadanie",
     newText: "Zadanie dla kogoś innego trafi na listę tej osoby, nie na Twoją.",
+    check: "Sprawdź, zanim dodasz: czegoś w tym zdaniu brakuje albo nie jest pewne.",
     hidden: "Nie widzisz tego klienta",
   },
   tasks: {

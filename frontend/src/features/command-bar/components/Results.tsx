@@ -4,7 +4,7 @@ import { CornerDownLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { useCommandBar } from "../hooks/useCommandBar";
-import type { Entry } from "../lib/find";
+import { type Entry, isOrder } from "../lib/find";
 import { useSettled } from "@/shared/useSettled";
 
 import { texts } from "../texts";
@@ -84,7 +84,7 @@ function Message({ bar }: { bar: CommandBarState }) {
 }
 
 const SLOW_MS = 300;
-const FILTERS = ["ALL", "customers", "cases", "drafts", "screens"] as const;
+const FILTERS = ["ALL", "actions", "customers", "cases", "drafts", "screens"] as const;
 
 function Filters({ bar }: { bar: CommandBarState }) {
   return (
@@ -132,7 +132,7 @@ function Option({ id, entry, isChosen, onChoose }: OptionProps) {
     >
       <span
         aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-icon bg-neutral group-aria-selected:text-primary-text"
+        className={`flex size-10 shrink-0 items-center justify-center rounded-icon ${isOrder(entry) ? "bg-primary text-on-primary" : "bg-neutral group-aria-selected:text-primary-text"}`}
       >
         {entry.icon}
       </span>
@@ -144,7 +144,7 @@ function Option({ id, entry, isChosen, onChoose }: OptionProps) {
         aria-hidden
         className="hidden items-center gap-2 pr-1.5 text-small font-name text-ink-muted tablet:group-aria-selected:flex"
       >
-        {texts.go}
+        {entry.verb ?? texts.go}
         <CornerDownLeft className="size-4" />
       </span>
     </div>

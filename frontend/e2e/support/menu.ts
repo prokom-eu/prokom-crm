@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 export const menu = (page: Page) => page.getByRole("navigation", { name: "Menu" });
 export const bar = (page: Page) =>
-  page.getByRole("combobox", { name: "Szukaj klienta, sprawy albo ekranu" });
+  page.getByRole("combobox", { name: "Szukaj, pytaj albo zleć jednym zdaniem" });
 
 export async function box(element: Locator) {
   const found = await element.boundingBox();

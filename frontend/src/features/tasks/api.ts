@@ -22,6 +22,10 @@ export const addTask = (body: Schemas["NewTask"], key: string) =>
 export const changeTask = (id: string, body: Schemas["ChangedTask"]) =>
   answerOf(api.PUT("/api/v1/tasks/{id}", { params: at(id), body }));
 
+/** „Cofnij” zaraz po dodaniu. Później serwer odmówi. */
+export const withdrawTask = (id: string) =>
+  answerOf(api.DELETE("/api/v1/tasks/{id}", { params: at(id) }));
+
 export const finishTask = (id: string) =>
   answerOf(api.POST("/api/v1/tasks/{id}/done", { params: at(id) }));
 

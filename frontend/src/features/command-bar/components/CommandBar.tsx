@@ -48,6 +48,7 @@ export function CommandBar({ actions, otherwise, children }: Props) {
 
   return (
     <>
+      {bar.dialog}
       {isOpen && (
         // why: zamyka dopiero kliknięcie. Gdyby tło znikało wcześniej, dotknięcie trafiłoby w to, co pod nim.
         <div
