@@ -6,6 +6,8 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.offers.application.commands import create_offer
 from apps.offers.application.dto import OfferFilters
@@ -128,6 +130,17 @@ def test_closed_case_gets_no_offer() -> None:
         create_offer(as_(boss()), case_id=case.pk, kind=OfferKind.FULL)
 
     assert not Offer.objects.exists()
+
+
+def test_case_waits_until_its_offer_is_there() -> None:
+    """So nobody closes it between the check and the saving."""
+    case = new_case()
+
+    with CaptureQueriesContext(connection) as asked:
+        offer_in(case.pk)
+
+    locks = [one["sql"] for one in asked if "FOR NO KEY UPDATE" in one["sql"]]
+    assert any("cases_case" in sql for sql in locks)
 
 
 def _pages(**filters: object) -> list[UUID]:
