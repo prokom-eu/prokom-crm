@@ -78,9 +78,9 @@ Uwagi projektowe:
 
 | Obiekt | Najważniejsze pola | Powiązania |
 |---|---|---|
-| `Draft` | autor, tekst, telefon, NIP, załączniki (zdjęcie, nagranie), rozpoznany rodzaj, czego brakuje, kto dokończy, „klient czeka dziś”, stan (otwarty, dokończony, odrzucony z powodem), w co się zmienił (`ObjectRef`), czas zapisu na urządzeniu, identyfikator z urządzenia | zmienia się w klienta, sprawę, ofertę albo zadanie |
+| `Draft` | autor, tekst, telefon tak, jak go wpisano, zdjęcia i PDF jako pliki szkicu, kto dokończy, „klient czeka dziś”, stan (otwarty, dokończony, odrzucony z powodem), w co się zmienił (`ObjectRef`), czas zapisu na urządzeniu, kiedy przypomnieć. NIP, znany klient i to, czego brakuje, liczą się przy odczycie | zmienia się w klienta, sprawę, ofertę albo zadanie |
 
-Identyfikator z urządzenia chroni przed podwójnym zapisem, gdy telefon wysyła kolejkę po odzyskaniu zasięgu. Szkic nigdy nie znika sam.
+Identyfikator z urządzenia jest kluczem idempotencji zapisu i chroni przed podwójnym zapisem, gdy telefon wysyła kolejkę po odzyskaniu zasięgu. Szkic nigdy nie znika sam.
 
 ## 6. Katalog i oferty (`apps/catalog`, `apps/offers`)
 

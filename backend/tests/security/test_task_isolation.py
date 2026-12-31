@@ -50,6 +50,7 @@ ACTIONS: dict[str, Callable[[Context, UUID], object]] = {
         ctx, task_id=_only(Task, case), version=1, task=_task(ctx.require_person().pk)
     ),
     "tasks.finish": lambda ctx, case: commands.finish_task(ctx, task_id=_only(Task, case)),
+    "tasks.withdraw": lambda ctx, case: commands.withdraw_task(ctx, task_id=_only(Task, case)),
 }
 QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "case_comments": queries.case_comments,

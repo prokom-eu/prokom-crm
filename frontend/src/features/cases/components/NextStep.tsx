@@ -12,7 +12,14 @@ import { PersonField } from "./PersonField";
 
 const { next, closed, about } = cardTexts;
 
-export const ChangeNextStep = ({ row, trigger }: { row: CaseRow; trigger: ReactNode }) => (
+interface StepProps {
+  row: Pick<CaseRow, "id" | "version" | "next_step" | "next_step_at">;
+  /** Bez przycisku okno jest otwarte od razu. */
+  trigger?: ReactNode;
+  onClose?: () => void;
+}
+
+export const ChangeNextStep = ({ row, trigger, onClose }: StepProps) => (
   <FormDialog
     title={next.title}
     submit={next.submit}
@@ -20,6 +27,7 @@ export const ChangeNextStep = ({ row, trigger }: { row: CaseRow; trigger: ReactN
     refreshes={queryKeys.cases}
     item={row}
     trigger={trigger}
+    {...(onClose && { onClose })}
     save={(read, _key, { id, version }) =>
       changeNextStep(id, { version, next_step: readNextStep(read) })
     }

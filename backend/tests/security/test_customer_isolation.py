@@ -51,6 +51,7 @@ ON_A_CARD: dict[str, Callable[[Context, UUID], object]] = {
         ctx, customer_id=pk, owner_id=seller(email="nowa@example.test").pk
     ),
     "customers.archive": lambda ctx, pk: commands.archive_customer(ctx, customer_id=pk),
+    "customers.note_call": lambda ctx, pk: commands.note_call(ctx, customer_id=pk),
     "customers.add_person": lambda ctx, pk: commands.add_person(ctx, customer_id=pk, person=EWA),
     "customers.change_person": lambda ctx, pk: commands.change_person(
         ctx, **on_screen(Contact.objects.get(customer=pk)), person=EWA

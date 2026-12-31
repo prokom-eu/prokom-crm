@@ -10,8 +10,8 @@ from django.apps import apps
 
 from apps.cases.application.commands import close_case, create_case
 from apps.cases.application.dto import CaseData, NextStep
-from apps.cases.domain.progress import CaseKind, Outcome
-from apps.cases.models import Case, OutcomeReason, Pipeline, Stage
+from apps.cases.domain.progress import CaseKind, CaseState, Outcome
+from apps.cases.models import Case, OutcomeReason, Pipeline, SavedView, Stage
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
@@ -57,6 +57,22 @@ def led_by(owner: StaffUser, line: BusinessLine = BusinessLine.BUSINESS, **data:
     return Case.objects.get(pk=added)
 
 
+def forgotten() -> Case:
+    """The promised time of the answer has come."""
+    case = new_case()
+    Case.objects.filter(pk=case.pk).update(answer_by=NOW)
+    return case
+
+
+def new_fault(**data: Any) -> Case:
+    """Something does not work. Its stages are not decided yet, so a test needs its own."""
+    line, kind = BusinessLine.BUSINESS, CaseKind.REQUEST
+    pipeline = Pipeline.objects.create(line=line, kind=kind, name="Zgłoszenia")
+    Stage.objects.create(pipeline=pipeline, position=1, name="nowe")
+    added: UUID = create_case(as_(boss()), line=line, kind=kind, case=replace(ASKED, **data))
+    return Case.objects.get(pk=added)
+
+
 def stage(name: str, line: BusinessLine = BusinessLine.BUSINESS) -> Stage:
     return Stage.objects.get(name=name, pipeline__line=line)
 
@@ -95,6 +111,9 @@ def case_with_everything(user: StaffUser, pk: UUID) -> None:
         reported_at=NOW,
         answer_by=NOW,
         created_at=NOW,
+    )
+    SavedView.objects.create(
+        pk=pk, user=user, name="Moje", layout="list", whose="MINE", state=CaseState.OPEN
     )
 
 

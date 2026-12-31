@@ -10,8 +10,10 @@ class TasksConfig(AppConfig):
         # why: Django convention, everything below needs the models to be loaded.
         from apps.tasks import permissions as rights  # noqa: PLC0415 why: as above
         from apps.tasks.api.problems import register_problems  # noqa: PLC0415 why: as above
+        from apps.tasks.application.bar import COMMANDS  # noqa: PLC0415 why: as above
         from apps.tasks.application.events import EVENTS  # noqa: PLC0415 why: as above
         from apps.tasks.application.rules import SETTINGS  # noqa: PLC0415 why: as above
+        from core.command.registry import bar_commands  # noqa: PLC0415 why: as above
         from core.events.registry import event_types  # noqa: PLC0415 why: as above
         from core.modules.registry import modules  # noqa: PLC0415 why: as above
         from core.permissions.application.records import (  # noqa: PLC0415 why: as above
@@ -29,4 +31,6 @@ class TasksConfig(AppConfig):
             record_rules.register(model, rule)
         for setting in SETTINGS:
             settings_registry.register(setting)
+        for command in COMMANDS:
+            bar_commands.register(command)
         register_problems()

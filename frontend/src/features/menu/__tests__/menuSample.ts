@@ -6,7 +6,7 @@ export const MENU: Menu = {
       code: "today",
       name: "Dziś",
       items: [
-        { module: "today", label: "Przegląd dnia", path: "/" },
+        { module: "today", label: "Przegląd dnia", path: "/dzis" },
         { module: "cases", label: "Sprawy", path: "/sprawy" },
       ],
     },
