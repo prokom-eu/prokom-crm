@@ -56,7 +56,9 @@ def person(role: Role) -> StaffUser:
                 "files.use",
                 "modules.manage",
                 "settings.manage",
+                "offers.edit",
                 "offers.send",
+                "offers.view",
                 "offers.view_cost",
                 "customers.export",
             },
@@ -75,7 +77,9 @@ def person(role: Role) -> StaffUser:
                 "customers.view",
                 "feedback.send",
                 "files.use",
+                "offers.edit",
                 "offers.send",
+                "offers.view",
                 "offers.view_cost",
             },
         ),
@@ -121,7 +125,9 @@ def test_switch_takes_away_a_permission_of_the_role(owner: StaffUser) -> None:
         "customers.view",
         "feedback.send",
         "files.use",
+        "offers.edit",
         "offers.send",
+        "offers.view",
     }
     assert not has_permission(salesperson, "offers.view_cost")
 

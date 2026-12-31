@@ -103,6 +103,8 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
             "feedback.send",
             "files.use",
             "modules.manage",
+            "offers.edit",
+            "offers.view",
             "settings.manage",
             "tasks.edit",
             "tasks.view",

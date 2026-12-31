@@ -21,6 +21,8 @@ from apps.customers.domain.cards import AddressKind, CustomerState
 from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
+from apps.offers.domain.states import OfferKind
+from apps.offers.models import Offer
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
 from apps.tasks.tests import builders as tasks
@@ -288,6 +290,9 @@ EXAMPLES = {
     ),
     "modules.switch": Example(
         lambda: {"module": "customers", "enabled": False}, ModuleSwitch.objects.count
+    ),
+    "offers.create": Example(
+        lambda: {"case_id": cases.new_case().pk, "kind": OfferKind.FULL}, Offer.objects.count
     ),
     "comments.add": Example(
         lambda: {"case_id": cases.new_case().pk, "text": "Klient woli środę"},
