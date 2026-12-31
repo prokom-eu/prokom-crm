@@ -7,7 +7,11 @@ from django.db.models import Prefetch, QuerySet
 from apps.cases.application.work import named_cases
 from apps.customers.application.work import NamedCustomer, named_customers
 from apps.offers.application.content import BuiltVariant, built
+from apps.offers.application.deputies import deputies_on, may_approve
 from apps.offers.application.dto import (
+    ApprovalShown,
+    DeputyDecision,
+    DeputyShown,
     OfferCard,
     OfferFilters,
     OfferPage,
@@ -15,13 +19,19 @@ from apps.offers.application.dto import (
     VersionData,
     VersionShown,
 )
-from apps.offers.application.shown import profit_shown, sender_of, version_shown
+from apps.offers.application.shown import (
+    Seen,
+    approval_shown,
+    profit_shown,
+    sender_of,
+    version_shown,
+)
 from apps.offers.application.writing import customer_changed, draft_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Offer, OfferLine, OfferVariant, OfferVersion
-from apps.offers.permissions import OFFERS_EDIT, OFFERS_VIEW, OFFERS_VIEW_COST
+from apps.offers.models import Approval, Offer, OfferLine, OfferVariant, OfferVersion
+from apps.offers.permissions import OFFERS_APPROVE, OFFERS_EDIT, OFFERS_VIEW, OFFERS_VIEW_COST
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 from core.permissions.application.access import has_permission, require_permission
@@ -57,6 +67,8 @@ def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
         accepted_variant_id=offer.accepted_variant_id,
         rejected_because=offer.rejected_because,
         customer_changed=case is not None and customer_changed(offer, case.customer_id),
+        approval=_last_question(offer, row.version_number),
+        may_approve=may_approve(user, day),
     )
 
 
@@ -75,7 +87,7 @@ def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> 
         [BuiltVariant(one, tuple(one.lines.all())) for one in found.variants.all()],
         customer=_customer(user, found.customer_id if found.sent_at else offer.customer_id),
         day=day,
-        with_costs=has_permission(user, OFFERS_VIEW_COST),
+        seen=_seen(user, offer, found),
     )
 
 
@@ -83,11 +95,57 @@ def preview(user: StaffUser, offer_id: UUID, content: VersionData, *, day: date)
     """What saving would give. The screen never counts anything itself."""
     require_permission(user, OFFERS_EDIT)
     offer = get_visible(user, Offer.objects.all(), offer_id)
-    draft = draft_of(offer)
+    draft = draft_of(offer, user, day)
     variants = built(user, draft, content, line=BusinessLine(offer.line), day=day)
-    shows_costs = has_permission(user, OFFERS_VIEW_COST)
+    seen = Seen.COSTS if has_permission(user, OFFERS_VIEW_COST) else Seen.NOTHING
     customer = _customer(user, offer.customer_id)
-    return version_shown(draft, variants, customer=customer, day=day, with_costs=shows_costs)
+    return version_shown(draft, variants, customer=customer, day=day, seen=seen)
+
+
+def deputies(user: StaffUser, *, day: date) -> list[DeputyShown]:
+    require_permission(user, OFFERS_APPROVE)
+    return [
+        DeputyShown(
+            one.pk,
+            one.person_id,
+            one.person.full_name,
+            one.first_day,
+            one.last_day,
+            one.set_by.full_name,
+        )
+        for one in deputies_on(day).select_related("person", "set_by").order_by("set_at")
+    ]
+
+
+def decided_by_deputies(user: StaffUser) -> list[DeputyDecision]:
+    """What the owner reads after coming back, the newest first."""
+    require_permission(user, OFFERS_APPROVE)
+    found = _with_people(Approval.objects.filter(as_deputy=True)).order_by("-decided_at")[:PAGE]
+    wanted = {one.version.offer_id for one in found}
+    offers = visible(user, _with_versions()).filter(pk__in=wanted)
+    rows = {one.id: one for one in _rows(user, list(offers))}
+    return [
+        DeputyDecision(rows[one.version.offer_id], approval_shown(one))
+        for one in found
+        if one.version.offer_id in rows
+    ]
+
+
+def _with_people(approvals: QuerySet[Approval]) -> QuerySet[Approval]:
+    return approvals.select_related("version", "asked_by", "decided_by", "undone_by")
+
+
+def _last_question(offer: Offer, number: int) -> ApprovalShown | None:
+    asked = Approval.objects.filter(version__offer=offer, version__number=number)
+    last = _with_people(asked).order_by("-asked_at", "-pk").first()
+    return approval_shown(last) if last else None
+
+
+def _seen(user: StaffUser, offer: Offer, version: OfferVersion) -> Seen:
+    if has_permission(user, OFFERS_VIEW_COST):
+        return Seen.COSTS
+    with_owner = offer.state in {OfferState.WAITING, OfferState.APPROVED}
+    return Seen.WARNINGS if with_owner and version.sent_at is None else Seen.NOTHING
 
 
 def _customer(user: StaffUser, customer_id: UUID | None) -> NamedCustomer | None:

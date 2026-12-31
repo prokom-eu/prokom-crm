@@ -6,6 +6,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
+from apps.offers.domain.approval import Change, Decision
 from apps.offers.domain.content import Block, Layout, LineKind, every_block
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
@@ -112,6 +113,8 @@ class OfferVersion(models.Model):
     # (step 1.16) names both of them.
     intro = confidential(models.TextField(blank=True))
     terms = confidential(models.TextField(blank=True))
+    # One sentence, when a repair would do for the customer. On the page only with its block.
+    cheaper_way = confidential(models.CharField(max_length=300, blank=True))
     created_at = internal(models.DateTimeField())
     # Whoever got it: the offer may later go to somebody else. Empty for a draft.
     customer_id = internal(models.UUIDField(null=True))
@@ -207,3 +210,67 @@ class OfferLine(models.Model):
 
     def __str__(self) -> str:
         return f"OfferLine {self.pk}"
+
+
+class Approval(models.Model):
+    """One question to the owner of the company about one version. Nothing is ever deleted."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.ForeignKey(OfferVersion, on_delete=models.PROTECT, related_name="approvals")
+    )
+    asked_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    asked_at = internal(models.DateTimeField())
+    # Empty while the offer waits.
+    decision = internal(models.CharField(max_length=20, choices=_choices(Decision), blank=True))
+    decided_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
+    decided_at = internal(models.DateTimeField(null=True))
+    # Decided by a deputy, so the owner finds it on the list after coming back.
+    as_deputy = internal(models.BooleanField(default=False))
+    # What has to be corrected.
+    note = confidential(models.TextField(blank=True))
+    # An approval that somebody has undone by a later change, and what has changed.
+    undone_at = internal(models.DateTimeField(null=True))
+    undone_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
+    changed = internal(
+        ArrayField(
+            models.CharField(max_length=20, choices=_choices(Change)), default=list, blank=True
+        )
+    )
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["version"],
+                condition=Q(decision__in=["", Decision.APPROVED], undone_at=None),
+                name="offer_approval_one_in_force",
+            ),
+        ]
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(
+                fields=["-decided_at"], condition=Q(as_deputy=True), name="offer_approved_by_deputy"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Approval {self.pk}"
+
+
+class ApprovalDelegate(models.Model):
+    """Who approves while an owner is away. Both days count."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    person = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    first_day = internal(models.DateField())
+    last_day = internal(models.DateField())
+    set_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    set_at = internal(models.DateTimeField())
+    # Back earlier, or another person has taken over.
+    ended_at = internal(models.DateTimeField(null=True))
+
+    def __str__(self) -> str:
+        return f"ApprovalDelegate {self.pk}"

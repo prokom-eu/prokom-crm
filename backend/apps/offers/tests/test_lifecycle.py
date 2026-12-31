@@ -13,12 +13,17 @@ from apps.cases.application.queries import case_card
 from apps.offers.application import errors
 from apps.offers.application.commands import (
     accept_offer,
+    approve_and_send,
+    approve_offer,
+    ask_approval,
     copy_offer,
     edit_offer,
     expire_offer,
     mark_sent,
     reject_offer,
+    return_offer,
     start_version,
+    withdraw_approval,
 )
 from apps.offers.application.dto import CostsData, VariantData
 from apps.offers.application.expiring import outdated_offers
@@ -47,7 +52,6 @@ from core.calendar.clock import FixedClock
 from core.domain.ids import new_id
 from core.events.domain.actor import Actor
 from core.events.models import Event
-from core.permissions.application.access import AccessDeniedError
 from core.permissions.roles import Role
 from tests.company import as_, boss, customer, seller
 from tests.goods import TODAY, change, new_price, pln, priced
@@ -95,20 +99,19 @@ def test_sent_offer_says_when_and_leaves_one_event() -> None:
     event = Event.objects.get(type="offer.version.sent")
     assert (event.case_id, event.payload) == (
         known.case_id,
-        {"data": {"version": 1, "kind": "FULL"}},
+        {"data": {"version": 1, "kind": "FULL", "approval": "BY_SENDER"}},
     )
     name = boss().full_name
     assert (shown.content.sent_by_name, shown.row.sent_by_name) == (name, name)
 
 
 def test_full_offer_waits_for_the_owner_of_the_company_and_a_quick_one_does_not() -> None:
-    """Until step 1.15 brings approvals, nothing goes out without them."""
     anna = seller()
     full, quick = offer(anna), offer(anna, kind=OfferKind.QUICK)
     for known in (full, quick):
         write(anna, known, saying(typed()))
 
-    with pytest.raises(AccessDeniedError):
+    with pytest.raises(errors.OfferNotApprovedError):
         mark_sent(as_(anna), offer_id=full.pk, version=2)
     mark_sent(as_(anna), offer_id=quick.pk, version=2)
 
@@ -148,6 +151,19 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     "offers.copy": lambda one, _seen: copy_offer(
         as_(boss()), offer_id=one.pk, case_id=led_by(boss()).pk
     ),
+    "offers.ask_approval": lambda one, seen: ask_approval(
+        as_(boss()), offer_id=one.pk, version=seen
+    ),
+    "offers.withdraw_approval": lambda one, seen: withdraw_approval(
+        as_(boss()), offer_id=one.pk, version=seen
+    ),
+    "offers.approve": lambda one, seen: approve_offer(as_(boss()), offer_id=one.pk, version=seen),
+    "offers.approve_and_send": lambda one, seen: approve_and_send(
+        as_(boss()), offer_id=one.pk, version=seen
+    ),
+    "offers.return": lambda one, seen: return_offer(
+        as_(boss()), offer_id=one.pk, version=seen, note="Popraw cenę"
+    ),
     "offers.accept": lambda one, seen: accept_offer(
         as_(boss()), offer_id=one.pk, version=seen, reason_id=why_won()
     ),
@@ -159,10 +175,22 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
 }
 
 
+ONLY_BEFORE_SENDING = {
+    "offers.edit_version",
+    "offers.mark_sent",
+    "offers.ask_approval",
+    "offers.withdraw_approval",
+    "offers.approve",
+    "offers.approve_and_send",
+    "offers.return",
+}
+
+
 def test_every_action_on_an_offer_is_tried() -> None:
     names = {one.info.name for one in registry if one.info.name.startswith("offers.")}
 
-    assert names - {"offers.create"} == ATTEMPTS.keys()
+    of_no_offer = {"offers.create", "offers.set_deputy", "offers.end_deputy"}
+    assert names - of_no_offer == ATTEMPTS.keys()
 
 
 @pytest.mark.parametrize("name", ATTEMPTS)
@@ -173,9 +201,9 @@ def test_no_action_changes_a_sent_version(name: str) -> None:
     try:
         ATTEMPTS[name](known, known.version)
     except errors.OfferFrozenError, OfferStateError:
-        assert name in {"offers.edit_version", "offers.mark_sent"}
+        assert name in ONLY_BEFORE_SENDING
     else:
-        assert name not in {"offers.edit_version", "offers.mark_sent"}
+        assert name not in ONLY_BEFORE_SENDING
 
     assert version_card(boss(), known.pk, 1, day=TODAY) == before
 

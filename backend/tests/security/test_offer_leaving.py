@@ -1,0 +1,196 @@
+"""A full offer reaches nobody before the owner of the company agrees (KA 1 and 2 of step 1.15)."""
+
+import ast
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+import time_machine
+
+from apps.offers.application import commands, errors
+from apps.offers.application.commands import mark_sent, start_version
+from apps.offers.application.leaving import require_ready_for_customer
+from apps.offers.domain.approval import WayOut
+from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.models import Offer, OfferVersion
+from apps.offers.tests.api import Panel
+from apps.offers.tests.builders import approved, offer, saying, sent, typed, waiting, write, written
+from core.actions.application.context import Context, HumanOnlyError
+from core.actions.registry import registry
+from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW
+from core.calendar.clock import FixedClock
+from core.events.domain.actor import Actor
+from core.permissions.application.access import AccessDeniedError
+from tests.company import as_, boss, seller
+from tests.goods import TODAY
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def that_day() -> Iterator[None]:
+    with time_machine.travel(NOW, tick=False):
+        yield
+
+
+OFFERS = Path(__file__).parents[2] / "apps" / "offers"
+DECISIONS = {
+    "offers.approve": commands.approve_offer,
+    "offers.approve_and_send": commands.approve_and_send,
+}
+
+
+def newest(known: Offer) -> OfferVersion:
+    return known.versions.order_by("-number")[0]
+
+
+def at(user: StaffUser, moment: str) -> Context:
+    return replace(as_(user), clock=FixedClock(datetime.fromisoformat(moment)))
+
+
+@pytest.mark.parametrize("way", WayOut)
+@pytest.mark.parametrize("prepared", [written, waiting])
+def test_nothing_goes_out_before_the_approval(way: WayOut, prepared: object) -> None:
+    known = prepared()  # type: ignore[operator]  # why: one of two builders
+
+    with pytest.raises(errors.OfferNotApprovedError):
+        require_ready_for_customer(newest(known), way)
+
+
+@pytest.mark.parametrize("way", WayOut)
+def test_after_the_approval_every_way_is_open_and_a_change_closes_it(way: WayOut) -> None:
+    known = approved()
+    require_ready_for_customer(newest(known), way)
+
+    write(boss(), known, saying(typed(price="99.00")))
+
+    with pytest.raises(errors.OfferNotApprovedError):
+        require_ready_for_customer(newest(known), way)
+
+
+@pytest.mark.parametrize("way", WayOut)
+def test_approval_of_one_version_says_nothing_about_the_next(way: WayOut) -> None:
+    known = sent()
+    start_version(as_(boss()), offer_id=known.pk, version=3)
+
+    require_ready_for_customer(known.versions.get(number=1), way)
+    with pytest.raises(errors.OfferNotApprovedError):
+        require_ready_for_customer(known.versions.get(number=2), way)
+
+
+@pytest.mark.parametrize("prepared", [written, waiting])
+def test_seller_gets_a_refusal_from_the_api(prepared: object) -> None:
+    known = prepared()  # type: ignore[operator]  # why: one of two builders
+
+    refusal = Panel(seller()).ask("post", f"/{known.pk}/sent", {"version": known.version}, key="k1")
+
+    assert (refusal.status_code, refusal.json()["code"]) == (409, "offer_not_approved")
+    known.refresh_from_db()
+    assert known.state != OfferState.SENT
+
+
+def test_quick_offer_at_the_counter_waits_for_nobody() -> None:
+    anna = seller()
+    known = offer(anna, kind=OfferKind.QUICK)
+    write(anna, known, saying(typed()))
+
+    mark_sent(as_(anna), offer_id=known.pk, version=2)
+
+    known.refresh_from_db()
+    assert known.state == OfferState.SENT
+
+
+def test_only_one_place_marks_a_version_as_sent() -> None:
+    """And it asks at the door first."""
+    places = []
+    for path in sorted(OFFERS.rglob("*.py")):
+        if "tests" in path.parts or "migrations" in path.parts:
+            continue
+        for function in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(function, ast.FunctionDef) and _writes_sent_at(function):
+                asked = [one.id for one in ast.walk(function) if isinstance(one, ast.Name)]
+                places.append((function.name, "require_ready_for_customer" in asked))
+
+    assert places == [("_send", True)]
+
+
+def _writes_sent_at(function: ast.FunctionDef) -> bool:
+    return any(
+        (
+            isinstance(one, ast.Attribute)
+            and one.attr == "sent_at"
+            and isinstance(one.ctx, ast.Store)
+        )
+        or (
+            isinstance(one, ast.keyword)
+            and one.arg == "sent_at"
+            and function.name != "version_shown"
+        )
+        for one in ast.walk(function)
+    )
+
+
+@pytest.mark.parametrize("name", DECISIONS)
+def test_seller_does_not_approve(name: str) -> None:
+    known, anna = waiting(), seller()
+
+    with pytest.raises(AccessDeniedError):
+        DECISIONS[name](as_(anna), offer_id=known.pk, version=3)
+    with pytest.raises(AccessDeniedError):
+        commands.return_offer(as_(anna), offer_id=known.pk, version=3, note="Źle")
+
+    known.refresh_from_db()
+    assert (known.state, known.version) == (OfferState.WAITING, 3)
+
+
+@pytest.mark.parametrize("name", DECISIONS)
+def test_deputy_approves_until_the_end_of_the_last_day(name: str) -> None:
+    anna = seller()
+    first, late = (waiting(valid_until=TODAY + timedelta(days=7)) for _ in range(2))
+    commands.set_deputy(as_(boss()), person_id=anna.pk, last_day=TODAY + timedelta(days=1))
+
+    DECISIONS[name](at(anna, "2027-01-15T23:59:00+01:00"), offer_id=first.pk, version=3)
+    with pytest.raises(AccessDeniedError):
+        DECISIONS[name](at(anna, "2027-01-16T00:00:00+01:00"), offer_id=late.pk, version=3)
+
+    assert newest(first).approvals.get().as_deputy
+    assert newest(late).approvals.get().decision == ""
+
+
+def test_deputy_who_has_been_replaced_or_ended_does_not_approve() -> None:
+    anna, piotr = seller(), seller(email="piotr@example.test")
+    known = waiting()
+    commands.set_deputy(as_(boss()), person_id=anna.pk, last_day=TODAY)
+    known_as = commands.set_deputy(as_(boss()), person_id=piotr.pk, last_day=TODAY)
+
+    with pytest.raises(AccessDeniedError):
+        commands.approve_offer(as_(anna), offer_id=known.pk, version=3)
+    commands.end_deputy(as_(boss()), deputy_id=known_as)
+    with pytest.raises(AccessDeniedError):
+        commands.approve_offer(as_(piotr), offer_id=known.pk, version=3)
+
+
+def test_deputy_does_not_send_without_a_decision_of_its_own() -> None:
+    """The owner reads such decisions after coming back, so there has to be one."""
+    anna = seller()
+    commands.set_deputy(as_(boss()), person_id=anna.pk, last_day=TODAY)
+    known = written()
+
+    with pytest.raises(errors.OfferNotApprovedError):
+        mark_sent(as_(anna), offer_id=known.pk, version=2)
+
+
+def test_no_machine_decides_or_sends() -> None:
+    machine = Context(
+        actor=Actor.automated("offers.nightly"),
+        granted={"offers.edit", "offers.approve", "offers.send"},
+        clock=as_(boss()).clock,
+    )
+    known = waiting()
+
+    for name in ("offers.approve", "offers.approve_and_send", "offers.mark_sent"):
+        with pytest.raises(HumanOnlyError):
+            registry.get(name)(machine, offer_id=known.pk, version=3)

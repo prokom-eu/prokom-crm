@@ -21,8 +21,9 @@ from apps.customers.domain.cards import AddressKind, CustomerState
 from apps.customers.models import Address, Consent, Contact, Customer, CustomerMerge
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
+from apps.offers.application.commands import set_deputy
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferLine, OfferVersion
+from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferLine, OfferVersion
 from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
@@ -46,6 +47,7 @@ from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
 from core.settings.models import Setting
+from tests.goods import TODAY
 from tests.work import why_won
 
 pytestmark = pytest.mark.django_db
@@ -66,6 +68,20 @@ class Example:
 def _new_case() -> dict[str, object]:
     cases.start_data()
     return {"line": BusinessLine.BUSINESS, "kind": CaseKind.SALE, "case": cases.ASKED}
+
+
+def _waiting_offer() -> dict[str, object]:
+    return {"offer_id": offers.waiting().pk, "version": 3}
+
+
+def _new_deputy() -> dict[str, object]:
+    return {"person_id": staff("zastepca@example.test").pk, "last_day": TODAY}
+
+
+def _deputy_to_end() -> dict[str, object]:
+    person_id = staff("zastepca@example.test").pk
+    boss = customers.as_(customers.boss())
+    return {"deputy_id": set_deputy(boss, person_id=person_id, last_day=TODAY)}
 
 
 def _sent_offer() -> dict[str, object]:
@@ -301,6 +317,22 @@ EXAMPLES = {
     ),
     "offers.create": Example(
         lambda: {"case_id": cases.new_case().pk, "kind": OfferKind.FULL}, Offer.objects.count
+    ),
+    "offers.ask_approval": Example(
+        lambda: {"offer_id": offers.written().pk, "version": 2}, Approval.objects.count
+    ),
+    "offers.withdraw_approval": Example(
+        _waiting_offer, Approval.objects.filter(decision="WITHDRAWN").count
+    ),
+    "offers.approve": Example(_waiting_offer, Offer.objects.filter(state="APPROVED").count),
+    "offers.approve_and_send": Example(_waiting_offer, Offer.objects.filter(state="SENT").count),
+    "offers.return": Example(
+        lambda: {**_waiting_offer(), "note": "Popraw cenę"},
+        Approval.objects.filter(decision="RETURNED").count,
+    ),
+    "offers.set_deputy": Example(_new_deputy, ApprovalDelegate.objects.count),
+    "offers.end_deputy": Example(
+        _deputy_to_end, ApprovalDelegate.objects.filter(ended_at__isnull=False).count
     ),
     "offers.accept": Example(
         lambda: {**_sent_offer(), "reason_id": why_won()},

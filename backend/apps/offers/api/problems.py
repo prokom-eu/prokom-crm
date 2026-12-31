@@ -34,6 +34,15 @@ _PROBLEMS = {
     errors.OfferCustomerChangedError: ProblemType(
         409, "Sprawa ma teraz innego klienta niż ta oferta. Przygotuj ofertę dla niego."
     ),
+    errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
+    errors.DeputyError: ProblemType(400, "Ta osoba nie może zatwierdzać ofert w zastępstwie."),
+    errors.DeputyDaysError: ProblemType(400, "Zastępstwo trwa najwyżej 60 dni, licząc od dziś."),
+    errors.DeputyMissingError: ProblemType(409, "Tego zastępstwa już nie ma."),
+    errors.OfferWaitingError: ProblemType(
+        409, "Oferta jest u szefa. Cofnij ją, zanim coś zmienisz."
+    ),
+    errors.OfferNotApprovedError: ProblemType(409, "Ta oferta nie ma jeszcze zgody szefa."),
+    errors.OfferNeedsNoApprovalError: ProblemType(409, "Szybka oferta nie czeka na zgodę szefa."),
     errors.OfferEmptyError: ProblemType(409, "Każdy wariant musi mieć choć jedną pozycję z ceną."),
     errors.OfferOutdatedError: ProblemType(409, "Ważność tej oferty już minęła."),
     errors.OfferStillValidError: ProblemType(409, "Ta oferta jest jeszcze ważna."),

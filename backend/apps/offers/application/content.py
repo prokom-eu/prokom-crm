@@ -33,6 +33,7 @@ from core.permissions.application.access import has_line, has_permission, requir
 
 LONGEST_NAME, LONGEST_UNIT, LONGEST_VARIANT, LONGEST_SUPPLIER = 300, 20, 100, 100
 LONGEST_DESCRIPTION, LONGEST_NOTE, LONGEST_PAGE_TEXT = 5000, 2000, 10_000
+LONGEST_CHEAPER_WAY = 300
 _LONGEST_VALID = timedelta(days=365)
 _ZLOTY = "PLN"
 # As in the catalog, for a cost that a person has typed.
@@ -171,6 +172,7 @@ def _write_page(
     version.blocks = [one.value for one in Block if one in content.blocks]
     version.intro = text_of(content.intro, longest=LONGEST_PAGE_TEXT)
     version.terms = text_of(content.terms, longest=LONGEST_PAGE_TEXT)
+    version.cheaper_way = text_of(content.cheaper_way, longest=LONGEST_CHEAPER_WAY)
 
 
 def _issuer(issuer_id: UUID, line: BusinessLine) -> StaffUser:

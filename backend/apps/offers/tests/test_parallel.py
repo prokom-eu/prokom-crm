@@ -5,14 +5,16 @@ import pytest
 from apps.cases.application.queries import case_card
 from apps.offers.application.commands import (
     accept_offer,
+    approve_and_send,
     create_offer,
     edit_offer,
     reject_offer,
+    withdraw_approval,
 )
 from apps.offers.application.errors import OfferChangedError
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer, OfferLine
-from apps.offers.tests.builders import offer, saying, sent, typed
+from apps.offers.tests.builders import offer, saying, sent, typed, waiting
 from core.events.models import Event
 from tests.company import as_, boss
 from tests.parallel import at_the_same_moment
@@ -66,3 +68,18 @@ def test_customer_does_not_take_and_refuse_one_offer_at_once() -> None:
     assert case_card(user, known.case_id).row.state == ("WON" if is_taken else "OPEN")
     kinds = Event.objects.filter(type__in=["offer.accepted", "offer.rejected"])
     assert kinds.count() == 1
+
+
+def test_owner_decides_and_the_team_takes_back_at_once_and_one_wins() -> None:
+    owner, known = boss(), waiting()
+
+    results = at_the_same_moment(
+        lambda: approve_and_send(as_(owner), offer_id=known.pk, version=3),
+        lambda: withdraw_approval(as_(owner), offer_id=known.pk, version=3),
+    )
+
+    assert [isinstance(one, OfferChangedError) for one in results].count(True) == 1
+    known.refresh_from_db()
+    is_out = results[0] is None
+    assert known.state == ("SENT" if is_out else "DRAFT")
+    assert Event.objects.filter(type="offer.version.sent").count() == is_out

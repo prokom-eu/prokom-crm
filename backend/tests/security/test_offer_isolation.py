@@ -20,7 +20,7 @@ from core.domain.lines import BusinessLine
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
-from tests.company import as_, customer, seller
+from tests.company import as_, boss, customer, seller
 from tests.goods import TODAY
 from tests.work import new_case, why_won
 
@@ -32,6 +32,8 @@ QUERIES: dict[str, Callable[[StaffUser, UUID], object]] = {
     "offer_row": queries.offer_row,
     "offer_card": lambda user, pk: queries.offer_card(user, pk, day=TODAY),
     "version_card": lambda user, pk: queries.version_card(user, pk, 1, day=TODAY),
+    "deputies": lambda user, _pk: queries.deputies(user, day=TODAY),
+    "decided_by_deputies": lambda user, _pk: queries.decided_by_deputies(user),
     "preview": lambda user, pk: queries.preview(user, pk, saying(typed()), day=TODAY),
 }
 
@@ -44,7 +46,7 @@ def test_offer_of_another_line_cannot_be_read() -> None:
     foreign, person = offer(), outsider()
 
     for pk in (foreign.pk, new_id()):
-        for name in QUERIES.keys() - {"offer_list"}:
+        for name in QUERIES.keys() - {"offer_list", "deputies", "decided_by_deputies"}:
             with pytest.raises(RecordDeniedError):
                 QUERIES[name](person, pk)
     assert queries.offer_list(person, OfferFilters()).rows == ()
@@ -94,6 +96,15 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
     "offers.edit_version": lambda ctx, pk: commands.edit_offer(
         ctx, offer_id=pk, version=3, content=saying(typed())
     ),
+    "offers.ask_approval": lambda ctx, pk: commands.ask_approval(ctx, offer_id=pk, version=3),
+    "offers.withdraw_approval": lambda ctx, pk: commands.withdraw_approval(
+        ctx, offer_id=pk, version=3
+    ),
+    "offers.approve": lambda ctx, pk: commands.approve_offer(ctx, offer_id=pk, version=3),
+    "offers.approve_and_send": lambda ctx, pk: commands.approve_and_send(
+        ctx, offer_id=pk, version=3
+    ),
+    "offers.return": lambda ctx, pk: commands.return_offer(ctx, offer_id=pk, version=3, note="Źle"),
     "offers.copy": lambda ctx, pk: commands.copy_offer(
         ctx, offer_id=pk, case_id=new_case(SHOPS).pk
     ),
@@ -110,6 +121,8 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
 @pytest.mark.parametrize("name", CHANGES)
 def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
     foreign, person = sent(), outsider()
+    # Also a deputy approves only offers of their own lines.
+    commands.set_deputy(as_(boss()), person_id=person.pk, last_day=TODAY)
 
     for pk in (foreign.pk, new_id()):
         with pytest.raises(RecordDeniedError):
@@ -120,10 +133,11 @@ def test_nobody_changes_an_offer_of_another_line(name: str) -> None:
 
 
 def test_every_change_is_in_the_table() -> None:
-    """Making a new offer has a test of its own above."""
+    """Making a new offer has a test of its own above; a deputy belongs to no line."""
     names = {one.info.name for one in registry if one.info.name.startswith("offers.")}
 
-    assert names - {"offers.create"} == CHANGES.keys()
+    others = {"offers.create", "offers.set_deputy", "offers.end_deputy"}
+    assert names - others == CHANGES.keys()
 
 
 def test_offer_is_not_copied_to_a_case_of_another_line() -> None:

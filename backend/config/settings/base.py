@@ -154,6 +154,8 @@ SPECTACULAR_SETTINGS = {
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",
         "GateRule": "apps.cases.domain.progress.GateRule",
+        "OfferApprovalChange": "apps.offers.domain.approval.Change",
+        "OfferApprovalDecision": "apps.offers.domain.approval.Decision",
         "OfferBasis": "apps.offers.domain.pricing.Basis",
         "OfferBlock": "apps.offers.domain.content.Block",
         "OfferKind": "apps.offers.domain.states.OfferKind",

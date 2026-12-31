@@ -87,7 +87,16 @@ Pełna oferta czeka na zatwierdzenie właściciela systemu, niezależnie od kwot
 | Właściciel widzi wszystko | oferty na każdym etapie, z zakupem, zyskiem, rozmową i historią zmian, także szkice i szybkie oferty |
 | Decyzje | „Zatwierdź i wyślij”, „Tylko zatwierdź”, „Do poprawy” z uwagą, „Popraw sam”, „Dołącz do pracy” |
 | Oferta samego właściciela | wysyła ją od razu; zdarzenie zapisuje, że zatwierdził ją autor |
-| Zastępstwo | właściciel klika „Nie ma mnie” i podaje datę powrotu; zatwierdza wtedy Krystian. Po powrocie właściciel widzi listę zatwierdzonych ofert |
+| Zastępstwo | właściciel klika „Nie ma mnie” i podaje datę powrotu; zatwierdza wtedy wskazana osoba (na start Krystian). Po powrocie właściciel widzi listę zatwierdzonych ofert |
+
+Jak to działa w systemie:
+
+- Do właściciela idzie tylko oferta, którą dałoby się wysłać: otwarta sprawa z tym samym klientem, ważność, wystawca, pozycja z ceną w każdym wariancie. Nikt nie zatwierdza na darmo.
+- Unieważnia zmiana pozycji, ceny, rabatu, ważności, warunków, tekstów strony, wystawcy, kosztu i klienta. Nie unieważnia zmiana notatki wewnętrznej ani zaznaczenie, że cenę zakupu ktoś dziś sprawdził. System zapisuje, co się zmieniło.
+- Dopóki oferta jest u właściciela, pisze w niej tylko on albo zastępca („Popraw sam”). Zespół może ją cofnąć.
+- „Zatwierdź i wyślij” to dziś zatwierdzenie i oznaczenie jako wysłana. Mail z PDF i linkiem dochodzi w kroku 1.16.
+- Zastępstwo zaczyna się w dniu ustawienia i obejmuje cały ostatni dzień, najwyżej 60 dni. Zastępca zatwierdza oferty swoich linii. Zatwierdza osobnym kliknięciem, także własną ofertę, bo właściciel czyta potem te decyzje. Każdy z prawem `offers.approve` może zastępstwo zakończyć.
+- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Dziś istnieje pierwsza droga; link i PDF z kroku 1.16 muszą ją wywołać (`WayOut.LINK`, `WayOut.CLEAN_PDF`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
 
 ### Wysłanie bez szefa
 
@@ -116,7 +125,7 @@ Każda oferta ma termin „klient czeka do”: z obietnicy linii albo wpisany r�
 - Wartości 15 i 5 minut są w Ustawieniach.
 - W Wynikach widać typowy czas decyzji, liczbę ofert zatwierdzonych na czas i wysłanych bez szefa. Te liczby widzą tylko właściciel i Krystian.
 
-Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` nie dostaje żadnego ostrzeżenia: zmieniając cenę w podglądzie, odczytałaby z niego dokładny zakup (`16`, S64).
+Ostrzeżenia dla wystawcy przed wysłaniem do właściciela: cena poniżej zakupu (cena netto za sztukę po rabacie, od jednego grosza różnicy), brak ceny zakupu, stara cena zakupu. Koszt usługi z Cennika obowiązuje do zmiany, więc nie jest „stary”. Właściciel widzi je przy decyzji. Osoba bez prawa `offers.view_cost` widzi te ostrzeżenia bez kwot i tylko wtedy, gdy oferta jest u właściciela albo już zatwierdzona. Przy pisaniu i w podglądzie nie dostaje ich wcale: zmieniając cenę, odczytałaby z nich dokładny zakup (`16`, S64).
 
 ### Dwie osoby nad jedną ofertą
 
@@ -156,7 +165,7 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 - Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc ani bez znaku `/`, `.`, `_` albo `-` między nimi, bo numery mogłyby się powtórzyć.
 - Wszystko, co czyta klient, należy do wersji: pozycje, wystawca, sposób liczenia, ważność. Dzięki temu nowa wersja nie zmienia starej. Wystawcą jest na początku osoba, która założyła ofertę.
 - Ważność liczymy w dniach kalendarzowych, razem z ostatnim dniem: na start 14 dni (`offers.valid_days_full`), a dla szybkiej oferty 7 (`offers.valid_days_quick`). Telefony mają mieć 7 dni; do czasu decyzji (`16`, S101) wpisuje się to ręcznie. Po ostatnim dniu oferty nie da się już wysłać ani przyjąć, a czynność `offers.expire` oznacza ją jako wygasłą. Zadanie okresowe, które ją uruchomi, czeka na wzór z kroku 1.9 (`16`, S107).
-- Wysłać można ofertę z otwartej sprawy, w której każdy wariant ma choć jedną pozycję z ceną. Do czasu zatwierdzania (krok 1.15) pełną ofertę oznacza jako wysłaną tylko osoba z prawem `offers.approve`, a szybką każdy z prawem `offers.send`.
+- Wysłać można ofertę z otwartej sprawy, w której każdy wariant ma choć jedną pozycję z ceną. Pełna oferta potrzebuje do tego zgody właściciela (§3), szybka nie. Oznacza ją jako wysłaną każdy z prawem `offers.send`. Gdy robi to osoba z prawem `offers.approve`, samo wysłanie jest zgodą.
 - Gdy sprawa ma innego klienta niż oferta, wysłanie jest odmową (409, `offer_customer_changed`): najpierw ktoś zapisuje szkic dla nowego klienta. Tak samo „Klient bierze”: sprawy nie wygra się ofertą, którą dostał ktoś inny. Wyjątek: oferta wysłana bez klienta (lada), a kartę klienta ktoś założył później. Wysłana wersja pamięta klienta, który ją dostał, i kto ją wysłał.
 - Wystawca musi mieć prawo do ofert tej linii także w chwili wysłania.
 - Nową wersję zakłada się z oferty wysłanej, odrzuconej albo wygasłej. Bierze całą treść poprzedniej, z kosztami i ich datami, i dostaje nową ważność. Gdy dawny wystawca nie ma już prawa do tych ofert, wystawcą zostaje osoba, która zakłada wersję. Gdy sprawa ma już innego klienta, wersja jest dla niego i traci to samo, co kopia: wstęp, notatki i pozycje tekstowe.
@@ -164,7 +173,7 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 - Zaakceptowana oferta oznacza sprawę jako wygraną (z powodem z listy, jak przy każdym zamknięciu) i zapisuje zdarzenie `offer.accepted`. Jedno bez drugiego nie powstaje. Zlecenie powstanie z niego w fali 3.
 - Odrzucenie zapisuje jedno zdanie, co powiedział klient, i nie zamyka sprawy: można przygotować nową wersję.
 - Kopia trafia do innej sprawy, z własnym numerem. Zostają pozycje, warunki i koszty. Wstęp, notatki wewnętrzne i pozycje tekstowe się nie kopiują, bo mogą nazywać poprzedniego klienta, a sposób liczenia wybiera nowy klient.
-- Pole „tańsze wyjście”: jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca je włączy.
+- Pole „tańsze wyjście” (`cheaper_way`): jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca włączy blok `CHEAPER_WAY`; na początku jest wyłączony.
 
 ### Prawa
 
@@ -173,7 +182,7 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 | `offers.view` | oferty swoich linii | handlowiec |
 | `offers.edit` | zakładanie i przygotowanie ofert w sprawach swoich linii | handlowiec |
 | `offers.send` | oznaczenie oferty jako wysłanej | handlowiec |
-| `offers.approve` | zatwierdzanie ofert; do kroku 1.15 wysłanie pełnej oferty | tylko właściciel systemu |
+| `offers.approve` | zatwierdzanie ofert i wskazanie zastępcy | tylko właściciel systemu; zastępca w dniach zastępstwa |
 | `offers.view_cost` | zakup, hurtownia, notatka wewnętrzna, ostrzeżenia, zysk, marża i narzut | handlowiec albo przełącznik „ceny zakupu” osoby |
 
 Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią coś klientowi. Wyjątkiem jest oznaczenie wygasłej: mówi tylko to, co wynika z kalendarza.

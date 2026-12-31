@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import time_machine
 
-from apps.offers.application.commands import edit_offer
+from apps.offers.application.commands import approve_offer, ask_approval, edit_offer
 from apps.offers.application.dto import (
     CostsData,
     OfferCard,
@@ -16,7 +16,8 @@ from apps.offers.application.dto import (
     VersionShown,
 )
 from apps.offers.application.queries import offer_list, offer_row, preview
-from apps.offers.domain.pricing import Basis, Line, Purchase, profit_of
+from apps.offers.domain.pricing import Basis, Line, LineWarning, Purchase, profit_of
+from apps.offers.domain.states import OfferState
 from apps.offers.models import Offer, OfferLine, OfferVariant
 from apps.offers.tests.api import Panel, content, line
 from apps.offers.tests.builders import (
@@ -261,13 +262,53 @@ def test_life_of_an_offer_shows_no_cost_either() -> None:
         answers = [
             panel.ask("post", f"{address}/reject", {"version": 3}),
             panel.ask("post", f"{address}/versions", {"version": 4}),
-            # Only the owner of the company sends a full offer.
+            # Nobody has approved it yet.
             panel.ask("post", f"{address}/sent", {"version": 5}),
             panel.ask("post", f"{address}/copy", {"case_id": str(case.pk)}),
         ]
         answers.append(panel.read(f"/{answers[-1].json()['id']}"))
 
-    assert [one.status_code for one in answers] == [200, 200, 403, 201, 200]
+    assert [one.status_code for one in answers] == [200, 200, 409, 201, 200]
     seen = "".join(one.content.decode() for one in answers)
     for secret in (*SECRETS, "cost", "purchase", "supplier", "profit", "warnings"):
         assert secret not in seen
+
+
+def test_warnings_without_amounts_come_only_when_the_owner_has_the_offer() -> None:
+    """KA 10 of step 1.15. With a price that can still be changed they would tell the cost (S64)."""
+    known, person = offer(), anna()
+    below = typed(price="100.00", costs=COSTS)
+    write(boss(), known, saying(below))
+
+    def warned() -> list[object]:
+        return [line.warnings for line in lines_of(card(person, known))]
+
+    assert warned() == [None]
+    ask_approval(as_(person), offer_id=known.pk, version=2)
+    waiting = card(person, known)
+    assert (warned(), hides(waiting.content)) == ([(LineWarning.BELOW_PURCHASE,)], True)
+    approve_offer(as_(boss()), offer_id=known.pk, version=3)
+    assert warned() == [(LineWarning.BELOW_PURCHASE,)]
+    # An approved offer may be changed, so counting it anew says nothing.
+    kept = saying(again(lines_of(waiting)[0]))
+    assert [
+        line.warnings for line in preview(person, known.pk, kept, day=TODAY).variants[0].lines
+    ] == [None]
+
+    written = write(person, known, saying(again(lines_of(waiting)[0], unit_price=pln("123.44"))))
+
+    assert written.row.state == OfferState.DRAFT
+    assert warned() == [None]
+
+
+def test_answer_with_the_owner_names_the_warning_and_no_cost() -> None:
+    known = offer()
+    write(boss(), known, saying(typed(price="100.00", costs=COSTS)))
+    ask_approval(as_(boss()), offer_id=known.pk, version=2)
+
+    with time_machine.travel(NOW, tick=False):
+        shown = Panel(anna()).read(f"/{known.pk}")
+
+    assert shown.json()["content"]["variants"][0]["lines"][0]["warnings"] == ["BELOW_PURCHASE"]
+    for secret in (*SECRETS, "cost", "supplier", "profit", "margin"):
+        assert secret not in shown.content.decode()

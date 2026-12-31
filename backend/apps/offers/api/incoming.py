@@ -4,8 +4,9 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.offers.application.commands import LONGEST_WHY
+from apps.offers.application.commands import LONGEST_REMARK, LONGEST_WHY
 from apps.offers.application.content import (
+    LONGEST_CHEAPER_WAY,
     LONGEST_DESCRIPTION,
     LONGEST_NAME,
     LONGEST_NOTE,
@@ -82,6 +83,7 @@ class ContentWrittenSerializer(StrictSerializer):
     blocks = UniqueList(child=one_of(Block))
     intro = _text(LONGEST_PAGE_TEXT)
     terms = _text(LONGEST_PAGE_TEXT)
+    cheaper_way = _text(LONGEST_CHEAPER_WAY)
     variants = serializers.ListField(
         child=VariantWrittenSerializer(), allow_empty=False, max_length=MOST_VARIANTS
     )
@@ -115,6 +117,17 @@ class AcceptedSerializer(OfferChangeSerializer):
 
 class RejectedSerializer(OfferChangeSerializer):
     why = optional_text(LONGEST_WHY)
+
+
+class ReturnedSerializer(OfferChangeSerializer):
+    # What has to be corrected.
+    note = serializers.CharField(max_length=LONGEST_REMARK)
+
+
+class NewDeputySerializer(StrictSerializer):
+    person_id = serializers.UUIDField()
+    # The last day on which this person approves.
+    last_day = serializers.DateField()
 
 
 class CopiedSerializer(StrictSerializer):

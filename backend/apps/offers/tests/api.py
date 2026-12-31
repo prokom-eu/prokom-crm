@@ -38,6 +38,7 @@ def content(issuer_id: UUID, *lines: dict[str, Any], **fields: Any) -> dict[str,
         "blocks": ["TERMS", "CONTACT"],
         "intro": "",
         "terms": "Termin 7 dni",
+        "cheaper_way": "",
         "variants": [{"name": "", "lines": list(lines)}],
         **fields,
     }
