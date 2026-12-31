@@ -50,6 +50,9 @@ describe("powód i licznik", () => {
     ["2027-01-14T10:30:00Z", "zostało 1 godz. 30 min"],
     ["2027-01-14T09:05:00Z", "zostało 5 min"],
     ["2027-01-14T08:20:00Z", "40 min po terminie"],
+    ["2027-01-15T09:00:00Z", "został 1 dzień"],
+    ["2027-01-16T10:00:00Z", "zostały 2 dni"],
+    ["2027-01-19T10:00:00Z", "zostało 5 dni"],
     ["2027-01-13T09:00:00Z", "1 dzień po terminie"],
     ["2027-01-10T09:00:00Z", "4 dni po terminie"],
   ])("%s: %s", (until, left) => {
@@ -73,6 +76,11 @@ describe("dokąd i do kogo", () => {
   it("ukryty klient jest nazwany ukrytym", () => {
     expect(customerOf({ ...FREE, has_hidden_customer: true })).toBe("Nie widzisz tego klienta");
     expect(customerOf(FREE)).toBe("");
+  });
+
+  it("nasz własny krok nie staje się obietnicą dla klienta", () => {
+    for (const situation of ["SOON", "LATE", "TODAY"] as const)
+      expect(messageFor({ ...CASE, situation }, "", NOW)).toBeUndefined();
   });
 
   it("wiadomość jest tylko wtedy, gdy czeka klient, i nie zdradza naszych notatek", () => {

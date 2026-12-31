@@ -13,6 +13,7 @@ import { StateMessage } from "@/shared/ui/StateMessage";
 import type { Day } from "../api";
 import { useCaseWork } from "../hooks/useCaseWork";
 import { useDay } from "../hooks/useDay";
+import { useMessage } from "../hooks/useMessage";
 import { useNow } from "../hooks/useNow";
 import { useWhose } from "../hooks/useWhose";
 import { layOut } from "../lib/day";
@@ -55,11 +56,13 @@ function DayOfSomebody({ me, canOversee }: { me: string; canOversee: boolean }) 
 function Whole({ day, isMine }: { day: Day; isMine: boolean }) {
   const now = useNow();
   const work = useCaseWork(day.items);
-  const isClear = layOut(day.items).count === 0;
+  const message = useMessage();
+  const isClear = layOut(day.items).count === 0 && day.left_alone.length === 0;
   const { allDone } = texts;
   return (
     <>
       <ReactionStrip reaction={day.reaction} />
+      {work.choices.isError && !work.choices.data && <LoadProblem question={work.choices} />}
       {isClear && (
         <StateMessage
           icon={PartyPopper}
@@ -73,7 +76,7 @@ function Whole({ day, isMine }: { day: Day; isMine: boolean }) {
         />
       )}
       {day.items.length > 0 && (
-        <DayQueue items={day.items} work={work} now={now} withPeople={!isMine} />
+        <DayQueue items={day.items} work={work} now={now} withPeople={!isMine} message={message} />
       )}
       {day.has_more && <p>{texts.notAll}</p>}
       <LeftAlone cases={day.left_alone} />

@@ -64,6 +64,17 @@ describe("właściciel", () => {
     expect(api.sent.map(({ call }) => call)).not.toContain(COMPANY);
   });
 
+  it("karta główna mówi, czyja to rzecz, a pole nie twierdzi, że to mój dzień", async () => {
+    goTo("/dzis?kto=7");
+    const his = { ...TASK, person_id: "7", person_name: "Jan Próbny" };
+    openToday({ [PEOPLE]: refuse(503, "unavailable"), "GET today/people/7": day([his]) }, OWNER);
+
+    expect(await screen.findByText("Jan Próbny")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Czyj dzień" })).toHaveDisplayValue(
+      "Wybrana osoba",
+    );
+  });
+
   it("nieznana osoba to brak ekranu", async () => {
     goTo("/dzis?kto=9");
     openToday({ [PEOPLE]: people, "GET today/people/9": refuse(404, "record_denied") }, OWNER);

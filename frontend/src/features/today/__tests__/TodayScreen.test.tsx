@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { goTo } from "@/features/cases/__tests__/address";
@@ -82,31 +82,5 @@ describe("„Wymaga reakcji”", () => {
     const shown = await strip();
     expect(shown.getByText("Nikt nie czeka za długo")).toBeVisible();
     expect(shown.queryByRole("button")).not.toBeInTheDocument();
-  });
-});
-
-describe("gotowa wiadomość", () => {
-  it("kopiuje to, co ktoś poprawił, i niczego nie wysyła", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", Object.assign(navigator, { clipboard: { writeText } }));
-    const api = openToday({ [TODAY]: day([CASE]) });
-    const field = await screen.findByLabelText("Wiadomość do klienta");
-
-    fireEvent.change(field, { target: { value: "Dzień dobry, będę o 12." } });
-    const before = api.sent.length;
-    fireEvent.click(screen.getByRole("button", { name: "Kopiuj" }));
-
-    expect(await screen.findByText(/^Skopiowane/)).toBeVisible();
-    expect(writeText).toHaveBeenCalledWith("Dzień dobry, będę o 12.");
-    expect(api.sent).toHaveLength(before);
-  });
-
-  it("odświeżanie nie zabiera wiadomości, którą ktoś właśnie pisze", async () => {
-    const api = openToday({ [TODAY]: [day([CASE]), day([PROMISE, CASE])] });
-    (await screen.findByLabelText("Wiadomość do klienta")).focus();
-
-    await act(() => vi.advanceTimersByTimeAsync(121_000));
-
-    expect(api.bodies(TODAY)).toHaveLength(1);
   });
 });

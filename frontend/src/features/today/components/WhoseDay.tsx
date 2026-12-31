@@ -17,6 +17,8 @@ export function WhoseDay({ me, whose, onChange }: Props) {
   const id = useId();
   const { data: people } = useQuery({ queryKey: queryKeys.dayPeople, queryFn: fetchPeople });
   const others = people?.filter((one) => one.id !== me) ?? [];
+  // Zanim lista się wczyta, albo gdy się nie wczyta, pole nie może twierdzić, że to mój dzień.
+  const isKnown = ["MINE", "COMPANY", ...others.map((one) => one.id)].includes(whose);
   return (
     <div className="flex items-center gap-3">
       <label htmlFor={id} className="text-label font-name">
@@ -32,6 +34,7 @@ export function WhoseDay({ me, whose, onChange }: Props) {
       >
         <option value="MINE">{texts.whose.MINE}</option>
         <option value="COMPANY">{texts.whose.COMPANY}</option>
+        {!isKnown && <option value={whose}>{texts.whose.other}</option>}
         {others.map((one) => (
           <option key={one.id} value={one.id}>
             {one.name}

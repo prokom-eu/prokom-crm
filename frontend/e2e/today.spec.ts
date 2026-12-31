@@ -24,7 +24,7 @@ test("dzień zaczyna się od najpilniejszej sprawy i kończy jej załatwieniem",
     expect(await overflowing(page)).toEqual([]);
     expect(await brokenNumbers(page)).toEqual([]);
   }
-  const answered = page.getByRole("button", { name: `Odpowiedziałem: ${title}` });
+  const answered = page.getByRole("button", { name: `Klient dostał odpowiedź: ${title}` });
   await answered.click();
   await expect(answered).toBeHidden();
 });

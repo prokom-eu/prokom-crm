@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 
 import { useMe } from "@/features/account/hooks/useMe";
 import { answerCase } from "@/features/cases/api";
+import { cardTexts } from "@/features/cases/cardTexts";
 import { TakeCase } from "@/features/cases/components/CaseActions";
 import { CASES_EDIT } from "@/features/cases/permissions";
 import { ActionButton } from "@/features/forms/components/ActionButton";
@@ -60,11 +61,11 @@ export function DayAction({ item, work, ...look }: Props) {
         key="answer"
         {...look}
         act={() => answerCase(item.id)}
-        done={texts.answeredDone}
+        done={cardTexts.next.answered}
         refreshes={queryKeys.cases}
-        aria-label={name(texts.answered)}
+        aria-label={name(cardTexts.next.answer)}
       >
-        {texts.answered}
+        {cardTexts.next.answer}
       </ActionButton>
     );
   const stage = work.nextStage(item);

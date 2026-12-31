@@ -9,15 +9,20 @@ import { texts } from "../texts";
 
 const { message } = texts;
 
+interface Props {
+  text: string;
+  onWrite: (text: string) => void;
+}
+
 /** Tekst do poprawienia i skopiowania. Do klienta wysyła go człowiek, nie panel. */
-export function ReadyMessage({ start }: { start: string }) {
+export function ReadyMessage({ text, onWrite }: Props) {
   const toast = useToast();
   const field = useRef<HTMLTextAreaElement>(null);
   // Na telefonie najpierw jedna sprawa i jeden przycisk, a wiadomość na życzenie.
   const [isShown, setIsShown] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(field.current?.value ?? "");
+      await navigator.clipboard.writeText(text);
       toast.show(message.copied);
     } catch {
       field.current?.select();
@@ -43,7 +48,10 @@ export function ReadyMessage({ start }: { start: string }) {
           ref={field}
           label={message.label}
           hint={message.hint}
-          defaultValue={start}
+          value={text}
+          onChange={(event) => {
+            onWrite(event.target.value);
+          }}
           rows={7}
         />
         <Button tone="neutral" onClick={() => void copy()}>
