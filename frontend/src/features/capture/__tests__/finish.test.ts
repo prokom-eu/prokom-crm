@@ -4,7 +4,7 @@ import type { Process } from "@/features/cases/api";
 import { ApiProblem } from "@/shared/api/problem";
 
 import type { Draft } from "../api";
-import { finishedOf, titleOf } from "../lib/finish";
+import { finishedOf, LONGEST, losesText, titleOf } from "../lib/finish";
 
 const SALE = { line: "BIZNES", kind: "SALE", name: "Biznes: sprzedaż", stages: [] } as Process;
 const DRAFT = { version: 3 } as Draft;
@@ -23,13 +23,26 @@ function mistakesOf(fields: Record<string, string>) {
 
 describe("nazwa ze szkicu", () => {
   it.each([
-    ["Pani chce kasę. Oddzwonić po 15.", "Pani chce kasę."],
+    ["Oddzwonić do p. Nowaka na ul. Parkową", "Oddzwonić do p. Nowaka na ul. Parkową"],
+    ["Firma Zmyślona sp. z o.o. chce sieć", "Firma Zmyślona sp. z o.o. chce sieć"],
     ["Kamery na parking\nplac z tyłu", "Kamery na parking"],
     ["Router za 1.200 zł", "Router za 1.200 zł"],
     ["", ""],
     ["a".repeat(300), "a".repeat(200)],
   ])("%s", (text, title) => {
-    expect(titleOf({ text })).toBe(title);
+    expect(titleOf({ text }, LONGEST.case)).toBe(title);
+  });
+});
+
+describe("tekst, który nie przejdzie dalej", () => {
+  it.each([
+    ["CASE", "Kamery\nplac", false],
+    ["TASK", "Oddzwonić", false],
+    ["TASK", "Oddzwonić\nprosi o fakturę", true],
+    ["CUSTOMER", "Kamery", true],
+    ["CUSTOMER", "", false],
+  ] as const)("%s: %s", (kind, text, isLost) => {
+    expect(losesText({ text }, kind)).toBe(isLost);
   });
 });
 
@@ -64,10 +77,10 @@ describe("w co zmienia się szkic", () => {
       customer: "FIND",
       customer_id: "k9",
     });
-    expect(made).toMatchObject({ task: { assignee_id: "1", customer_id: "k9" } });
-    expect(new Date((made as { task: { due_at: string } }).task.due_at)).toEqual(
-      new Date("2027-01-04T15:00"),
-    );
+    // Godzina jest z zegara firmy, w jakiejkolwiek strefie pracuje urządzenie.
+    expect(made).toMatchObject({
+      task: { assignee_id: "1", customer_id: "k9", due_at: "2027-01-04T14:00:00.000Z" },
+    });
   });
 
   it("brakujący wybór wskazuje swoje pole i nic nie wychodzi", () => {

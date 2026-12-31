@@ -115,7 +115,7 @@ W fali 1A stanowisko wybiera układ z ekranów, które już istnieją (krok 1.19
 
 Cztery zakładki (Dziś, Klienci, Rozmowy, Więcej) i osobny okrągły przycisk szybkiego zapisu (od kroku 1.8). Do czasu, gdy będą te ekrany: Start, dwa pierwsze ekrany z menu osoby i Więcej, a przycisk zapisu jest w środku. Kto nie ma Szybkiego zapisu, nie widzi przycisku. Pasek i „Uwaga” są na górze jako dwa przyciski. `viewport-fit=cover`, marginesy z `env(safe-area-inset-*)`, wysokość w `dvh`, `theme-color` czytany z tła strony, więc zgadza się z trybem i zestawem.
 
-Panel da się dodać do ekranu telefonu (`frontend/public/panel.webmanifest`): otwiera się jak aplikacja, bez paska przeglądarki. Znak to „P” z logo z linią, w środkowych 80%, bo Android przycina ikony. Jak to zrobić, mówi ekran „Więcej”. Telefon trzyma taką aplikację osobno od przeglądarki, więc za pierwszym razem trzeba się zalogować. Strefa klienta nie ma manifestu. Bez zasięgu otwarty panel działa, a zamknięty się nie wczyta (S86).
+Panel da się dodać do ekranu telefonu (`frontend/public/panel.webmanifest`): otwiera się jak aplikacja, bez paska przeglądarki. Znak to „P” z logo z linią, w środkowych 80%, bo Android przycina ikony. Jak to zrobić, mówi ekran „Więcej”. iPhone trzyma taką aplikację osobno od Safari: trzeba się w niej zalogować, a zapisy czekające w Safari do niej nie przejdą, więc najpierw mają się wysłać. Android z Chrome dzieli z przeglądarką logowanie i zapisy. Manifest nie ma skrótów, bo jest jeden dla wszystkich, a skrót dostałaby też osoba bez prawa do ekranu. Strefa klienta nie ma manifestu. Bez zasięgu otwarty panel działa, a zamknięty się nie wczyta (S86).
 
 ### Strefy i wejście
 

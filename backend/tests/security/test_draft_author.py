@@ -22,6 +22,14 @@ def test_draft_of_one_person_is_refused_in_the_session_of_another() -> None:
     assert not Draft.objects.exists()
 
 
+def test_draft_that_does_not_say_whose_it_is_is_refused() -> None:
+    """Or a mistake in the panel would quietly bring back the wrong author."""
+    refused = Panel(seller(), "/api/v1/drafts").ask("post", "", {"text": "Hotel chce kamery"})
+
+    assert refused.status_code == 400
+    assert not Draft.objects.exists()
+
+
 def test_own_draft_is_saved() -> None:
     anna = seller()
 

@@ -3092,6 +3092,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NewDraft'
+        required: true
       security:
       - staffSession: []
       responses:
@@ -6447,6 +6448,8 @@ components:
         author_id:
           type: string
           format: uuid
+      required:
+      - author_id
     NewFeedback:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

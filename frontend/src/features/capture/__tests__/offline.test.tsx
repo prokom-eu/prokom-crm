@@ -7,6 +7,7 @@ import { fakeApi, refuse } from "@/features/auth/__tests__/fakeApi";
 import { ME } from "@/features/shell/__tests__/openShell";
 
 import { CaptureProvider } from "../components/CaptureProvider";
+import { DraftsScreen } from "../components/DraftsScreen";
 import { device } from "./fakeStore";
 import {
   goOffline,
@@ -34,6 +35,40 @@ beforeEach(() => {
 });
 
 describe("bez zasięgu", () => {
+  it("wysyłanie w tle razem z odświeżeniem listy nie przedłuża sesji", async () => {
+    const api = fakeApi({
+      "GET menu": WITH_CAPTURE,
+      "GET auth/me": [ME, noNetwork, ME, ME, ME],
+      [SAVE]: { id: "d1" },
+      "GET drafts": { drafts: [], has_more: false },
+    });
+    render(
+      <Providers>
+        <CaptureProvider>
+          <Opener />
+          <DraftsScreen />
+        </CaptureProvider>
+      </Providers>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Szybki zapis" }));
+    const comeBack = goOffline();
+    write(TEXT, "Kamery");
+    save();
+    await screen.findByText("Kamery");
+    const before = api.sent.length;
+
+    comeBack();
+
+    await waitFor(() => {
+      expect(screen.queryByText("Kamery")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(api.queries("GET drafts")).toHaveLength(2);
+    });
+    const after = api.sent.slice(before).filter(({ isInBackground }) => !isInBackground);
+    expect(after).toEqual([]);
+  });
+
   it("zapis czeka, mówi o tym i po powrocie sieci wysyła się sam, raz", async () => {
     const api = openPanel({
       "GET auth/me": [ME, noNetwork, ME, ME, ME],

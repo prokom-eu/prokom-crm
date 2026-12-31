@@ -9,17 +9,27 @@ import { CAPTURE_OVERSEE } from "../permissions";
 import { texts } from "../texts";
 import { DraftActions } from "./DraftActions";
 import { DraftCard } from "./DraftCard";
+import type { Ask } from "./DraftDialog";
 
 const { list } = texts;
 
-/** Dla właściciela systemu: cudze szkice, których nikt nie dokończył od trzech dni. */
-export function Forgotten() {
+export function useForgotten() {
   const { data: me } = useMe();
-  const forgotten = useQuery({
+  return useQuery({
     queryKey: queryKeys.draftsForgotten,
     queryFn: fetchForgotten,
     enabled: me?.permissions.includes(CAPTURE_OVERSEE) ?? false,
   });
+}
+
+interface Props {
+  forgotten: ReturnType<typeof useForgotten>;
+  ask: Ask;
+}
+
+/** Dla właściciela systemu: cudze szkice, których nikt nie dokończył od trzech dni. */
+export function Forgotten({ forgotten, ask }: Props) {
+  const { data: me } = useMe();
   if (forgotten.isError && !forgotten.data) return <LoadProblem question={forgotten} />;
   // Własne ma już wyżej, na swojej liście.
   const others = forgotten.data?.drafts.filter(({ holder_id }) => holder_id !== me?.id) ?? [];
@@ -31,7 +41,7 @@ export function Forgotten() {
         {others.map((draft) => (
           <DraftCard key={draft.id} draft={draft}>
             <p className="text-small text-ink-muted">{list.holder(draft.holder_name)}</p>
-            <DraftActions draft={draft} />
+            <DraftActions draft={draft} ask={ask} />
           </DraftCard>
         ))}
       </ul>
