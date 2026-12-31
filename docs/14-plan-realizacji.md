@@ -326,7 +326,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 1440 i 390 px w PR.
 
 ### 1.7 Szybki zapis: szkice
-- **Status:** w toku (PR #65; dokończenie i przypomnienia w kolejnych)
+- **Status:** zakończony (PR #65, #66, #67)
 - **Cel:** zapis sprawy w kilka sekund, bez wymaganych pól.
 - **Zakres:** `Draft`, załączniki, rozpoznanie bez AI (NIP, znany telefon), lista „Do uzupełnienia”, przekazanie, dokończenie jako klient, sprawa albo zadanie, odrzucenie z powodem, przypomnienia.
 - **Poza zakresem:** odczyt zdjęć i nagrań przez AI, skrót Siri, zapis mailem.
