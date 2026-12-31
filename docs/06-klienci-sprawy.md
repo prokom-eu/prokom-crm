@@ -149,7 +149,7 @@ Do fali 2 to zwykłe funkcje reagujące na zdarzenia. Liczba dni jest w `Setting
 | mija termin obiecanej odpowiedzi | oznacza sprawę jako pilną na ekranie Dziś i powiadamia właścicieli systemu |
 | mija termin Słowa | pokazuje je na ekranie Dziś u osoby, która obiecała |
 
-Termin obiecanej odpowiedzi sprawdza harmonogram co 5 minut (`cases.miss_answer`). Każda sprawa daje jedno powiadomienie, także ta, której nikt jeszcze nie wziął. W powiadomieniu jest tylko numer sprawy. Gdy ktoś odpowie albo zamknie sprawę, zanim wiadomość wyjdzie, wiadomości nie ma. Nie ma jej też przy sprawie spóźnionej o ponad dobę ani zapisanej już po terminie, żeby zaległości nie zasypały innych ostrzeżeń; obie są na ekranie Dziś. Panel nie pokazuje jeszcze powiadomień (`16`, S36). Odnotowanie nie podnosi wersji sprawy, więc nikt nie traci tego, co właśnie wpisuje.
+Termin obiecanej odpowiedzi sprawdza harmonogram co 5 minut (`cases.miss_answer`). Każda sprawa daje jedno powiadomienie, także ta, której nikt jeszcze nie wziął. W powiadomieniu jest tylko numer sprawy. Gdy ktoś odpowie albo zamknie sprawę, zanim wiadomość wyjdzie, wiadomości nie ma. Nie ma jej też przy sprawie spóźnionej o ponad dobę ani zapisanej już po terminie, żeby zaległości nie zasypały innych ostrzeżeń; obie są na ekranie Dziś. Odnotowanie nie podnosi wersji sprawy, więc nikt nie traci tego, co właśnie wpisuje.
 
 ## 4. Szybki zapis (`apps/capture`)
 
