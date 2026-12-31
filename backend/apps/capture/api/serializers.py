@@ -54,6 +54,12 @@ class DraftCustomerSerializer(serializers.Serializer[Any]):
     name = serializers.CharField()
 
 
+class DraftResultSerializer(serializers.Serializer[Any]):
+    # "customer", "case" or "task".
+    kind = serializers.CharField()
+    id = serializers.UUIDField()
+
+
 class DraftSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     version = serializers.IntegerField()
@@ -68,6 +74,8 @@ class DraftSerializer(serializers.Serializer[Any]):
     holder_name = serializers.CharField()
     # Why it was rejected.
     reason = serializers.CharField()
+    # What it has become.
+    result = DraftResultSerializer(allow_null=True)
     files = DraftFileSerializer(many=True)
     missing = serializers.ListField(child=one_of(Missing))
     # Recognised without AI, so the screen marks them "sprawdź".

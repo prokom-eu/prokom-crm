@@ -21,5 +21,13 @@ class HolderWithoutAccessError(DomainError, code="draft_holder_without_access"):
     """This person could not open the draft."""
 
 
+class TwoCustomersError(DomainError, code="draft_two_customers"):
+    """A new customer and a known one at the same time."""
+
+
+class ResultTurnedOffError(DomainError, code="draft_result_turned_off"):
+    """The part of the system that would keep the result is turned off for this person."""
+
+
 class ReasonMissingError(DomainError, code="draft_reason_missing"):
     pass

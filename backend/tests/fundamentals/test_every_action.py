@@ -13,7 +13,7 @@ from apps.bridge.tests.builders import batch, computer
 from apps.capture.application.dto import DraftData
 from apps.capture.models import Draft
 from apps.capture.permissions import MODULE as CAPTURE
-from apps.capture.tests.builders import CAMERAS, draft_of
+from apps.capture.tests.builders import AS_CUSTOMER, CAMERAS, draft_of
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
 from apps.cases.tests import builders as cases
@@ -55,11 +55,13 @@ MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
 
 @dataclass(frozen=True)
 class Example:
-    """How to try an action: it has to add one record and one event."""
+    """How to try an action: it has to add one record and its event."""
 
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
     count_records: Callable[[], int]
+    # More than one only when the action calls others: each of them leaves its own.
+    events: int = 1
 
 
 def _new_case() -> dict[str, object]:
@@ -145,6 +147,11 @@ EXAMPLES = {
             "draft": DraftData(text="Dwie kamery"),
         },
         Draft.objects.filter(version=2).count,
+    ),
+    "capture.finish": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "into": AS_CUSTOMER},
+        Customer.objects.count,
+        events=2,
     ),
     "capture.hand_over": Example(
         lambda: {
@@ -450,7 +457,7 @@ def test_every_action_records_its_event(action: Action) -> None:
     event = Event.objects.order_by("id").last()
     assert event
     assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
@@ -473,7 +480,7 @@ def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
     first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize(

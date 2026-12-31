@@ -4,6 +4,10 @@ from core.api.problems import ProblemType, register_problem
 _PROBLEMS = {
     errors.DraftTooLongError: ProblemType(400, "Ten tekst jest za długi. Skróć go."),
     errors.ReasonMissingError: ProblemType(400, "Napisz, dlaczego odrzucasz ten szkic."),
+    errors.TwoCustomersError: ProblemType(400, "Wybierz klienta albo dodaj nowego, nie oba."),
+    errors.ResultTurnedOffError: ProblemType(
+        409, "Ta część systemu jest wyłączona. Szkic zostaje na liście."
+    ),
     errors.HolderWithoutAccessError: ProblemType(400, "Ta osoba nie może kończyć szkiców."),
     errors.DraftClosedError: ProblemType(409, "Ten szkic jest już zamknięty."),
     errors.DraftChangedError: ProblemType(409, "Ktoś to właśnie zmienił. Wczytaj ponownie."),

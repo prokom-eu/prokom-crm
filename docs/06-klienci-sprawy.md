@@ -174,6 +174,9 @@ Zasady:
 - Numer telefonu zapisuje się tak, jak ktoś go wpisał, także z błędem. Telefony i NIP-y system znajduje w numerze i w tekście przy każdym odczycie; nie zapisuje ich przy szkicu. Rozpoznaje tylko zwykłe układy cyfr (np. `600 000 000`, `18 000 00 00`, `123-456-32-18`) i nie skleja numeru z liczbą obok: „600 000 00” i „3 kamery” to nie telefon. Klientów z tym numerem podaje tylko tych, których osoba może widzieć, i nigdy nie wybiera za człowieka.
 - Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
 - Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
+- Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
+- Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
+- Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
 - Szkic dostanie tylko osoba, która może go otworzyć: ma prawo, linię i włączony klocek.
 - „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
 - Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.

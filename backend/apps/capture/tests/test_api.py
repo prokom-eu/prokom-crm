@@ -14,12 +14,14 @@ from apps.capture.application.dto import DraftData
 from apps.capture.application.queries import MOST, drafts_to_finish
 from apps.capture.models import Draft
 from apps.capture.tests.builders import CAMERAS, draft_of
+from apps.tasks.application.queries import my_work
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.auth.tests.panel import Panel as AnyPanel
 from core.domain.ids import ObjectRef
 from core.files.application.adding import add_file
 from tests.company import ANNA, as_, boss, customer, seller
+from tests.work import all_cases, start_data
 
 pytestmark = pytest.mark.django_db
 OLA = "ola@example.test"
@@ -58,6 +60,7 @@ def test_draft_comes_back_with_what_was_recognised_and_what_is_missing() -> None
         "holder_id": str(anna.pk),
         "holder_name": anna.full_name,
         "reason": "",
+        "result": None,
         "files": [],
         "missing": [],
         "nips": [],
@@ -212,3 +215,87 @@ def test_owners_see_drafts_that_nobody_finished_for_three_days() -> None:
 
 def test_forgotten_drafts_are_only_for_owners() -> None:
     assert Panel(seller()).read("/forgotten").status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("into", "kind"),
+    [
+        (
+            {
+                "customer": {
+                    "kind": "COMPANY",
+                    "name": "Willa Zmyślona",
+                    "lines": ["BIZNES"],
+                    "phone": "600 000 000",
+                }
+            },
+            "customer",
+        ),
+        (
+            {
+                "case": {
+                    "line": "BIZNES",
+                    "kind": "SALE",
+                    "title": "Kamery",
+                    "new_customer": {"kind": "PERSON", "name": "Jan Zmyślony", "lines": ["BIZNES"]},
+                }
+            },
+            "case",
+        ),
+    ],
+)
+def test_draft_is_finished_through_the_panel(into: dict[str, object], kind: str) -> None:
+    start_data()
+    anna = seller()
+    draft, panel = draft_of(anna), Panel(anna)
+
+    made = panel.ask("post", f"/{draft.pk}/finish", {"version": 1, **into})
+
+    assert made.status_code == 201, made.content
+    card = panel.read(f"/{draft.pk}").json()
+    assert (card["state"], card["result"]) == ("FINISHED", {"kind": kind, "id": made.json()["id"]})
+    assert panel.read("").json()["drafts"] == []
+
+
+def test_case_from_a_draft_may_be_taken_at_once() -> None:
+    start_data()
+    anna = seller()
+    step = {"text": "Oddzwoń", "at": "2027-01-15T10:00:00+01:00"}
+    case = {"line": "BIZNES", "kind": "SALE", "title": "Kamery", "owner_id": str(anna.pk)}
+
+    made = Panel(anna).ask(
+        "post",
+        f"/{draft_of(anna).pk}/finish",
+        {"version": 1, "case": {**case, "next_step": step}},
+    )
+
+    assert made.status_code == 201, made.content
+    [(_, _, leader)] = all_cases()
+    assert leader == anna.pk
+
+
+def test_draft_is_finished_as_a_task_about_a_customer() -> None:
+    anna, hotel = seller(), customer(person=ANNA)
+    draft, panel = draft_of(anna), Panel(anna)
+    task = {
+        "title": "Oddzwoń",
+        "assignee_id": str(anna.pk),
+        "due_at": "2027-01-15T10:00:00+01:00",
+        "customer_id": str(hotel.pk),
+    }
+
+    made = panel.ask("post", f"/{draft.pk}/finish", {"version": 1, "task": task})
+
+    assert made.status_code == 201, made.content
+    [added] = my_work(anna, now=NOW).tasks
+    assert added.customer
+    assert (str(added.id), added.customer.id) == (made.json()["id"], hotel.pk)
+
+
+@pytest.mark.parametrize("into", [{}, {"customer": {}, "task": {}}])
+def test_draft_becomes_exactly_one_thing(into: dict[str, object]) -> None:
+    anna = seller()
+
+    answer = Panel(anna).ask("post", f"/{draft_of(anna).pk}/finish", {"version": 1, **into})
+
+    assert answer.status_code == 400

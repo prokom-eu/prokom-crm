@@ -1,15 +1,28 @@
 """Drafts for tests. Everything is made up."""
 
+from datetime import timedelta
 from uuid import UUID
 
 from apps.capture.application.commands import save_draft
-from apps.capture.application.dto import DraftData
+from apps.capture.application.dto import AsCase, AsCustomer, AsTask, DraftData
 from apps.capture.models import Draft
+from apps.cases.application.dto import CaseData
+from apps.cases.application.kinds import CaseKind
+from apps.tasks.application.dto import TaskData
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
-from tests.company import as_
+from core.domain.lines import BusinessLine
+from tests.company import ANNA, as_, card
 
 CAMERAS = DraftData(text="Pan z pensjonatu chce kamery, 600 000 000")
+AS_CUSTOMER = AsCustomer(card=card("Willa Zmyślona"), person=ANNA)
+AS_CASE = AsCase(
+    line=BusinessLine.BUSINESS, kind=CaseKind.SALE, case=CaseData(title="Kamery w pensjonacie")
+)
+
+
+def as_task(person: StaffUser) -> AsTask:
+    return AsTask(TaskData(title="Oddzwoń", assignee_id=person.pk, due_at=NOW + timedelta(days=1)))
 
 
 def draft_of(person: StaffUser, draft: DraftData = CAMERAS) -> Draft:
