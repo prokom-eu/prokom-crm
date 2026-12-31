@@ -81,3 +81,6 @@ export function arrange(entries: Entry[], text: string, filter: Filter = "ALL"):
     .filter((group) => isShown(group, filter))
     .flatMap((group) => entries.filter((entry) => entry.group === group));
 }
+
+/** Pozycja na liście bez względu na to, które ma miejsce. */
+export const keyOf = ({ group, id }: Entry) => `${group}/${id}`;

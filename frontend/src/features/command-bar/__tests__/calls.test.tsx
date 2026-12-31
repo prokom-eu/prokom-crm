@@ -3,7 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { done, refuse } from "@/features/auth/__tests__/fakeApi";
 
-import { hits, openBar, PARSE, press, SEARCH, type, understood, WATRA } from "./openBar";
+import {
+  hits,
+  openBar,
+  PARSE,
+  press,
+  SEARCH,
+  type,
+  understood,
+  WATRA,
+  WITH_TASKS,
+} from "./openBar";
 import { ADD, added, onWorkingDay, shown, TOMORROW } from "./orderSample";
 
 const push = vi.fn();
@@ -78,6 +88,7 @@ describe("telefon ze zdania", () => {
         [SEARCH]: hits(),
         [PARSE]: understood("call", { ...CALL, at: TOMORROW }),
         [ADD]: added,
+        "GET menu": WITH_TASKS,
       },
       ["tasks.edit"],
     );
@@ -89,6 +100,19 @@ describe("telefon ze zdania", () => {
     await waitFor(() => {
       expect(api.bodies(ADD)).toHaveLength(1);
     });
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("przy wyłączonych Zadaniach „zadzwoń jutro” otwiera kartę klienta", async () => {
+    await openBar({ [SEARCH]: hits(), [PARSE]: understood("call", { ...CALL, at: TOMORROW }) }, [
+      "tasks.edit",
+    ]);
+    type("zadzwoń do Zenona jutro o 9");
+    await shown();
+
+    press("Enter");
+
+    expect(push).toHaveBeenCalledWith("/klienci/k1");
     expect(assign).not.toHaveBeenCalled();
   });
 });

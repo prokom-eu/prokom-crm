@@ -16,6 +16,7 @@ import { useToast } from "@/shared/ui/Toast";
 import type { Proposal } from "../api";
 import { type Doing, titleOf } from "../lib/orders";
 import { texts } from "../texts";
+import { useMay } from "./useMay";
 
 const { orders } = texts;
 const SLOW_MS = 700;
@@ -40,6 +41,7 @@ export function useOrders({ text, write, go }: Bar) {
   const client = useQueryClient();
   const toast = useToast();
   const { data: me } = useMe();
+  const may = useMay();
   // Kolejka, bo dwa nieudane zapisy to dwa zdania i żadne nie może zniknąć.
   const [toCheck, setToCheck] = useState<(Order & { sentence: string })[]>([]);
   const refresh = () => {
@@ -111,7 +113,7 @@ export function useOrders({ text, write, go }: Bar) {
   });
 
   const doing: Doing = {
-    canAdd: me?.permissions.includes(TASKS_EDIT) ?? false,
+    canAdd: may(TASKS_EDIT, "/zadania"),
     add: (proposal) => {
       adding.mutate({ ...orderOf(proposal), sentence: text });
     },

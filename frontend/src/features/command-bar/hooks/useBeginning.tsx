@@ -3,8 +3,6 @@ import { Calculator, Clock, ListChecks, Phone, Sun } from "lucide-react";
 
 import { useMe } from "@/features/account/hooks/useMe";
 import { CUSTOMERS_EDIT } from "@/features/customers/permissions";
-import { useMenu } from "@/features/menu/hooks/useMenu";
-import { moduleScreens } from "@/features/menu/lib/screens";
 import { TASKS_EDIT } from "@/features/tasks/permissions";
 import { fetchDay } from "@/features/today/api";
 import { addressOf, customerOf, layOut, leftOf, reasonOf } from "@/features/today/lib/day";
@@ -13,6 +11,7 @@ import { queryKeys } from "@/shared/api/queryKeys";
 
 import type { Entry } from "../lib/find";
 import { texts } from "../texts";
+import { useMay } from "./useMay";
 
 const LOOK = { "aria-hidden": true, className: "size-5" } as const;
 const EXAMPLES = [
@@ -41,12 +40,7 @@ interface Asked {
 /** Pusty pasek: jedna rzecz do zrobienia teraz i przykłady zdań (docs/22 §1). */
 export function useBeginning({ isOpen, go, write }: Asked): Entry[] {
   const { data: me } = useMe();
-  const { data: menu } = useMenu();
-  /** Ekranu wyłączonego klocka nie ma w menu, a prawo do niego zostaje. */
-  const may = (right: string, path: string) =>
-    !right ||
-    ((me?.permissions.includes(right) ?? false) &&
-      moduleScreens(menu).some((screen) => screen.path === path));
+  const may = useMay();
   const day = useQuery({
     queryKey: queryKeys.dayOf("MINE"),
     queryFn: () => fetchDay("MINE"),
@@ -68,7 +62,7 @@ export function useBeginning({ isOpen, go, write }: Asked): Entry[] {
         },
       ]
     : [];
-  const examples = EXAMPLES.filter(({ right, path }) => may(right, path)).map<Entry>(
+  const examples = EXAMPLES.filter(({ right, path }) => !right || may(right, path)).map<Entry>(
     ({ text, icon }) => ({
       id: text,
       group: "examples",
