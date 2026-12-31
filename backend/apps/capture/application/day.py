@@ -25,15 +25,22 @@ class WaitingDraft:
     holder_name: str = field(repr=False)
 
 
-def waiting_drafts(user: StaffUser, *, person_id: UUID | None) -> tuple[WaitingDraft, ...]:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WaitingDrafts:
+    drafts: tuple[WaitingDraft, ...] = ()
+    has_more: bool = False
+
+
+def waiting_drafts(user: StaffUser, *, person_id: UUID | None) -> WaitingDrafts:
     """With the note "klient czeka dziś", also from an earlier day: nobody has called back."""
     if not is_on(MODULE.code, user) or not has_permission(user, CAPTURE_USE):
-        return ()
+        return WaitingDrafts()
     drafts = Draft.objects.filter(state=DraftState.OPEN, waits_today=True)
     if person_id:
         drafts = drafts.filter(holder=person_id)
-    read = visible(user, drafts.select_related("holder")).order_by("captured_at", "id")
-    return tuple(
+    in_order = visible(user, drafts.select_related("holder")).order_by("captured_at", "id")
+    read = in_order[: MOST + 1]
+    rows = tuple(
         WaitingDraft(
             id=one.pk,
             text=one.text,
@@ -42,5 +49,6 @@ def waiting_drafts(user: StaffUser, *, person_id: UUID | None) -> tuple[WaitingD
             holder_id=one.holder_id,
             holder_name=one.holder.full_name,
         )
-        for one in read[:MOST]
+        for one in read
     )
+    return WaitingDrafts(drafts=rows[:MOST], has_more=len(rows) > MOST)

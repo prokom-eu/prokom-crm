@@ -204,8 +204,10 @@ Klocek tylko do odczytu: składa widok z zapytań klocków `cases`, `tasks` i `c
 - Gdy wszystko jest załatwione, ekran to mówi i pokazuje jutro i niczego nie wymyśla na siłę.
 - Każdy widzi swoje sprawy, a do tego sprawy swoich linii, których nikt jeszcze nie wziął: pomaga ten, kto pierwszy. Właściciel systemu może przełączyć widok na osobę albo całą firmę.
 - W widoku całej firmy właściciel ma listę „Sprawy bez czynnego opiekuna”: opiekun odszedł albo stracił linię. System sam ich nie przepisuje.
+- W widoku jednej osoby właściciel widzi tylko to, co jest jej. Sprawy niczyje są w jego własnym widoku i w widoku firmy. Osoba, która odeszła, nie ma swojego dnia: jej rzeczy są w widoku firmy.
+- Kto bierze sprawę, dostaje jako pierwszy krok odpowiedź w obiecanym czasie. To jeden termin, więc wzięcie nie zmienia pilności. Po odpowiedzi ten krok zostaje, dopóki ktoś nie ustali następnego.
 - „Dziś” kończy się na jutrze, czyli na końcu następnego dnia roboczego: w piątek widać też weekend i poniedziałek.
-- „Zrobione dziś” liczy to, co dana osoba zamknęła od północy.
+- „Zrobione dziś” to zadania i Słowa, które dana osoba dziś zakończyła, i dziś zamknięte sprawy, które prowadzi (także gdy zamknął je kto inny).
 - Na telefonie serwisanta: jedna sprawa i jeden duży przycisk, który zmienia się z etapem (plansza `Teren`). W fali 1A przycisk zmienia etap sprawy i oznacza wykonanie zadania; wynik wizyty z protokołem wchodzi ze Zleceniami w fali 3.
 
 Pilność liczy domena (`apps/today/domain/urgency.py`), a ekran tylko układa.

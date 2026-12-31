@@ -222,6 +222,7 @@ def test_only_the_people_from_the_table_get_an_answer(
         case_with_everything(user, passkey.pk)
         work_with_everything(user, passkey.pk)
         draft_with_everything(user, passkey.pk)
+        StaffUser.objects.create(pk=passkey.pk, email="dzien@example.test", role=Role.OWNER)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
         address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
         token = browser.cookies["csrftoken"].value

@@ -17,7 +17,7 @@ from tests.work import draft_of, led_by, promise_of, task_for
 
 pytestmark = pytest.mark.django_db
 # Constant, whatever the number of rows; most of them read names of customers and cases.
-QUESTIONS = 37
+QUESTIONS = 44
 
 
 @pytest.fixture(autouse=True)
