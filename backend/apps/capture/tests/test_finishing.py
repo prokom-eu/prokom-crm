@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 from django.db import IntegrityError, transaction
@@ -9,10 +10,12 @@ from django.db import IntegrityError, transaction
 from apps.capture.application import errors
 from apps.capture.application.commands import change_draft, finish_draft, reject_draft
 from apps.capture.application.dto import AsCase, AsCustomer, AsTask, DraftData
+from apps.capture.application.queries import drafts_to_finish
 from apps.capture.domain.draft import DraftState
 from apps.capture.models import Draft
 from apps.capture.tests.builders import AS_CASE, AS_CUSTOMER, CAMERAS, as_task, draft_of
 from apps.cases.application.dto import NextStep
+from apps.tasks.application.commands import add_task, withdraw_task
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW, staff
 from core.domain.ids import ObjectRef, new_id
@@ -20,6 +23,7 @@ from core.events.models import Event
 from core.permissions.application.records import RecordDeniedError
 from core.permissions.roles import Role
 from tests.company import NIP, as_, customer, seller
+from tests.events import deliver_twice
 from tests.work import all_cases, start_data
 
 pytestmark = pytest.mark.django_db
@@ -200,3 +204,29 @@ def test_whoever_only_sells_at_the_desk_finishes_nothing() -> None:
             version=1,
             into=AS_CUSTOMER,
         )
+
+
+def test_withdrawn_task_gives_the_draft_back() -> None:
+    anna = seller()
+    draft = finished(anna, as_task(anna))
+    assert draft.result_id
+
+    withdraw_task(as_(anna), task_id=draft.result_id)
+    deliver_twice()
+
+    draft.refresh_from_db()
+    assert (draft.state, draft.holder) == (DraftState.OPEN, anna)
+    assert events()[-2:] == ["task.withdrawn", "draft.reopened"]
+    assert drafts_to_finish(anna).drafts[0].id == draft.pk
+
+
+def test_withdrawn_task_that_was_no_draft_opens_nothing() -> None:
+    anna = seller()
+    draft = finished(anna, as_task(anna))
+
+    other: UUID = add_task(as_(anna), task=as_task(anna).task)
+    withdraw_task(as_(anna), task_id=other)
+    deliver_twice()
+
+    draft.refresh_from_db()
+    assert draft.state == DraftState.FINISHED

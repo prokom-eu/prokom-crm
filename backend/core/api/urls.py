@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from core.api.views import HealthView
+from core.command.api.views import SentenceView
 from core.feedback.api.views import FeedbackView
 from core.files.api.views import FilesView, FileView
 from core.modules.api.views import MenuView
@@ -18,5 +19,6 @@ urlpatterns = [
     path("menu", MenuView.as_view()),
     path("notifications", NotificationsView.as_view()),
     path("notifications/read", ReadNotificationsView.as_view()),
+    path("command/parse", SentenceView.as_view()),
     path("search", SearchView.as_view()),
 ]

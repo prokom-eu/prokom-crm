@@ -17,6 +17,7 @@ from apps.customers.api.people_views import (
 )
 from apps.customers.api.views import (
     CustomerArchiveView,
+    CustomerCallsView,
     CustomerOwnerView,
     CustomerSearchView,
     CustomersView,
@@ -42,6 +43,7 @@ urlpatterns = [
     path("customers/<uuid:pk>/archive", CustomerArchiveView.as_view()),
     path("customers/<uuid:pk>/people", CustomerPeopleView.as_view()),
     path("customers/<uuid:pk>/addresses", CustomerAddressesView.as_view()),
+    path("customers/<uuid:pk>/calls", CustomerCallsView.as_view()),
     path("customers/<uuid:pk>/timeline", CustomerTimelineView.as_view()),
     path("customers/<uuid:pk>/merge", MergeIntoView.as_view()),
 ]

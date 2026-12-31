@@ -11,6 +11,7 @@ from apps.cases.application.kinds import CaseKind
 from apps.tasks.application.dto import TaskData
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
+from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from tests.company import ANNA, as_, card
 
@@ -41,4 +42,12 @@ def forgotten_until_now(person: StaffUser) -> Draft:
     """The time to remind about it has come."""
     draft = draft_of(person)
     Draft.objects.filter(pk=draft.pk).update(remind_at=NOW)
+    return draft
+
+
+def finished_as_task(person: StaffUser) -> Draft:
+    draft = draft_of(person)
+    Draft.objects.filter(pk=draft.pk).update(
+        state="FINISHED", closed_at=NOW, closed_by=person, result_kind="task", result_id=new_id()
+    )
     return draft

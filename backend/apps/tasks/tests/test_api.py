@@ -244,3 +244,12 @@ def test_limit_never_hides_an_open_task_behind_a_finished_one(
     work = case_work(anna, case)
 
     assert ([one.id for one in work.tasks], work.has_more) == ([still_open.pk], True)
+
+
+def test_task_from_the_bar_can_be_taken_back() -> None:
+    anna = seller()
+    panel, task = Panel(anna), task_for(anna)
+
+    assert panel.ask("delete", f"/tasks/{task.pk}").status_code == 204
+    assert panel.read("/tasks/mine").json()["tasks"] == []
+    assert panel.ask("delete", f"/tasks/{task.pk}").status_code in {403, 404}

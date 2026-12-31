@@ -195,12 +195,12 @@ def test_draft_closed_before_the_message_reaches_the_person_reminds_nobody() -> 
     assert not Notification.objects.exists()
 
 
-def test_schedule_may_do_nothing_but_remind() -> None:
+def test_programs_only_remind_and_give_a_draft_back() -> None:
     """Its right is the one of the people, so no other action may forget `human_only`."""
     with_this_right = [one.info for one in registry if one.info.permission == CAPTURE_USE]
     open_to_programs = [info.name for info in with_this_right if not info.human_only]
 
-    assert open_to_programs == ["capture.remind"]
+    assert open_to_programs == ["capture.remind", "capture.reopen"]
 
 
 @pytest.mark.django_db

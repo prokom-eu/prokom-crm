@@ -9,6 +9,10 @@ class DraftClosedError(DomainError, code="draft_closed"):
     """Somebody has already decided about it."""
 
 
+class DraftNotFinishedError(DomainError, code="draft_not_finished"):
+    """Nothing to open again."""
+
+
 class DraftChangedError(DomainError, code="draft_changed"):
     """Somebody else has saved it since the person opened it."""
 

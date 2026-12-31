@@ -10,6 +10,7 @@ from pytest_django import DjangoAssertNumQueries
 
 from core.auth.models import RecoveryCode, StaffUser
 from core.auth.tests.builders import staff
+from core.command.registry import bar_commands
 from core.domain.ids import ObjectRef
 from core.files.registry import file_owners
 from core.modules.tests.builders import register_examples, turn
@@ -52,6 +53,8 @@ def source(monkeypatch: pytest.MonkeyPatch) -> None:
     # why: files of the apps would point at the modules and rules replaced above.
     monkeypatch.setattr(file_owners, "_owners", {})
     monkeypatch.setattr(search_sources, "_sources", {})
+    monkeypatch.setattr(bar_commands, "_commands", {})
+    monkeypatch.setattr(bar_commands, "customers", None)
     search_sources.register(CUSTOMERS)
 
 

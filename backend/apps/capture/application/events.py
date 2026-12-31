@@ -19,6 +19,7 @@ DRAFT_HANDED_OVER = _event("draft.handed_over", "holder_id")
 DRAFT_REMINDER_DUE = _event("draft.reminder_due", "holder_id", "waits_today")
 DRAFT_FINISHED = _event("draft.finished", "result_kind", "result_id")
 DRAFT_REJECTED = _event("draft.rejected")
+DRAFT_REOPENED = _event("draft.reopened", "result_kind", "result_id")
 
 EVENTS = (
     DRAFT_SAVED,
@@ -27,4 +28,5 @@ EVENTS = (
     DRAFT_REMINDER_DUE,
     DRAFT_FINISHED,
     DRAFT_REJECTED,
+    DRAFT_REOPENED,
 )

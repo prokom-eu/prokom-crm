@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from datetime import timedelta
 from uuid import UUID
 
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
@@ -6,6 +7,7 @@ from apps.tasks.application.errors import (
     PromiseKeptError,
     TaskChangedError,
     TaskDoneError,
+    TaskNotNewError,
     TaskUnchangedError,
 )
 from apps.tasks.application.events import (
@@ -15,6 +17,7 @@ from apps.tasks.application.events import (
     TASK_ADDED,
     TASK_CHANGED,
     TASK_DONE,
+    TASK_WITHDRAWN,
 )
 from apps.tasks.application.writing import (
     colleagues,
@@ -36,6 +39,9 @@ from core.actions.application.context import Context, HumanOnlyError
 from core.dataclass.classes import DataClass
 from core.domain.ids import ObjectRef
 from core.events.domain.actor import ActorKind
+
+# "Cofnij" is for a mistake seen at once. Later the person who has the task knows about it.
+_TIME_TO_WITHDRAW = timedelta(minutes=10)
 
 
 @command(
@@ -130,6 +136,31 @@ def finish_task(ctx: Context, *, task_id: UUID) -> None:
         customer_id=task.customer_id,
         case_id=task.case_id,
     )
+
+
+@command(
+    name="tasks.withdraw",
+    description="Cofa zadanie dodane przez pomyłkę",
+    permission=TASKS_EDIT,
+    emits=TASK_WITHDRAWN.name,
+    idempotent=False,
+    human_only=True,
+)
+def withdraw_task(ctx: Context, *, task_id: UUID) -> None:
+    """Only by whoever has just added it and before anybody touches it. The log keeps both."""
+    task = locked_task(ctx, task_id)
+    is_mine = task.created_by_id == ctx.require_person().pk
+    is_fresh = ctx.clock.now() - task.created_at <= _TIME_TO_WITHDRAW
+    if not (is_mine and is_fresh) or task.version > 1:
+        raise TaskNotNewError
+    ctx.record(
+        TASK_WITHDRAWN.name,
+        subject=ObjectRef("task", task.pk),
+        before={"assignee_id": str(task.assignee_id), "due_at": task.due_at.isoformat()},
+        customer_id=task.customer_id,
+        case_id=task.case_id,
+    )
+    task.delete()
 
 
 @command(
