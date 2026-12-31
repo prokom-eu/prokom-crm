@@ -275,6 +275,16 @@ def _without_a_decision(ctx: Context, pk: UUID) -> None:
     send_unapproved(ctx, offer_id=pk, version=3, reason=WithoutReason.NO_ANSWER)
 
 
+def test_lead_learns_that_a_colleague_has_sent_an_offer_already_approved() -> None:
+    known, colleague = of_anna(seller(), approved()), staff("piotr@example.test", role=Role.OWNER)
+
+    mark_sent(as_(colleague), offer_id=known.pk, version=known.version)
+    deliver_twice()
+
+    said = f"Oferta {known.number} jest wysłana do klienta: {colleague.full_name}."
+    assert heard("tell_sent") == {(ANNA, said)}
+
+
 def test_owner_who_leads_reads_once_about_an_offer_sent_without_them() -> None:
     owner, other = boss(), staff("drugi-szef@example.test", role=Role.OWNER)
     known = waiting()

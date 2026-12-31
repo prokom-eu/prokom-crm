@@ -58,9 +58,12 @@ _TO_SENDERS = {
     ),
 }
 # To the lead, by the ground on which somebody else has sent their offer.
+_SENT = "Oferta {number} jest wysłana do klienta: {who}."
 _TO_LEAD = {
+    "APPROVED": _SENT,
+    "NOT_NEEDED": _SENT,
     "WITH_SENDING": "Oferta {number} jest zatwierdzona i wysłana: {who}.",
-    "BY_SENDER": "Oferta {number} jest wysłana do klienta: {who}.",
+    "BY_SENDER": _SENT,
     "WITHOUT": "Oferta {number} wyszła do klienta bez decyzji szefa: {who}.",
 }
 

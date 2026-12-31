@@ -31,6 +31,7 @@ from apps.offers.application.errors import (
     NothingToTellError,
     OfferAlreadyOpenedError,
     OfferAnswerDueError,
+    OfferChangedError,
     OfferCommentEmptyError,
     OfferCustomerChangedError,
     OfferFrozenError,
@@ -104,6 +105,7 @@ from apps.offers.models import (
     OfferComment,
     OfferLine,
     OfferMember,
+    OfferVariant,
     OfferVersion,
     UnapprovedSend,
 )
@@ -205,7 +207,10 @@ def add_line(ctx: Context, *, offer_id: UUID, variant_id: UUID, line: LineData) 
     draft = open_draft(ctx, locked_offer(ctx, offer_id))
     lines = {one.variant.pk: one.lines for one in draft.saved}
     if variant_id not in lines:
-        raise OfferVariantMissingError
+        # Saving the whole offer writes the variants anew, so an older screen may name one gone.
+        if OfferVariant.objects.filter(pk=variant_id).exists():
+            raise OfferVariantMissingError
+        raise OfferChangedError
     new = added(draft.person, line, line=draft.line, day=draft.day)
     _save_lines(ctx, draft, {**lines, variant_id: (*lines[variant_id], new)}, new.pk)
     return new.pk
