@@ -98,7 +98,7 @@ def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> 
         [BuiltVariant(one, tuple(one.lines.all())) for one in found.variants.all()],
         customer=_customer(user, found.customer_id if found.sent_at else offer.customer_id),
         day=day,
-        seen=_seen(user, offer, found),
+        seen=_seen(user, offer, found, day),
     )
 
 
@@ -176,11 +176,16 @@ def _last_question(offer: Offer, number: int) -> ApprovalShown | None:
     return approval_shown(last) if last else None
 
 
-def _seen(user: StaffUser, offer: Offer, version: OfferVersion) -> Seen:
+def _seen(user: StaffUser, offer: Offer, version: OfferVersion, day: date) -> Seen:
     if has_permission(user, OFFERS_VIEW_COST):
         return Seen.COSTS
-    with_owner = offer.state in {OfferState.WAITING, OfferState.APPROVED}
-    return Seen.WARNINGS if with_owner and version.sent_at is None else Seen.NOTHING
+    if version.sent_at:
+        return Seen.NOTHING
+    # why not for an approver: while it waits they write in it, so they could try one price after
+    # another. An approved offer goes back to a draft with the first change.
+    waits_for_others = offer.state == OfferState.WAITING and not may_approve(user, day)
+    is_closed = waits_for_others or offer.state == OfferState.APPROVED
+    return Seen.WARNINGS if is_closed else Seen.NOTHING
 
 
 def _customer(user: StaffUser, customer_id: UUID | None) -> NamedCustomer | None:
