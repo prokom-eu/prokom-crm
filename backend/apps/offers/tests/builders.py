@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from apps.offers.application.commands import create_offer, edit_offer
+from apps.offers.application.content import counted
 from apps.offers.application.dto import (
     LineData,
     LineShown,
@@ -13,11 +14,13 @@ from apps.offers.application.dto import (
     VersionData,
 )
 from apps.offers.application.queries import offer_card
+from apps.offers.application.writing import save_content
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer
+from apps.offers.models import Offer, OfferVersion
 from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW
 from core.domain.lines import BusinessLine
 from core.permissions.models import AccessSwitch
 from core.permissions.switches import SwitchKind
@@ -37,6 +40,28 @@ def offer(
 ) -> Offer:
     """In a new case that this person leads; without anybody named, the owner of the company."""
     return offer_in(led_by(owner or boss(), line).pk, kind)
+
+
+def offer_with_everything(person: StaffUser, pk: UUID) -> None:
+    """Under this identifier, in a case that is there already, so every address leads to it."""
+    added = Offer.objects.create(
+        pk=pk,
+        number="BIZ/2027/01/999",
+        kind=OfferKind.FULL,
+        case_id=pk,
+        line=BusinessLine.BUSINESS,
+        created_by=person,
+        created_at=NOW,
+    )
+    first = OfferVersion(
+        offer=added,
+        number=1,
+        basis=Basis.NET,
+        issuer=person,
+        valid_until=TODAY,
+        created_at=NOW,
+    )
+    save_content(first, [counted(first, 1, name="", lines=(), day=TODAY)])
 
 
 def without_costs(user: StaffUser) -> StaffUser:

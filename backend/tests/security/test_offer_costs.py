@@ -2,8 +2,10 @@
 
 import logging
 from decimal import Decimal
+from typing import Any
 
 import pytest
+import time_machine
 
 from apps.offers.application.commands import edit_offer
 from apps.offers.application.dto import (
@@ -15,6 +17,7 @@ from apps.offers.application.dto import (
 )
 from apps.offers.application.queries import offer_list, offer_row, preview
 from apps.offers.models import Offer, OfferLine, OfferVariant
+from apps.offers.tests.api import Panel, content, line
 from apps.offers.tests.builders import (
     again,
     card,
@@ -27,6 +30,7 @@ from apps.offers.tests.builders import (
     write,
 )
 from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW
 from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from tests.company import as_, boss, seller
@@ -155,3 +159,76 @@ def test_costs_stay_out_of_the_event_log_and_the_logs(caplog: pytest.LogCaptureF
         assert secret not in repr(kept)
         assert secret not in repr(objects)
         assert secret not in "".join(logged)
+
+
+def _answers(person: StaffUser, known: Offer) -> list[Any]:
+    """Everything that the API may say about this offer, also when it refuses."""
+    version = Offer.objects.get(pk=known.pk).version
+    kept = str(OfferLine.objects.get(variant__version__offer=known).pk)
+    from_catalog = str(priced(PAID, supplier=SUPPLIER).pk)
+    written = content(
+        person.pk,
+        line(id=kept, unit_price="150.00"),
+        line(name="", catalog_id=from_catalog, unit_price="1.00"),
+    )
+    wrong = content(person.pk, line(id=kept, quantity="0.000"))
+    address = f"/{known.pk}"
+    with time_machine.travel(NOW, tick=False):
+        panel = Panel(person)
+        return [
+            panel.read(address),
+            panel.read(f"{address}/versions/1"),
+            panel.ask("post", "/search", {}),
+            panel.ask("post", f"{address}/preview", written),
+            panel.ask("post", f"{address}/preview", wrong),
+            panel.ask("put", address, {"version": version, "content": wrong}),
+            panel.ask("put", address, {"version": version, "content": written}),
+            panel.ask("put", address, {"version": version, "content": written}),
+        ]
+
+
+STATUSES = [200, 200, 200, 200, 400, 400, 200, 409]
+
+
+def test_no_answer_of_the_api_names_or_holds_a_cost() -> None:
+    known, _full = sold()
+
+    answers = _answers(anna(), known)
+
+    assert [one.status_code for one in answers] == STATUSES
+    assert "current" in answers[-1].json()
+    seen = "".join(one.content.decode() for one in answers)
+    for secret in (*SECRETS, "cost", "purchase", "supplier", "profit", "margin", "markup"):
+        assert secret not in seen
+    assert "warnings" not in seen
+
+
+def test_answers_for_a_person_with_the_right_hold_all_of_them() -> None:
+    known, _full = sold()
+
+    answers = _answers(seller(), known)
+
+    assert [one.status_code for one in answers] == STATUSES
+    before = answers[0].content.decode()
+    assert all(secret in before for secret in SECRETS)
+    # The preview, what was saved, and what the second person gets.
+    for place in (3, 6, 7):
+        seen = answers[place].content.decode()
+        assert all(secret in seen for secret in (PAID, SUPPLIER, NOTE, "BELOW_PURCHASE"))
+
+
+def test_cost_sent_without_the_right_is_refused() -> None:
+    known, person = offer(), anna()
+    costs = {"purchase_net": PAID, "supplier": SUPPLIER, "valid_to": None, "note": NOTE}
+    written = content(person.pk, line(costs=costs))
+
+    with time_machine.travel(NOW, tick=False):
+        panel = Panel(person)
+        answers = [
+            panel.ask("post", f"/{known.pk}/preview", written),
+            panel.ask("put", f"/{known.pk}", {"version": 1, "content": written}),
+        ]
+
+    for answer in answers:
+        assert (answer.status_code, answer.json()["code"]) == (403, "access_denied")
+        assert PAID not in answer.content.decode()

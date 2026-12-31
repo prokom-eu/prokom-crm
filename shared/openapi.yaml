@@ -3356,6 +3356,305 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers:
+    post:
+      operationId: offer_add
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOffer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}:
+    get:
+      operationId: offer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: offer_edit
+      description: Everything that the offer says, also what stays the same. Answers
+        with what is saved.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedOffer'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/OfferProblem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/preview:
+    post:
+      operationId: offer_preview
+      description: What saving would give. Saves nothing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentWritten'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferVersion'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/versions/{number}:
+    get:
+      operationId: offer_version
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferVersion'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/search:
+    post:
+      operationId: offer_search
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferSearch'
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/promises:
     post:
       operationId: promise_give
@@ -4453,6 +4752,19 @@ components:
       required:
       - next_step
       - version
+    ChangedOffer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        content:
+          $ref: '#/components/schemas/ContentWritten'
+      required:
+      - content
+      - version
     ChangedPerson:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -4736,6 +5048,103 @@ components:
         * `BY_EMAIL` - BY_EMAIL
         * `WEBSITE` - WEBSITE
         * `PORTAL` - PORTAL
+    ContentWritten:
+      type: object
+      description: Everything that the offer says, also what stays the same.
+      properties:
+        layout:
+          $ref: '#/components/schemas/OfferLayout'
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        issuer_id:
+          type: string
+          format: uuid
+        valid_until:
+          type: string
+          format: date
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferBlock'
+        intro:
+          type: string
+          maxLength: 10000
+        terms:
+          type: string
+          maxLength: 10000
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantWritten'
+          maxItems: 3
+      required:
+      - basis
+      - blocks
+      - intro
+      - issuer_id
+      - layout
+      - terms
+      - valid_until
+      - variants
+    Costs:
+      type: object
+      properties:
+        purchase_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        since:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+        supplier:
+          type: string
+        note:
+          type: string
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferLineWarning'
+      required:
+      - note
+      - purchase_net
+      - since
+      - source
+      - supplier
+      - valid_to
+      - warnings
+    CostsWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        purchase_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        supplier:
+          type: string
+          maxLength: 100
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 2000
+      required:
+      - note
+      - purchase_net
+      - supplier
+      - valid_to
     Customer:
       type: object
       properties:
@@ -5095,6 +5504,74 @@ components:
       required:
       - id
       - name
+    LineParameter:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - value
+    LineWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        catalog_id:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/OfferLineKind'
+        name:
+          type: string
+          maxLength: 300
+        description:
+          type: string
+          maxLength: 5000
+        unit:
+          type: string
+          maxLength: 20
+        vat_rate:
+          type: string
+          maxLength: 4
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        entered_as:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferBasis'
+          - $ref: '#/components/schemas/NullEnum'
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        costs:
+          $ref: '#/components/schemas/CostsWritten'
+      required:
+      - description
+      - discount_percent
+      - entered_as
+      - kind
+      - name
+      - quantity
+      - unit
+      - unit_price
+      - vat_rate
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5353,6 +5830,19 @@ components:
       - file
       - owner_id
       - owner_kind
+    NewOffer:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+      required:
+      - case_id
+      - kind
     NewPasskey:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5460,6 +5950,411 @@ components:
     NullEnum:
       enum:
       - null
+    Offer:
+      type: object
+      properties:
+        row:
+          $ref: '#/components/schemas/OfferRow'
+        content:
+          $ref: '#/components/schemas/OfferVersion'
+      required:
+      - content
+      - row
+    OfferBasis:
+      enum:
+      - NET
+      - GROSS
+      type: string
+      description: |-
+        * `NET` - NET
+        * `GROSS` - GROSS
+    OfferBlock:
+      enum:
+      - INTRO
+      - SUMMARY
+      - TERMS
+      - HOW_TO_ORDER
+      - CUSTOMER
+      - CONTACT
+      type: string
+      description: |-
+        * `INTRO` - INTRO
+        * `SUMMARY` - SUMMARY
+        * `TERMS` - TERMS
+        * `HOW_TO_ORDER` - HOW_TO_ORDER
+        * `CUSTOMER` - CUSTOMER
+        * `CONTACT` - CONTACT
+    OfferCase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - number
+      - title
+    OfferCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    OfferKind:
+      enum:
+      - FULL
+      - QUICK
+      type: string
+      description: |-
+        * `FULL` - FULL
+        * `QUICK` - QUICK
+    OfferLayout:
+      enum:
+      - SET
+      - COMPARISON
+      type: string
+      description: |-
+        * `SET` - SET
+        * `COMPARISON` - COMPARISON
+    OfferLine:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/OfferLineKind'
+        catalog_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineParameter'
+        unit:
+          type: string
+        vat_rate:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        entered_as:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferBasis'
+          - $ref: '#/components/schemas/NullEnum'
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+        unit_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        costs:
+          $ref: '#/components/schemas/Costs'
+      required:
+      - catalog_id
+      - description
+      - discount_percent
+      - entered_as
+      - id
+      - kind
+      - name
+      - parameters
+      - quantity
+      - unit
+      - unit_gross
+      - unit_net
+      - unit_price
+      - value
+      - vat_rate
+    OfferLineKind:
+      enum:
+      - PRODUCT
+      - SERVICE
+      - TEXT
+      type: string
+      description: |-
+        * `PRODUCT` - PRODUCT
+        * `SERVICE` - SERVICE
+        * `TEXT` - TEXT
+    OfferLineWarning:
+      enum:
+      - BELOW_PURCHASE
+      - NO_PURCHASE_PRICE
+      - OLD_PURCHASE_PRICE
+      type: string
+      description: |-
+        * `BELOW_PURCHASE` - BELOW_PURCHASE
+        * `NO_PURCHASE_PRICE` - NO_PURCHASE_PRICE
+        * `OLD_PURCHASE_PRICE` - OLD_PURCHASE_PRICE
+    OfferPage:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferRow'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - rows
+    OfferProblem:
+      type: object
+      description: Problem Details, the only format of errors (docs/03 §6).
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        retry_after:
+          type: integer
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Missing'
+        owner:
+          type: string
+        current:
+          $ref: '#/components/schemas/Offer'
+      required:
+      - code
+      - status
+      - title
+      - type
+    OfferRow:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        number:
+          type: string
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        state:
+          $ref: '#/components/schemas/OfferState'
+        case:
+          allOf:
+          - $ref: '#/components/schemas/OfferCase'
+          nullable: true
+        customer:
+          allOf:
+          - $ref: '#/components/schemas/OfferCustomer'
+          nullable: true
+        issuer_id:
+          type: string
+          format: uuid
+        issuer_name:
+          type: string
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        profit:
+          $ref: '#/components/schemas/Profit'
+        version_number:
+          type: integer
+        valid_until:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - basis
+      - case
+      - created_at
+      - customer
+      - gross
+      - id
+      - issuer_id
+      - issuer_name
+      - kind
+      - line
+      - net
+      - number
+      - state
+      - valid_until
+      - version
+      - version_number
+    OfferSearch:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        state:
+          $ref: '#/components/schemas/OfferState'
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        line:
+          $ref: '#/components/schemas/BusinessLine'
+        case_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 40
+        after:
+          type: string
+          format: uuid
+    OfferState:
+      enum:
+      - DRAFT
+      - SENT
+      - ACCEPTED
+      - REJECTED
+      - EXPIRED
+      type: string
+      description: |-
+        * `DRAFT` - DRAFT
+        * `SENT` - SENT
+        * `ACCEPTED` - ACCEPTED
+        * `REJECTED` - REJECTED
+        * `EXPIRED` - EXPIRED
+    OfferVariant:
+      type: object
+      description: Does not even name the field that the person may not see.
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferLine'
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        by_rate:
+          type: array
+          items:
+            $ref: '#/components/schemas/RateSum'
+        profit:
+          $ref: '#/components/schemas/Profit'
+      required:
+      - by_rate
+      - gross
+      - id
+      - lines
+      - name
+      - net
+      - vat
+    OfferVersion:
+      type: object
+      properties:
+        number:
+          type: integer
+        layout:
+          $ref: '#/components/schemas/OfferLayout'
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        issuer_id:
+          type: string
+          format: uuid
+        issuer_name:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferBlock'
+        intro:
+          type: string
+        terms:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferVariant'
+      required:
+      - basis
+      - blocks
+      - intro
+      - issuer_id
+      - issuer_name
+      - layout
+      - number
+      - terms
+      - valid_until
+      - variants
     Origin:
       enum:
       - PERSON
@@ -5899,6 +6794,43 @@ components:
       - unit
       - vat_rate
       - version
+    Profit:
+      type: object
+      properties:
+        profit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        margin_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+          nullable: true
+        markup_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+          nullable: true
+        sale_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        cost_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unknown_lines:
+          type: integer
+      required:
+      - cost_net
+      - margin_percent
+      - markup_percent
+      - profit
+      - sale_net
+      - unknown_lines
     Promise:
       type: object
       properties:
@@ -6028,6 +6960,28 @@ components:
       - cost_net
       - minutes
       - net
+    RateSum:
+      type: object
+      properties:
+        vat_rate:
+          type: string
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - gross
+      - net
+      - vat
+      - vat_rate
     Read:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -6439,6 +7393,22 @@ components:
           type: integer
       required:
       - unread
+    VariantWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineWritten'
+          maxItems: 200
+      required:
+      - lines
+      - name
     WholeCase:
       type: object
       description: All of it, because a field left out by mistake would clear what
