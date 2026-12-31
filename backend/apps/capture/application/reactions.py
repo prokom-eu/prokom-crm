@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from apps.capture.application.events import DRAFT_HANDED_OVER
+from apps.capture.application.events import DRAFT_HANDED_OVER, DRAFT_REMINDER_DUE
 from apps.capture.application.queries import who_still_holds
 from apps.capture.permissions import MODULE
 from core.auth.application.people import name_of
@@ -20,6 +20,22 @@ def tell_new_holder(event: RecordedEvent, clock: Clock) -> None:
         event,
         recipients=who_still_holds(event.subject.id, holder),
         text=f"{name_of(event.actor.id)} prosi Cię o dokończenie szkicu.",
+        clock=clock,
+        module=MODULE.code,
+    )
+
+
+@subscriber("capture.remind_holder", events={DRAFT_REMINDER_DUE.name})
+def remind_holder(event: RecordedEvent, clock: Clock) -> None:
+    due = event.payload["after"]
+    if event.subject is None:
+        return
+    notify(
+        event,
+        recipients=who_still_holds(event.subject.id, UUID(str(due["holder_id"]))),
+        text="Klient czeka dziś: dokończ szkic."
+        if due["waits_today"]
+        else "Masz szkic do dokończenia.",
         clock=clock,
         module=MODULE.code,
     )

@@ -99,6 +99,14 @@ class Context:
             idempotency_key=idempotency_key,
         )
 
+    @classmethod
+    def for_schedule(cls, name: str, *, granted: Set[str], clock: Clock) -> Self:
+        """The schedule of the server: nobody asked, only the time has come.
+
+        Without a key, so it calls only actions that find out by themselves what is left to do.
+        """
+        return cls(actor=Actor.automated(name), granted=granted, clock=clock)
+
     def require_right(self, permission: str) -> None:
         if self.user:
             require_permission(self.user, permission)

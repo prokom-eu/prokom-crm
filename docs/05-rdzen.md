@@ -122,6 +122,8 @@ def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> UUID: ...
 
 `Context` niesie: sprawcę, osobę, której prawa decydują, numer łączący, klucz idempotencji i zegar. Agent ma prawa osoby, w której imieniu działa. Automat nie ma osoby, więc kod, który go uruchamia, wymienia jego prawa w `granted`; bez nich dostaje odmowę. Zakresu rekordów automat nie ma: rekord musi istnieć i mieć regułę, a resztę ogranicza lista praw i to, co robi sama czynność.
 
+Harmonogram woła czynności przez `Context.for_schedule(...)`, dozwolone tylko w `tasks.py` klocka. Nie ma klucza, więc nadaje się tylko do czynności, które same sprawdzają, czy jest jeszcze coś do zrobienia (np. `capture.remind`).
+
 `idempotent` i `human_only` nie mają wartości domyślnych: autor czynności decyduje o nich wprost.
 
 Dekorator:

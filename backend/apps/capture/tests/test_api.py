@@ -299,3 +299,15 @@ def test_draft_becomes_exactly_one_thing(into: dict[str, object]) -> None:
     answer = Panel(anna).ask("post", f"/{draft_of(anna).pk}/finish", {"version": 1, **into})
 
     assert answer.status_code == 400
+
+
+def test_person_sets_the_hour_of_reminders() -> None:
+    panel = Panel(seller())
+
+    before = panel.read("/reminder-hour").json()
+    changed = panel.ask("put", "/reminder-hour", {"at": "12:30"})
+    wrong = panel.ask("put", "/reminder-hour", {"at": "25:00"})
+
+    assert before == {"at": "16:00"}
+    assert (changed.status_code, wrong.status_code) == (204, 400)
+    assert panel.read("/reminder-hour").json() == {"at": "12:30"}

@@ -1,15 +1,17 @@
 from uuid import UUID
 
 from apps.capture.application.dto import AsCase, AsCustomer, AsTask, DraftData
-from apps.capture.application.errors import DraftUnchangedError
+from apps.capture.application.errors import DraftUnchangedError, NothingToRemindError
 from apps.capture.application.events import (
     DRAFT_CHANGED,
     DRAFT_FINISHED,
     DRAFT_HANDED_OVER,
     DRAFT_REJECTED,
+    DRAFT_REMINDER_DUE,
     DRAFT_SAVED,
 )
 from apps.capture.application.finishing import make
+from apps.capture.application.reminders import plan_reminder
 from apps.capture.application.writing import (
     close,
     finisher,
@@ -39,13 +41,15 @@ from core.domain.ids import ObjectRef
 def save_draft(ctx: Context, *, draft: DraftData) -> UUID:
     """The key is the identifier from the device, so a draft sent twice is saved once."""
     person = ctx.require_person()
-    saved = Draft.objects.create(
+    saved = Draft(
         **written(draft),
         author=person,
         holder=person,
         captured_at=moment_of(ctx, draft.captured_at),
         saved_at=ctx.clock.now(),
     )
+    plan_reminder(ctx, saved)
+    saved.save()
     ctx.record(
         DRAFT_SAVED.name,
         subject=_ref(saved),
@@ -72,6 +76,9 @@ def change_draft(ctx: Context, *, draft_id: UUID, version: int, draft: DraftData
         raise DraftUnchangedError
     for name in changed:
         setattr(changing, name, wanted[name])
+    # why: only a customer who starts to wait brings a reminder; one who stops moves nothing.
+    if "waits_today" in changed and changing.waits_today:
+        plan_reminder(ctx, changing)
     save_change(changing)
     ctx.record(DRAFT_CHANGED.name, subject=_ref(changing), data={"fields": sorted(changed)})
 
@@ -90,6 +97,7 @@ def hand_over(ctx: Context, *, draft_id: UUID, holder_id: UUID) -> None:
     if previous == holder_id:
         raise DraftUnchangedError
     draft.holder = finisher(holder_id)
+    plan_reminder(ctx, draft)
     save_change(draft)
     ctx.record(
         DRAFT_HANDED_OVER.name,
@@ -139,6 +147,28 @@ def reject_draft(ctx: Context, *, draft_id: UUID, version: int, reason: str) -> 
     draft.reason = reason_of(reason)
     close(ctx, draft, DraftState.REJECTED)
     ctx.record(DRAFT_REJECTED.name, subject=_ref(draft))
+
+
+@command(
+    name="capture.remind",
+    description="Przypomina o szkicu, którego nikt jeszcze nie dokończył",
+    permission=CAPTURE_USE,
+    emits=DRAFT_REMINDER_DUE.name,
+    idempotent=False,
+    human_only=False,
+)
+def remind(ctx: Context, *, draft_id: UUID) -> None:
+    draft = open_draft(ctx, draft_id)
+    if draft.remind_at is None or draft.remind_at > ctx.clock.now():
+        raise NothingToRemindError
+    draft.remind_at = None
+    # why: without a new version, or a person who is just writing would lose the text.
+    draft.save(update_fields=["remind_at"])
+    ctx.record(
+        DRAFT_REMINDER_DUE.name,
+        subject=_ref(draft),
+        after={"holder_id": str(draft.holder_id), "waits_today": draft.waits_today},
+    )
 
 
 def _ref(draft: Draft) -> ObjectRef:

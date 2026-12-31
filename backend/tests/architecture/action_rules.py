@@ -15,8 +15,9 @@ ACTIONS = ("application", "commands")
 REACTIONS = ("application", "reactions")
 # Views for programs. Elsewhere a view could act with rights that the person does not have.
 MACHINES = ("api", "machine_views")
+SCHEDULE = ("tasks",)
 # Building a context by hand could turn an agent into a person, or a person into an automation.
-CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_service"}
+CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_schedule", "for_service"}
 
 
 def action_violations(backend: Path) -> list[str]:
@@ -50,8 +51,22 @@ def _in_file(tree: ast.Module, place: tuple[str, ...]) -> Iterator[str]:
     if place != REACTIONS:
         reactions = [node.name for node in functions if _is_declared_by("subscriber", node)]
         yield from (f"{name} is a reaction outside reactions.py" for name in reactions)
-    called = {_name(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
-    yield from (f"calls {name}" for name in (called & CONTEXTS) - _contexts_allowed_in(place))
+    made = {name for node in ast.walk(tree) for name in _ways_to_a_context(node)}
+    yield from (f"makes a context by {name}" for name in made - _contexts_allowed_in(place))
+
+
+def _ways_to_a_context(node: ast.AST) -> set[str]:
+    """`Context` alone is often only a type, so it counts when it is called.
+
+    The other names count everywhere: `make = Context.for_service` is one step from a call.
+    """
+    match node:
+        case ast.Call(func=ast.expr() as called) if _name(called) in {"Context", "Run"}:
+            return {_name(called)}
+        case ast.Attribute(attr=name) if name in CONTEXTS - {"Context", "Run"}:
+            return {name}
+        case _:
+            return set()
 
 
 def _contexts_allowed_in(place: tuple[str, ...]) -> set[str]:
@@ -59,6 +74,8 @@ def _contexts_allowed_in(place: tuple[str, ...]) -> set[str]:
         return {"for_reaction"}
     if place == MACHINES:
         return {"for_service"}
+    if place == SCHEDULE:
+        return {"for_schedule"}
     return {"for_person"} if place[:1] == ("api",) else set()
 
 
@@ -88,6 +105,11 @@ def _goes_around_actions(module: list[str], target: list[str]) -> bool:
             return owner == app
         # why: also models of the core, because an account is a record like any other.
         case ["apps", _, "application", "reactions", *_], [*_, "models"] | [*_, "models", _]:
+            return True
+        # why: a task only starts actions. From a view it would lend the rights of the schedule.
+        case ["apps", _, "tasks"], [*_, "models"] | [*_, "models", _]:
+            return True
+        case ["apps", _, "api", *_], ["apps", _, "tasks", *_]:
             return True
         case _:
             return False

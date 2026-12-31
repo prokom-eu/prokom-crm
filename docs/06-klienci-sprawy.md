@@ -166,7 +166,7 @@ Zasady:
 - Rozpoznane dane mają oznaczenie „sprawdź”. Zdjęcie i nagranie zostają obok do czasu potwierdzenia.
 - Nagrywamy własną notatkę, nie rozmowę z klientem.
 - Odczyt zdjęć i nagrań przez AI dochodzi dopiero po umowie powierzenia danych. Do tego czasu są załącznikami, a tekst pochodzi z dyktowania na klawiaturze telefonu.
-- Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia. „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
+- Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia (skrót wejdzie w fali 2; do tego czasu szkic czeka na liście „Do uzupełnienia”). „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
 - Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu, a odrzucony szkic zostaje w bazie.
 - Szkic widzi autor, ten, kto ma go dokończyć, i właściciel systemu. Kto oddał dalej cudzy szkic, już go nie widzi. Szybki zapis ma prawo `capture.use`; na start mają je handlowiec i serwisant.
 - Identyfikator z urządzenia to klucz idempotencji czynności `capture.save`. Ten sam szkic wysłany drugi raz zwraca pierwszy wynik; ten sam identyfikator z inną treścią jest odrzucany.
@@ -177,6 +177,9 @@ Zasady:
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
 - Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
 - Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
+- Przypomnienie przychodzi raz, do osoby, która ma szkic: tego dnia, w którym szkic do niej trafił, o jej godzinie (na start 16:00). Po tej godzinie: następnego dnia roboczego. „Klient czeka dziś” przypomina po godzinie od zapisania, a gdy godzina osoby jest wcześniej, to o niej. Zmiana godziny działa od następnego szkicu.
+- Kto przejął szkic, dostaje własne przypomnienie. Zaznaczenie „klient czeka dziś” przypomina jeszcze raz. Odznaczenie i inne poprawki niczego nie przesuwają.
+- Przypomnienie to czynność automatu (`capture.remind`), którą harmonogram uruchamia co 5 minut. W powiadomieniu nie ma treści szkicu ani danych klienta.
 - Szkic dostanie tylko osoba, która może go otworzyć: ma prawo, linię i włączony klocek.
 - „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
 - Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.
