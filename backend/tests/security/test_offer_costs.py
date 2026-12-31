@@ -344,7 +344,8 @@ def test_deputy_without_costs_learns_nothing_from_approving_and_changing_the_pri
     known, person = offer(), anna()
     write(boss(), known, saying(typed(price="100.00", costs=COSTS)))
     set_deputy(as_(boss()), person_id=person.pk, last_day=TODAY)
-    seen = set()
+    seen: set[tuple[LineWarning, ...] | None] = set()
+    after: set[tuple[LineWarning, ...] | None] = set()
 
     for price in ("123.44", "123.46"):
         line = again(lines_of(card(person, known))[0], unit_price=pln(price))
@@ -358,6 +359,6 @@ def test_deputy_without_costs_learns_nothing_from_approving_and_changing_the_pri
         assert known.state == OfferState.WAITING
         seen |= _warned(person, known)
         approve_offer(as_(person), offer_id=known.pk, version=known.version)
-        seen |= {("approved", *(one or ())) for one in _warned(person, known)}
+        after |= _warned(person, known)
 
-    assert seen == {None, ("approved",)}
+    assert (seen, after) == ({None}, {()})

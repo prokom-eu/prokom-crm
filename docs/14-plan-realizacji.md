@@ -451,7 +451,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 - **Dokument:** `07-oferty.md` §3 i §4, ADR 0016.
 - **Podział na PR:** (a) zatwierdzanie i zastępstwo, (b) wysłanie bez szefa i licznik, (c) prowadzący, pomagający i zapis per pozycja, (d) powiadomienia i przypomnienia.
 - **KA:**
-  1. Bez zatwierdzenia bieżącej wersji API odrzuca wysłanie, publiczny link i czysty PDF pełnej oferty. Test w `backend/tests/security/` sprawdza każdą z tych trzech dróg.
+  1. Bez zatwierdzenia bieżącej wersji API odrzuca wysłanie, publiczny link i czysty PDF pełnej oferty. Test w `backend/tests/security/` sprawdza każdą z tych trzech dróg. **Spełnione częściowo:** przez API sprawdzamy oznaczenie jako wysłana, bo linku i PDF jeszcze nie ma; dla nich test sprawdza samą funkcję, którą muszą wywołać. Resztę domyka KA 6 kroku 1.16.
   2. Zatwierdza tylko osoba z prawem `offers.approve` albo zastępca w dniach zastępstwa; czynność jest `human_only`. Dzień po końcu zastępstwa jest odmowa.
   3. Wysłanie bez szefa wymaga prawa `offers.send_unapproved` i niepustego powodu; czynność jest `human_only`. W tej samej transakcji powstaje wpis i zlecenie powiadomienia właściciela.
   4. Żadne zadanie okresowe nie wysyła oferty. Test przesuwa zegar za termin i sprawdza, że oferta nadal jest „u szefa”.
@@ -460,7 +460,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. „Do poprawy” wymaga uwagi. Oferta u szefa nie daje się edytować przez zespół; prowadzący może ją cofnąć. Decyzja właściciela i wysłanie bez szefa kliknięte naraz dają jeden wynik i jedno wysłanie.
   8. Gdy dwie osoby naraz klikną „Biorę”, prowadzącym zostaje jedna, a druga widzi, kto wziął.
   9. Dwie osoby zmieniają różne pozycje naraz i obie zmiany zostają. Ta sama pozycja: druga osoba dostaje konflikt z obiema wartościami.
-  10. Osoba bez prawa `offers.view_cost` widzi ostrzeżenia bez kwot.
+  10. Osoba bez prawa `offers.view_cost` widzi bez kwot tylko te ostrzeżenia, które nie zależą od wpisanej ceny. O cenie poniżej zakupu nie dowiaduje się nigdy (założenie do decyzji, `16`, S64).
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
@@ -477,6 +477,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   3. Dwa tokeny różnych klientów nie dają dostępu do cudzych ofert (test izolacji).
   4. Wysłanie maila jest czynnością `human_only` i wymaga oferty w stanie „gotowa”.
   5. `security-reviewer` nie zgłasza uwag blokujących.
+  6. Bez zatwierdzenia bieżącej wersji API odmawia publicznego linku i czystego PDF pełnej oferty; po zmianie zatwierdzonej oferty odmawia znowu (dokończenie KA 1 z 1.15). Każda z tych dróg ma próbę przez API w `backend/tests/security/test_offer_leaving.py`.
 
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
