@@ -85,7 +85,9 @@ export function CommandBar({ actions, otherwise, children }: Props) {
               aria-expanded={isOpen}
               aria-controls={isOpen ? listId : undefined}
               aria-autocomplete="list"
-              aria-activedescendant={isOpen && chosen ? optionId(listId, chosen) : undefined}
+              aria-activedescendant={
+                isOpen && chosen ? optionId(listId, bar.entries, chosen) : undefined
+              }
               autoComplete="off"
               enterKeyHint="go"
               placeholder={label}

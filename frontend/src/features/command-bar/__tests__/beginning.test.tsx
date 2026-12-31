@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refuse } from "@/features/auth/__tests__/fakeApi";
-import { CASE, day } from "@/features/today/__tests__/openToday";
+import { WITH_CAPTURE } from "@/features/capture/__tests__/openCapture";
+import { CASE, day, LATER } from "@/features/today/__tests__/openToday";
 
 import { bar, hits, HOTEL, names, openBar, PARSE, SEARCH, type, understood } from "./openBar";
 
@@ -14,11 +15,17 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   push.mockClear();
 });
+const RIGHTS = ["today.view", "tasks.edit", "customers.edit"];
+const [first, ...others] = WITH_CAPTURE.areas;
+const TASKS = { module: "tasks", label: "Zadania", path: "/zadania" };
+const WITH_TASKS = {
+  areas: [{ ...first, items: [...(first?.items ?? []), TASKS] }, ...others],
+};
 const AMOUNT = { amount: { net: "1200.00", vat: "276.00", gross: "1476.00" } };
 
 describe("pusty pasek", () => {
   it("zaczyna od najpilniejszej rzeczy i pokazuje przykłady zdań", async () => {
-    await openBar({ "GET today": day([CASE]) }, ["today.view", "tasks.edit", "customers.edit"]);
+    await openBar({ "GET today": day([CASE]), "GET menu": WITH_TASKS }, RIGHTS);
 
     await screen.findByRole("group", { name: "Zacznij od tego" });
 
@@ -26,6 +33,16 @@ describe("pusty pasek", () => {
     expect(names().slice(1).join()).toMatch(/przypomnij.*zadanie.*zadzwoń.*1200 netto/);
     fireEvent.click(screen.getAllByRole("option")[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith(`/sprawy/${CASE.case?.id ?? ""}`);
+  });
+
+  it("nie podpowiada zdań wyłączonego klocka ani rzeczy na jutro", async () => {
+    const api = await openBar({ "GET today": day([LATER]) }, RIGHTS);
+
+    await waitFor(() => {
+      expect(api.bodies("GET today")).toHaveLength(1);
+    });
+
+    expect(names().join()).toMatch(/^zadzwoń.*1200 netto/);
   });
 
   it("nie podpowiada zdań, których ta osoba nie wykona", async () => {
@@ -72,7 +89,16 @@ describe("gdy odpowie tylko połowa", () => {
     type("hotel");
 
     expect(await screen.findByText(HOTEL.title)).toBeVisible();
-    expect(screen.queryByText(/^Nie udało się przeszukać/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/^Polecenia teraz nie działają/)).toBeVisible();
+  });
+
+  it("wolne polecenia nie chowają znalezionych klientów", async () => {
+    const never = () => new Promise<Response>(() => undefined);
+    await openBar({ [SEARCH]: hits(HOTEL), [PARSE]: never });
+
+    type("hotel");
+
+    expect(await screen.findByText(HOTEL.title)).toBeVisible();
   });
 
   it("jest rozpoznane zdanie, a pasek mówi, czego nie sprawdził", async () => {

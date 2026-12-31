@@ -12,6 +12,7 @@ import { useWindowKey } from "@/shared/useWindowKey";
 
 import { type Entry, type Filter, isOrder, isScreenFirst } from "../lib/find";
 import { type Known, useEntries } from "./useEntries";
+import { useSeen } from "./useSeen";
 
 const keyOf = ({ group, id }: Entry) => `${group}/${id}`;
 
@@ -41,6 +42,7 @@ export function useCommandBar(known: Known) {
   const isInWindow = (element: Element | null) =>
     Boolean(element?.closest(`[data-window="${listId}"]`));
   const chosen = entries.find((entry) => keyOf(entry) === picked) ?? entries[0];
+  const isSeen = useSeen(chosen && keyOf(chosen));
 
   const pick = (entry: Entry | undefined) => {
     moves.current += 1;
@@ -106,8 +108,10 @@ export function useCommandBar(known: Known) {
         move(-1);
       },
       Enter: () => {
+        // Przytrzymany klawisz nie jest drugą decyzją.
+        if (event.repeat) return;
         if (search.isSearching && !picked && !isScreenFirst(entries, text)) void runFirst();
-        else if (chosen) run(chosen);
+        else if (chosen && (!isOrder(chosen) || isSeen)) run(chosen);
       },
       Escape: close,
     };

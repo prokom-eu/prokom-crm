@@ -24,6 +24,8 @@ test("zdanie w pasku dodaje zadanie dopiero po Enterze i da się je cofnąć", a
   await expect(result(page, "Zrób")).toContainText(/jutro.09:00/);
   expect(await problemsOn(page)).toEqual([]);
   await expect(page.getByRole("main").getByText(what)).toHaveCount(0);
+  // Propozycja zapisuje się dopiero po chwili na ekranie (docs/22 §1).
+  await page.waitForTimeout(400);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main").getByText(what)).toBeVisible();
 
