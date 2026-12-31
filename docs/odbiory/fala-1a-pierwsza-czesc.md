@@ -52,7 +52,7 @@ Punkty 1–12 (bez samego zapisu szkicu) przeszedł program na świeżej bazie z
 | Sprawdzenie | Wynik |
 |---|---|
 | `make check-backend` | 3178 testów przeszło, 1 pominięty, pokrycie 99% |
-| `make check-frontend` | 1094 testy przeszły |
+| `make check-frontend` | 1096 testów przeszło |
 | `make check-api-contract`, `check-secrets`, `check-workflows` | bez błędów |
 | `make e2e` na bazie z danymi ćwiczebnymi | 63 z 63 |
 
@@ -91,6 +91,7 @@ Pytania z opcjami i rekomendacją są w `docs/16-otwarte-kwestie.md`: S81 (Szybk
 
 ## 6. Ryzyka i dług
 
+- Powiadomienia powstają na serwerze, ale panel jeszcze ich nie pokazuje (S36). Do czasu tego ekranu liczy się „Dziś”.
 - Szukanie i polecenia nie mają limitu zapytań na osobę (S89). Trzeba go dodać przed wejściem do sieci publicznej, w kroku 0.15.
 - Panel otworzy się bez zasięgu tylko wtedy, gdy był już otwarty (S86).
 - Dane ćwiczebne starzeją się razem z bazą (S96).
