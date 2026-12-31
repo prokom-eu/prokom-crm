@@ -129,7 +129,8 @@ export const texts = {
     by: (name: string, when: string) => `${name}, ${when}`,
     noText: "Szkic bez tekstu",
     found: "Znaleziony szkic",
-    gone: "Tego szkicu już tu nie ma. Ktoś go dokończył, odrzucił albo przekazał.",
+    gone: "Ten szkic nie czeka już na dokończenie.",
+    foundLoading: "Wczytuję szkic",
     file: "Pobierz",
   },
 } as const;

@@ -27,7 +27,7 @@ export function DraftsScreen() {
   const drafts = useQuery({ queryKey: queryKeys.drafts, queryFn: () => fetchDrafts() });
   const forgotten = useForgotten();
   const found = useFoundDraft();
-  const rows = drafts.data?.drafts.filter(({ id }) => id !== found.draft?.id);
+  const rows = drafts.data?.drafts.filter(({ id }) => id !== found.id);
   const { ask, dialog } = useDraftDialog([
     ...(found.draft ? [found.draft] : []),
     ...(rows ?? []),
@@ -37,7 +37,7 @@ export function DraftsScreen() {
   return (
     <main className="flex min-w-0 flex-col gap-5 px-4 py-5 tablet:px-5">
       <ScreenHeading title={list.title} lead={list.lead} />
-      <FoundDraft {...found} ask={ask} />
+      <FoundDraft found={found} ask={ask} />
       <WaitingCards />
       {drafts.isPending && <Skeleton label={list.loading} lines={6} />}
       {drafts.isError && !rows && <LoadProblem question={drafts} />}
@@ -56,7 +56,7 @@ export function DraftsScreen() {
         </ul>
       )}
       {drafts.data?.has_more && <p>{list.notAll}</p>}
-      <Forgotten forgotten={forgotten} ask={ask} />
+      <Forgotten forgotten={forgotten} except={found.id} ask={ask} />
       <ReminderHour />
       {dialog}
     </main>

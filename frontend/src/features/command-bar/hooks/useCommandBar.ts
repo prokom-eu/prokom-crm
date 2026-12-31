@@ -11,12 +11,12 @@ import { flushSync } from "react-dom";
 import { useWindowKey } from "@/shared/useWindowKey";
 
 import type { Hit } from "../api";
-import { arrange, type Entry, type Filter, find, type Group } from "../lib/find";
+import { arrange, type Entry, type Filter, find, isScreenFirst } from "../lib/find";
 import { entriesOf } from "../lib/hits";
 import { useHits } from "./useHits";
+import { useRecent } from "./useRecent";
 
-const RECENT = 3;
-const FOUND = new Set<Group>(["recent", "customers", "cases", "drafts"]);
+const keyOf = ({ group, id }: Entry) => `${group}/${id}`;
 
 interface Asked {
   /** Ekrany i akcje osoby. */
@@ -34,11 +34,15 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [position, setPosition] = useState(0);
-  // why: nazwy klientów nie mają zostać w przeglądarce, więc tylko w pamięci, do odświeżenia strony.
-  const [recent, setRecent] = useState<Entry[]>([]);
-  const { hits, canSearch, isSearching, hasFailed, ask } = useHits(text);
+  /** Wybrana strzałkami. Pozycja, a nie jej numer: wyniki przychodzą później i przesuwają listę. */
+  const [picked, setPicked] = useState<string>();
+  /** Każdy ruch unieważnia Enter, który czeka na wyniki. */
+  const moves = useRef(0);
+  const { recent, remember } = useRecent();
+  const { hits, ask, ...search } = useHits(text);
 
+  const isInWindow = (element: Element | null) =>
+    Boolean(element?.closest(`[data-window="${listId}"]`));
   const listOf = (found: Hit[]) => {
     const wanted = text.trim();
     if (!wanted) return arrange([...recent, ...known], "");
@@ -46,8 +50,12 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
     return arrange([...entriesOf(found, go), ...find(known, wanted), ...saved], wanted, filter);
   };
   const entries = listOf(hits);
-  const chosen = entries[Math.min(position, entries.length - 1)];
+  const chosen = entries.find((entry) => keyOf(entry) === picked) ?? entries[0];
 
+  const pick = (entry: Entry | undefined) => {
+    moves.current += 1;
+    setPicked(entry && keyOf(entry));
+  };
   const open = () => {
     // why: na telefonie pole pojawia się dopiero po otwarciu, a ukryte nie przyjmie fokusu.
     flushSync(() => {
@@ -60,7 +68,7 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
     setIsOpen(false);
     setText("");
     setFilter("ALL");
-    setPosition(0);
+    pick(undefined);
   };
   const close = () => {
     const back = cameFrom.current;
@@ -70,23 +78,19 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
   };
   const run = (entry: Entry) => {
     close();
-    if (FOUND.has(entry.group))
-      setRecent((before) => {
-        const others = before.filter(({ id }) => id !== entry.id);
-        return [{ ...entry, group: "recent" as const }, ...others].slice(0, RECENT);
-      });
+    remember(entry);
     entry.run();
   };
   /** Kto szybko pisze i naciska Enter, chce pierwszego wyniku, a ten jest jeszcze w drodze. */
   const runFirst = async () => {
-    const wanted = input.current?.value;
-    const found = await ask().catch(() => undefined);
-    const [first] = listOf(found ?? []);
-    if (first && input.current?.value === wanted) run(first);
+    moves.current += 1;
+    const move = moves.current;
+    const [first] = listOf((await ask().catch(() => undefined)) ?? []);
+    if (first && moves.current === move) run(first);
   };
   const move = (step: number) => {
     const from = chosen ? entries.indexOf(chosen) : 0;
-    setPosition((from + step + entries.length) % Math.max(entries.length, 1));
+    pick(entries[(from + step + entries.length) % entries.length]);
   };
 
   useWindowKey((event) => {
@@ -105,7 +109,7 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
         move(-1);
       },
       Enter: () => {
-        if (isSearching && position === 0 && chosen?.group !== "screens") void runFirst();
+        if (search.isSearching && !picked && !isScreenFirst(entries, text)) void runFirst();
         else if (chosen) run(chosen);
       },
       Escape: close,
@@ -117,19 +121,23 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
   };
 
   return {
-    canSearch,
-    isSearching,
-    hasFailed,
+    ...search,
     text: text.trim(),
     filter,
     choose: (wanted: Filter) => {
       setFilter(wanted);
-      setPosition(0);
+      pick(undefined);
       input.current?.focus();
     },
-    onLeave: (event: FocusEvent) => {
-      const isInside = event.currentTarget.contains(event.relatedTarget);
-      if (!isInside && event.relatedTarget !== input.current) forget();
+    window: {
+      onBlur: ({ currentTarget, relatedTarget }: FocusEvent) => {
+        // Tak jak w polu: przejście do innego programu nie zamyka.
+        const stays = currentTarget.contains(relatedTarget ?? document.activeElement);
+        if (!stays && relatedTarget !== input.current) forget();
+      },
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key === "Escape") close();
+      },
     },
     listId,
     input,
@@ -143,16 +151,16 @@ export function useCommandBar({ known, otherwise, go }: Asked) {
       value: text,
       onChange: (event: ChangeEvent<HTMLInputElement>) => {
         setText(event.target.value);
-        setPosition(0);
+        pick(undefined);
       },
       onFocus: (event: FocusEvent) => {
-        if (event.relatedTarget instanceof HTMLElement) cameFrom.current = event.relatedTarget;
+        const from = event.relatedTarget;
+        if (from instanceof HTMLElement && !isInWindow(from)) cameFrom.current = from;
         setIsOpen(true);
       },
       onBlur: ({ relatedTarget }: FocusEvent) => {
-        const isInWindow = relatedTarget?.closest(`[data-window="${listId}"]`);
         // why: przejście do innego programu też zabiera fokus, a po powrocie pasek ma czekać.
-        if (document.activeElement !== input.current && !isInWindow) forget();
+        if (document.activeElement !== input.current && !isInWindow(relatedTarget)) forget();
       },
       onKeyDown,
     },

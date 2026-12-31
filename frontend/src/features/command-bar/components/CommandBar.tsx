@@ -98,9 +98,10 @@ export function CommandBar({ actions, otherwise, children }: Props) {
               {texts.shortcut}
             </span>
           </label>
+          {/* why: przed skrótami, żeby Tab z pola prowadził do filtrów, a nie zamykał okna. */}
+          {isOpen && <Results bar={bar} label={label} />}
           {children}
         </div>
-        {isOpen && <Results bar={bar} label={label} />}
       </div>
     </>
   );

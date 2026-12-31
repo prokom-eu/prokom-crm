@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { refuse } from "@/features/auth/__tests__/fakeApi";
 import { goTo } from "@/features/cases/__tests__/address";
 
-import { DRAFT, LIST, openDrafts, page } from "./openDrafts";
+import { DRAFT, LIST, openDrafts, page, SELLER } from "./openDrafts";
 
 vi.mock("next/navigation", () => import("@/features/cases/__tests__/address"));
 
@@ -31,7 +31,7 @@ it.each([
 ])("%s: mówi, że go tu nie ma", async (_what, answer) => {
   openDrafts({ [ONE]: answer });
 
-  expect(await screen.findByText(/^Tego szkicu już tu nie ma/)).toBeVisible();
+  expect(await screen.findByText(/^Ten szkic nie czeka/)).toBeVisible();
   expect(await screen.findByText(DRAFT.text)).toBeVisible();
 });
 
@@ -39,8 +39,25 @@ it("adres, który nie jest numerem, o nic nie pyta", async () => {
   goTo("/szybko?szkic=../me");
   const api = openDrafts();
 
-  expect(await screen.findByText(/^Tego szkicu już tu nie ma/)).toBeVisible();
+  expect(await screen.findByText(/^Ten szkic nie czeka/)).toBeVisible();
   expect(api.sent.filter(({ call }) => /^GET drafts\/(?!forgotten|reminder)/.test(call))).toEqual(
     [],
   );
+});
+
+it("cudzy szkic sprzed trzech dni jest tylko raz, na górze", async () => {
+  const old = { ...FOUND, holder_id: "ktos" };
+  openDrafts({ [ONE]: old, "GET drafts/forgotten": page(old) }, [...SELLER, "capture.oversee"]);
+
+  await screen.findByRole("list", { name: "Znaleziony szkic" });
+  await screen.findByText(DRAFT.text);
+
+  expect(screen.getAllByText(FOUND.text)).toHaveLength(1);
+});
+
+it("awaria nie udaje, że szkicu nie ma", async () => {
+  openDrafts({ [ONE]: refuse(400, "error"), [LIST]: page(FOUND) });
+
+  expect(await screen.findByRole("button", { name: "Wczytaj jeszcze raz" })).toBeVisible();
+  expect(screen.queryByText(/^Ten szkic nie czeka/)).not.toBeInTheDocument();
 });
