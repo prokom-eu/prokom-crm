@@ -58,6 +58,12 @@ def who_still_holds(draft_id: UUID, person: UUID) -> QuerySet[StaffUser]:
     return StaffUser.objects.filter(pk__in=held.values("holder"))
 
 
+def draft_that_became(made: ObjectRef) -> UUID | None:
+    """For a reaction, so it names no draft to anybody."""
+    found = Draft.objects.filter(result_kind=made.kind, result_id=made.id)
+    return found.values_list("pk", flat=True).first()
+
+
 def _page(user: StaffUser, drafts: QuerySet[Draft]) -> DraftPage:
     order = ("-waits_today", "captured_at", "id")
     found = list(visible(user, drafts).order_by(*order)[: MOST + 1])

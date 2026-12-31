@@ -28,6 +28,8 @@ class ProposalSerializer(serializers.Serializer[Proposal]):
     kind = serializers.CharField()
     text = serializers.CharField()
     customer = ProposedNameSerializer(allow_null=True)
+    # Who is named there. Empty: the sentence names only the customer.
+    person = serializers.CharField()
     # Empty: the person who is asking.
     assignee = ProposedNameSerializer(allow_null=True)
     at = serializers.DateTimeField(allow_null=True)

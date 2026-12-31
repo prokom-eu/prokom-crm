@@ -5,8 +5,9 @@ from datetime import date
 
 from core.auth.models import StaffUser
 from core.calendar.business_calendar import COMPANY_ZONE
-from core.calendar.holidays import polish_holidays
+from core.calendar.holidays import UnknownHolidaysError, polish_holidays
 from core.command.domain.sentence import Named, Proposal, Verb, Warned, World, understand
+from core.command.domain.words import beginning
 from core.command.registry import BarCommand, bar_commands
 from core.domain.clock import Clock
 from core.modules.application.queries import modules_on
@@ -16,9 +17,7 @@ from core.permissions.application.team import people_who
 from core.settings.application.company import WORKING_HOURS
 from core.settings.application.queries import value_at
 
-_FIRST_LETTERS = 3
-# why: "pen" begins the names of half of the customers here. Whoever is further has to be typed
-# with one more word.
+# why: comparing them all would take a second. Those with the most words of the sentence are first.
 _MOST_CUSTOMERS = 300
 
 
@@ -34,8 +33,12 @@ def propose(user: StaffUser, text: str, clock: Clock) -> list[Proposal]:
         source = bar_commands.customers
         if source is None or source.module not in active or not has_permission(user, source.view):
             return []
-        found = source.find(tuple(sorted({word[:_FIRST_LETTERS] for word in words})))
-        return [source.named(one) for one in visible(user, found)[:_MOST_CUSTOMERS]]
+        found = source.find(tuple(sorted({beginning(word) for word in words})))
+        best = list(visible(user, found)[: _MOST_CUSTOMERS + 1])
+        if len(best) > _MOST_CUSTOMERS:
+            # why: somebody as good as the last one may be cut off, so we choose only above them.
+            best = [one for one in best if one.points > best[-1].points]
+        return [source.named(one) for one in best]
 
     return understand(
         text,
@@ -58,6 +61,11 @@ def _colleagues(verb: Verb) -> list[Named]:
 
 
 def _warning_on(day: date) -> Warned | None:
-    if day in polish_holidays(day.year):
+    try:
+        holidays = polish_holidays(day.year)
+    except UnknownHolidaysError:
+        # So far away that it is rather a mistake.
+        return Warned.UNSURE
+    if day in holidays:
         return Warned.HOLIDAY
     return Warned.WEEKEND if day.weekday() >= Day.SATURDAY else None

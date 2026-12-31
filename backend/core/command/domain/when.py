@@ -30,7 +30,15 @@ _MONTHS = [
 ]
 _CLOSE = {"dzis": 0, "dzisiaj": 0, "jutro": 1, "pojutrze": 2, "za tydzien": 7}
 
-_HOUR = re.compile(r"\bo\s+(\d{1,2})(?:[:.](\d{2}))?\b|\b(\d{1,2}):(\d{2})\b")
+# "O 2 umowach" and "o 3 nowych rolkach" say how many, not at what hour.
+_HOUR = re.compile(
+    r"(?:\bo\s+(\d{1,2})(?:[:.](\d{2}))?|\b(\d{1,2}):(\d{2}))\b"
+    r"(?!\s+\w*(?:ach|ech|ych|ich)\b)(?:\s+(rano|po\s+poludniu|wieczorem)\b)?"
+)
+_NOON = 12
+# "O 2 kamery" and "skala 1:10": nobody plans work for the night, so it has to be said clearly.
+_NIGHT_ENDS = 6
+_NEXT_IS_A_THING = re.compile(r"\s*(?!(?:w|we|z|ze|na|do|dla|u|i|zeby|aby)\b)\w")
 _CLOSE_DAY = re.compile(r"\b(?:na\s+|do\s+)?(dzis(?:iaj)?|jutro|pojutrze|za\s+tydzien)\b")
 _IN_DAYS = re.compile(r"\bza\s+(\d{1,3})\s+dni\b")
 _WEEKDAY = re.compile(
@@ -39,13 +47,19 @@ _WEEKDAY = re.compile(
 _NAMED_DATE = re.compile(
     rf"\b(?:na\s+|do\s+)?(\d{{1,2}})\s+({'|'.join(_MONTHS)})(?:\s+(\d{{4}}))?\b"
 )
-_SHORT_DATE = re.compile(r"\b(?:na\s+|do\s+)?(\d{1,2})\.(\d{2})(?:\.(\d{4}))?\b(?!\s*(?:zl|%))")
+# A price, a length or an address of a device is not a date.
+_SHORT_DATE = re.compile(
+    r"(?<![\d.,])(?:\b(?:na|do)\s+)?(\d{1,2})\.(\d{2})(?:\.(\d{4}|\d{2}))?(?![.,]?\d)"
+    r"(?!\s*(?:%|(?:zl|pln|eur|netto|brutto|m|mm|cm|km|m2|kg|g|l|gb|tb|v|w|a|cal[ai]?|szt)\b))"
+)
 
 
 @dataclass(frozen=True, slots=True)
 class When:
     day: date | None = None
     hour: time | None = None
+    # False when a sentence says two different days.
+    is_clear: bool = True
 
 
 def fold(text: str) -> str:
@@ -57,9 +71,11 @@ def fold(text: str) -> str:
 
 def read_when(text: str, now: datetime) -> tuple[When, str]:
     """The moment and the text without it. `now` is on the clock of the company."""
-    day, rest = _day(text, now.date())
+    day, rest = _date(text, now.date())
+    spoken, rest = _spoken_day(rest, now.date())
+    is_clear = day is None or spoken is None or day.weekday() == spoken.weekday()
     hour, rest = _hour(rest)
-    return When(day, hour), rest
+    return When(day or spoken, hour, is_clear), rest
 
 
 def moment(when: When, now: datetime, usual_hour: time) -> datetime | None:
@@ -73,7 +89,7 @@ def moment(when: When, now: datetime, usual_hour: time) -> datetime | None:
     return at
 
 
-def _day(text: str, today: date) -> tuple[date | None, str]:
+def _spoken_day(text: str, today: date) -> tuple[date | None, str]:
     folded = fold(text)
     if found := _CLOSE_DAY.search(folded):
         days = _CLOSE[" ".join(found[1].split())]
@@ -85,6 +101,11 @@ def _day(text: str, today: date) -> tuple[date | None, str]:
         # "W środę" said on Wednesday is the next one.
         ahead = (wanted - today.weekday()) % 7 or 7
         return today + timedelta(days=ahead), _without(text, found)
+    return None, text
+
+
+def _date(text: str, today: date) -> tuple[date | None, str]:
+    folded = fold(text)
     if found := _NAMED_DATE.search(folded):
         return _dated(text, found, _MONTHS.index(found[2]) + 1, today)
     if found := _SHORT_DATE.search(folded):
@@ -93,7 +114,12 @@ def _day(text: str, today: date) -> tuple[date | None, str]:
 
 
 def _dated(text: str, found: re.Match[str], month: int, today: date) -> tuple[date | None, str]:
-    years = (int(found[3]),) if found[3] else (today.year, today.year + 1)
+    years: tuple[int, ...]
+    if found[3]:
+        # "27" is a year of this century.
+        years = (int(f"20{found[3][-2:]}" if len(found[3]) < len("2027") else found[3]),)
+    else:
+        years = (today.year, today.year + 1)
     for year in years:
         try:
             day = date(year, month, int(found[1]))
@@ -105,10 +131,17 @@ def _dated(text: str, found: re.Match[str], month: int, today: date) -> tuple[da
 
 
 def _hour(text: str) -> tuple[time | None, str]:
-    found = _HOUR.search(fold(text))
+    folded = fold(text)
+    found = _HOUR.search(folded)
     if not found:
         return None, text
     hour, minute = int(found[1] or found[3]), int(found[2] or found[4] or 0)
+    is_said_as_hour = bool(found[5]) or bool(found[1] and found[2])
+    is_a_number = found[3] or _NEXT_IS_A_THING.match(folded, found.end())
+    if hour < _NIGHT_ENDS and is_a_number and not is_said_as_hour:
+        return None, text
+    if found[5] and found[5] != "rano" and hour < _NOON:
+        hour += _NOON
     try:
         return time(hour, minute), _without(text, found)
     except ValueError:

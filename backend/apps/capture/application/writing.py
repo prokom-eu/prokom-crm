@@ -7,6 +7,7 @@ from apps.capture.application.dto import DraftData
 from apps.capture.application.errors import (
     DraftChangedError,
     DraftClosedError,
+    DraftNotFinishedError,
     DraftTooLongError,
     HolderWithoutAccessError,
     ReasonMissingError,
@@ -42,13 +43,25 @@ def moment_of(ctx: Context, captured_at: datetime | None) -> datetime:
 
 
 def open_draft(ctx: Context, draft_id: UUID) -> Draft:
+    draft = _locked(ctx, draft_id)
+    if draft.state != DraftState.OPEN:
+        raise DraftClosedError
+    return draft
+
+
+def finished_draft(ctx: Context, draft_id: UUID) -> Draft:
+    draft = _locked(ctx, draft_id)
+    if draft.state != DraftState.FINISHED:
+        raise DraftNotFinishedError
+    return draft
+
+
+def _locked(ctx: Context, draft_id: UUID) -> Draft:
     """Nobody else changes it until the end of the action."""
     draft = Draft.objects.select_for_update(no_key=True, of=("self",)).filter(pk=draft_id).first()
     if draft is None:
         raise RecordDeniedError
     ctx.require_object(draft)
-    if draft.state != DraftState.OPEN:
-        raise DraftClosedError
     return draft
 
 

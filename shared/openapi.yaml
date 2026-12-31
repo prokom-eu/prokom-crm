@@ -6563,10 +6563,14 @@ components:
       enum:
       - text
       - at
+      - assignee
+      - number
       type: string
       description: |-
         * `text` - TEXT
         * `at` - TIME
+        * `assignee` - PERSON
+        * `number` - NUMBER
     NewCase:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -7333,6 +7337,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/ProposedName'
           nullable: true
+        person:
+          type: string
         assignee:
           allOf:
           - $ref: '#/components/schemas/ProposedName'
@@ -7364,6 +7370,7 @@ components:
       - kind
       - needs
       - number
+      - person
       - text
       - warning
     Proposals:
@@ -7945,11 +7952,15 @@ components:
       - holiday
       - weekend
       - past
+      - after_hours
+      - unsure
       type: string
       description: |-
         * `holiday` - HOLIDAY
         * `weekend` - WEEKEND
         * `past` - PAST
+        * `after_hours` - AFTER_HOURS
+        * `unsure` - UNSURE
     WholeCase:
       type: object
       description: All of it, because a field left out by mistake would clear what

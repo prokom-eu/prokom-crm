@@ -276,3 +276,18 @@ def test_only_a_fresh_task_of_the_same_person_is_withdrawn() -> None:
             commands.withdraw_task(as_(person), task_id=task.pk)
 
     assert Task.objects.count() == 2
+
+
+def test_task_is_withdrawn_only_right_after_it_was_added() -> None:
+    anna = seller()
+    old, fresh = task_for(anna), task_for(anna)
+    Task.objects.filter(pk=old.pk).update(created_at=NOW - timedelta(minutes=10, seconds=1))
+    Task.objects.filter(pk=fresh.pk).update(created_at=NOW - timedelta(minutes=10))
+
+    with pytest.raises(errors.TaskNotNewError):
+        commands.withdraw_task(as_(anna), task_id=old.pk)
+    commands.withdraw_task(as_(anna), task_id=fresh.pk)
+
+    assert [*Task.objects.all()] == [old]
+    withdrawn = Event.objects.get(type="task.withdrawn")
+    assert withdrawn.payload["before"]["assignee_id"] == str(anna.pk)

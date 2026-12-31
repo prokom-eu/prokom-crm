@@ -48,6 +48,7 @@ ON_A_DRAFT: dict[str, Callable[[Context, UUID], object]] = {
         ctx, draft_id=pk, holder_id=ctx.require_person().pk
     ),
     "capture.remind": lambda ctx, pk: commands.remind(ctx, draft_id=pk),
+    "capture.reopen": lambda ctx, pk: commands.reopen_draft(ctx, draft_id=pk),
     "capture.reject": lambda ctx, pk: commands.reject_draft(
         ctx, draft_id=pk, version=1, reason="Bo tak"
     ),

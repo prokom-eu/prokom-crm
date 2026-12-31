@@ -13,7 +13,13 @@ from apps.bridge.tests.builders import batch, computer
 from apps.capture.application.dto import DraftData
 from apps.capture.models import Draft
 from apps.capture.permissions import MODULE as CAPTURE
-from apps.capture.tests.builders import AS_CUSTOMER, CAMERAS, draft_of, forgotten_until_now
+from apps.capture.tests.builders import (
+    AS_CUSTOMER,
+    CAMERAS,
+    draft_of,
+    finished_as_task,
+    forgotten_until_now,
+)
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
 from apps.cases.tests import builders as cases
@@ -168,6 +174,10 @@ EXAMPLES = {
     "capture.remind": Example(
         lambda: {"draft_id": forgotten_until_now(customers.boss()).pk},
         Draft.objects.filter(remind_at=None).count,
+    ),
+    "capture.reopen": Example(
+        lambda: {"draft_id": finished_as_task(customers.boss()).pk},
+        Draft.objects.filter(state="OPEN").count,
     ),
     "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
     "cases.assign": Example(

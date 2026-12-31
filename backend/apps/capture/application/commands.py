@@ -12,12 +12,14 @@ from apps.capture.application.events import (
     DRAFT_HANDED_OVER,
     DRAFT_REJECTED,
     DRAFT_REMINDER_DUE,
+    DRAFT_REOPENED,
     DRAFT_SAVED,
 )
 from apps.capture.application.finishing import make
 from apps.capture.application.reminders import plan_reminder
 from apps.capture.application.writing import (
     close,
+    finished_draft,
     finisher,
     moment_of,
     open_draft,
@@ -178,6 +180,25 @@ def remind(ctx: Context, *, draft_id: UUID) -> None:
         subject=_ref(draft),
         after={"holder_id": str(draft.holder_id), "waits_today": draft.waits_today},
     )
+
+
+@command(
+    name="capture.reopen",
+    description="Otwiera szkic z powrotem, gdy cofnięto zadanie, które z niego powstało",
+    permission=CAPTURE_USE,
+    emits=DRAFT_REOPENED.name,
+    idempotent=False,
+    human_only=False,
+)
+def reopen_draft(ctx: Context, *, draft_id: UUID) -> None:
+    """What the customer has asked for must not disappear together with the task."""
+    draft = finished_draft(ctx, draft_id)
+    was = {"result_kind": draft.result_kind, "result_id": str(draft.result_id)}
+    draft.state = DraftState.OPEN
+    draft.result_kind, draft.result_id = "", None
+    draft.closed_at, draft.closed_by = None, None
+    save_change(draft)
+    ctx.record(DRAFT_REOPENED.name, subject=_ref(draft), before=was)
 
 
 def _ref(draft: Draft) -> ObjectRef:

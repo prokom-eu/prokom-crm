@@ -29,7 +29,7 @@ Jedno pole na każdym ekranie panelu: szuka, przechodzi, odpowiada na proste pyt
 
 Rozpoznawanie jest na serwerze w czystym Pythonie (`core/command/domain/`), bo zna klientów, dni robocze i uprawnienia. Rozpoznanie to **propozycja**: ekran pokazuje, co powstanie, zanim ktoś naciśnie Enter. Klocek rejestruje swoje polecenia tak samo jak prawa i pozycje menu; rdzeń nie zna klocków z nazwy.
 
-Odpowiedź to lista propozycji, najlepsza pierwsza. Jest ich więcej, gdy imię albo nazwa pasuje do dwóch lub trzech klientów; przy czterech pasek nie wybiera nikogo. Każda mówi, czego jeszcze brakuje (`needs`) i czy termin jest podejrzany (`warning`: święto, weekend, już minął).
+Odpowiedź to lista propozycji, najlepsza pierwsza. Jest ich więcej, gdy imię albo nazwa pasuje do dwóch lub trzech klientów; przy czterech pasek nie wybiera nikogo. Każda mówi, czego jeszcze brakuje (`needs`) i na co spojrzeć (`warning`: święto, weekend, już minął, poza godzinami pracy albo „niepewne”).
 
 ## 3. Co rozumie
 
@@ -54,10 +54,13 @@ Zwykłe działania („3200 + 23%”) dodajemy tylko wtedy, gdy zespół o nie p
 
 - Polecenie poznaje po początku zdania. Bez prawa albo z wyłączonym klockiem to zdanie jest zwykłym tekstem do zapisania, dokładnie tak samo jak zdanie o kliencie, którego nie ma.
 - Dni: „dziś”, „jutro”, „pojutrze”, „za 3 dni”, „za tydzień”, „w środę” (zawsze następna), „4 stycznia”, „4.01”. Bez roku: najbliższa taka data. Sama godzina: najbliższa taka godzina.
+- Cena, długość, adres urządzenia i liczba sztuk to nie termin: „faktura 10.12 netto”, „kabel 3.12 m”, „o 2 kamery”.
 - Bez godziny przypomnienie jest na początek pracy, a zadanie na jej koniec.
 - Klient: najwięcej wspólnych słów z nazwą, skrótem albo osobą kontaktową, w dowolnej odmianie. Samo „hotel” albo „pensjonat” nikogo nie wskazuje.
+- Wymieniona osoba: „zadzwoń do Zenona” podaje numer Zenona, a nie głównej osoby w firmie. Gdy Zenon nie ma numeru, propozycja mówi, że go brakuje.
+- „Niepewne” jest wtedy, gdy słowo obok nazwy się nie zgadza („Marka Nowaka”, a znamy tylko Marka Zmyślonego), w jednej firmie są dwie takie osoby albo dzień tygodnia nie pasuje do daty. Takiej propozycji ekran nie wykonuje od razu po Enterze.
 - „dla Pawła” to osoba z zespołu, a gdy takiej nie ma, zostaje w treści.
-- „Cofnij” po zadaniu usuwa je, dopóki nikt go nie zmienił ani nie zakończył, i tylko u osoby, która je dodała. Dziennik zachowuje dodanie i cofnięcie.
+- „Cofnij” po zadaniu usuwa je, przez 10 minut, dopóki nikt go nie zmienił ani nie zakończył, i tylko u osoby, która je dodała. Gdy zadanie powstało ze szkicu, szkic wraca na listę „Do uzupełnienia”. Dziennik zachowuje dodanie i cofnięcie.
 - „Zadzwoń” zapisuje na osi czasu klienta, że ktoś zaczął dzwonić, a nie że klient odebrał.
 
 ## 4. Zasady

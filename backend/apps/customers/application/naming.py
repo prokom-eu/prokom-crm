@@ -1,44 +1,54 @@
 """Customers for the sentences of the bar (docs/22 §3)."""
 
-import re
+from functools import reduce
+from operator import add
 from typing import Any
 
-from django.db.models import Exists, OuterRef, Q, QuerySet, Value
+from django.db.models import Case, Exists, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Concat
 
 from apps.customers.domain.cards import CustomerState
 from apps.customers.domain.recognising import numbers_in
 from apps.customers.models import Contact, Customer
 from apps.customers.permissions import CUSTOMERS_EDIT, CUSTOMERS_VIEW, MODULE
-from core.command.domain.sentence import Named, Verb
+from core.command.domain.sentence import Alias, Named, Need, Verb
 from core.command.registry import BarCommand, CustomerNames
 from core.search.application.fitting import plain
 
 
+def _begins(pattern: str) -> Q:
+    return Q(searched__regex=rf"\m{pattern}")
+
+
 def _find(beginnings: tuple[str, ...]) -> QuerySet[Any]:
     """Those with a word that begins like this, in the name or in the name of a person."""
-    word = rf"\m({'|'.join(re.escape(one) for one in beginnings)})"
     people = Contact.objects.alias(
         searched=plain(Concat("first_name", Value(" "), "last_name"))
-    ).filter(customer=OuterRef("pk"), searched__regex=word)
+    ).filter(customer=OuterRef("pk"))
+    fitting = [
+        Case(When(_begins(one) | Q(Exists(people.filter(_begins(one)))), then=1), default=0)
+        for one in beginnings
+    ]
     return (
         Customer.objects.filter(state=CustomerState.ACTIVE)
         .alias(searched=plain(Concat("name", Value(" "), "short_name")))
-        .filter(Q(searched__regex=word) | Q(Exists(people)))
+        .annotate(points=reduce(add, fitting, Value(0)))
+        .filter(points__gt=0)
         .prefetch_related("contacts")
-        .order_by("name", "id")
+        .order_by("-points", "name", "id")
     )
 
 
 def _named(customer: Customer) -> Named:
-    # The main person first: the phone is theirs, if they have one.
+    # The main person first: a call to the company is a call to them.
     people = sorted(customer.contacts.all(), key=lambda one: (not one.is_main, one.pk))
+    also = [Alias(f"{one.first_name} {one.last_name}", one.phone, is_person=True) for one in people]
+    if customer.short_name:
+        also.append(Alias(customer.short_name))
     return Named(
         customer.pk,
         customer.name,
-        tuple(
-            filter(None, (customer.short_name, *(f"{p.first_name} {p.last_name}" for p in people)))
-        ),
+        tuple(also),
         phone=next((one.phone for one in people if one.phone), ""),
         line=customer.lines[0] if len(customer.lines) == 1 else "",
     )
@@ -60,6 +70,7 @@ CALL = BarCommand(
         kind="call",
         starts=("zadzwon", "zadzwon do", "oddzwon", "oddzwon do"),
         about_customer=True,
+        needs=(Need.NUMBER,),
     ),
     module=MODULE.code,
     # Because the call is written down on the timeline.

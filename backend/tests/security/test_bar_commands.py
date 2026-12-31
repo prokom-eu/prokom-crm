@@ -2,6 +2,7 @@
 
 import io
 import logging
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -9,12 +10,12 @@ import pytest
 from apps.customers.models import Customer
 from apps.tasks.models import Task
 from core.auth.models import StaffUser
-from core.auth.tests.builders import staff
+from core.auth.tests.builders import NOW, staff
 from core.auth.tests.panel import Panel
 from core.domain.lines import BusinessLine
 from core.modules.tests.builders import turn
 from core.permissions.roles import Role
-from tests.company import ANNA, boss, customer, seller
+from tests.company import ANNA, MARIA, boss, customer, seller
 
 pytestmark = pytest.mark.django_db
 HIDDEN = "Hurtowniazmyslona"
@@ -95,3 +96,51 @@ def test_text_stays_out_of_the_logs(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert refused.status_code == 400
     assert HIDDEN not in refused.content.decode() + output.getvalue()
+
+
+def many_called(name: str, owner: StaffUser) -> None:
+    Customer.objects.bulk_create(
+        Customer(
+            name=f"{name} {number:04}",
+            lines=[BusinessLine.SHOPS],
+            owner=owner,
+            created_at=NOW,
+        )
+        for number in range(301)
+    )
+
+
+def test_customer_far_in_the_alphabet_is_found_among_many() -> None:
+    owner = boss()
+    many_called("Bistro Marka", owner)
+    zorza = customer("Zorza", person=replace(MARIA, last_name="Wiśniewska"))
+
+    [proposal] = proposed(owner, "zadzwoń do Marii Wiśniewskiej")
+
+    assert proposal["customer"]["id"] == str(zorza.pk)
+    assert proposal["person"] == "Maria Wiśniewska"
+
+
+def test_name_that_begins_like_too_many_others_points_at_nobody() -> None:
+    owner = boss()
+    many_called("Marketing", owner)
+    customer("Zorza", person=replace(MARIA, first_name="Marek"))
+
+    assert proposed(owner, "zadzwoń do Marka")[0]["kind"] == "draft"
+
+
+@pytest.mark.parametrize(
+    ("name", "text"), [("Pensjonat Dąb", "zadzwoń do Dębu"), ("Karczma Orzeł", "zadzwoń do Orła")]
+)
+def test_database_finds_a_name_whose_beginning_changes(name: str, text: str) -> None:
+    wanted = customer(name, person=ANNA)
+
+    [proposal] = proposed(boss(), text)
+
+    assert proposal["customer"]["id"] == str(wanted.pk)
+
+
+def test_day_without_a_calendar_of_holidays_is_not_an_error() -> None:
+    [proposal] = proposed(boss(), "przypomnij serwis 5.05.9998")
+
+    assert proposal["warning"] == "unsure"

@@ -31,7 +31,8 @@ class CustomerNames:
     model: type[Model]
     module: str
     view: str
-    # By the first letters of words, because the rest changes with the grammatical case.
+    # By patterns of how words begin, because the rest changes with the grammatical case.
+    # The best first; `points` says how many of the patterns fit.
     find: Callable[[tuple[str, ...]], QuerySet[Any]]
     named: Callable[[Any], Named]
 
