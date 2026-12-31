@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 interface Props {
   title: string;
@@ -10,7 +10,7 @@ interface Props {
   aside?: ReactNode;
   href?: string | undefined;
   /** Osoba idzie pod `href`. */
-  onLeave?: (() => void) | undefined;
+  onLeave?: ((event: MouseEvent) => void) | undefined;
 }
 
 export function ListItem({ title, detail, icon: Icon, aside, href, onLeave }: Props) {

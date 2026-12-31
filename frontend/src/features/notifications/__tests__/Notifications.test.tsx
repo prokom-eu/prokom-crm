@@ -2,12 +2,15 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { refuse } from "@/features/auth/__tests__/fakeApi";
-import { openShell } from "@/features/shell/__tests__/openShell";
+import { ME, openShell } from "@/features/shell/__tests__/openShell";
+import { leaveTo } from "@/shared/navigation";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn() }),
 }));
+
+vi.mock("@/shared/navigation", () => ({ leaveTo: vi.fn() }));
 
 const INBOX = "GET notifications";
 const READ = "POST notifications/read";
@@ -36,6 +39,14 @@ function changing(before: object, after: { unread: number; items: object[] }) {
   };
 }
 
+/** Przycisk czeka, aż lista się odświeży i chwilę postoi. */
+async function ready(list: Awaited<ReturnType<typeof openWindow>>) {
+  await waitFor(() => {
+    const mark = list.getByRole("button", { name: "Oznacz jako przeczytane" });
+    expect(mark).not.toHaveAttribute("aria-busy");
+  });
+}
+
 async function openWindow(name: RegExp | string) {
   fireEvent.click(await screen.findByRole("button", { name }));
   return within(await screen.findByRole("dialog", { name: "Powiadomienia" }));
@@ -47,9 +58,11 @@ describe("powiadomienia", () => {
 
     const list = await openWindow("Powiadomienia, nowe: 2");
 
-    expect(list.getAllByRole("listitem")).toHaveLength(3);
+    expect(await list.findAllByRole("listitem")).toHaveLength(3);
     expect(list.getAllByText("Nowe")).toHaveLength(2);
     expect(list.getByRole("link", { name: /Wiadomość m1/ })).toHaveAttribute("href", "/sprawy/s1");
+    // Kto widzi godzinę, której nie pamięta, wie, że czytał ktoś inny (docs/16, S38).
+    expect(list.getByText(/przeczytane .*11:00/)).toBeVisible();
     // Zmiana dostępu nie ma swojego ekranu, więc nie udaje linku.
     expect(list.queryByRole("link", { name: /Wiadomość m2/ })).toBeNull();
   });
@@ -59,10 +72,13 @@ describe("powiadomienia", () => {
     const list = await openWindow(/nowe: 60/);
     expect(api.bodies(READ)).toEqual([]);
 
+    await ready(list);
     fireEvent.click(list.getByRole("button", { name: "Oznacz jako przeczytane" }));
 
     // Po widocznych przychodzą następne, więc zalew nie ukryje ostrzeżenia (docs/05 §9).
     expect(await list.findByText("Wiadomość m4")).toBeVisible();
+    // Drugie kliknięcie trafia już w następne, których nikt nie zdążył zobaczyć.
+    fireEvent.click(list.getByRole("button", { name: "Oznacz jako przeczytane" }));
     expect(api.bodies(READ)).toEqual([{ ids: ["m1", "m2"] }]);
   });
 
@@ -70,7 +86,7 @@ describe("powiadomienia", () => {
     const api = openShell(changing(inbox(2, ABOUT_CASE, ACCESS), inbox(1, ACCESS)));
     const list = await openWindow(/nowe: 2/);
 
-    fireEvent.click(list.getByRole("link", { name: /Wiadomość m1/ }));
+    fireEvent.click(await list.findByRole("link", { name: /Wiadomość m1/ }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -84,16 +100,33 @@ describe("powiadomienia", () => {
 
     const list = await openWindow("Powiadomienia");
 
-    expect(list.getByText("Nic nowego")).toBeVisible();
+    expect(await list.findByText("Nic nowego")).toBeVisible();
     expect(list.queryByRole("button", { name: "Oznacz jako przeczytane" })).toBeNull();
   });
 
   it("awaria nie udaje pustej skrzynki", async () => {
     openShell({ [INBOX]: [refuse(400, "error"), refuse(400, "error"), inbox(1, ACCESS)] });
 
-    const list = await openWindow("Powiadomienia");
+    const list = await openWindow("Powiadomienia, nie udało się wczytać");
+    expect(await list.findByRole("alert")).toBeVisible();
     fireEvent.click(await list.findByRole("button", { name: "Wczytaj ponownie" }));
 
     expect(await list.findByText("Wiadomość m2")).toBeVisible();
+  });
+
+  it("nie pokazuje skrzynki osoby, która zalogowała się w drugim oknie", async () => {
+    openShell({
+      [INBOX]: [inbox(0), inbox(1, ACCESS)],
+      "GET auth/me": [ME, { ...ME, id: "2", full_name: "Jan Inny" }],
+    });
+    await screen.findByTitle("Anna Testowa");
+
+    const list = await openWindow("Powiadomienia");
+
+    await waitFor(() => {
+      expect(leaveTo).toHaveBeenCalledWith("/");
+    });
+    expect(await list.findByRole("status")).toBeVisible();
+    expect(list.queryByText("Wiadomość m2")).toBeNull();
   });
 });
