@@ -14,13 +14,21 @@ export type Kind = keyof typeof texts.finish.kinds;
 /** Komu to zapisać: rozpoznany klient (jego identyfikator) albo jedna z tych odpowiedzi. */
 export const [NEW, FIND, LATER] = ["NEW", "FIND", "LATER"] as const;
 
-const LONGEST_TITLE = 200;
+export const LONGEST = { case: 200, task: 300 } as const;
 
-/** Pierwsze zdanie szkicu jako propozycja nazwy sprawy albo zadania. */
-export function titleOf({ text }: Pick<Draft, "text">): string {
+/**
+ * Pierwsza linia szkicu jako propozycja nazwy sprawy albo zadania. Cała, bo kropka częściej
+ * kończy skrót („ul.”, „sp. z o.o.”) niż zdanie.
+ */
+export function titleOf({ text }: Pick<Draft, "text">, longest: number): string {
   const [line = ""] = text.trim().split("\n");
-  const [sentence = ""] = line.split(/(?<=[.!?])\s/);
-  return sentence.slice(0, LONGEST_TITLE).trim();
+  return line.slice(0, longest).trim();
+}
+
+/** Zadanie i klient nie mają opisu, więc reszta tekstu zostaje tylko w zamkniętym szkicu. */
+export function losesText({ text }: Pick<Draft, "text">, kind: Kind): boolean {
+  if (kind === "CASE") return false;
+  return kind === "CUSTOMER" ? text.trim() !== "" : titleOf({ text }, LONGEST.task) !== text.trim();
 }
 
 export const processName = ({ line, kind }: Process) => `${line} ${kind}`;

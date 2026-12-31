@@ -175,12 +175,13 @@ Zasady:
 - Każdy zapis najpierw trafia do pamięci przeglądarki (IndexedDB), a dopiero potem na serwer. Znika stamtąd, gdy serwer potwierdzi tekst i wszystkie zdjęcia. Wysyła się sam: po wejściu do panelu, po powrocie sieci i co minutę. Przerwane wysyłanie zaczyna od tego, co jeszcze nie doszło.
 - Najpierw idą teksty, potem zdjęcia, bo zdjęcie przy słabym zasięgu trwa minutami. Kłopot z jednym zapisem albo zdjęciem nie zatrzymuje następnych.
 - Kolejka należy do osoby. Panel nie pokaże i nie wyśle zapisu kogoś innego, kto pracował na tym samym urządzeniu. Każdy zapis niesie identyfikator autora, więc gdy w międzyczasie zaloguje się ktoś inny, serwer odmówi (`draft_of_other_person`), a zapis poczeka na autora.
-- Wysyłanie w tle nie przedłuża sesji. Gdy się skończy, panel prosi o ponowne logowanie, a przed wylogowaniem mówi, ile zapisów zostanie na urządzeniu.
+- Wysyłanie w tle, także odświeżenie listy po nim, nie przedłuża sesji. Pracą jest samo kliknięcie „Zapisz”. Gdy się skończy, panel prosi o ponowne logowanie, a przed wylogowaniem mówi, ile zapisów zostanie na urządzeniu.
 - Zapis, którego serwer nie przyjął, zostaje na liście z powodem. Można spróbować jeszcze raz albo usunąć go z urządzenia, po potwierdzeniu. Zły format i za duży plik panel odrzuca od razu, w oknie.
 - Gdy przeglądarka nie pozwala nic zachować, panel prosi, żeby nie zamykać strony, dopóki zapis się nie wyśle. Okna prywatnego nie da się rozpoznać: tam pamięć działa, ale znika razem z oknem.
 - Zdjęcie z telefonu może dojść także po zamknięciu szkicu, bo czekało w kolejce. Zostaje przy szkicu, tekst zamkniętego szkicu już się nie zmienia.
 - Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
+- Okno „Dokończ” pokazuje obok pola cały tekst i zdjęcia szkicu, a przy rozpoznanym numerze i NIP pisze „sprawdź”. Klienta zawsze wskazuje człowiek. Zmiana rodzaju albo klienta nie kasuje tego, co już wpisane. Zadanie i klient nie mają opisu, więc okno mówi, że reszta tekstu tam nie przejdzie (S88).
 - Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
 - Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
 - Przypomnienie przychodzi raz, do osoby, która ma szkic: tego dnia, w którym szkic do niej trafił, o jej godzinie (na start 16:00). Po tej godzinie: następnego dnia roboczego. „Klient czeka dziś” przypomina po godzinie od zapisania, a gdy godzina osoby jest wcześniej, to o niej. Zmiana godziny działa od następnego szkicu.

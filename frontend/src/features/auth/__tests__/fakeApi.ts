@@ -2,9 +2,18 @@ import { vi } from "vitest";
 
 type Answer = object | (() => Response | Promise<Response>);
 
+interface Sent {
+  call: string;
+  body: unknown;
+  key: string | null;
+  query: string;
+  /** Nie przedłuża sesji. */
+  isInBackground: boolean;
+}
+
 /** API z gotowymi odpowiedziami. Nieznane pytanie wywraca test, zamiast przejść po cichu. */
 export function fakeApi(answers: Record<string, Answer | Answer[]>) {
-  const sent: { call: string; body: unknown; key: string | null; query: string }[] = [];
+  const sent: Sent[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     const call = `${request.method} ${new URL(request.url).pathname.replace("/api/v1/", "")}`;
     // Pliku z jsdom nie da się odczytać. Jego treść sprawdzają testy w przeglądarce.
@@ -15,6 +24,7 @@ export function fakeApi(answers: Record<string, Answer | Answer[]>) {
       body: text ? (JSON.parse(text) as unknown) : undefined,
       query: new URL(request.url).search,
       key: request.headers.get("Idempotency-Key"),
+      isInBackground: request.headers.get("X-Session-Prolong") === "no",
     });
     const planned = answers[call];
     const answer = Array.isArray(planned) ? (planned.shift() as Answer | undefined) : planned;

@@ -43,7 +43,8 @@ def test_draft_comes_back_with_what_was_recognised_and_what_is_missing() -> None
     anna, hotel = seller(), customer(person=ANNA)
     panel = Panel(anna)
 
-    saved = panel.ask("post", "", {"text": "Chce kamery", "phone": "600 000 000"})
+    written = {"text": "Chce kamery", "phone": "600 000 000", "author_id": str(anna.pk)}
+    saved = panel.ask("post", "", written)
     [draft] = panel.read("").json()["drafts"]
 
     assert saved.status_code == 201
@@ -81,8 +82,13 @@ def test_number_of_things_is_not_a_part_of_the_phone(phone: str, phones: list[st
 
 
 def test_sending_the_same_draft_again_gives_the_same_answer() -> None:
-    panel = Panel(seller())
-    captured = {"phone": "600 000 000", "captured_at": "2027-01-14T08:00:00+01:00"}
+    anna = seller()
+    panel = Panel(anna)
+    captured = {
+        "phone": "600 000 000",
+        "captured_at": "2027-01-14T08:00:00+01:00",
+        "author_id": str(anna.pk),
+    }
 
     answers = [panel.ask("post", "", captured, key="z-telefonu-1") for _ in range(2)]
 
@@ -150,7 +156,9 @@ def test_whole_way_of_a_draft_through_the_panel() -> None:
     ],
 )
 def test_wrong_or_unknown_field_is_refused(body: dict[str, object]) -> None:
-    answer = Panel(seller()).ask("post", "", body)
+    anna = seller()
+
+    answer = Panel(anna).ask("post", "", {"author_id": str(anna.pk)} | body)
 
     assert answer.status_code == 400
     assert [*answer.json()["errors"]] == [*body]

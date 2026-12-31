@@ -1,6 +1,6 @@
 import type { ApiProblem } from "@/shared/api/problem";
 
-import { isLoggedOut, isRefusal, nextStep, refusing, type Step } from "./step";
+import { isLoggedOut, isRefusal, isSent, nextStep, refusing, type Step } from "./step";
 import { type Attachment, type Store, type Waiting, withoutRefusals } from "./waiting";
 
 export interface Asking {
@@ -32,7 +32,7 @@ interface Parts {
   /** Odmowa słowami dla człowieka. */
   explain: (refusal: ApiProblem) => string;
   /** Na serwerze jest coś nowego. */
-  onSent: () => void;
+  onSent: (asking: Asking) => void;
 }
 
 /** Wysyła zapisy po kolei. Zapis znika stąd dopiero, gdy serwer potwierdzi całość. */
@@ -58,6 +58,12 @@ export function createQueue({ store, server, explain, onSent }: Parts) {
     show({ late: new Set([...state.late, ...keys]) });
   };
 
+  /** Także te, przy których telefon zamknął kartę tuż po potwierdzeniu serwera. */
+  const forgetSent = async () => {
+    const sent = (await store.all()).filter(isSent);
+    for (const { key } of sent) await store.remove(key);
+  };
+
   const take = async ({ one, photo }: Step, asking: Asking) => {
     const { key } = one;
     if (photo) {
@@ -70,30 +76,39 @@ export function createQueue({ store, server, explain, onSent }: Parts) {
       const draftId = await server.saveNote(one, asking);
       await store.change(key, (kept) => ({ ...kept, draftId }));
     }
-    const left = (await store.all()).find((kept) => kept.key === key);
-    if (left?.draftId && left.photos.length === 0) await store.remove(key);
-    onSent();
+    await forgetSent();
+    onSent(asking);
   };
 
-  const sendAll = async (personId: string, asking: Asking) => {
+  const isStill = async (personId: string, asking: Asking) => {
+    const isSame = (await server.whoAmI(asking)) === personId;
+    show({ needsLogin: !isSame });
+    return isSame;
+  };
+
+  const sendAll = async (personId: string, first: Asking) => {
     shownTo = personId;
+    await forgetSent();
+    let asking = first;
     const tried = new Set<string>();
     let step = nextStep(await read(), tried);
     for (; step; step = nextStep(await read(), tried)) {
       tried.add(step.photo?.key ?? step.one.key);
       // why: zdjęcia idą minutami, a w tym czasie w drugiej karcie mógł się zalogować ktoś inny.
       // Gdy samo to pytanie pada, sieci nie ma i nie warto próbować dalej.
-      const isSame = (await server.whoAmI(asking)) === personId;
-      show({ needsLogin: !isSame });
-      if (!isSame) return;
+      if (!(await isStill(personId, asking))) return;
       try {
         await take(step, asking);
       } catch (error) {
         if (isLoggedOut(error)) throw error;
+        // why: odmowa mogła dotyczyć kogoś, kto zalogował się w trakcie wysyłania.
+        if (isRefusal(error) && !(await isStill(personId, asking))) return;
         if (isRefusal(error)) await store.change(step.one.key, refusing(step, explain(error)));
         // Kłopot z jednym zapisem nie zatrzymuje następnych.
         else markLate(step.one.key);
       }
+      // Pracą jest samo kliknięcie, a nie minuty wysyłania zdjęć po nim.
+      asking = { isInBackground: true };
     }
   };
 
