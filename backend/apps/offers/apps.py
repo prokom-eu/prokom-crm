@@ -9,6 +9,7 @@ class OffersConfig(AppConfig):
     def ready(self) -> None:
         # why: Django convention, everything below needs the models to be loaded.
         from apps.offers import permissions as rights  # noqa: PLC0415 why: as above
+        from apps.offers.api.problems import register_problems  # noqa: PLC0415 why: as above
         from apps.offers.application.events import EVENTS  # noqa: PLC0415 why: as above
         from apps.offers.application.rules import SETTINGS  # noqa: PLC0415 why: as above
         from core.events.registry import event_types  # noqa: PLC0415 why: as above
@@ -28,3 +29,4 @@ class OffersConfig(AppConfig):
             record_rules.register(model, rule)
         for setting in SETTINGS:
             settings_registry.register(setting)
+        register_problems()

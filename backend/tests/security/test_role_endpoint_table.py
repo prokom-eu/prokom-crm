@@ -15,6 +15,8 @@ from apps.cases.tests.builders import case_with_everything
 from apps.catalog.permissions import MODULE as CATALOG
 from apps.catalog.tests.builders import catalog_with_everything
 from apps.customers.tests.builders import customer_with_everything
+from apps.offers.permissions import MODULE as OFFERS
+from apps.offers.tests.builders import offer_with_everything
 from apps.tasks.permissions import MODULE as TASKS
 from apps.tasks.tests.builders import work_with_everything
 from apps.today.permissions import MODULE as TODAY
@@ -113,6 +115,12 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/customers/addresses/<uuid:pk>/remove"): SELLERS,
     ("GET", "api/v1/customers/<uuid:pk>/timeline"): SELLERS,
     ("POST", "api/v1/customers/<uuid:pk>/merge"): SELLERS,
+    ("POST", "api/v1/offers"): SELLERS,
+    ("POST", "api/v1/offers/search"): SELLERS,
+    ("GET", "api/v1/offers/<uuid:pk>"): SELLERS,
+    ("PUT", "api/v1/offers/<uuid:pk>"): SELLERS,
+    ("POST", "api/v1/offers/<uuid:pk>/preview"): SELLERS,
+    ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>"): SELLERS,
     ("GET", "api/v1/auth/session"): EVERYBODY,
     ("POST", "api/v1/auth/login"): EVERYBODY,
     ("POST", "api/v1/auth/logout"): EVERYBODY,
@@ -201,6 +209,7 @@ def test_only_the_people_from_the_table_get_an_answer(
     modules.register(TASKS)
     modules.register(CAPTURE)
     modules.register(TODAY)
+    modules.register(OFFERS)
     with time_machine.travel(NOW, tick=False):
         browser, user = browser_of(persona)
         passkey = Passkey.objects.create(
@@ -230,8 +239,9 @@ def test_only_the_people_from_the_table_get_an_answer(
         work_with_everything(user, passkey.pk)
         draft_with_everything(user, passkey.pk)
         StaffUser.objects.create(pk=passkey.pk, email="dzien@example.test", role=Role.OWNER)
+        offer_with_everything(user, passkey.pk)
         monkeypatch.setattr(MemoryStorage, "shared", {"ab" * 32: b"x"})
-        address = "/" + route.replace("<uuid:pk>", str(passkey.pk))
+        address = "/" + route.replace("<uuid:pk>", str(passkey.pk)).replace("<int:number>", "1")
         token = browser.cookies["csrftoken"].value
         response = browser.generic(
             method, address, *BODIES.get(route, JSON), headers={"X-CSRFToken": token}

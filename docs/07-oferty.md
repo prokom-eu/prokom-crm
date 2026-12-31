@@ -172,10 +172,10 @@ Czynności na ofertach robi tylko człowiek: każda ustala cenę albo mówi coś
 ### Pisanie oferty
 
 - Zapis obejmuje całą treść szkicu naraz i liczy sumy. Podgląd liczy tym samym kodem i niczego nie zapisuje. Ekran sam niczego nie liczy.
-- Zapis podaje `version` oferty z ekranu. Gdy ktoś zapisał wcześniej, drugi zapis jest odmową i nic nie nadpisuje.
+- Zapis podaje `version` oferty z ekranu. Gdy ktoś zapisał wcześniej, drugi zapis jest odmową (409) i nic nie nadpisuje, a odpowiedź niesie w `current` to, co jest teraz zapisane.
 - Nowa pozycja z katalogu bierze nazwę, jednostkę, stawkę VAT, parametry, a usługa także opis i cenę z Cennika. To, co ktoś wpisał, ma pierwszeństwo. Od zapisu pozycja żyje sama: zmiana w katalogu jej nie rusza.
 - Koszt kopiuje się z katalogu zawsze, także gdy pozycję dodaje osoba bez prawa do kosztów: ona go nie widzi, a właściciel zna zysk. Nazwa hurtowni się nie kopiuje, wpisuje ją osoba z prawem. Zakup w innej walucie kopiuje się jako nieznany (`16`, S103).
-- Osoba bez `offers.view_cost` dostaje odpowiedź bez kosztów, ostrzeżeń i zysku, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
+- Osoba bez `offers.view_cost` dostaje odpowiedź bez pól kosztu, ostrzeżeń i zysku (nie ma ich wcale, a nie są puste), także w podglądzie i przy konflikcie, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
 - Klient oferty nie zmienia się sam, gdy ktoś zmieni klienta sprawy. Karta mówi o tym (`customer_changed`), a zapis przenosi ofertę na klienta sprawy tylko wtedy, gdy osoba wyraźnie to zaznaczy (`takes_customer_of_case`). Zapisuje wtedy treść, którą ma na ekranie, więc widzi wstęp przed zmianą. Połączone karty to nadal ten sam klient.
 - Ważność to najwyżej rok od dnia zapisu.
 - Ekran odsyła koszt przy każdym zapisie, więc ta sama kwota nie odświeża daty zakupu. Odświeża ją zaznaczenie „sprawdzone dziś” (`is_checked`) albo inna kwota.
