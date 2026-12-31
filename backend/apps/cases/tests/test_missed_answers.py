@@ -14,11 +14,14 @@ from apps.cases.tasks import watch_answers
 from apps.cases.tests.builders import at, closed, led_by, new_case
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
+from core.auth.tests.builders import NOW, staff
 from core.calendar.clock import FixedClock
 from core.events.application.deliveries import deliver_due
 from core.events.models import Event
+from core.modules.tests.builders import turn
 from core.notifications.models import Notification
-from tests.company import boss, seller
+from core.permissions.roles import Role
+from tests.company import boss, customer, seller
 from tests.parallel import at_the_same_moment
 
 pytestmark = pytest.mark.django_db
@@ -54,6 +57,38 @@ def test_case_that_nobody_has_taken_is_watched_too() -> None:
     watch(case)
 
     assert len(told(case)) == 1
+
+
+def test_only_active_owners_learn_and_without_a_word_about_the_customer() -> None:
+    owner = boss()
+    case = led_by(seller(), title="Kamery dla Zmyślonej", customer_id=customer().pk)
+    gone = staff("dawny@example.test", role=Role.OWNER)
+    StaffUser.objects.filter(pk=gone.pk).update(is_active=False)
+
+    watch(case)
+
+    [(person, text)] = told(case)
+    assert person == owner
+    assert "Zmyślon" not in text
+
+
+def test_backlog_and_cases_written_down_too_late_do_not_flood_the_owners() -> None:
+    old, late_from_the_start = new_case(), new_case()
+    Case.objects.filter(pk=late_from_the_start.pk).update(answer_by=NOW - MINUTE)
+
+    watch(old, late=timedelta(days=1, minutes=1))
+
+    assert told(old) == []
+    assert Event.objects.filter(type=MISSED).count() == 2
+
+
+def test_nobody_is_late_when_the_module_is_off() -> None:
+    case = new_case()
+    turn("cases", on=False)
+
+    watch(case)
+
+    assert not Event.objects.filter(type=MISSED).exists()
 
 
 def test_answered_and_closed_cases_are_quiet() -> None:
