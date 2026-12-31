@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import BinaryIO
 from uuid import UUID
 
@@ -15,3 +16,11 @@ def open_file(user: StaffUser, file_id: UUID) -> tuple[StoredFile, BinaryIO]:
         raise RecordDeniedError
     owner_seen_by(user, file.owner)
     return file, file_storage().open(file.sha256)
+
+
+def files_of_seen(kind: str, records: Collection[UUID]) -> dict[UUID, list[StoredFile]]:
+    """Ask only about records that the person has already been allowed to see."""
+    found: dict[UUID, list[StoredFile]] = {}
+    for file in StoredFile.objects.filter(owner_kind=kind, owner_id__in=records).order_by("pk"):
+        found.setdefault(file.owner_id, []).append(file)
+    return found

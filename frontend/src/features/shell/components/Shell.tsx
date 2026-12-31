@@ -5,8 +5,11 @@ import { type ReactNode, useState } from "react";
 
 import { FeedbackDialog } from "@/features/feedback/components/FeedbackDialog";
 import { useMe } from "@/features/account/hooks/useMe";
+import { CaptureProvider } from "@/features/capture/components/CaptureProvider";
+import { WaitingNote } from "@/features/capture/components/WaitingNote";
 import { useMenu } from "@/features/menu/hooks/useMenu";
 
+import { useInbox } from "@/features/notifications/hooks/useInbox";
 import { useSamePerson } from "../hooks/useSamePerson";
 import { texts } from "../texts";
 import { Menu } from "./Menu";
@@ -22,7 +25,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const me = useSamePerson();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   return (
-    <>
+    <CaptureProvider>
       <a
         href={`#${CONTENT}`}
         className="fixed top-3 left-3 z-50 flex min-h-11.5 -translate-y-20 items-center rounded-pill bg-primary px-5 font-name text-on-primary focus:translate-y-0"
@@ -37,6 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
           }}
         />
         <OfflineNote />
+        <WaitingNote />
         <div
           id={CONTENT}
           tabIndex={-1}
@@ -48,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <PhoneNav />
       <FeedbackDialog screen={pathname} open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
       <FreshSession key={pathname} />
-    </>
+    </CaptureProvider>
   );
 }
 
@@ -60,5 +64,6 @@ export function Shell({ children }: { children: ReactNode }) {
 function FreshSession() {
   useMenu();
   useMe();
+  useInbox();
   return null;
 }

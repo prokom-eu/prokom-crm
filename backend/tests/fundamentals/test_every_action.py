@@ -10,6 +10,16 @@ import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.capture.application.dto import DraftData
+from apps.capture.models import Draft
+from apps.capture.permissions import MODULE as CAPTURE
+from apps.capture.tests.builders import (
+    AS_CUSTOMER,
+    CAMERAS,
+    draft_of,
+    finished_as_task,
+    forgotten_until_now,
+)
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
 from apps.cases.tests import builders as cases
@@ -31,6 +41,7 @@ from core.actions.application.context import Context, HumanOnlyError
 from core.actions.registry import Action, ActionInfo, registry
 from core.actions.tests.example import CATALOGUE, codes, register_example
 from core.auth.application.session_time import IDLE_MINUTES
+from core.auth.models import StaffUser
 from core.auth.tests.builders import CLOCK, staff
 from core.domain.ids import ObjectRef, new_id
 from core.domain.lines import BusinessLine
@@ -42,6 +53,7 @@ from core.files.application.commands import Content
 from core.files.models import StoredFile
 from core.files.tests.builders import OWNER_KIND, customer_of, register_file_owner
 from core.modules.models import ModuleSwitch
+from core.modules.registry import modules
 from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
@@ -53,11 +65,13 @@ MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
 
 @dataclass(frozen=True)
 class Example:
-    """How to try an action: it has to add one record and one event."""
+    """How to try an action: it has to add one record and its event."""
 
     # May first create what the action needs, also with other actions.
     inputs: Callable[[], dict[str, object]]
     count_records: Callable[[], int]
+    # More than one only when the action calls others: each of them leaves its own.
+    events: int = 1
 
 
 def _new_case() -> dict[str, object]:
@@ -136,6 +150,39 @@ EXAMPLES = {
         },
         ServiceRate.objects.count,
     ),
+    "capture.change": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "version": 1,
+            "draft": DraftData(text="Dwie kamery"),
+        },
+        Draft.objects.filter(version=2).count,
+    ),
+    "capture.finish": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "into": AS_CUSTOMER},
+        Customer.objects.count,
+        events=2,
+    ),
+    "capture.hand_over": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "holder_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Draft.objects.filter(holder__email="nowa@example.test").count,
+    ),
+    "capture.reject": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "version": 1, "reason": "Pomyłka"},
+        Draft.objects.exclude(reason="").count,
+    ),
+    "capture.remind": Example(
+        lambda: {"draft_id": forgotten_until_now(customers.boss()).pk},
+        Draft.objects.filter(remind_at=None).count,
+    ),
+    "capture.reopen": Example(
+        lambda: {"draft_id": finished_as_task(customers.boss()).pk},
+        Draft.objects.filter(state="OPEN").count,
+    ),
+    "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
     "cases.assign": Example(
         lambda: {
             "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,
@@ -168,6 +215,10 @@ EXAMPLES = {
             "case": replace(cases.ASKED, title="Zmieniona"),
         },
         Case.objects.filter(title="Zmieniona").count,
+    ),
+    "cases.miss_answer": Example(
+        lambda: {"case_id": cases.forgotten().pk},
+        Case.objects.filter(answer_missed_at__isnull=False).count,
     ),
     "cases.note_answer": Example(
         lambda: {"case_id": cases.led_by(customers.seller(email="ola@example.test")).pk},
@@ -207,6 +258,10 @@ EXAMPLES = {
     "customers.archive": Example(
         lambda: {"customer_id": customers.customer().pk},
         Customer.objects.filter(state=CustomerState.ARCHIVED).count,
+    ),
+    "customers.note_call": Example(
+        lambda: {"customer_id": customers.customer().pk},
+        Event.objects.filter(type="customer.called").count,
     ),
     "customers.assign": Example(
         lambda: {
@@ -342,6 +397,11 @@ EXAMPLES = {
         lambda: {"task_id": tasks.task_for(customers.boss()).pk},
         Task.objects.filter(done_at__isnull=False).count,
     ),
+    "tasks.withdraw": Example(
+        # Only whoever has added it may take it back, so `person` finds the same account.
+        lambda: {"task_id": tasks.task_for(staff(role=Role.OWNER)).pk},
+        Event.objects.filter(type="task.withdrawn").count,
+    ),
     "settings.change": Example(
         lambda: {"key": IDLE_MINUTES.key, "value": 30}, Setting.objects.count
     ),
@@ -357,6 +417,8 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
+    # why: the examples have replaced the modules, and a draft goes only to who has this one.
+    modules.register(CAPTURE)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:
@@ -389,7 +451,9 @@ def _count(action: Action) -> tuple[int, int]:
 
 
 def person(role: Role = Role.OWNER, *, is_active: bool = True) -> Context:
-    user = staff(role=role, is_active=is_active)
+    known = StaffUser.objects.filter(email="anna@example.test")
+    known.update(role=role, is_active=is_active)
+    user = known.first() or staff(role=role, is_active=is_active)
     return Context.for_person(user, clock=CLOCK, idempotency_key="k1")
 
 
@@ -437,7 +501,7 @@ def test_every_action_records_its_event(action: Action) -> None:
     event = Event.objects.order_by("id").last()
     assert event
     assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
@@ -460,7 +524,7 @@ def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
     first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert trial.added() == (1, 1)
+    assert trial.added() == (1, EXAMPLES[action.info.name].events)
 
 
 @pytest.mark.parametrize(

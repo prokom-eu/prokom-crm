@@ -43,6 +43,7 @@ ON_A_CASE: dict[str, Callable[[Context, UUID], object]] = {
         ctx, case_id=pk, version=1, outcome=Outcome.LOST, reason_id=reason().pk
     ),
     "cases.edit": lambda ctx, pk: commands.edit_case(ctx, case_id=pk, version=1, case=OTHER),
+    "cases.miss_answer": lambda ctx, pk: commands.miss_answer(ctx, case_id=pk),
     "cases.note_answer": lambda ctx, pk: commands.note_answer(ctx, case_id=pk),
     "cases.reopen": lambda ctx, pk: commands.reopen_case(
         ctx, case_id=pk, version=2, next_step=CALL
@@ -245,12 +246,16 @@ def test_agent_only_writes_down_and_plans() -> None:
         "cases.change_stage",
         "cases.create",
         "cases.edit",
+        "cases.miss_answer",
         "cases.note_answer",
         "cases.set_next_step",
     }
     # An automation notes the answer after an offer goes out; an agent could only guess.
     with pytest.raises(HumanOnlyError):
         commands.note_answer(agent(owner), case_id=case.pk, answered_at=case.reported_at)
+    # Only the clock says that the time has passed.
+    with pytest.raises(HumanOnlyError):
+        commands.miss_answer(agent(owner), case_id=case.pk)
 
 
 def test_case_cannot_be_added_to_a_line_of_others() -> None:

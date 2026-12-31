@@ -29,6 +29,7 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
 - Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
 - `make seed` zakłada konta ćwiczebne, po jednym na rolę. Hasło jest jawne, więc polecenie odmawia pracy poza trybem deweloperskim i przy bazie na innym komputerze.
+- `make seed` zakłada też zmyślony dzień pracy (`seed_day` w `apps/today`): klientów, sprawy na wszystkich etapach, zadania, obietnice, komentarze i szkice. Robi to czynnościami klocków jako szef i handlowiec, więc każdy rekord ma wpis w dzienniku. Terminy liczy od chwili uruchomienia. Drugie uruchomienie niczego nie dodaje ani nie odświeża: dzień starzeje się razem z bazą. Handlowiec ma włączone Biznes, Instalacje i Sklepy, a Software widzi tylko szef.
 - Konta zakłada właściciel systemu. Nie ma rejestracji.
 - Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
 - Lista przy odejściu pracownika: wyłączenie konta przenosi jego otwarte sprawy i zadania na wskazaną osobę i zostawia zdarzenie.
@@ -122,6 +123,8 @@ def send_offer(ctx: Context, *, offer_id: UUID, channel: Channel) -> UUID: ...
 
 `Context` niesie: sprawcę, osobę, której prawa decydują, numer łączący, klucz idempotencji i zegar. Agent ma prawa osoby, w której imieniu działa. Automat nie ma osoby, więc kod, który go uruchamia, wymienia jego prawa w `granted`; bez nich dostaje odmowę. Zakresu rekordów automat nie ma: rekord musi istnieć i mieć regułę, a resztę ogranicza lista praw i to, co robi sama czynność.
 
+Harmonogram woła czynności przez `Context.for_schedule(...)`, dozwolone tylko w `tasks.py` klocka. Nie ma klucza, więc nadaje się tylko do czynności, które same sprawdzają, czy jest jeszcze coś do zrobienia (np. `capture.remind`).
+
 `idempotent` i `human_only` nie mają wartości domyślnych: autor czynności decyduje o nich wprost.
 
 Dekorator:
@@ -143,7 +146,7 @@ Klucz idempotencji:
 
 Czynność z kluczem zwraca tylko identyfikator rekordu (`UUID`) albo nic. Ekran czyta resztę zapytaniem, z obecnymi prawami osoby. Gdyby klucz oddawał zapisany obiekt, powtórzenie pokazałoby cenę zakupu komuś, kto stracił do niej prawo.
 
-Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zapisuje do dziennika sam) i `tests/architecture/action_rules.py` (każda publiczna funkcja w `application/commands.py` jest czynnością, czynności nie ma nigdzie indziej, API nie sięga do modeli, czynność nie buduje sobie kontekstu).
+Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zapisuje do dziennika sam) i `tests/architecture/action_rules.py` (każda publiczna funkcja w `application/commands.py` jest czynnością, czynności nie ma nigdzie indziej, API nie sięga do modeli, czynność nie buduje sobie kontekstu). Jedyny wyjątek od kontekstu to `apps/today/practice/filling.py`, czyli dane z `make seed`: tylko `for_person`, a pakiet `practice` wolno zaimportować wyłącznie komendzie `seed_day` i testom. Poza lokalną bazą odmawia i komenda, i sama funkcja (`16`, S95).
 
 Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
 
@@ -214,6 +217,7 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 - Reakcja wybiera osoby, które mogą zobaczyć to, o czym mówi tekst. Tekst zostaje czytelny także po odebraniu prawa, więc nie ma w nim cen, tajemnic ani danych klienta: ekran bierze je z rekordu, na który wskazuje `subject`. Cała tabela jest „nigdy dla AI”.
 - `GET /api/v1/notifications` oddaje licznik nieprzeczytanych i 50 wiadomości: najpierw nieprzeczytane, potem przeczytane, w obu grupach od najnowszych. Po oznaczeniu widocznych przychodzą następne, więc zalew drobnych wiadomości nie ukryje ostrzeżenia. Wiadomość podaje, kiedy coś się stało (`occurred_at`) i kiedy ją przeczytano (`read_at`). `POST /api/v1/notifications/read` oznacza wskazane jako przeczytane. Oba dotyczą tylko zalogowanej osoby. Cudzy i nieistniejący identyfikator dają tę samą odpowiedź.
 - Powiadomienia wyłączonego modułu znikają z listy i licznika, a po włączeniu wracają.
+- W panelu jest dzwonek z licznikiem u góry każdego ekranu i okno z listą (`frontend/src/features/notifications/`). Samo otwarcie okna niczego nie oznacza: robi to przycisk „Oznacz jako przeczytane” dla widocznych albo wejście w wiadomość. Licznik odświeża zmiana ekranu, powrót do karty przeglądarki i otwarcie listy, bez pytania w tle, bo każde żądanie przedłuża sesję. Wiadomość o sprawie i o kliencie prowadzi do karty, pozostałe są samym tekstem. Zdarzenie o czymś bez własnego ekranu (komentarz) podaje w `notify(about=...)`, dokąd prowadzi. Przeczytane pokazują godzinę przeczytania. Przycisk czeka, aż lista się odświeży i chwilę postoi, żeby nie oznaczyć tego, czego nikt nie widział. Awaria zmienia dzwonek, więc nie wygląda jak brak nowych.
 - Oznaczenie przeczytanego nie jest czynnością i nie zostawia zdarzenia: dotyczy tylko własnej skrzynki.
 - Każdy właściciel, także sprawca i właściciel wyłączony, dostaje powiadomienie o zmianie dostępu, wyłączeniu konta, wyzerowaniu drugiego składnika i przełączeniu modułu (`core/auth/application/reactions.py`). Tekst mówi, co się zmieniło, w którą stronę, komu i kto to zrobił.
 - O nowym haśle, kluczu dostępu, kodzie z aplikacji i kodach zapasowych dowiaduje się osoba, której konta to dotyczy, a przy koncie właściciela wszyscy właściciele. Nowy rodzaj zdarzenia bezpieczeństwa musi trafić na listę ostrzeżeń albo na listę cichych (test).
@@ -232,9 +236,11 @@ Czynność, która wysyła coś do klienta, zmienia cenę, daje rabat albo usuwa
 
 ### Wyszukiwanie (`core/search`)
 
-- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
+- Klocek rejestruje `SearchSource`: rodzaj rekordu, model, moduł, prawo do oglądania, funkcję `find` i nazwę i dopowiedzenie do pokazania. `find` oddaje zapytanie od najlepszego trafienia, bez limitu.
 - O prawa dba rdzeń, nie klocek: `search(user, text)` pomija wyłączone moduły i źródła bez prawa, a wynik zawęża regułą rekordu (`record_rules`). Źródło, które samo obcina wynik przed sprawdzeniem praw, kończy się błędem, a źródło z nieznanym modułem, prawem albo bez reguły rekordu zatrzymuje polecenia `manage.py` (także `migrate` i CI).
-- Najkrótszy tekst to 2 znaki, z jednego źródła bierzemy 5 trafień. Punkt API i literówki (`pg_trgm`, `unaccent`) powstają z pierwszymi źródłami w kroku 1.10.
+- Najkrótszy tekst to 2 znaki, najdłuższy 200, a z jednego źródła bierzemy 5 trafień. `POST /api/v1/search` oddaje rodzaj, identyfikator, nazwę i jedno słowo dopowiedzenia; prawo `search.use` mają wszyscy poza rolą „tylko czas pracy”.
+- Źródła: klient (nazwa, skrót, osoba, NIP, telefon, e-mail), sprawa (tytuł, numer; przy równym trafieniu najpierw otwarte) i czekający szkic (pierwsze 500 znaków tekstu i telefon, jakkolwiek wpisany). Właściciel systemu znajduje też cudze szkice. Zarchiwizowanych i scalonych kart pasek nie pokazuje.
+- `fitting` znajduje nazwę mimo braku polskich liter i literówki (`unaccent`, `pg_trgm`). Każde słowo musi pasować: jako kawałek albo, od 4 liter, podobieństwem co najmniej 0,5. Liczba musi się zgadzać co do cyfry. Oba rozszerzenia dodaje migracja `core/search`; na PostgreSQL może to zrobić właściciel bazy, bez konta administratora.
 - `find` i nazwa trafienia korzystają tylko z pól, które widzi każdy z prawem do oglądania. Szukanie po nazwie hurtowni albo notatce zdradziłoby ukrytą treść samym trafieniem.
 
 ### Uwagi (`core/feedback`)

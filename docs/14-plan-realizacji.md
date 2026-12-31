@@ -314,9 +314,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Komentarz ma autora, źródło, klienta i klasę danych (element 7 fundamentu).
 
 ### 1.6 Sprawy: tablica i lista (ekran)
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #59, #62, #63, #64)
 - **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `Sprawy`, `Sprawa`, `Zadania` (lista zadań; projekty z akceptacją dopiero w fali 1B).
-- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`.
+- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`; zapisane widoki także w `backend/apps/cases/`.
 - **Zależy od:** 1.4, 1.5, 0.6.
 - **KA:**
   1. Przeciągnięcie na etap z niespełnionym warunkiem cofa kartę i mówi, czego brakuje.
@@ -326,7 +326,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 1440 i 390 px w PR.
 
 ### 1.7 Szybki zapis: szkice
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #65, #66, #67)
 - **Cel:** zapis sprawy w kilka sekund, bez wymaganych pól.
 - **Zakres:** `Draft`, załączniki, rozpoznanie bez AI (NIP, znany telefon), lista „Do uzupełnienia”, przekazanie, dokończenie jako klient, sprawa albo zadanie, odrzucenie z powodem, przypomnienia.
 - **Poza zakresem:** odczyt zdjęć i nagrań przez AI, skrót Siri, zapis mailem.
@@ -341,9 +341,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Szkic starszy niż 3 dni jest w zapytaniu dla właścicieli systemu.
 
 ### 1.8 Szybki zapis: ekran i kolejka bez zasięgu
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #71, #73, #74)
 - **Zakres:** przycisk „Szybko” dostępny z każdego ekranu, ekran zapisu na telefon (wzór: `T-Zapis`), wejście z paska u góry („Nowa sprawa: …”), kolejka w przeglądarce na czas braku sieci, lista „Do uzupełnienia”, instalacja panelu na ekranie telefonu (manifest, ikony).
-- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`.
+- **Obszar:** `frontend/src/features/capture/`, `frontend/src/app/(zespol)/(panel)/szybko/`, przyciski w `frontend/src/features/shell/` i `command-bar/`, pozycja w menu w `backend/apps/capture/permissions.py`.
 - **Zależy od:** 1.7, 0.6.
 - **KA:**
   1. Od dotknięcia przycisku do zapisanego szkicu z tekstem: najwyżej 3 dotknięcia.
@@ -353,11 +353,11 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 390 px w PR.
 
 ### 1.9 Ekran Dziś
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #75, #79)
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
 - **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
-- **Obszar:** `backend/apps/today/`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
+- **Obszar:** `backend/apps/today/`, zapytania `application/day.py` w `cases`, `tasks` i `capture`, `frontend/src/features/today/`, `frontend/src/app/(zespol)/(panel)/dzis/`.
 - **Zależy od:** 1.5, 1.7, 0.6.
 - **Dokument:** `06-klienci-sprawy.md` §5, `17-wyglad.md` §6.
 - **KA:**
@@ -368,7 +368,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty porównane z `Main`, `T-Dzis`, `Teren`. Kafle z kwotami z planszy `Main` nie wchodzą w tej fali.
 
 ### 1.10 Pierwsza część: wyszukiwarka, dane ćwiczebne, odbiór
-- **Status:** do zrobienia
+- **Status:** czeka na Krystiana (PR #81, #82, #83, #84, #85, #86; ścieżka z `docs/odbiory/fala-1a-pierwsza-czesc.md`, a KA 2 zamknie krok 1.2, bo ścieżka 3 idzie bez GUS)
 - **Cel:** pierwsza część działa od zapisu szkicu do zamkniętej sprawy.
 - **Zakres:** pasek u góry według `22-pasek.md` (klienci, sprawy, szkice i polecenia oznaczone krokiem 1.10), pełne dane ćwiczebne, ścieżki e2e 2 i 3, raport `docs/odbiory/fala-1a-pierwsza-czesc.md`.
 - **Obszar:** `backend/core/search/` i `backend/core/command/` (prowadzący), `frontend/src/features/command-bar/`, `frontend/e2e/`.
