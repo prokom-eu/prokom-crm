@@ -150,7 +150,6 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "AddressKind": "apps.customers.domain.cards.AddressKind",
         "BusinessLine": "core.domain.lines.BusinessLine",
-        "DraftMissing": "apps.capture.domain.draft.Missing",
         "CaseKind": "apps.cases.domain.progress.CaseKind",
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",
@@ -162,5 +161,6 @@ SPECTACULAR_SETTINGS = {
         "CustomerSource": "apps.customers.domain.cards.CustomerSource",
         "CustomerState": "apps.customers.domain.cards.CustomerState",
         "PriceSource": "apps.catalog.domain.kinds.PriceSource",
+        "DraftMissing": "apps.capture.domain.draft.Missing",
     },
 }
