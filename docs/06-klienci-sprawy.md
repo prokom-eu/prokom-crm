@@ -175,7 +175,7 @@ Zasady:
 - Odrzucić można tylko tę wersję, którą się widzi. Gdy ktoś właśnie coś dopisał, system każe wczytać szkic ponownie.
 - Dokończenie (`capture.finish`) zakłada klienta, sprawę (także razem z nowym klientem) albo zadanie. Robią to czynności tych klocków, z ich prawami i wpisami w dzienniku, a wszystko dzieje się razem albo wcale. Szkic pamięta, w co się zmienił.
 - Sprawa ze szkicu liczy czas odpowiedzi od napisania szkicu, a nie od jego dokończenia.
-- Klocka wyłączonego dla osoby nie da się użyć przez szkic.
+- Szkic nie założy niczego w klocku, który jest dla osoby wyłączony. Szkic starszy niż rok może zostać klientem albo zadaniem, ale nie sprawą: czas odpowiedzi liczy się od napisania, a tak dawnej daty zgłoszenia sprawy nie przyjmują.
 - Szkic dostanie tylko osoba, która może go otworzyć: ma prawo, linię i włączony klocek.
 - „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
 - Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.

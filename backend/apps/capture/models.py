@@ -49,7 +49,8 @@ class Draft(models.Model):
     # Why it was rejected.
     reason = confidential(models.CharField(max_length=300, blank=True))
     # What it has become: another app keeps it, so there is no foreign key (docs/04 §1).
-    result_kind = internal(models.CharField(max_length=40, blank=True))
+    # why db_default: the code that still runs during an update does not know this field.
+    result_kind = internal(models.CharField(max_length=40, blank=True, db_default=""))
     result_id = internal(models.UUIDField(null=True))
     closed_at = internal(models.DateTimeField(null=True))
     closed_by = internal(
