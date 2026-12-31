@@ -353,7 +353,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Zrzuty 390 px w PR.
 
 ### 1.9 Ekran Dziś
-- **Status:** zakończony (PR #75, #76)
+- **Status:** zakończony (PR #75, #79)
 - **Cel:** ekran mówi słowami, komu i w czym trzeba dziś pomóc.
 - **Zakres:** domena pilności, zapytanie „Dziś” złożone z `cases`, `tasks`, `capture`, karta najpilniejszej sprawy, kolejka i lista, pasek „Wymaga reakcji”, stan „wszystko załatwione”, widok osoby i firmy dla właścicieli, widok telefonu z jedną sprawą i jednym przyciskiem.
 - **Poza zakresem:** układanie pulpitu, kafelki innych modułów, wyniki sprzedaży.
