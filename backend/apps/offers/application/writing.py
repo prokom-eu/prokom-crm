@@ -148,7 +148,6 @@ def chosen_variant(version: OfferVersion, variant_id: UUID | None) -> OfferVaria
 
 def win_case(ctx: Context, offer: Offer, *, reason_id: UUID, why: str) -> None:
     person = ctx.require_person()
-    open_case(person, offer.case_id)
     reason = next((one for one in reasons(person) if one.id == reason_id), None)
     if reason is None or reason.outcome != "WON":
         raise InvalidOutcomeReasonError

@@ -208,7 +208,10 @@ def accept_offer(  # noqa: PLR0913 why: which variant, the reason and the senten
     """`reason_id` and `why` go to the case, which asks for them whenever it is closed."""
     offer = offer_for_change(ctx, offer_id, version)
     move(offer, OfferState.ACCEPTED)
-    taken = newest_version(offer)
+    taken, case = newest_version(offer), open_case(ctx.require_person(), offer.case_id)
+    # why: without a name on the offer nobody else could have got it; the card came later.
+    if taken.customer_id and customer_changed(offer, case.customer_id):
+        raise OfferCustomerChangedError
     require_in_force(taken, company_day(ctx.clock.now()))
     offer.accepted_variant = chosen_variant(taken, variant_id)
     win_case(ctx, offer, reason_id=reason_id, why=why)

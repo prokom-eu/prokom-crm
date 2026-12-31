@@ -461,3 +461,25 @@ def test_button_pressed_twice_makes_one_new_version() -> None:
         start_version(once, offer_id=known.pk, version=3)
 
     assert OfferVersion.objects.filter(offer=known).count() == 2
+
+
+def test_case_is_not_won_with_an_offer_that_somebody_else_got() -> None:
+    known, school = with_customer(), customer("Szkoła (przykład)")
+    mark_sent(as_(boss()), offer_id=known.pk, version=2)
+    give_customer(known.case_id, school.pk)
+
+    with pytest.raises(errors.OfferCustomerChangedError):
+        accept_offer(as_(boss()), offer_id=known.pk, version=3, reason_id=why_won())
+
+    assert state_of(known) is OfferState.SENT
+    assert case_card(boss(), known.case_id).row.state == "OPEN"
+
+
+def test_customer_who_gives_a_name_after_getting_the_offer_may_take_it() -> None:
+    """At the counter the offer comes first and the card of the customer later."""
+    known = sent()
+    give_customer(known.case_id, customer("Jan Testowy", kind="PERSON").pk)
+
+    accept_offer(as_(boss()), offer_id=known.pk, version=3, reason_id=why_won())
+
+    assert state_of(known) is OfferState.ACCEPTED
