@@ -105,6 +105,11 @@ class OfferVariantSerializer(_LeavesOut):
     profit = ProfitSerializer(required=False)
 
 
+class OfferCustomerSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
 class OfferVersionSerializer(serializers.Serializer[Any]):
     # Of the version, not of the save.
     number = serializers.IntegerField()
@@ -116,6 +121,11 @@ class OfferVersionSerializer(serializers.Serializer[Any]):
     blocks = serializers.ListField(child=one_of(Block))
     intro = serializers.CharField()
     terms = serializers.CharField()
+    # Of a sent version, whoever got it.
+    customer = OfferCustomerSerializer(allow_null=True)
+    # Empty for a draft.
+    sent_at = serializers.DateTimeField(allow_null=True)
+    sent_by_name = serializers.CharField(allow_null=True)
     variants = OfferVariantSerializer(many=True)
 
 
@@ -123,11 +133,6 @@ class OfferCaseSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     number = serializers.CharField()
     title = serializers.CharField()
-
-
-class OfferCustomerSerializer(serializers.Serializer[Any]):
-    id = serializers.UUIDField()
-    name = serializers.CharField()
 
 
 class OfferRowSerializer(_LeavesOut):
@@ -144,6 +149,8 @@ class OfferRowSerializer(_LeavesOut):
     customer = OfferCustomerSerializer(allow_null=True)
     issuer_id = serializers.UUIDField()
     issuer_name = serializers.CharField()
+    # Empty while somebody writes the newest version.
+    sent_by_name = serializers.CharField(allow_null=True)
     basis = one_of(Basis)
     # Empty for a comparison, which has no common sum.
     net = amount(allow_null=True)
@@ -163,6 +170,9 @@ class OfferPageSerializer(serializers.Serializer[Any]):
 class OfferSerializer(serializers.Serializer[Any]):
     row = OfferRowSerializer()
     content = OfferVersionSerializer()
+    accepted_variant_id = serializers.UUIDField(allow_null=True)
+    # What the customer said when they last refused.
+    rejected_because = serializers.CharField()
     # The case has another customer than the offer; somebody has to decide whose it is.
     customer_changed = serializers.BooleanField()
 

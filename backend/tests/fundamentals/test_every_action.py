@@ -22,6 +22,7 @@ from apps.capture.tests.builders import (
 )
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
+from apps.cases.permissions import MODULE as CASES
 from apps.cases.tests import builders as cases
 from apps.catalog.application.dto import ImportedProduct, ItemData, ProductData, ServiceData
 from apps.catalog.models import Bundle, Product, PurchasePrice, ServiceItem, ServiceRate
@@ -32,7 +33,7 @@ from apps.customers.models import Address, Consent, Contact, Customer, CustomerM
 from apps.customers.models import DuplicateCandidate as Pair
 from apps.customers.tests import builders as customers
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferLine
+from apps.offers.models import Offer, OfferLine, OfferVersion
 from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
@@ -58,6 +59,7 @@ from core.permissions.application.access import AccessDeniedError
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
 from core.settings.models import Setting
+from tests.work import why_won
 
 pytestmark = pytest.mark.django_db
 MONTAGE = ServiceData(name="Montaż kamery", unit="punkt")
@@ -77,6 +79,10 @@ class Example:
 def _new_case() -> dict[str, object]:
     cases.start_data()
     return {"line": BusinessLine.BUSINESS, "kind": CaseKind.SALE, "case": cases.ASKED}
+
+
+def _sent_offer() -> dict[str, object]:
+    return {"offer_id": offers.sent().pk, "version": 3}
 
 
 EXAMPLES = {
@@ -350,6 +356,24 @@ EXAMPLES = {
     "offers.create": Example(
         lambda: {"case_id": cases.new_case().pk, "kind": OfferKind.FULL}, Offer.objects.count
     ),
+    "offers.accept": Example(
+        lambda: {**_sent_offer(), "reason_id": why_won()},
+        Offer.objects.filter(state="ACCEPTED").count,
+        events=2,
+    ),
+    "offers.copy": Example(
+        lambda: {"offer_id": offers.sent().pk, "case_id": cases.new_case().pk},
+        Offer.objects.count,
+    ),
+    "offers.expire": Example(
+        lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
+    ),
+    "offers.mark_sent": Example(
+        lambda: {"offer_id": offers.written().pk, "version": 2},
+        Offer.objects.filter(state="SENT").count,
+    ),
+    "offers.reject": Example(_sent_offer, Offer.objects.filter(state="REJECTED").count),
+    "offers.start_version": Example(_sent_offer, OfferVersion.objects.count),
     "offers.edit_version": Example(
         lambda: {
             "offer_id": offers.offer().pk,
@@ -417,8 +441,10 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
-    # why: the examples have replaced the modules, and a draft goes only to who has this one.
+    # why: the examples have replaced the modules. A draft goes only to who has this one, and
+    # an offer asks for the name of its case.
     modules.register(CAPTURE)
+    modules.register(CASES)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:
@@ -444,6 +470,10 @@ class Trial:
     def added(self) -> tuple[int, int]:
         records, events = _count(self.action)
         return records - self.before[0], events - self.before[1]
+
+
+def _expected(action: Action) -> tuple[int, int]:
+    return 1, EXAMPLES[action.info.name].events
 
 
 def _count(action: Action) -> tuple[int, int]:
@@ -501,7 +531,7 @@ def test_every_action_records_its_event(action: Action) -> None:
     event = Event.objects.order_by("id").last()
     assert event
     assert (event.type, event.actor_id) == (action.info.emits, ctx.actor.id)
-    assert trial.added() == (1, EXAMPLES[action.info.name].events)
+    assert trial.added() == _expected(action)
 
 
 @pytest.mark.parametrize("action", ACTIONS, ids=lambda action: action.info.name)
@@ -524,7 +554,7 @@ def test_every_idempotent_action_acts_once_for_one_key(action: Action) -> None:
     first, second = trial.run(ctx), trial.run(ctx)
 
     assert first == second
-    assert trial.added() == (1, EXAMPLES[action.info.name].events)
+    assert trial.added() == _expected(action)
 
 
 @pytest.mark.parametrize(

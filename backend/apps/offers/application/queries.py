@@ -5,7 +5,7 @@ from uuid import UUID
 from django.db.models import Prefetch, QuerySet
 
 from apps.cases.application.work import named_cases
-from apps.customers.application.work import named_customers
+from apps.customers.application.work import NamedCustomer, named_customers
 from apps.offers.application.content import BuiltVariant, built
 from apps.offers.application.dto import (
     OfferCard,
@@ -15,7 +15,7 @@ from apps.offers.application.dto import (
     VersionData,
     VersionShown,
 )
-from apps.offers.application.shown import profit_shown, version_shown
+from apps.offers.application.shown import profit_shown, sender_of, version_shown
 from apps.offers.application.writing import customer_changed, draft_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
@@ -54,6 +54,8 @@ def offer_card(user: StaffUser, offer_id: UUID, *, day: date) -> OfferCard:
     return OfferCard(
         row,
         version_card(user, offer_id, row.version_number, day=day),
+        accepted_variant_id=offer.accepted_variant_id,
+        rejected_because=offer.rejected_because,
         customer_changed=case is not None and customer_changed(offer, case.customer_id),
     )
 
@@ -64,13 +66,14 @@ def version_card(user: StaffUser, offer_id: UUID, number: int, *, day: date) -> 
     offer = get_visible(user, Offer.objects.all(), offer_id)
     in_order = Prefetch("lines", OfferLine.objects.order_by("position"))
     variants = OfferVariant.objects.order_by("position").prefetch_related(in_order)
-    versions = offer.versions.select_related("issuer")
+    versions = offer.versions.select_related("issuer", "sent_by")
     version = versions.prefetch_related(Prefetch("variants", variants)).filter(number=number)
     if (found := version.first()) is None:
         raise RecordDeniedError
     return version_shown(
         found,
         [BuiltVariant(one, tuple(one.lines.all())) for one in found.variants.all()],
+        customer=_customer(user, found.customer_id if found.sent_at else offer.customer_id),
         day=day,
         with_costs=has_permission(user, OFFERS_VIEW_COST),
     )
@@ -83,13 +86,18 @@ def preview(user: StaffUser, offer_id: UUID, content: VersionData, *, day: date)
     draft = draft_of(offer)
     variants = built(user, draft, content, line=BusinessLine(offer.line), day=day)
     shows_costs = has_permission(user, OFFERS_VIEW_COST)
-    return version_shown(draft, variants, day=day, with_costs=shows_costs)
+    customer = _customer(user, offer.customer_id)
+    return version_shown(draft, variants, customer=customer, day=day, with_costs=shows_costs)
+
+
+def _customer(user: StaffUser, customer_id: UUID | None) -> NamedCustomer | None:
+    return named_customers(user, {customer_id}).get(customer_id) if customer_id else None
 
 
 def _with_versions() -> QuerySet[Offer]:
     # A list does not show the long texts.
     without_texts = OfferVersion.objects.defer("intro", "terms")
-    newest_first = without_texts.select_related("issuer").order_by("-number")
+    newest_first = without_texts.select_related("issuer", "sent_by").order_by("-number")
     in_order = OfferVariant.objects.order_by("position")
     with_sums = newest_first.prefetch_related(Prefetch("variants", in_order))
     return Offer.objects.prefetch_related(Prefetch("versions", with_sums))
@@ -122,6 +130,7 @@ def _rows(user: StaffUser, offers: Sequence[Offer]) -> list[OfferRow]:
             customer=customers.get(one.customer_id) if one.customer_id else None,
             issuer_id=newest.issuer_id,
             issuer_name=newest.issuer.full_name,
+            sent_by_name=sender_of(newest),
             basis=Basis(newest.basis),
             net=the_only.net if the_only else None,
             gross=the_only.gross if the_only else None,

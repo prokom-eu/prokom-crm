@@ -26,6 +26,7 @@ from apps.offers.tests.builders import (
     lines_of,
     offer,
     saying,
+    sent,
     typed,
     without_costs,
     write,
@@ -37,6 +38,7 @@ from core.events.models import Event
 from core.permissions.application.access import AccessDeniedError
 from tests.company import as_, boss, seller
 from tests.goods import TODAY, pln, priced
+from tests.work import led_by
 
 pytestmark = pytest.mark.django_db
 PAID, SUPPLIER, NOTE = "123.45", "Hurtownia Tajna", "Nie mówić o rabacie"
@@ -247,3 +249,25 @@ def test_cost_sent_without_the_right_is_refused() -> None:
     for answer in answers:
         assert (answer.status_code, answer.json()["code"]) == (403, "access_denied")
         assert PAID not in answer.content.decode()
+
+
+def test_life_of_an_offer_shows_no_cost_either() -> None:
+    known = sent(line=typed(price="150.00", costs=COSTS))
+    case = led_by(boss())
+    address = f"/{known.pk}"
+
+    with time_machine.travel(NOW, tick=False):
+        panel = Panel(anna())
+        answers = [
+            panel.ask("post", f"{address}/reject", {"version": 3}),
+            panel.ask("post", f"{address}/versions", {"version": 4}),
+            # Only the owner of the company sends a full offer.
+            panel.ask("post", f"{address}/sent", {"version": 5}),
+            panel.ask("post", f"{address}/copy", {"case_id": str(case.pk)}),
+        ]
+        answers.append(panel.read(f"/{answers[-1].json()['id']}"))
+
+    assert [one.status_code for one in answers] == [200, 200, 403, 201, 200]
+    seen = "".join(one.content.decode() for one in answers)
+    for secret in (*SECRETS, "cost", "purchase", "supplier", "profit", "warnings"):
+        assert secret not in seen

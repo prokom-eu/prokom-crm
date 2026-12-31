@@ -2,14 +2,21 @@
 
 import pytest
 
-from apps.offers.application.commands import create_offer, edit_offer
+from apps.cases.application.queries import case_card
+from apps.offers.application.commands import (
+    accept_offer,
+    create_offer,
+    edit_offer,
+    reject_offer,
+)
 from apps.offers.application.errors import OfferChangedError
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer, OfferLine
-from apps.offers.tests.builders import offer, saying, typed
+from apps.offers.tests.builders import offer, saying, sent, typed
+from core.events.models import Event
 from tests.company import as_, boss
 from tests.parallel import at_the_same_moment
-from tests.work import new_case
+from tests.work import new_case, why_won
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -41,3 +48,21 @@ def test_of_two_people_who_save_one_draft_at_once_one_learns_that_it_changed() -
     known.refresh_from_db()
     assert known.version == 2
     assert OfferLine.objects.get().name == ("Rejestrator", "Kamera")[lost[0]]
+
+
+def test_customer_does_not_take_and_refuse_one_offer_at_once() -> None:
+    user, known, reason_id = boss(), sent(), why_won()
+
+    results = at_the_same_moment(
+        lambda: accept_offer(as_(user), offer_id=known.pk, version=3, reason_id=reason_id),
+        lambda: reject_offer(as_(user), offer_id=known.pk, version=3, why="Za drogo"),
+    )
+
+    assert [isinstance(one, OfferChangedError) for one in results].count(True) == 1
+    known.refresh_from_db()
+    is_taken = results[0] is None
+    assert known.state == ("ACCEPTED" if is_taken else "REJECTED")
+    assert known.rejected_because == ("" if is_taken else "Za drogo")
+    assert case_card(user, known.case_id).row.state == ("WON" if is_taken else "OPEN")
+    kinds = Event.objects.filter(type__in=["offer.accepted", "offer.rejected"])
+    assert kinds.count() == 1

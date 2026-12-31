@@ -7,8 +7,8 @@ from uuid import UUID
 
 import pytest
 
+from apps.offers.application.events import VERSION_SENT
 from apps.tasks.application.errors import NobodyToRemindError
-from apps.tasks.application.events import OFFER_SENT
 from apps.tasks.application.rules import CALL_AFTER_OFFER, who_acts_for
 from apps.tasks.domain.kinds import Origin
 from apps.tasks.models import Promise, Task
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.django_db
 
 
 def offer_sent(case_id: UUID | None) -> Event:
-    return happened(OFFER_SENT.name, case_id=case_id)
+    return happened(VERSION_SENT.name, case_id=case_id)
 
 
 def test_sent_offer_adds_one_call_after_two_business_days() -> None:

@@ -111,6 +111,38 @@ def counted(
     return BuiltVariant(variant, tuple(lines))
 
 
+def copied(
+    source: OfferVersion, version: OfferVersion, *, day: date, same_customer: bool
+) -> list[BuiltVariant]:
+    """The same variants for another version, counted again in its basis.
+
+    Another customer gets the goods without the texts and the notes, which may name the first one.
+    """
+    return [
+        counted(
+            version,
+            one.position,
+            name=one.name,
+            lines=[
+                _copy_of(line, keeps_note=same_customer)
+                for line in one.lines.order_by("position")
+                if same_customer or line.kind != LineKind.TEXT
+            ],
+            day=day,
+        )
+        for one in source.variants.order_by("position")
+    ]
+
+
+def _copy_of(line: OfferLine, *, keeps_note: bool) -> OfferLine:
+    own = {"id", "variant_id", "position"}
+    names = {field.attname for field in OfferLine._meta.concrete_fields} - own
+    copy = OfferLine(**{name: getattr(line, name) for name in names})
+    if not keeps_note:
+        copy.internal_note = ""
+    return copy
+
+
 def text_of(text: str, *, longest: int) -> str:
     cut = text.strip()
     if len(cut) > longest:
@@ -143,9 +175,14 @@ def _write_page(
 
 def _issuer(issuer_id: UUID, line: BusinessLine) -> StaffUser:
     issuer = StaffUser.objects.filter(pk=issuer_id).first()
-    if issuer is None or not has_permission(issuer, OFFERS_EDIT) or not has_line(issuer, line):
+    if issuer is None or not may_sign(issuer, line):
         raise OfferIssuerError
     return issuer
+
+
+def may_sign(person: StaffUser, line: BusinessLine) -> bool:
+    """The customer will call them, so they have to work with offers of this line."""
+    return has_permission(person, OFFERS_EDIT) and has_line(person, line)
 
 
 def _known_lines(version: OfferVersion, written: Iterable[LineData]) -> Mapping[UUID, OfferLine]:

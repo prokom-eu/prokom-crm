@@ -8,11 +8,12 @@ import time_machine
 
 from apps.offers.models import Offer
 from apps.offers.tests.api import Panel, content, line
-from apps.offers.tests.builders import card, offer
+from apps.offers.tests.builders import card, offer, sent, without_costs, written
 from core.auth.tests.builders import NOW
 from core.domain.ids import new_id
+from core.events.models import Event
 from tests.company import boss, customer, seller
-from tests.work import give_customer, led_by
+from tests.work import give_customer, led_by, why_won
 
 pytestmark = pytest.mark.django_db
 
@@ -147,6 +148,90 @@ def test_field_left_out_is_a_mistake_and_not_an_empty_one(missing: str) -> None:
     assert answer.json()["errors"].keys() == {f"content.{missing}"}
 
 
+def test_offer_goes_to_the_customer_and_wins_the_case() -> None:
+    known, panel = offer(), Panel(boss())
+    address = f"/{known.pk}"
+    written = {"version": 1, "content": content(boss().pk, line())}
+    panel.ask("put", address, written)
+
+    sending = [panel.ask("post", f"{address}/sent", {"version": 2}, key="k1") for _ in range(2)]
+    taken = panel.ask("post", f"{address}/accept", {"version": 3, "reason_id": str(why_won())})
+
+    assert [one.status_code for one in (*sending, taken)] == [200, 200, 200]
+    assert sending[0].json()["content"]["sent_at"] is not None
+    assert Event.objects.filter(type="offer.version.sent").count() == 1
+    assert taken.json()["row"]["state"] == "ACCEPTED"
+    chosen = taken.json()["content"]["variants"][0]["id"]
+    assert taken.json()["accepted_variant_id"] == chosen
+
+
+def test_sent_version_cannot_be_changed_through_the_api() -> None:
+    known, panel = sent(), Panel(boss())
+    address = f"/{known.pk}"
+    before = panel.read(f"{address}/versions/1").json()
+    written = content(boss().pk, line(unit_price="1.00"))
+
+    put = panel.ask("put", address, {"version": 3, "content": written})
+    counted = panel.ask("post", f"{address}/preview", written)
+
+    for refusal in (put, counted):
+        assert (refusal.status_code, refusal.json()["code"]) == (409, "offer_frozen")
+    for method in ("put", "patch", "delete", "post"):
+        assert panel.ask(method, f"{address}/versions/1", {}).status_code == 405
+    assert panel.read(f"{address}/versions/1").json() == before
+
+
+def test_refused_offer_gets_a_new_version_and_keeps_the_old_one() -> None:
+    known, panel = sent(), Panel(boss())
+    address = f"/{known.pk}"
+
+    refused = panel.ask("post", f"{address}/reject", {"version": 3, "why": "Za drogo"})
+    again = panel.ask("post", f"{address}/versions", {"version": 4})
+
+    assert (refused.json()["row"]["state"], again.json()["row"]["state"]) == ("REJECTED", "DRAFT")
+    assert (again.status_code, again.json()["rejected_because"]) == (200, "Za drogo")
+    assert again.json()["content"]["number"] == 2
+    assert panel.read(f"{address}/versions/1").json()["number"] == 1
+
+
+def test_offer_is_copied_to_another_case() -> None:
+    known, case = sent(), led_by(boss())
+
+    copy = Panel(boss()).ask("post", f"/{known.pk}/copy", {"case_id": str(case.pk)})
+
+    assert copy.status_code == 201
+    assert Offer.objects.get(pk=copy.json()["id"]).case_id == case.pk
+
+
+@pytest.mark.parametrize(
+    ("address", "body"),
+    [
+        ("sent", {}),
+        ("versions", {}),
+        ("reject", {}),
+        ("accept", {"reason_id": str(new_id())}),
+    ],
+)
+def test_every_older_screen_gets_what_is_saved_now(address: str, body: dict[str, Any]) -> None:
+    known, person = sent(), without_costs(seller())
+    panel = Panel(person)
+
+    late = panel.ask("post", f"/{known.pk}/{address}", {"version": 2, **body})
+
+    assert (late.status_code, late.json()["code"]) == (409, "offer_changed")
+    assert late.json()["current"] == panel.read(f"/{known.pk}").json()
+    assert "costs" not in late.content.decode()
+
+
+def test_accepted_offer_answers_with_a_reason_why_nothing_more_happens() -> None:
+    known, panel = sent(), Panel(boss())
+    panel.ask("post", f"/{known.pk}/accept", {"version": 3, "reason_id": str(why_won())})
+
+    late = panel.ask("post", f"/{known.pk}/reject", {"version": 4})
+
+    assert (late.status_code, late.json()["code"]) == (409, "offer_state")
+
+
 def test_offer_goes_to_the_new_customer_of_the_case_when_the_person_says_so() -> None:
     known, panel = offer(), Panel(boss())
     school = customer("Szkoła (przykład)")
@@ -182,3 +267,33 @@ def test_checked_cost_gets_the_date_of_today() -> None:
     )
 
     assert seen.json()["variants"][0]["lines"][0]["costs"]["since"] == "2027-01-14"
+
+
+def test_offer_for_another_customer_is_not_sent_and_says_what_to_do() -> None:
+    known, panel = written(), Panel(boss())
+    give_customer(known.case_id, customer("Szkoła (przykład)").pk)
+
+    refusal = panel.ask("post", f"/{known.pk}/sent", {"version": 2}, key="k1")
+
+    assert (refusal.status_code, refusal.json()["code"]) == (409, "offer_customer_changed")
+    assert "innego klienta" in refusal.json()["title"]
+
+
+def test_new_version_asked_for_twice_is_one() -> None:
+    known, panel = sent(), Panel(boss())
+
+    answers = [
+        panel.ask("post", f"/{known.pk}/versions", {"version": 3}, key="k1") for _ in range(2)
+    ]
+
+    assert [one.status_code for one in answers] == [200, 200]
+    assert [one.json()["content"]["number"] for one in answers] == [2, 2]
+
+
+def test_card_and_list_say_who_has_sent_the_offer() -> None:
+    known, panel = sent(), Panel(boss())
+
+    shown, row = panel.read(f"/{known.pk}").json(), panel.ask("post", "/search").json()["rows"][0]
+
+    names = {shown["content"]["sent_by_name"], shown["row"]["sent_by_name"], row["sent_by_name"]}
+    assert names == {boss().full_name}

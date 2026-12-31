@@ -61,6 +61,7 @@ def person(role: Role) -> StaffUser:
                 "search.use",
                 "modules.manage",
                 "settings.manage",
+                "offers.approve",
                 "offers.edit",
                 "offers.send",
                 "offers.view",

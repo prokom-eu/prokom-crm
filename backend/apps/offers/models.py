@@ -66,6 +66,14 @@ class Offer(models.Model):
     )
     # Counts the saves, so two people do not overwrite each other. Not `OfferVersion.number`.
     version = internal(models.PositiveIntegerField(default=1))
+    accepted_variant = internal(
+        models.ForeignKey(
+            "offers.OfferVariant", on_delete=models.PROTECT, null=True, related_name="+"
+        )
+    )
+    # What the customer said when they last refused. Confidential like every sentence about a
+    # person; the page for the customer (step 1.16) lists its fields and leaves this one out.
+    rejected_because = confidential(models.CharField(max_length=500, blank=True))
     created_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
     created_at = internal(models.DateTimeField())
 
@@ -105,6 +113,13 @@ class OfferVersion(models.Model):
     intro = confidential(models.TextField(blank=True))
     terms = confidential(models.TextField(blank=True))
     created_at = internal(models.DateTimeField())
+    # Whoever got it: the offer may later go to somebody else. Empty for a draft.
+    customer_id = internal(models.UUIDField(null=True))
+    # From then on nothing here changes, nor in the variants and lines; the database refuses it.
+    sent_at = internal(models.DateTimeField(null=True))
+    sent_by = internal(
+        models.ForeignKey(StaffUser, on_delete=models.PROTECT, null=True, related_name="+")
+    )
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [

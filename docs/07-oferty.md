@@ -151,12 +151,19 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 
 - Z „u szefa” do „wysłana” prowadzi także droga „bez szefa”: tylko z prawem `offers.send_unapproved` i z powodem.
 - Wersja wysłana jest zamrożona razem z sumami i plikiem PDF. Zmiana tworzy nową wersję w stanie „szkic”, a stara zostaje w historii.
+- Zamrożenia pilnuje także baza (wyzwalacze na wersji, wariantach i pozycjach). Po wysłaniu nie wolno zmienić żadnego pola wersji. To, co dzieje się później (stan, przyjęty wariant, słowa klienta przy odmowie), należy do oferty. Plik PDF z kroku 1.16 musi więc powstać przed oznaczeniem jako wysłana albo mieć osobną tabelę.
 - Oferta zawsze należy do sprawy: z niej bierze klienta i linię. W zamkniętej sprawie oferta nie powstanie. Szybka oferta przy ladzie ma sprawę bez klienta.
 - Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc ani bez znaku `/`, `.`, `_` albo `-` między nimi, bo numery mogłyby się powtórzyć.
 - Wszystko, co czyta klient, należy do wersji: pozycje, wystawca, sposób liczenia, ważność. Dzięki temu nowa wersja nie zmienia starej. Wystawcą jest na początku osoba, która założyła ofertę.
-- Ważność liczymy w dniach kalendarzowych, razem z ostatnim dniem: na start 14 dni (`offers.valid_days_full`), a dla szybkiej oferty 7 (`offers.valid_days_quick`). Telefony mają mieć 7 dni; do czasu decyzji (`16`, S101) wpisuje się to ręcznie. Po terminie oferta przechodzi w „wygasła” zadaniem okresowym.
-- Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Akceptacja z linku wchodzi w fali 2.
-- Zaakceptowana oferta oznacza sprawę jako wygraną i zapisuje zdarzenie `offer.accepted`. Zlecenie powstanie z niego w fali 3.
+- Ważność liczymy w dniach kalendarzowych, razem z ostatnim dniem: na start 14 dni (`offers.valid_days_full`), a dla szybkiej oferty 7 (`offers.valid_days_quick`). Telefony mają mieć 7 dni; do czasu decyzji (`16`, S101) wpisuje się to ręcznie. Po ostatnim dniu oferty nie da się już wysłać ani przyjąć, a czynność `offers.expire` oznacza ją jako wygasłą. Zadanie okresowe, które ją uruchomi, czeka na wzór z kroku 1.9 (`16`, S107).
+- Wysłać można ofertę z otwartej sprawy, w której każdy wariant ma choć jedną pozycję z ceną. Do czasu zatwierdzania (krok 1.15) pełną ofertę oznacza jako wysłaną tylko osoba z prawem `offers.approve`, a szybką każdy z prawem `offers.send`.
+- Gdy sprawa ma innego klienta niż oferta, wysłanie jest odmową (409, `offer_customer_changed`): najpierw ktoś zapisuje szkic dla nowego klienta. Tak samo „Klient bierze”: sprawy nie wygra się ofertą, którą dostał ktoś inny. Wyjątek: oferta wysłana bez klienta (lada), a kartę klienta ktoś założył później. Wysłana wersja pamięta klienta, który ją dostał, i kto ją wysłał.
+- Wystawca musi mieć prawo do ofert tej linii także w chwili wysłania.
+- Nową wersję zakłada się z oferty wysłanej, odrzuconej albo wygasłej. Bierze całą treść poprzedniej, z kosztami i ich datami, i dostaje nową ważność. Gdy dawny wystawca nie ma już prawa do tych ofert, wystawcą zostaje osoba, która zakłada wersję. Gdy sprawa ma już innego klienta, wersja jest dla niego i traci to samo, co kopia: wstęp, notatki i pozycje tekstowe.
+- Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Przy porównaniu wskazuje wariant. Akceptacja z linku wchodzi w fali 2.
+- Zaakceptowana oferta oznacza sprawę jako wygraną (z powodem z listy, jak przy każdym zamknięciu) i zapisuje zdarzenie `offer.accepted`. Jedno bez drugiego nie powstaje. Zlecenie powstanie z niego w fali 3.
+- Odrzucenie zapisuje jedno zdanie, co powiedział klient, i nie zamyka sprawy: można przygotować nową wersję.
+- Kopia trafia do innej sprawy, z własnym numerem. Zostają pozycje, warunki i koszty. Wstęp, notatki wewnętrzne i pozycje tekstowe się nie kopiują, bo mogą nazywać poprzedniego klienta, a sposób liczenia wybiera nowy klient.
 - Pole „tańsze wyjście”: jedno zdanie, gdy klientowi wystarczy naprawa albo rozbudowa. Widoczne na ofercie dla klienta, jeśli wystawca je włączy.
 
 ### Prawa
@@ -165,9 +172,11 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 |---|---|---|
 | `offers.view` | oferty swoich linii | handlowiec |
 | `offers.edit` | zakładanie i przygotowanie ofert w sprawach swoich linii | handlowiec |
+| `offers.send` | oznaczenie oferty jako wysłanej | handlowiec |
+| `offers.approve` | zatwierdzanie ofert; do kroku 1.15 wysłanie pełnej oferty | tylko właściciel systemu |
 | `offers.view_cost` | zakup, hurtownia, notatka wewnętrzna, ostrzeżenia, zysk, marża i narzut | handlowiec albo przełącznik „ceny zakupu” osoby |
 
-Czynności na ofertach robi tylko człowiek: każda ustala cenę albo mówi coś klientowi.
+Czynności na ofertach robi tylko człowiek, bo ustalają cenę albo mówią coś klientowi. Wyjątkiem jest oznaczenie wygasłej: mówi tylko to, co wynika z kalendarza.
 
 ### Pisanie oferty
 

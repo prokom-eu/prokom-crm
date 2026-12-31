@@ -2,6 +2,8 @@
 
 from enum import StrEnum
 
+from core.domain.errors import DomainError
+
 
 class OfferKind(StrEnum):
     """A full one goes through the owner of the company, a quick one is made at the counter."""
@@ -18,3 +20,27 @@ class OfferState(StrEnum):
     ACCEPTED = "ACCEPTED"
     REJECTED = "REJECTED"
     EXPIRED = "EXPIRED"
+
+
+_NEXT = {
+    OfferState.DRAFT: {OfferState.SENT},
+    OfferState.SENT: {
+        OfferState.ACCEPTED,
+        OfferState.REJECTED,
+        OfferState.EXPIRED,
+        # A new version, also after a refusal: the customer may still change their mind.
+        OfferState.DRAFT,
+    },
+    OfferState.REJECTED: {OfferState.DRAFT},
+    OfferState.EXPIRED: {OfferState.DRAFT},
+    OfferState.ACCEPTED: set(),
+}
+
+
+class OfferStateError(DomainError, code="offer_state"):
+    """From where the offer stands, this cannot happen."""
+
+
+def require_move(start: OfferState, end: OfferState) -> None:
+    if end not in _NEXT[start]:
+        raise OfferStateError(state=start)
