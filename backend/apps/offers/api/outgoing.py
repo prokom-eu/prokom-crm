@@ -163,6 +163,8 @@ class OfferPageSerializer(serializers.Serializer[Any]):
 class OfferSerializer(serializers.Serializer[Any]):
     row = OfferRowSerializer()
     content = OfferVersionSerializer()
+    # The case has another customer than the offer; somebody has to decide whose it is.
+    customer_changed = serializers.BooleanField()
 
 
 class OfferProblemSerializer(ProblemSerializer):

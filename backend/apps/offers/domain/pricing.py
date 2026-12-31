@@ -62,7 +62,7 @@ class LineWarning(StrEnum):
 class Purchase:
     """What one piece costs the company, net. For a service it is the cost from the price list."""
 
-    unit_net: Money
+    unit_net: Money = field(repr=False)
     # None for a cost that stays in force until somebody changes it, so it never gets old.
     known_since: date | None = None
 
@@ -129,13 +129,14 @@ class Profit:
     `sale_net` is the sale of those lines, so it is not the net sum of the offer.
     """
 
-    sale_net: Money
-    cost_net: Money
+    # Left out of `repr` as a whole: any two of these amounts give the cost away.
+    sale_net: Money = field(repr=False)
+    cost_net: Money = field(repr=False)
     # None when no line has a purchase price: unknown is not zero.
-    profit: Money | None
-    margin_percent: Decimal | None
-    markup_percent: Decimal | None
-    unknown_lines: int
+    profit: Money | None = field(repr=False)
+    margin_percent: Decimal | None = field(repr=False)
+    markup_percent: Decimal | None = field(repr=False)
+    unknown_lines: int = field(repr=False)
 
 
 def totals_of(lines: Sequence[Line], basis: Basis) -> Totals:

@@ -1,10 +1,13 @@
 """What people write in an offer, what is copied and what is counted (step 1.14)."""
 
 from dataclasses import replace
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.offers.application import errors
 from apps.offers.application.commands import edit_offer
@@ -20,6 +23,7 @@ from apps.offers.tests.builders import (
     copied,
     lines_of,
     offer,
+    offer_in,
     saying,
     typed,
     write,
@@ -28,8 +32,9 @@ from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 from core.domain.money import Money
 from core.events.models import Event
-from tests.company import as_, boss, seller
+from tests.company import as_, boss, customer, merged, seller
 from tests.goods import TODAY, Parameter, change, new_price, pln, priced, product, service
+from tests.work import closed, give_customer, led_by
 
 pytestmark = pytest.mark.django_db
 ZL = Decimal
@@ -241,6 +246,7 @@ def _content_that_is(name: str) -> VersionData:
         "discount": lambda: saying(typed(discount_percent=Decimal(101))),
         "variants": lambda: saying(variants=()),
         "issuer": lambda: saying(issuer_id=seller(BusinessLine.SHOPS).pk),
+        "too long valid": lambda: saying(valid_until=date(2028, 1, 15)),
         "long name": lambda: saying(typed("a" * 301)),
     }[name]()
 
@@ -257,6 +263,7 @@ def _content_that_is(name: str) -> VersionData:
         ("discount", InvalidDiscountError),
         ("variants", OfferVariantsError),
         ("issuer", errors.OfferIssuerError),
+        ("too long valid", errors.OfferValidTooLongError),
         ("long name", errors.OfferTextTooLongError),
     ],
 )
@@ -289,3 +296,88 @@ def test_only_a_draft_can_be_written_in() -> None:
         write(boss(), known, saying())
     with pytest.raises(errors.OfferFrozenError):
         preview(boss(), known.pk, saying(), day=TODAY)
+
+
+def test_offer_may_be_valid_for_a_year() -> None:
+    shown = write(boss(), offer(), saying(valid_until=date(2028, 1, 14)))
+
+    assert shown.row.valid_until == date(2028, 1, 14)
+
+
+def test_checked_cost_is_fresh_again_and_a_repeated_one_stays_old() -> None:
+    """The screen sends the costs back with every save, so the same amount says nothing."""
+    thing, known = product(), offer()
+    long_ago = TODAY - timedelta(days=90)
+    new_price(thing, "100.00", valid_from=long_ago)
+    line = again(lines_of(write(boss(), known, saying(copied(thing.pk))))[0])
+    same = CostsData(purchase_net=pln("100.00"))
+
+    repeated = write(boss(), known, saying(replace(line, costs=same)))
+    checked = write(boss(), known, saying(replace(line, costs=replace(same, is_checked=True))))
+
+    assert (costs(repeated).since, costs(repeated).warnings) == (
+        long_ago,
+        (LineWarning.OLD_PURCHASE_PRICE,),
+    )
+    assert (costs(checked).since, costs(checked).warnings) == (TODAY, ())
+
+
+def test_offer_of_a_closed_case_is_not_written_in() -> None:
+    known, over = offer(), closed(boss())
+    Offer.objects.filter(pk=known.pk).update(case_id=over.pk)
+
+    with pytest.raises(errors.OfferCaseClosedError):
+        write(boss(), known, saying(typed()))
+
+
+def test_new_customer_of_the_case_gets_the_offer_only_when_somebody_says_so() -> None:
+    hotel, school = customer("Hotel (przykład)"), customer("Szkoła (przykład)")
+    case = led_by(boss(), customer_id=hotel.pk)
+    known = offer_in(case.pk)
+    assert not card(boss(), known).customer_changed
+    give_customer(case.pk, school.pk)
+
+    kept = write(boss(), known, saying(typed()))
+    assert kept.row.customer is not None
+    assert (kept.row.customer.id, kept.customer_changed) == (hotel.pk, True)
+
+    edit_offer(
+        as_(boss()),
+        offer_id=known.pk,
+        version=2,
+        content=saying(typed()),
+        takes_customer_of_case=True,
+    )
+    taken = card(boss(), known)
+    assert taken.row.customer is not None
+    assert (taken.row.customer.id, taken.customer_changed) == (school.pk, False)
+    changes = Event.objects.filter(type="offer.version.changed").order_by("id")
+    assert [one.customer_id for one in changes] == [hotel.pk, school.pk]
+
+
+def test_merged_card_is_still_the_same_customer() -> None:
+    pair = merged()
+    known = offer_in(led_by(boss(), customer_id=pair.target_id).pk)
+
+    give_customer(known.case_id, pair.source_id)
+
+    assert not card(boss(), known).customer_changed
+
+
+@pytest.mark.parametrize("saves", [True, False])
+def test_ten_new_lines_ask_the_database_as_often_as_one(saves: bool) -> None:
+    things = [priced("100.00") for _ in range(10)]
+    works = [service(f"Usługa {place}") for place in range(10)]
+
+    def asked(count: int) -> int:
+        known = offer()
+        lines = [copied(one.pk) for one in things[:count]]
+        lines += [replace(copied(one.pk), kind=LineKind.SERVICE) for one in works[:count]]
+        with CaptureQueriesContext(connection) as queries:
+            if saves:
+                edit_offer(as_(boss()), offer_id=known.pk, version=1, content=saying(*lines))
+            else:
+                preview(boss(), known.pk, saying(*lines), day=TODAY)
+        return len(queries)
+
+    assert asked(1) == asked(10)

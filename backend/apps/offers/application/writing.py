@@ -3,10 +3,9 @@
 from datetime import date
 from uuid import UUID
 
-from apps.cases.application.queries import case_card
-from apps.cases.application.work import CaseForWork, case_for_work
+from apps.cases.application.work import CaseForWork, case_for_change
 from apps.customers.application.queries import customer_card
-from apps.customers.application.work import sees_customer
+from apps.customers.application.work import same_customer, sees_customer
 from apps.offers.application.content import BuiltVariant
 from apps.offers.application.errors import (
     OfferCaseClosedError,
@@ -40,8 +39,9 @@ def next_number(line: BusinessLine, today: date) -> str:
 
 
 def open_case(person: StaffUser, case_id: UUID) -> CaseForWork:
-    case = case_for_work(person, case_id)
-    if case_card(person, case_id).row.state != "OPEN":
+    """Locked, so nobody closes it or changes its customer until the end of the action."""
+    case = case_for_change(person, case_id)
+    if not case.is_open:
         raise OfferCaseClosedError
     return case
 
@@ -79,6 +79,16 @@ def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
 def save_change(offer: Offer) -> None:
     offer.version += 1
     offer.save()
+
+
+def customer_changed(offer: Offer, customer_of_case: UUID | None) -> bool:
+    """A merged card is still the same customer."""
+    kept = offer.customer_id
+    if kept == customer_of_case:
+        return False
+    if kept is None or customer_of_case is None:
+        return True
+    return not same_customer(kept, customer_of_case)
 
 
 def usual_basis(person: StaffUser, kind: OfferKind, customer_id: UUID | None) -> Basis:

@@ -36,6 +36,8 @@ class CostsWrittenSerializer(StrictSerializer):
     supplier = _text(LONGEST_SUPPLIER)
     valid_to = serializers.DateField(allow_null=True)
     note = _text(LONGEST_NOTE)
+    # Somebody has just asked about the price, also when it is still the same.
+    is_checked = serializers.BooleanField(required=False)
 
 
 class LineWrittenSerializer(StrictSerializer):
@@ -88,6 +90,8 @@ class ChangedOfferSerializer(StrictSerializer):
     # The version that the person had on the screen: `row.version`.
     version = serializers.IntegerField(min_value=1)
     content = ContentWrittenSerializer()
+    # The case has got another customer, and the person says that the offer is now for them.
+    takes_customer_of_case = serializers.BooleanField(required=False)
 
 
 class NewOfferSerializer(StrictSerializer):

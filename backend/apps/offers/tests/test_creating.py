@@ -6,6 +6,8 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.offers.application.commands import create_offer
 from apps.offers.application.dto import OfferFilters
@@ -130,6 +132,17 @@ def test_closed_case_gets_no_offer() -> None:
     assert not Offer.objects.exists()
 
 
+def test_case_waits_until_its_offer_is_there() -> None:
+    """So nobody closes it between the check and the saving."""
+    case = new_case()
+
+    with CaptureQueriesContext(connection) as asked:
+        offer_in(case.pk)
+
+    locks = [one["sql"] for one in asked if "FOR NO KEY UPDATE" in one["sql"]]
+    assert any("cases_case" in sql for sql in locks)
+
+
 def _pages(**filters: object) -> list[UUID]:
     found = offer_list(boss(), OfferFilters(**filters))  # type: ignore[arg-type]  # why: given by a test
     return [row.id for row in found.rows]
@@ -157,3 +170,14 @@ def test_list_asks_the_database_the_same_number_of_times_for_more_offers(
 
     with django_assert_max_num_queries(8):
         assert len(offer_list(boss(), OfferFilters()).rows) == 4
+
+
+def test_list_leaves_the_long_texts_in_the_database() -> None:
+    offer()
+
+    with CaptureQueriesContext(connection) as asked:
+        offer_list(boss(), OfferFilters())
+
+    versions = [one["sql"] for one in asked if 'FROM "offers_offerversion"' in one["sql"]]
+    assert versions
+    assert not any('"terms"' in sql or '"intro"' in sql for sql in versions)

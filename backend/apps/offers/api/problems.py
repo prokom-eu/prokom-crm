@@ -23,6 +23,7 @@ _PROBLEMS = {
         400, "Tej pozycji nie ma w ofercie. Wczytaj ją ponownie."
     ),
     errors.OfferTextTooLongError: ProblemType(400, "Ten tekst jest za długi. Skróć go."),
+    errors.OfferValidTooLongError: ProblemType(400, "Oferta może być ważna najwyżej rok."),
     InvalidDiscountError: ProblemType(400, "Rabat to procent od 0 do 100."),
     InvalidPriceError: ProblemType(400, "Cena nie może być ujemna."),
     InvalidQuantityError: ProblemType(400, "Ilość musi być większa od zera."),

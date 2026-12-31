@@ -152,7 +152,7 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 - Z „u szefa” do „wysłana” prowadzi także droga „bez szefa”: tylko z prawem `offers.send_unapproved` i z powodem.
 - Wersja wysłana jest zamrożona razem z sumami i plikiem PDF. Zmiana tworzy nową wersję w stanie „szkic”, a stara zostaje w historii.
 - Oferta zawsze należy do sprawy: z niej bierze klienta i linię. W zamkniętej sprawie oferta nie powstanie. Szybka oferta przy ladzie ma sprawę bez klienta.
-- Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc, bo numery mogłyby się powtórzyć.
+- Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc ani bez znaku `/`, `.`, `_` albo `-` między nimi, bo numery mogłyby się powtórzyć.
 - Wszystko, co czyta klient, należy do wersji: pozycje, wystawca, sposób liczenia, ważność. Dzięki temu nowa wersja nie zmienia starej. Wystawcą jest na początku osoba, która założyła ofertę.
 - Ważność liczymy w dniach kalendarzowych, razem z ostatnim dniem: na start 14 dni (`offers.valid_days_full`), a dla szybkiej oferty 7 (`offers.valid_days_quick`). Telefony mają mieć 7 dni; do czasu decyzji (`16`, S101) wpisuje się to ręcznie. Po terminie oferta przechodzi w „wygasła” zadaniem okresowym.
 - Akceptację w fali 1A zaznacza człowiek („Klient bierze”). Akceptacja z linku wchodzi w fali 2.
@@ -176,6 +176,9 @@ Czynności na ofertach robi tylko człowiek: każda ustala cenę albo mówi coś
 - Nowa pozycja z katalogu bierze nazwę, jednostkę, stawkę VAT, parametry, a usługa także opis i cenę z Cennika. To, co ktoś wpisał, ma pierwszeństwo. Od zapisu pozycja żyje sama: zmiana w katalogu jej nie rusza.
 - Koszt kopiuje się z katalogu zawsze, także gdy pozycję dodaje osoba bez prawa do kosztów: ona go nie widzi, a właściciel zna zysk. Nazwa hurtowni się nie kopiuje, wpisuje ją osoba z prawem. Zakup w innej walucie kopiuje się jako nieznany (`16`, S103).
 - Osoba bez `offers.view_cost` dostaje odpowiedź bez pól kosztu, ostrzeżeń i zysku (nie ma ich wcale, a nie są puste), także w podglądzie i przy konflikcie, a jej zapis zostawia je bez zmian. Podanie kosztu bez prawa jest odmową. Koszt nie zmienia też żadnego błędu: gdy zysk nie mieści się w bazie, jest nieznany, bo błąd pozwalałby odgadnąć zakup ilością.
+- Klient oferty nie zmienia się sam, gdy ktoś zmieni klienta sprawy. Karta mówi o tym (`customer_changed`), a zapis przenosi ofertę na klienta sprawy tylko wtedy, gdy osoba wyraźnie to zaznaczy (`takes_customer_of_case`). Zapisuje wtedy treść, którą ma na ekranie, więc widzi wstęp przed zmianą. Połączone karty to nadal ten sam klient.
+- Ważność to najwyżej rok od dnia zapisu.
+- Ekran odsyła koszt przy każdym zapisie, więc ta sama kwota nie odświeża daty zakupu. Odświeża ją zaznaczenie „sprawdzone dziś” (`is_checked`) albo inna kwota.
 - Cena zakupu jest stara po `offers.fresh_cost_days` dniach (na start 30).
 
 ### Układy

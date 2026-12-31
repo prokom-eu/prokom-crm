@@ -87,7 +87,7 @@ class OfferView(APIView):
         given = data_of(request, ChangedOfferSerializer)
         content = content_of(given["content"])
         try:
-            edit_offer(context_of(request), offer_id=pk, version=given["version"], content=content)
+            edit_offer(context_of(request), offer_id=pk, **{**given, "content": content})
         except OfferChangedError as error:
             # Whoever comes second sees at once what the first one has saved. It is the same card
             # as in `get`, so also without costs for those who may not see them.
