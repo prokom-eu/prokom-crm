@@ -68,6 +68,10 @@ export const texts = {
     toDo: "Co zrobić",
     until: "Do kiedy",
     who: "Kto",
+    check: "Rozpoznane ze szkicu, sprawdź.",
+    loses:
+      "Cały tekst zostanie w systemie, ale nie tutaj i nie na liście. Przepisz niżej to, co ważne.",
+    noCases: "Nie udało się wczytać linii, więc na razie nie da się założyć sprawy.",
   },
   actions: {
     change: {

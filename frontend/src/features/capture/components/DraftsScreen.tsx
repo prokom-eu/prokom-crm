@@ -14,7 +14,8 @@ import { fetchDrafts } from "../api";
 import { texts } from "../texts";
 import { DraftActions } from "./DraftActions";
 import { DraftCard } from "./DraftCard";
-import { Forgotten } from "./Forgotten";
+import { useDraftDialog } from "./DraftDialog";
+import { Forgotten, useForgotten } from "./Forgotten";
 import { ReminderHour } from "./ReminderHour";
 import { WaitingCards } from "./WaitingCards";
 
@@ -23,8 +24,10 @@ const { list } = texts;
 /** Lista „Do uzupełnienia”: moje szkice i to, co jeszcze nie wyszło z tego urządzenia. */
 export function DraftsScreen() {
   const drafts = useQuery({ queryKey: queryKeys.drafts, queryFn: () => fetchDrafts() });
-  if (isRefused(drafts.error)) return <MissingScreen />;
+  const forgotten = useForgotten();
   const rows = drafts.data?.drafts;
+  const { ask, dialog } = useDraftDialog([...(rows ?? []), ...(forgotten.data?.drafts ?? [])]);
+  if (isRefused(drafts.error)) return <MissingScreen />;
   return (
     <main className="flex min-w-0 flex-col gap-5 px-4 py-5 tablet:px-5">
       <ScreenHeading title={list.title} lead={list.lead} />
@@ -40,14 +43,15 @@ export function DraftsScreen() {
         <ul aria-label={list.title} className="grid items-start gap-4.5 desktop:grid-cols-2">
           {rows.map((draft) => (
             <DraftCard key={draft.id} draft={draft}>
-              <DraftActions draft={draft} />
+              <DraftActions draft={draft} ask={ask} />
             </DraftCard>
           ))}
         </ul>
       )}
       {drafts.data?.has_more && <p>{list.notAll}</p>}
-      <Forgotten />
+      <Forgotten forgotten={forgotten} ask={ask} />
       <ReminderHour />
+      {dialog}
     </main>
   );
 }
