@@ -1,5 +1,15 @@
 from django.urls import path
 
+from apps.offers.api.approval_views import (
+    ApprovalAskingView,
+    ApprovalWithdrawingView,
+    ApprovingAndSendingView,
+    ApprovingView,
+    DeputiesView,
+    DeputyDecisionsView,
+    DeputyEndingView,
+    ReturningView,
+)
 from apps.offers.api.change_views import (
     OfferAcceptingView,
     OfferCopyingView,
@@ -18,8 +28,16 @@ from apps.offers.api.views import (
 urlpatterns = [
     path("offers", OffersView.as_view()),
     path("offers/search", OfferSearchView.as_view()),
+    path("offers/deputies", DeputiesView.as_view()),
+    path("offers/deputies/<uuid:pk>/end", DeputyEndingView.as_view()),
+    path("offers/deputies/decisions", DeputyDecisionsView.as_view()),
     path("offers/<uuid:pk>", OfferView.as_view()),
     path("offers/<uuid:pk>/preview", OfferPreviewView.as_view()),
+    path("offers/<uuid:pk>/approval", ApprovalAskingView.as_view()),
+    path("offers/<uuid:pk>/approval/withdraw", ApprovalWithdrawingView.as_view()),
+    path("offers/<uuid:pk>/approval/approve", ApprovingView.as_view()),
+    path("offers/<uuid:pk>/approval/send", ApprovingAndSendingView.as_view()),
+    path("offers/<uuid:pk>/approval/return", ReturningView.as_view()),
     path("offers/<uuid:pk>/sent", OfferSendingView.as_view()),
     path("offers/<uuid:pk>/accept", OfferAcceptingView.as_view()),
     path("offers/<uuid:pk>/reject", OfferRejectingView.as_view()),

@@ -7,6 +7,7 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.offers.domain.approval import Change, Decision
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
@@ -26,12 +27,13 @@ def _percent(**options: Any) -> ExactField:
 class _LeavesOut(serializers.Serializer[Any]):
     """Does not even name the field that the person may not see."""
 
-    hidden = ""
+    hidden: tuple[str, ...] = ()
 
     def to_representation(self, instance: Any) -> dict[str, Any]:
         shown = super().to_representation(instance)
-        if shown[self.hidden] is None:
-            del shown[self.hidden]
+        for name in self.hidden:
+            if shown[name] is None:
+                del shown[name]
         return shown
 
 
@@ -62,7 +64,7 @@ class LineParameterSerializer(serializers.Serializer[Any]):
 
 
 class OfferLineSerializer(_LeavesOut):
-    hidden = "costs"
+    hidden = ("costs", "warnings")
 
     # Empty in a preview, for a line that is not saved yet.
     id = serializers.UUIDField(allow_null=True)
@@ -82,6 +84,8 @@ class OfferLineSerializer(_LeavesOut):
     unit_gross = amount(allow_null=True)
     value = amount(allow_null=True)
     costs = CostsSerializer(required=False)
+    # Without amounts, for a person without costs, while the owner of the company has the offer.
+    warnings = serializers.ListField(child=one_of(LineWarning), required=False)
 
 
 class RateSumSerializer(serializers.Serializer[Any]):
@@ -92,7 +96,7 @@ class RateSumSerializer(serializers.Serializer[Any]):
 
 
 class OfferVariantSerializer(_LeavesOut):
-    hidden = "profit"
+    hidden = ("profit",)
 
     # Empty in a preview.
     id = serializers.UUIDField(allow_null=True)
@@ -121,6 +125,7 @@ class OfferVersionSerializer(serializers.Serializer[Any]):
     blocks = serializers.ListField(child=one_of(Block))
     intro = serializers.CharField()
     terms = serializers.CharField()
+    cheaper_way = serializers.CharField()
     # Of a sent version, whoever got it.
     customer = OfferCustomerSerializer(allow_null=True)
     # Empty for a draft.
@@ -136,7 +141,7 @@ class OfferCaseSerializer(serializers.Serializer[Any]):
 
 
 class OfferRowSerializer(_LeavesOut):
-    hidden = "profit"
+    hidden = ("profit",)
 
     id = serializers.UUIDField()
     # Sent back with every change.
@@ -167,6 +172,35 @@ class OfferPageSerializer(serializers.Serializer[Any]):
     has_more = serializers.BooleanField()
 
 
+class ApprovalSerializer(serializers.Serializer[Any]):
+    asked_by_name = serializers.CharField()
+    asked_at = serializers.DateTimeField()
+    # Empty while the offer waits.
+    decision = one_of(Decision, allow_null=True)
+    decided_by_name = serializers.CharField(allow_null=True)
+    decided_at = serializers.DateTimeField(allow_null=True)
+    as_deputy = serializers.BooleanField()
+    note = serializers.CharField()
+    # A later change, after which the approval no longer counts.
+    undone_by_name = serializers.CharField(allow_null=True)
+    undone_at = serializers.DateTimeField(allow_null=True)
+    changed = serializers.ListField(child=one_of(Change))
+
+
+class DeputySerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    person_id = serializers.UUIDField()
+    person_name = serializers.CharField()
+    first_day = serializers.DateField()
+    last_day = serializers.DateField()
+    set_by_name = serializers.CharField()
+
+
+class DeputyDecisionSerializer(serializers.Serializer[Any]):
+    offer = OfferRowSerializer()
+    approval = ApprovalSerializer()
+
+
 class OfferSerializer(serializers.Serializer[Any]):
     row = OfferRowSerializer()
     content = OfferVersionSerializer()
@@ -175,6 +209,10 @@ class OfferSerializer(serializers.Serializer[Any]):
     rejected_because = serializers.CharField()
     # The case has another customer than the offer; somebody has to decide whose it is.
     customer_changed = serializers.BooleanField()
+    # The last question about the newest version; empty when nobody has asked yet.
+    approval = ApprovalSerializer(allow_null=True)
+    # May this person decide today?
+    may_approve = serializers.BooleanField()
 
 
 class OfferProblemSerializer(ProblemSerializer):

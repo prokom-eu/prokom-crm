@@ -39,6 +39,7 @@ HALF_WAY = "half way"
 LOGGED_IN = {role.value for role in Role}
 EVERYBODY = LOGGED_IN | {ANONYMOUS, HALF_WAY}
 KNOWN_PERSON = LOGGED_IN | {HALF_WAY}
+OWNER = {Role.OWNER.value}
 SELLERS = {Role.OWNER.value, Role.SALES.value}
 AT_THE_DESK = {Role.OWNER.value, Role.SALES.value, Role.SHOP.value}
 
@@ -120,6 +121,16 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/offers/<uuid:pk>"): SELLERS,
     ("PUT", "api/v1/offers/<uuid:pk>"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/preview"): SELLERS,
+    ("GET", "api/v1/offers/deputies"): OWNER,
+    ("POST", "api/v1/offers/deputies"): OWNER,
+    ("POST", "api/v1/offers/deputies/<uuid:pk>/end"): OWNER,
+    ("GET", "api/v1/offers/deputies/decisions"): OWNER,
+    ("POST", "api/v1/offers/<uuid:pk>/approval"): SELLERS,
+    ("POST", "api/v1/offers/<uuid:pk>/approval/withdraw"): SELLERS,
+    # A seller may be a deputy; without it the action refuses (`test_offer_leaving.py`).
+    ("POST", "api/v1/offers/<uuid:pk>/approval/approve"): SELLERS,
+    ("POST", "api/v1/offers/<uuid:pk>/approval/send"): SELLERS,
+    ("POST", "api/v1/offers/<uuid:pk>/approval/return"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/sent"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/accept"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/reject"): SELLERS,

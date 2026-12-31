@@ -24,6 +24,9 @@ class LineKind(StrEnum):
 class Block(StrEnum):
     """Parts of the page that can be turned off. The lines are always there."""
 
+    # Turned on only by a person: a repair or an extension would do instead.
+    CHEAPER_WAY = "CHEAPER_WAY"
+
     INTRO = "INTRO"
     SUMMARY = "SUMMARY"
     TERMS = "TERMS"
@@ -34,7 +37,7 @@ class Block(StrEnum):
 
 def every_block() -> list[str]:
     """What a new version starts with. A migration calls it, so it keeps its name and place."""
-    return [one.value for one in Block]
+    return [one.value for one in Block if one is not Block.CHEAPER_WAY]
 
 
 class OfferVariantsError(DomainError, code="offer_variants"):

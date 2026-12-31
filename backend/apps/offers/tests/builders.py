@@ -6,7 +6,13 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from apps.offers.application.commands import create_offer, edit_offer, mark_sent
+from apps.offers.application.commands import (
+    approve_offer,
+    ask_approval,
+    create_offer,
+    edit_offer,
+    mark_sent,
+)
 from apps.offers.application.content import counted
 from apps.offers.application.dto import (
     LineData,
@@ -132,6 +138,22 @@ def written() -> Offer:
     """A draft that may be sent, after its second save."""
     known = offer()
     write(boss(), known, saying(typed()))
+    known.refresh_from_db()
+    return known
+
+
+def waiting(owner: StaffUser | None = None, *lines: LineData, **fields: Any) -> Offer:
+    """With the owner of the company; the third save."""
+    known = offer(owner)
+    write(boss(), known, saying(*(lines or (typed(),)), **fields))
+    ask_approval(as_(owner or boss()), offer_id=known.pk, version=2)
+    known.refresh_from_db()
+    return known
+
+
+def approved(owner: StaffUser | None = None, *lines: LineData, **fields: Any) -> Offer:
+    known = waiting(owner, *lines, **fields)
+    approve_offer(as_(boss()), offer_id=known.pk, version=3)
     known.refresh_from_db()
     return known
 

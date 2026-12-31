@@ -5,6 +5,7 @@ from uuid import UUID
 
 from apps.cases.application.work import NamedCase
 from apps.customers.application.work import NamedCustomer
+from apps.offers.domain.approval import Change, Decision
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
@@ -70,6 +71,7 @@ class VersionData:
     blocks: frozenset[Block] = frozenset(Block)
     intro: str = field(default="", repr=False)
     terms: str = field(default="", repr=False)
+    cheaper_way: str = field(default="", repr=False)
     variants: tuple[VariantData, ...]
 
 
@@ -116,6 +118,8 @@ class LineShown:
     value: Decimal | None
     # None for a person who may not see costs.
     costs: CostsShown | None = field(repr=False)
+    # For a person without costs, and only once the owner of the company has the offer.
+    warnings: tuple[LineWarning, ...] | None = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +155,7 @@ class VersionShown:
     blocks: tuple[Block, ...]
     intro: str = field(repr=False)
     terms: str = field(repr=False)
+    cheaper_way: str = field(repr=False)
     # Of a sent version, whoever got it. None also when this person may not see them.
     customer: NamedCustomer | None
     # None for a draft.
@@ -192,6 +197,40 @@ class OfferPage:
     has_more: bool
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ApprovalShown:
+    """The last question about this version and the answer."""
+
+    asked_by_name: str = field(repr=False)
+    asked_at: datetime
+    # None while the offer waits.
+    decision: Decision | None
+    decided_by_name: str | None = field(repr=False)
+    decided_at: datetime | None
+    as_deputy: bool
+    note: str = field(repr=False)
+    # What somebody has changed after the approval, which is why it no longer counts.
+    undone_by_name: str | None = field(repr=False)
+    undone_at: datetime | None
+    changed: tuple[Change, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class DeputyShown:
+    id: UUID
+    person_id: UUID
+    person_name: str = field(repr=False)
+    first_day: date
+    last_day: date
+    set_by_name: str = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class DeputyDecision:
+    offer: OfferRow
+    approval: ApprovalShown
+
+
 @dataclass(frozen=True, slots=True)
 class OfferCard:
     row: OfferRow
@@ -201,3 +240,7 @@ class OfferCard:
     rejected_because: str = field(repr=False)
     # The case has another customer than the offer, so somebody has to decide whose it is.
     customer_changed: bool
+    # None when nobody has asked yet about the newest version.
+    approval: ApprovalShown | None
+    # May this person decide today?
+    may_approve: bool

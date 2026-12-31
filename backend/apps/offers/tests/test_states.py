@@ -5,9 +5,16 @@ import pytest
 from apps.offers.domain.states import OfferState, OfferStateError, require_move
 
 DRAFT, SENT = OfferState.DRAFT, OfferState.SENT
+WAITING, APPROVED = OfferState.WAITING, OfferState.APPROVED
 ACCEPTED, REJECTED, EXPIRED = OfferState.ACCEPTED, OfferState.REJECTED, OfferState.EXPIRED
 ALLOWED = {
+    (DRAFT, WAITING),
     (DRAFT, SENT),
+    (WAITING, DRAFT),
+    (WAITING, APPROVED),
+    (WAITING, SENT),
+    (APPROVED, DRAFT),
+    (APPROVED, SENT),
     (SENT, ACCEPTED),
     (SENT, REJECTED),
     (SENT, EXPIRED),

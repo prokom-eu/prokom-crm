@@ -1,9 +1,10 @@
 """Steps shared by the actions of this app."""
 
-from datetime import date
+from datetime import date, datetime
+from typing import TypedDict
 from uuid import UUID
 
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
 
 from apps.cases.application.commands import close_case
 from apps.cases.application.errors import InvalidOutcomeReasonError
@@ -11,19 +12,23 @@ from apps.cases.application.queries import case_card, reasons
 from apps.cases.application.work import CaseForWork, case_for_change
 from apps.customers.application.queries import customer_card
 from apps.customers.application.work import same_customer, sees_customer
-from apps.offers.application.content import BuiltVariant
+from apps.offers.application.content import BuiltVariant, may_sign
+from apps.offers.application.deputies import may_approve
 from apps.offers.application.errors import (
     OfferCaseClosedError,
     OfferChangedError,
+    OfferCustomerChangedError,
     OfferEmptyError,
     OfferFrozenError,
+    OfferIssuerError,
     OfferOutdatedError,
     OfferVariantMissingError,
+    OfferWaitingError,
 )
 from apps.offers.application.rules import NUMBER_PATTERN, valid_until
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
-from apps.offers.domain.states import OfferKind, OfferState, require_move
+from apps.offers.domain.states import OfferKind, OfferState, OfferStateError, require_move
 from apps.offers.models import Offer, OfferLine, OfferNumber, OfferVariant, OfferVersion
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
@@ -36,6 +41,17 @@ from core.settings.application.queries import current
 
 def ref(offer: Offer) -> ObjectRef:
     return ObjectRef("offer", offer.pk)
+
+
+class About(TypedDict):
+    subject: ObjectRef
+    customer_id: UUID | None
+    case_id: UUID
+
+
+def about(offer: Offer) -> About:
+    """What every event of an offer says about its place."""
+    return About(subject=ref(offer), customer_id=offer.customer_id, case_id=offer.case_id)
 
 
 def next_number(line: BusinessLine, today: date) -> str:
@@ -101,11 +117,19 @@ def newest_version(offer: Offer) -> OfferVersion:
     return offer.versions.select_related("issuer").order_by("-number")[0]
 
 
-def draft_of(offer: Offer) -> OfferVersion:
+def draft_of(offer: Offer, person: StaffUser, day: date) -> OfferVersion:
     """The only version that anybody may still write in."""
-    if offer.state != OfferState.DRAFT:
+    if offer.state == OfferState.WAITING and not may_approve(person, day):
+        raise OfferWaitingError
+    if offer.state not in {OfferState.DRAFT, OfferState.WAITING, OfferState.APPROVED}:
         raise OfferFrozenError
     return newest_version(offer)
+
+
+def saved_content(version: OfferVersion) -> list[BuiltVariant]:
+    in_order = Prefetch("lines", OfferLine.objects.order_by("position"))
+    variants = version.variants.order_by("position").prefetch_related(in_order)
+    return [BuiltVariant(one, tuple(one.lines.all())) for one in variants]
 
 
 def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
@@ -116,6 +140,12 @@ def save_content(version: OfferVersion, variants: list[BuiltVariant]) -> None:
     version.variants.all().delete()
     OfferVariant.objects.bulk_create([one.variant for one in variants])
     OfferLine.objects.bulk_create([line for one in variants for line in one.lines])
+
+
+def require_sent_once(offer: Offer) -> None:
+    """A draft, also one with the owner, is changed and not replaced by a new version."""
+    if offer.state in {OfferState.DRAFT, OfferState.WAITING, OfferState.APPROVED}:
+        raise OfferStateError(state=offer.state)
 
 
 def move(offer: Offer, state: OfferState) -> None:
@@ -133,6 +163,16 @@ def require_something_to_pay_for(version: OfferVersion) -> None:
     priced = OfferLine.objects.filter(variant=OuterRef("pk")).exclude(kind=LineKind.TEXT)
     if version.variants.filter(~Exists(priced)).exists():
         raise OfferEmptyError
+
+
+def require_complete(person: StaffUser, offer: Offer, version: OfferVersion, now: datetime) -> None:
+    """The same before asking for an approval and before sending: nobody approves in vain."""
+    if customer_changed(offer, open_case(person, offer.case_id).customer_id):
+        raise OfferCustomerChangedError
+    if not may_sign(version.issuer, BusinessLine(offer.line)):
+        raise OfferIssuerError
+    require_in_force(version, company_day(now))
+    require_something_to_pay_for(version)
 
 
 def chosen_variant(version: OfferVersion, variant_id: UUID | None) -> OfferVariant:

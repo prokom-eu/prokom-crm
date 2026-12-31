@@ -22,7 +22,7 @@ PERMISSIONS = (
     Permission(OFFERS_VIEW, "Oferty", {Role.SALES}),
     Permission(OFFERS_EDIT, "Przygotowanie ofert", {Role.SALES}),
     Permission(OFFERS_SEND, "Wysłanie oferty", {Role.SALES}),
-    # Only the owner of the company; step 1.15 adds a deputy.
+    # Only the owner of the company; a deputy gets it for some days (`deputies.py`).
     Permission(OFFERS_APPROVE, "Zatwierdzanie ofert", set()),
     # The same switch as for costs in the catalog, so one person has one switch.
     Permission(OFFERS_VIEW_COST, "Ceny zakupu", {Role.SALES}, switch=SwitchKind.PURCHASE_PRICES),

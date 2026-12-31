@@ -13,6 +13,34 @@ class OfferFrozenError(DomainError, code="offer_frozen"):
     """The customer has this version, so a change needs a new one."""
 
 
+class OfferWaitingError(DomainError, code="offer_waiting"):
+    """The owner of the company reads it now, so the team does not write in it."""
+
+
+class OfferNotApprovedError(DomainError, code="offer_not_approved"):
+    """Carries `way`: how somebody wanted to give it to the customer."""
+
+
+class OfferNeedsNoApprovalError(DomainError, code="offer_needs_no_approval"):
+    """A quick offer goes out at once."""
+
+
+class OfferNoteMissingError(DomainError, code="offer_note_missing"):
+    """Nobody can correct an offer without knowing what is wrong."""
+
+
+class DeputyError(DomainError, code="offer_deputy"):
+    """This person does not prepare offers, or already approves them."""
+
+
+class DeputyDaysError(DomainError, code="offer_deputy_days"):
+    """The last day has already passed or is too far away."""
+
+
+class DeputyMissingError(DomainError, code="offer_deputy_missing"):
+    """Somebody has already ended it, or it was never there."""
+
+
 class OfferTextTooLongError(DomainError, code="offer_text_too_long"):
     pass
 
