@@ -29,6 +29,7 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 - Ochronę CSRF ma każde żądanie zapisujące, także logowanie. Token daje `GET /api/v1/auth/session`.
 - Adres klienta pochodzi z nagłówka `X-Real-IP`, który ustawia nasz Nginx (`CLIENT_ADDRESS_HEADER`).
 - `make seed` zakłada konta ćwiczebne, po jednym na rolę. Hasło jest jawne, więc polecenie odmawia pracy poza trybem deweloperskim i przy bazie na innym komputerze.
+- `make seed` zakłada też zmyślony dzień pracy (`seed_day` w `apps/today`): klientów, sprawy na wszystkich etapach, zadania, obietnice, komentarze i szkice. Robi to czynnościami klocków jako szef i handlowiec, więc każdy rekord ma wpis w dzienniku. Terminy liczy od chwili uruchomienia. Drugie uruchomienie niczego nie dodaje ani nie odświeża: dzień starzeje się razem z bazą. Handlowiec ma włączone Biznes, Instalacje i Sklepy, a Software widzi tylko szef.
 - Konta zakłada właściciel systemu. Nie ma rejestracji.
 - Konta klientów (`PortalAccount`) to osobny model, osobna sesja i osobny kod logowania w klocku `portal`. Rdzeń ich nie obsługuje.
 - Lista przy odejściu pracownika: wyłączenie konta przenosi jego otwarte sprawy i zadania na wskazaną osobę i zostawia zdarzenie.
@@ -145,7 +146,7 @@ Klucz idempotencji:
 
 Czynność z kluczem zwraca tylko identyfikator rekordu (`UUID`) albo nic. Ekran czyta resztę zapytaniem, z obecnymi prawami osoby. Gdyby klucz oddawał zapisany obiekt, powtórzenie pokazałoby cenę zakupu komuś, kto stracił do niej prawo.
 
-Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zapisuje do dziennika sam) i `tests/architecture/action_rules.py` (każda publiczna funkcja w `application/commands.py` jest czynnością, czynności nie ma nigdzie indziej, API nie sięga do modeli, czynność nie buduje sobie kontekstu).
+Reguł pilnują: kontrakt importów `changes-go-through-actions` (klocek nie zapisuje do dziennika sam) i `tests/architecture/action_rules.py` (każda publiczna funkcja w `application/commands.py` jest czynnością, czynności nie ma nigdzie indziej, API nie sięga do modeli, czynność nie buduje sobie kontekstu). Jedyny wyjątek od kontekstu to `apps/today/practice/filling.py`, czyli dane z `make seed`: tylko `for_person`, a pakiet `practice` wolno zaimportować wyłącznie komendzie `seed_day` i testom. Poza lokalną bazą odmawia i komenda, i sama funkcja (`16`, S95).
 
 Rejestr czynności (`core.actions.registry`) zna nazwę, prawo, zdarzenia i opis każdej czynności. Korzystają z niego:
 
