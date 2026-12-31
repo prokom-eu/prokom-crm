@@ -1,6 +1,8 @@
 from decimal import Decimal
 from uuid import UUID
 
+import structlog
+
 from apps.ai_gateway.application.budget import require_within_limit
 from apps.ai_gateway.application.errors import AiAlreadyAskedError, AiOffError
 from apps.ai_gateway.application.events import CALL_FINISHED, CALL_STARTED
@@ -9,10 +11,12 @@ from apps.ai_gateway.models import AiCall, CallState
 from apps.ai_gateway.permissions import AI_USE, MODULE
 from core.actions.application.command import command
 from core.actions.application.context import Context
-from core.actions.application.idempotency import MissingKeyError
+from core.actions.application.idempotency import MAX_KEY_LENGTH, MissingKeyError
 from core.domain.ids import ObjectRef
 from core.modules.application.queries import is_on
 from core.permissions.application.records import RecordDeniedError
+
+logger = structlog.get_logger(__name__)
 
 
 @command(
@@ -30,11 +34,12 @@ def begin_call(
 ) -> UUID:
     """Ends before the model is asked, so the cost stays written down whatever happens later."""
     person, now = ctx.require_person(), ctx.clock.now()
-    if not is_on(MODULE.code, person):
-        raise AiOffError
-    if not ctx.idempotency_key:
+    if not 0 < len(ctx.idempotency_key) <= MAX_KEY_LENGTH:
         raise MissingKeyError
     require_within_limit(now, worst_cost)
+    # why: after the limit, because it may wait, and AI may be off by then.
+    if not is_on(MODULE.code, person):
+        raise AiOffError
     if AiCall.objects.filter(asked_by=person, key=ctx.idempotency_key).exists():
         raise AiAlreadyAskedError
     call = AiCall.objects.create(
@@ -67,6 +72,9 @@ def finish_call(ctx: Context, *, call_id: UUID, usage: Usage | None) -> None:
     ctx.require_object(call)
     call.state = CallState.ANSWERED if usage else CallState.FAILED
     if usage:
+        if usage.cost_usd > call.cost_usd:
+            # The limit leaks: the adapter promises less than it spends.
+            logger.error("ai_cost_over_reservation", model=call.model, call_id=str(call.pk))
         call.tokens_in, call.tokens_out = usage.tokens_in, usage.tokens_out
         call.cost_usd = usage.cost_usd
     call.finished_at = ctx.clock.now()

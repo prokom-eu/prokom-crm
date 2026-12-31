@@ -101,7 +101,7 @@ FILE_UPLOAD_HANDLERS = [
 
 # Adapter of the port `apps.ai_gateway.application.ports.AiModel`. Empty: AI is off, and nothing
 # leaves the company (docs/10 §3).
-AI_MODEL_ADAPTER = ""
+AI_MODEL_ADAPTER = env("AI_MODEL_ADAPTER", default="")
 
 # Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
 # Only for somebody who has not logged in yet. How long a logged-in person may do nothing says

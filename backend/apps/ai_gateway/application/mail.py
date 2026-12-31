@@ -1,18 +1,17 @@
 """From a mail to a proposal of a case (docs/10 §5). Not a feature of the product yet: no screen."""
 
-from collections.abc import Mapping
 from uuid import UUID
 
-from apps.ai_gateway.application.errors import AiAnswerError
 from apps.ai_gateway.application.gateway import Answered, ForeignText, Form, Question, ask
 from apps.ai_gateway.application.new_case import NEW_CASE
-from apps.ai_gateway.domain.mail_form import FIELDS, InvalidFormError, MailForm, read_mail_form
+from apps.ai_gateway.domain.mail_form import FIELDS, MailForm, read_mail_form
 from apps.customers.application.dto import CustomerFilters
 from apps.customers.application.queries import customer_card, customer_list
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.domain.ids import ObjectRef
 from core.permissions.application.access import AccessDeniedError
+from core.proposals.application.access import require_may_propose
 from core.proposals.application.commands import make_proposal
 
 AUTHOR = "ai_gateway.mail_reader"
@@ -26,13 +25,17 @@ _INSTRUCTION = (
 
 def read_mail(ctx: Context, mail: ForeignText) -> Answered[MailForm]:
     question = Question(
-        purpose="mail.read", instruction=_INSTRUCTION, form=Form(FIELDS, _read), texts=(mail,)
+        purpose="mail.read",
+        instruction=_INSTRUCTION,
+        form=Form(FIELDS, read_mail_form),
+        texts=(mail,),
     )
     return ask(ctx, question)
 
 
 def propose_case_from_mail(ctx: Context, mail: ForeignText) -> UUID:
     """Returns the proposal. The code chooses the action, the model only fills in the form."""
+    require_may_propose(ctx, NEW_CASE.action)
     read = read_mail(ctx, mail)
     return make_proposal(
         ctx,
@@ -41,13 +44,6 @@ def propose_case_from_mail(ctx: Context, mail: ForeignText) -> UUID:
         author=AUTHOR,
         basis=ObjectRef("ai_call", read.call_id),
     )
-
-
-def _read(content: Mapping[str, object]) -> MailForm:
-    try:
-        return read_mail_form(content)
-    except InvalidFormError:
-        raise AiAnswerError from None
 
 
 def _case_from(user: StaffUser, form: MailForm) -> dict[str, str]:

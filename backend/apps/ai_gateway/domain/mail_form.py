@@ -1,6 +1,7 @@
 """What a model may say about a mail. Its answer is as foreign as the mail itself (docs/10 §4)."""
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
@@ -20,7 +21,9 @@ FIELDS: Mapping[str, str] = {
 }
 _LONGEST_NEED, _LONGEST_NAME = 1000, 200
 _NIP = re.compile(r"\d{10}", re.ASCII)
-_LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+# A scheme, `www.`, or a bare domain with a path.
+_LINK = re.compile(r"(?:\w+://|www\.)\S+|\b(?:[\w-]+\.)+[a-z]{2,}/\S*", re.IGNORECASE)
+_SPACED_OUT = re.compile(r"\s*(?:@|[(\[{]\s*(?:at|małpa)\s*[)\]}])\s*", re.IGNORECASE)
 _NO_ADDRESS = "[adres]"
 
 
@@ -57,15 +60,26 @@ def read_mail_form(content: Mapping[str, object]) -> MailForm:
 
 
 def _text(said: str, *, longest: int, is_needed: bool = False) -> str:
-    """One line without e-mails and links, so a hidden order cannot smuggle in a recipient."""
-    text = " ".join(_LINK.sub(_NO_ADDRESS, EMAIL.sub(_NO_ADDRESS, said)).split())
+    """One line without e-mails and links, so a hidden order does not lead a person anywhere.
+
+    An aid and not a wall: an address can be written in many ways. The wall is that a proposal has
+    no field for a recipient.
+    """
+    usual = _SPACED_OUT.sub("@", _visible(unicodedata.normalize("NFKC", said)))
+    text = " ".join(_LINK.sub(_NO_ADDRESS, EMAIL.sub(_NO_ADDRESS, usual)).split())
     if len(text) > longest or (is_needed and not text):
         raise InvalidFormError
     return text
 
 
+def _visible(text: str) -> str:
+    """Without signs that nobody sees: a zero byte breaks the database, others turn text around."""
+    return "".join(
+        sign for sign in text if sign.isspace() or not unicodedata.category(sign).startswith("C")
+    )
+
+
 def _nip(said: str) -> str:
+    """A wrong number is as good as none: the customer may have mistyped it in the mail."""
     digits = re.sub(r"[\s-]", "", said).upper().removeprefix("PL")
-    if digits and not _NIP.fullmatch(digits):
-        raise InvalidFormError
-    return digits
+    return digits if _NIP.fullmatch(digits) else ""

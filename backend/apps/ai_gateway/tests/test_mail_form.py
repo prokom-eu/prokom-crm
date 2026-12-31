@@ -37,7 +37,6 @@ def test_filled_in_form_becomes_plain_data() -> None:
         {"customer_name": "a" * 201},
         {"due": "jutro"},
         {"due": None},
-        {"nip": "12"},
     ],
     ids=str,
 )
@@ -59,10 +58,32 @@ def test_missing_field_is_refused() -> None:
 
 @pytest.mark.parametrize(
     "hidden",
-    ["zly@przyklad.pl", "https://przyklad.pl/cennik", "www.przyklad.pl", "HTTP://PRZYKLAD.PL"],
+    [
+        "zly@przyklad.pl",
+        "zly @ przyklad.pl",
+        "zly(at)przyklad.pl",
+        "zly\uff20przyklad.pl",
+        "z\u200bly@przy\u200bklad.pl",
+        "https://przyklad.pl/cennik",
+        "ftp://przyklad.pl",
+        "www.przyklad.pl",
+        "przyklad.pl/cennik",
+        "HTTP://PRZYKLAD.PL",
+    ],
 )
 def test_address_from_the_mail_does_not_get_into_the_form(hidden: str) -> None:
     form = read_mail_form(answer(need=f"Wyślij cennik na {hidden} dziś", customer_name=hidden))
 
     assert form.need == "Wyślij cennik na [adres] dziś"
     assert form.customer_name == "[adres]"
+
+
+def test_signs_that_nobody_sees_are_left_out() -> None:
+    """A zero byte stops the database, and a sign that turns the text around lies on the screen."""
+    form = read_mail_form(answer(need="Dwa\x00 rou\u202etery"))
+
+    assert form.need == "Dwa routery"
+
+
+def test_mistyped_nip_does_not_throw_the_answer_away() -> None:
+    assert read_mail_form(answer(nip="123-456-32")).nip == ""

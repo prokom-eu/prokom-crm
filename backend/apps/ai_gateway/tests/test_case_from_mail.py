@@ -7,15 +7,18 @@ import pytest
 from apps.ai_gateway.application.errors import AiAnswerError, AiMayNotSeeError, AiOffError
 from apps.ai_gateway.application.mail import propose_case_from_mail
 from apps.ai_gateway.models import AiCall
+from apps.cases.application.errors import ProcessMissingError
 from apps.cases.application.queries import case_card
 from core.auth.models import StaffUser
 from core.dataclass.classes import DataClass
 from core.domain.lines import BusinessLine
 from core.events.domain.actor import ActorKind
 from core.events.models import Event
+from core.modules.tests.builders import turn
 from core.permissions.registry import registry as permissions
 from core.permissions.roles import Role
 from core.proposals.application.commands import accept_proposal, reject_proposal
+from core.proposals.application.errors import ProposalModuleOffError
 from core.proposals.models import Proposal
 from core.proposals.registry import InvalidProposalError
 from tests.ai import TEXT, FakeAi, answer, mail
@@ -50,7 +53,7 @@ def test_mail_becomes_a_proposal_and_nothing_else(fake_ai: type[FakeAi]) -> None
     }
     assert proposal.preview == (
         "Powstanie sprawa do wzięcia: sprzedaż, linia BIZNES, bez karty klienta, "
-        "„Cztery kamery do pensjonatu”."
+        f"„Cztery kamery do pensjonatu”.\nOpis: {proposal.content['description']}"
     )
 
 
@@ -182,3 +185,30 @@ def test_person_without_customers_still_gets_a_proposal(
     customer("Hotel Zmyślony", nip=NIP)
 
     assert proposed(anna).content["customer_id"] == ""
+
+
+def test_order_at_the_end_of_a_long_mail_shows_in_the_preview(fake_ai: type[FakeAi]) -> None:
+    """The title is cut, so a person reading only it would accept the rest without seeing it."""
+    fake_ai.answers = {TEXT: answer(need="Kamery " * 40 + "i zwrot zaliczki na inne konto")}
+
+    assert "zwrot zaliczki na inne konto" in proposed().preview
+
+
+def test_kind_without_stages_has_to_be_corrected_first(fake_ai: type[FakeAi]) -> None:
+    fake_ai.answers = {TEXT: answer(kind="REQUEST")}
+    proposal = proposed()
+
+    assert proposal.preview.startswith("Najpierw popraw rodzaj")
+    with pytest.raises(ProcessMissingError):
+        accept_proposal(as_(boss()), proposal_id=proposal.pk, corrections={})
+    assert accept_proposal(as_(boss()), proposal_id=proposal.pk, corrections={"kind": "SALE"})
+
+
+def test_module_of_cases_turned_off_stops_the_mail_before_it_leaves(fake_ai: type[FakeAi]) -> None:
+    turn("cases", on=False)
+
+    with pytest.raises(ProposalModuleOffError):
+        propose_case_from_mail(as_(boss()), mail())
+
+    assert fake_ai.sent == []
+    assert not AiCall.objects.exists()

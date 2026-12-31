@@ -7,21 +7,31 @@ from dataclasses import dataclass, field
 from typing import cast
 from uuid import UUID
 
+import structlog
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
 from django.db.models import Model
 
 from apps.ai_gateway.application.commands import begin_call, finish_call
-from apps.ai_gateway.application.errors import AiMayNotSeeError, AiOffError, AiTextTooLongError
-from apps.ai_gateway.application.ports import AiModel, AiUnavailableError, Prompt
+from apps.ai_gateway.application.errors import (
+    AiAnswerError,
+    AiMayNotSeeError,
+    AiOffError,
+    AiTextTooLongError,
+)
+from apps.ai_gateway.application.ports import AiModel, AiUnavailableError, Prompt, Reply
 from apps.ai_gateway.permissions import MODULE
 from config import container
 from core.actions.application.context import Context
 from core.dataclass.ai import fields_for_ai
 from core.dataclass.classes import DataClass
+from core.domain.errors import DomainError
 from core.modules.application.queries import is_on
 
 # why: confidential data waits for the contract with a provider and Krystian's decision (docs/16,
 # S115). Until then a real mail, a purchase price or a note cannot leave, whoever asks.
+logger = structlog.get_logger(__name__)
+
 MAY_LEAVE = frozenset({DataClass.PUBLIC, DataClass.INTERNAL})
 LONGEST_TEXT = 20_000
 _ORIGIN = re.compile(r"[a-z_]+:[A-Za-z0-9_-]{1,80}")
@@ -88,15 +98,18 @@ def ask[T](ctx: Context, question: Question[T]) -> Answered[T]:
     if model is None:
         raise AiOffError
     prompt = _prompt(ctx, question)
-    call_id = begin_call(
-        ctx,
-        purpose=question.purpose,
-        sources=_sources(question),
-        model=model.name,
-        worst_cost=model.worst_cost(prompt),
-    )
+    worst_cost = _from_adapter(model, lambda: model.worst_cost(prompt))
+    # why: `durable` refuses an outer transaction, e.g. of a reaction to an event.
+    with transaction.atomic(durable=True):
+        call_id = begin_call(
+            ctx,
+            purpose=question.purpose,
+            sources=_sources(question),
+            model=model.name,
+            worst_cost=worst_cost,
+        )
     try:
-        reply = model.answer(prompt)
+        reply = _from_adapter(model, lambda: model.answer(prompt))
     except AiUnavailableError:
         finish_call(ctx, call_id=call_id, usage=None)
         raise
@@ -104,7 +117,23 @@ def ask[T](ctx: Context, question: Question[T]) -> Answered[T]:
     if not is_on(MODULE.code, ctx.user):
         # why: somebody has stopped AI while the model was thinking.
         raise AiOffError
-    return Answered(call_id, question.form.read(reply.content))
+    return Answered(call_id, _read(question.form, reply))
+
+
+def _from_adapter[T](model: AiModel, work: Callable[[], T]) -> T:
+    try:
+        return work()
+    except Exception as error:  # noqa: BLE001 why: a library may quote the question in any error
+        logger.warning("ai_model_failed", model=model.name, error=type(error).__name__)
+        raise AiUnavailableError from None
+
+
+def _read[T](form: Form[T], reply: Reply) -> T:
+    try:
+        return form.read(reply.content)
+    except DomainError, ArithmeticError, LookupError, TypeError, ValueError:
+        # why: the text of such an error repeats the answer, and the answer may repeat the mail.
+        raise AiAnswerError from None
 
 
 def _prompt[T](ctx: Context, question: Question[T]) -> Prompt:

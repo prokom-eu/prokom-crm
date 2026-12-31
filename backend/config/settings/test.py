@@ -22,6 +22,8 @@ PASSWORD_HASHERS = ["tests.fakes.QuickArgon2PasswordHasher"]
 # why: tests never ask real services.
 BREACH_CHECK_ADAPTER = "tests.fakes.FakeBreachedPasswords"
 FILE_STORAGE_ADAPTER = "tests.fakes.MemoryStorage"
+# why: the whole system has to work without AI; tests of the gateway turn it on themselves.
+AI_MODEL_ADAPTER = ""
 
 # why: tasks run inside the test process, so tests need no broker and see the result at once.
 CELERY_BROKER_URL = "memory://"

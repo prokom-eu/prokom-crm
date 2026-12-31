@@ -2,10 +2,14 @@
 
 import io
 import logging
+import traceback
+from collections.abc import Iterator, MutableMapping
 from decimal import Decimal
+from types import ModuleType
 
 import pytest
 import structlog
+from django.db import transaction
 from pytest_django.fixtures import Settings
 
 from apps.ai_gateway.application.commands import begin_call, finish_call
@@ -16,7 +20,7 @@ from apps.ai_gateway.application.errors import (
     AiOffError,
 )
 from apps.ai_gateway.application.mail import propose_case_from_mail
-from apps.ai_gateway.application.ports import AiUnavailableError, Usage
+from apps.ai_gateway.application.ports import AiUnavailableError, Prompt, Reply, Usage
 from apps.ai_gateway.models import AiCall
 from core.dataclass.classes import DataClass
 from core.modules.application.commands import switch_module
@@ -31,6 +35,12 @@ from tests.parallel import at_the_same_moment
 @pytest.fixture
 def fake_ai(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> type[FakeAi]:
     return turn_ai_on(monkeypatch, settings)
+
+
+@pytest.fixture
+def capture_logs() -> Iterator[list[MutableMapping[str, object]]]:
+    with structlog.testing.capture_logs() as logs:
+        yield logs
 
 
 @pytest.mark.django_db(transaction=True)
@@ -120,3 +130,54 @@ def test_text_of_a_mail_does_not_reach_the_logs(
     assert logged.count("Traceback") >= len(tried)
     assert "Tajn" not in logged
     assert "kamer" not in logged.lower().replace("mail_reader", "")
+
+
+@pytest.mark.django_db
+def test_error_of_a_library_that_quotes_the_question_does_not_reach_the_logs(
+    fake_ai: type[FakeAi], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = " ".join(["Hotel", "Zmyślony"])
+
+    def crash(_self: FakeAi, prompt: Prompt) -> Reply:
+        raise ValueError(prompt.quotes)
+
+    monkeypatch.setattr(fake_ai, "answer", crash)
+
+    with pytest.raises(AiUnavailableError) as caught:
+        propose_case_from_mail(as_(boss()), mail(text))
+
+    assert text not in "".join(traceback.format_exception(caught.value))
+    # The provider may still charge for it, so the reservation stays.
+    call = AiCall.objects.get()
+    assert (call.state, call.cost_usd) == ("FAILED", fake_ai.worst)
+
+
+@pytest.mark.django_db
+def test_call_dearer_than_promised_is_noticed_and_counts_in_full(
+    fake_ai: type[FakeAi], capture_logs: list[MutableMapping[str, object]]
+) -> None:
+    fake_ai.usage = Usage(1, 1, Decimal(500))
+
+    propose_case_from_mail(as_(boss()), mail())
+
+    assert [one["event"] for one in capture_logs] == ["ai_cost_over_reservation"]
+    with pytest.raises(AiLimitReachedError):
+        propose_case_from_mail(as_(boss()), mail())
+
+
+@pytest.mark.django_db(transaction=True)
+def test_question_inside_a_transaction_does_not_leave(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    """Taken back, the transaction would take the cost and the trace with it."""
+    fake = turn_ai_on(monkeypatch, settings)
+    user = boss()
+
+    with pytest.raises(RuntimeError, match="durable"), transaction.atomic():
+        propose_case_from_mail(as_(user), mail())
+
+    assert fake.sent == []
+
+
+def test_production_has_no_model_until_somebody_names_it(prod: ModuleType) -> None:
+    assert prod.AI_MODEL_ADAPTER == ""

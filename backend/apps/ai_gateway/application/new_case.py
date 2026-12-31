@@ -9,9 +9,11 @@ from apps.cases.application.dto import (  # type: ignore[attr-defined]  # why: t
     CaseKind,
     CaseSource,
 )
+from apps.cases.application.queries import processes
 from apps.customers.application.work import named_customers
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
+from core.permissions.application.access import AccessDeniedError
 from core.proposals.registry import Content, Inputs, InvalidProposalError, Proposable
 
 _FIELDS = {"line", "kind", "title", "description", "customer_id", "source"}
@@ -21,6 +23,10 @@ _KINDS = {
     CaseKind.TENDER: "przetarg",
     CaseKind.COMPLAINT: "reklamacja",
 }
+
+_NO_STAGES = (
+    "Najpierw popraw rodzaj albo linię: te nie mają jeszcze etapów, więc sprawa nie powstanie."
+)
 
 
 def _read(content: Content) -> Inputs:
@@ -47,10 +53,21 @@ def _preview(user: StaffUser, inputs: Inputs) -> str:
     assert isinstance(case, CaseData)  # noqa: S101 why: `_read` has just made it
     assert isinstance(kind, CaseKind)  # noqa: S101 why: as above
     customer = _customer(user, case.customer_id)
-    return (
+    says = (
         f"Powstanie sprawa do wzięcia: {_KINDS[kind]}, linia {inputs['line']}, {customer}, "
-        f"„{case.title}”."
+        f"„{case.title}”.\nOpis: {case.description}"
     )
+    # why: everything that will be saved is shown, or a hidden order could wait at the end.
+    return says if _has_stages(user, inputs) else f"{_NO_STAGES}\n{says}"
+
+
+def _has_stages(user: StaffUser, inputs: Inputs) -> bool:
+    try:
+        known = processes(user)
+    except AccessDeniedError:
+        # why: somebody who only adds cases learns it when they accept.
+        return True
+    return any((one.line, one.kind) == (inputs["line"], inputs["kind"]) for one in known)
 
 
 def _customer(user: StaffUser, customer_id: UUID | None) -> str:

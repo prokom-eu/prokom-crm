@@ -51,4 +51,7 @@ class AiModel(Protocol):
         """In US dollars. Never less than what `answer` may cost, or the limit would leak."""
 
     def answer(self, prompt: Prompt) -> Reply:
-        """Raises AiUnavailableError when there is no answer."""
+        """Raises AiUnavailableError when there is no answer.
+
+        The adapter limits both the length of the answer and the time of waiting.
+        """

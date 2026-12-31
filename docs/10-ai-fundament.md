@@ -35,16 +35,16 @@ Indeks do szukania po znaczeniu jest kopią pochodną. Można go skasować i zbu
 
 ## 3. Bramka AI (`apps/ai_gateway`)
 
-- Port `AiModel` (`application/ports.py`): `answer(prompt)` oddaje wypełniony formularz i zużycie, a `worst_cost(prompt)` mówi przed wysłaniem, ile pytanie może najwyżej kosztować. Model nie dostaje żadnych narzędzi. Adaptery: atrapa `FakeAi` (testy i praca lokalna) oraz dostawca wybrany w ustawieniach. Dostawcy jeszcze nie ma.
-- Z modelem rozmawia tylko `ask(ctx, question)` w `application/gateway.py`. Biblioteki dostawców wolno importować tylko w adapterach bramki; pilnuje tego `tests/architecture/ai_exits.py`.
+- Port `AiModel` (`application/ports.py`): `answer(prompt)` oddaje wypełniony formularz i zużycie, a `worst_cost(prompt)` mówi przed wysłaniem, ile pytanie może najwyżej kosztować. Model nie dostaje żadnych narzędzi. Adaptery: atrapa `FakeAi` (testy) oraz dostawca wybrany w ustawieniach. Dostawcy jeszcze nie ma.
+- Z modelem rozmawia tylko `ask(ctx, question)` w `application/gateway.py`. Skrótów szuka `tests/architecture/ai_exits.py`: biblioteki dostawcy i sieć tylko w adapterach, polecenie i formularz tylko jako stałe w kodzie (inaczej dane ominęłyby filtr), obcy tekst zawsze co najmniej poufny. To test na zwykłe pomyłki, nie na kogoś, kto celowo chce go obejść.
 - Rdzeń bramki nie używa dodatków jednego dostawcy, żeby dało się zmienić dostawcę albo kraj przetwarzania jednym ustawieniem.
 - Przed wysłaniem bramka filtruje pola według klasy danych. Pole bez klasy i pola „nigdy dla AI” nie przechodzą. Do decyzji S115 nie przechodzą też pola i teksty **poufne**, a taki jest każdy prawdziwy mail: wychodzą tylko dane publiczne i wewnętrzne (`MAY_LEAVE`).
 - Rekord wchodzi do pytania jako rekord, nie jako słownik, i tylko wtedy, gdy osoba ma prawo go oglądać. Bramka czyta go z bazy od nowa. Obcy tekst ma podane źródło i klasę, idzie osobno od naszego polecenia i ma do 20 000 znaków; dłuższy jest odrzucany, nie ucinany.
 - Każde wywołanie to wiersz `AiCall`: kto pytał, w jakim celu, które rekordy i teksty weszły do pytania, model, liczba tokenów, koszt, początek i koniec. Treści pytania i odpowiedzi nie zapisujemy ani w bazie, ani w logach.
-- Limit miesięczny to ustawienie `ai_gateway.monthly_limit_usd` (start: 100 USD, zero zatrzymuje AI). Miesiąc liczymy na zegarze firmy. Pytanie rezerwuje swój najwyższy koszt, zanim wyjdzie, więc kilka pytań naraz nie przekroczy limitu. Po odpowiedzi zostaje koszt prawdziwy, a bez odpowiedzi najwyższy, bo nie wiadomo, czy dostawca go policzy. Po przekroczeniu AI odmawia, a CRM działa dalej. Ostrzeżenia przy 70% jeszcze nie ma (S117).
-- Wyłączniki są dwa. Pusty `AI_MODEL_ADAPTER` oznacza brak dostawcy: tak jest domyślnie w każdym środowisku i tak biegną wszystkie testy CRM. Moduł `ai_gateway` włącza i wyłącza właściciel (`modules.switch`), na start jest wyłączony. Odpowiedź, która przyszła już po wyłączeniu, jest odrzucana, a jej koszt zostaje zapisany.
+- Limit miesięczny to ustawienie `ai_gateway.monthly_limit_usd` (start: 100 USD, zero zatrzymuje AI). Miesiąc liczymy na zegarze firmy. Pytanie rezerwuje swój najwyższy koszt, zanim wyjdzie, więc kilka pytań naraz nie przekroczy limitu. Po odpowiedzi zostaje koszt prawdziwy, a bez odpowiedzi najwyższy, bo nie wiadomo, czy dostawca go policzy. Po przekroczeniu AI odmawia, a CRM działa dalej. Gdy odpowiedź kosztowała więcej niż rezerwacja, liczy się prawdziwy koszt, a w logu jest błąd `ai_cost_over_reservation`. Ostrzeżenia przy 70% jeszcze nie ma (S117).
+- Wyłączniki są dwa. Pusta zmienna środowiska `AI_MODEL_ADAPTER` oznacza brak dostawcy: tak jest domyślnie w każdym środowisku i tak biegną wszystkie testy CRM. Moduł `ai_gateway` włącza i wyłącza właściciel (`modules.switch`), na start jest wyłączony. Odpowiedź, która przyszła już po wyłączeniu, jest odrzucana, a jej koszt zostaje zapisany.
 - Pytać może tylko osoba z prawem `ai_gateway.use`, na razie właściciel. To samo kliknięcie (klucz idempotencji) wysłane drugi raz dostaje odmowę `ai_already_asked` i nie płaci drugi raz.
-- Pytania nie wolno zadać wewnątrz czynności: transakcja czekałaby na model, a cofnięta ukryłaby koszt.
+- Pytania nie wolno zadać wewnątrz czynności ani innej transakcji: transakcja czekałaby na model, a cofnięta ukryłaby koszt.
 - Dla prawdziwych danych klientów wybieramy drogę z przetwarzaniem w Unii. Wymaga to umowy powierzenia podpisanej przez firmę oraz wpisu w rejestrze i w polityce prywatności (`16-otwarte-kwestie.md`).
 
 ## 4. Złośliwa treść nie może sterować systemem
@@ -55,7 +55,7 @@ Agent jest groźny, gdy naraz czyta obce treści, ma dostęp do poufnych danych 
 - Część przygotowująca szkic dostaje ten formularz, a treść maila traktuje jako cytat.
 - Wysyła człowiek.
 
-W kodzie: czynność wybiera program, nie model. Odpowiedź modelu jest tak samo obca jak mail, więc `read_mail_form` przyjmuje tylko dokładnie te pola i wartości z listy, a adresy e-mail i linki zamienia na „[adres]”. Zaproponować da się wyłącznie czynności z listy `proposables` (dziś jedną: `cases.create`), a dłuższa lista wymaga zmiany testu.
+W kodzie: czynność wybiera program, nie model. Odpowiedź modelu jest tak samo obca jak mail, więc `read_mail_form` przyjmuje tylko dokładnie te pola i wartości z listy, a adresy e-mail i linki zamienia na „[adres]”. To pomoc, nie zapora: adres da się zapisać na wiele sposobów. Zaporą jest to, że propozycja nie ma pola odbiorcy, a podgląd pokazuje człowiekowi cały opis, który się zapisze. Zaproponować da się wyłącznie czynności z listy `proposables` (dziś jedną: `cases.create`), a dłuższa lista wymaga zmiany testu.
 
 AI nigdy nie liczy cen, nie wysyła niczego do klienta, nie wystawia dokumentów, nie zapisuje samodzielnie zasad firmy i nie ocenia pracowników. Czynności z `human_only=True` odrzucają sprawcę rodzaju `AGENT` niezależnie od praw.
 
@@ -76,7 +76,7 @@ Gdzie to jest: `apps/ai_gateway/application/mail.py` (`propose_case_from_mail`),
 
 - Klienta rozpoznajemy tylko po całym NIP, i tylko gdy pasuje jedna karta z tej linii, którą osoba widzi. Sama nazwa trafia do opisu sprawy: podpisać się można każdą.
 - Termin z maila trafia do opisu, bo sprawa nie ma takiego pola.
-- Sprawa powstaje „do wzięcia”. Zgłoszenie, przetarg i reklamacja nie mają jeszcze etapów (`06-klienci-sprawy.md` §2), więc taką propozycję da się przyjąć dopiero po poprawieniu rodzaju.
+- Sprawa powstaje „do wzięcia”. Zgłoszenie, przetarg i reklamacja nie mają jeszcze etapów (`06-klienci-sprawy.md` §2), więc taką propozycję da się przyjąć dopiero po poprawieniu rodzaju. Podgląd mówi to na początku.
 - Zdarzenie `case.created` jest takie samo, jak po kliknięciu na ekranie. Że sprawa powstała z propozycji, mówi `proposal.accepted` z tym samym numerem łączącym.
 
 Jeśli przekrój działa, fundament jest dobry. Jeśli nie, poprawiamy go, gdy kodu jest jeszcze mało. Przekrój nie ma ekranu dla zespołu i nie jest funkcją produktu.
