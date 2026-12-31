@@ -10,6 +10,9 @@ import pytest
 
 from apps.bridge.models import Batch, BridgeClient, StagedRecord, TokenRefusal
 from apps.bridge.tests.builders import batch, computer
+from apps.capture.application.dto import DraftData
+from apps.capture.models import Draft
+from apps.capture.tests.builders import CAMERAS, draft_of
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
 from apps.cases.tests import builders as cases
@@ -133,6 +136,26 @@ EXAMPLES = {
         },
         ServiceRate.objects.count,
     ),
+    "capture.change": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "version": 1,
+            "draft": DraftData(text="Dwie kamery"),
+        },
+        Draft.objects.filter(version=2).count,
+    ),
+    "capture.hand_over": Example(
+        lambda: {
+            "draft_id": draft_of(customers.boss()).pk,
+            "holder_id": customers.seller(email="nowa@example.test").pk,
+        },
+        Draft.objects.filter(holder__email="nowa@example.test").count,
+    ),
+    "capture.reject": Example(
+        lambda: {"draft_id": draft_of(customers.boss()).pk, "reason": "Pomyłka"},
+        Draft.objects.exclude(reason="").count,
+    ),
+    "capture.save": Example(lambda: {"draft": CAMERAS}, Draft.objects.count),
     "cases.assign": Example(
         lambda: {
             "case_id": cases.led_by(customers.seller(email="ola@example.test")).pk,

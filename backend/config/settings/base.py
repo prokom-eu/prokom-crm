@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.cases",
     "apps.tasks",
+    "apps.capture",
 ]
 
 MIDDLEWARE = [
@@ -149,6 +150,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "AddressKind": "apps.customers.domain.cards.AddressKind",
         "BusinessLine": "core.domain.lines.BusinessLine",
+        "DraftMissing": "apps.capture.domain.draft.Missing",
         "CaseKind": "apps.cases.domain.progress.CaseKind",
         "CaseSource": "apps.cases.domain.progress.CaseSource",
         "CaseState": "apps.cases.domain.progress.CaseState",

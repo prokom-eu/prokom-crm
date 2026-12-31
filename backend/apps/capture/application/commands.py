@@ -1,0 +1,116 @@
+from uuid import UUID
+
+from apps.capture.application.dto import DraftData
+from apps.capture.application.errors import DraftChangedError, DraftUnchangedError
+from apps.capture.application.events import (
+    DRAFT_CHANGED,
+    DRAFT_HANDED_OVER,
+    DRAFT_REJECTED,
+    DRAFT_SAVED,
+)
+from apps.capture.application.writing import (
+    finisher,
+    moment_of,
+    open_draft,
+    reason_of,
+    save_change,
+    written,
+)
+from apps.capture.domain.draft import DraftState
+from apps.capture.models import Draft
+from apps.capture.permissions import CAPTURE_USE, DRAFT
+from core.actions.application.command import command
+from core.actions.application.context import Context
+from core.domain.ids import ObjectRef
+
+
+@command(
+    name="capture.save",
+    description="Zapisuje szkic: tekst, numer telefonu albo sam znak, że coś było",
+    permission=CAPTURE_USE,
+    emits=DRAFT_SAVED.name,
+    idempotent=True,
+    human_only=True,
+)
+def save_draft(ctx: Context, *, draft: DraftData) -> UUID:
+    """The key is the identifier from the device, so a draft sent twice is saved once."""
+    person = ctx.require_person()
+    saved = Draft.objects.create(
+        **written(draft),
+        author=person,
+        holder=person,
+        captured_at=moment_of(ctx, draft.captured_at),
+        saved_at=ctx.clock.now(),
+    )
+    ctx.record(
+        DRAFT_SAVED.name,
+        subject=_ref(saved),
+        after={"waits_today": saved.waits_today, "captured_at": saved.captured_at.isoformat()},
+    )
+    return saved.pk
+
+
+@command(
+    name="capture.change",
+    description="Uzupełnia albo poprawia szkic",
+    permission=CAPTURE_USE,
+    emits=DRAFT_CHANGED.name,
+    idempotent=False,
+    human_only=True,
+)
+def change_draft(ctx: Context, *, draft_id: UUID, version: int, draft: DraftData) -> None:
+    """`version` is the one the person had on the screen."""
+    changing = open_draft(ctx, draft_id)
+    if changing.version != version:
+        raise DraftChangedError
+    wanted = written(draft)
+    changed = [name for name, value in wanted.items() if getattr(changing, name) != value]
+    if not changed:
+        raise DraftUnchangedError
+    for name in changed:
+        setattr(changing, name, wanted[name])
+    save_change(changing)
+    ctx.record(DRAFT_CHANGED.name, subject=_ref(changing), data={"fields": sorted(changed)})
+
+
+@command(
+    name="capture.hand_over",
+    description="Prosi inną osobę o dokończenie szkicu",
+    permission=CAPTURE_USE,
+    emits=DRAFT_HANDED_OVER.name,
+    idempotent=False,
+    human_only=True,
+)
+def hand_over(ctx: Context, *, draft_id: UUID, holder_id: UUID) -> None:
+    draft = open_draft(ctx, draft_id)
+    previous = draft.holder_id
+    if previous == holder_id:
+        raise DraftUnchangedError
+    draft.holder = finisher(holder_id)
+    save_change(draft)
+    ctx.record(
+        DRAFT_HANDED_OVER.name,
+        subject=_ref(draft),
+        before={"holder_id": str(previous)},
+        after={"holder_id": str(holder_id)},
+    )
+
+
+@command(
+    name="capture.reject",
+    description="Odrzuca szkic z podaniem powodu; szkic zostaje w bazie",
+    permission=CAPTURE_USE,
+    emits=DRAFT_REJECTED.name,
+    idempotent=False,
+    human_only=True,
+)
+def reject_draft(ctx: Context, *, draft_id: UUID, reason: str) -> None:
+    draft = open_draft(ctx, draft_id)
+    draft.state, draft.reason = DraftState.REJECTED, reason_of(reason)
+    draft.closed_at, draft.closed_by = ctx.clock.now(), ctx.require_person()
+    save_change(draft)
+    ctx.record(DRAFT_REJECTED.name, subject=_ref(draft))
+
+
+def _ref(draft: Draft) -> ObjectRef:
+    return ObjectRef(DRAFT, draft.pk)

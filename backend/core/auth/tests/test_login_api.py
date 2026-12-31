@@ -91,6 +91,8 @@ def test_person_sees_who_they_are_and_what_they_may_do() -> None:
             "access.manage",
             "bridge.deliver",
             "bridge.manage",
+            "capture.oversee",
+            "capture.use",
             "cases.assign",
             "cases.edit",
             "cases.view",

@@ -166,7 +166,14 @@ Zasady:
 - Nagrywamy własną notatkę, nie rozmowę z klientem.
 - Odczyt zdjęć i nagrań przez AI dochodzi dopiero po umowie powierzenia danych. Do tego czasu są załącznikami, a tekst pochodzi z dyktowania na klawiaturze telefonu.
 - Przypomnienie tego samego dnia o godzinie ustawionej przez osobę, potem tylko w skrócie dnia. „Klient czeka dziś” przypomina wcześniej. Szkic starszy niż 3 dni widzą właściciele systemu.
-- Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu.
+- Nic nie kasuje się samo. Odrzucenie szkicu wymaga powodu, a odrzucony szkic zostaje w bazie.
+- Szkic widzi autor, ten, kto ma go dokończyć, i właściciel systemu. Kto oddał dalej cudzy szkic, już go nie widzi. Szybki zapis ma prawo `capture.use`; na start mają je handlowiec i serwisant.
+- Identyfikator z urządzenia to klucz idempotencji czynności `capture.save`. Ten sam szkic wysłany drugi raz zwraca pierwszy wynik; ten sam identyfikator z inną treścią jest odrzucany.
+- Szkic z kolejki pamięta chwilę napisania. Gdy zegar telefonu się myli (przyszłość albo ponad 60 dni wstecz), system bierze chwilę zapisu, a szkicu nie odrzuca. Trzy dni liczą się od napisania.
+- Numer telefonu zapisuje się tak, jak ktoś go wpisał, także z błędem. Telefony i NIP-y system znajduje w numerze i w tekście przy każdym odczycie; nie zapisuje ich przy szkicu. Klientów z tym numerem podaje tylko tych, których osoba może widzieć, i nigdy nie wybiera za człowieka.
+- „Czego brakuje” to dwie rzeczy: czego klient chce (sam numer to nie potrzeba) i jak się z nim skontaktować.
+- Przekazanie wysyła powiadomienie bez treści szkicu. Gdy szkic poszedł w tym czasie dalej albo został zamknięty, powiadomienia nie ma.
+- NIP rozpoznaje na razie tylko klienta, którego już mamy. Dane z GUS dojdą razem z krokiem 1.2.
 
 Gotowe, gdy szef zapisuje nową sprawę w mniej niż 15 sekund, a żaden szkic nie znika bez decyzji.
 
