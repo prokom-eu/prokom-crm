@@ -128,7 +128,7 @@ def customer_list(
     if after:
         # why: a number of a page would skip or repeat a card when somebody adds another one.
         found = found.filter(Q(name__gt=after.name) | Q(name=after.name, pk__gt=after.id))
-    rows = found.select_related("owner").annotate(city=_city()).order_by("name", "id")
+    rows = found.select_related("owner").annotate(city=city_of_card()).order_by("name", "id")
     # One more than the page says whether there is a next one.
     read = list(rows[: PAGE + 1])
     return CustomerPage(tuple(map(_row, read[:PAGE])), has_more=len(read) > PAGE)
@@ -203,11 +203,11 @@ def _found(customers: QuerySet[Customer], filters: CustomerFilters) -> QuerySet[
     if filters.owner_id:
         customers = customers.filter(owner=filters.owner_id)
     if filters.text.strip():
-        customers = customers.filter(_says(filters.text))
+        customers = customers.filter(says(filters.text))
     return customers
 
 
-def _says(text: str) -> Q:
+def says(text: str) -> Q:
     """The name, the NIP, the phone or the e-mail."""
     people = Contact.objects.filter(customer=OuterRef("pk"))
     if "@" in text:
@@ -225,7 +225,7 @@ def _says(text: str) -> Q:
     return says
 
 
-def _city() -> Coalesce:
+def city_of_card() -> Coalesce:
     addresses = Address.objects.filter(customer=OuterRef("pk")).order_by("id").values("city")
     headquarters = addresses.filter(kind=AddressKind.HEADQUARTERS)
     return Coalesce(

@@ -6,6 +6,7 @@ from core.files.api.views import FilesView, FileView
 from core.modules.api.views import MenuView
 from core.notifications.api.views import NotificationsView, ReadNotificationsView
 from core.preferences.api.views import PreferencesView
+from core.search.api.views import SearchView
 
 urlpatterns = [
     path("health", HealthView.as_view(), name="health"),
@@ -17,4 +18,5 @@ urlpatterns = [
     path("menu", MenuView.as_view()),
     path("notifications", NotificationsView.as_view()),
     path("notifications/read", ReadNotificationsView.as_view()),
+    path("search", SearchView.as_view()),
 ]

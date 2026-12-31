@@ -134,6 +134,7 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("GET", "api/v1/menu"): LOGGED_IN,
     ("GET", "api/v1/notifications"): LOGGED_IN,
     ("POST", "api/v1/notifications/read"): LOGGED_IN,
+    ("POST", "api/v1/search"): LOGGED_IN,
     ("POST", "api/v1/tasks"): SELLERS,
     ("GET", "api/v1/tasks/mine"): SELLERS,
     ("PUT", "api/v1/tasks/<uuid:pk>"): SELLERS,
