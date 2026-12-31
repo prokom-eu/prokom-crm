@@ -10,8 +10,8 @@ from django.apps import apps
 
 from apps.cases.application.commands import close_case, create_case
 from apps.cases.application.dto import CaseData, NextStep
-from apps.cases.domain.progress import CaseKind, Outcome
-from apps.cases.models import Case, OutcomeReason, Pipeline, Stage
+from apps.cases.domain.progress import CaseKind, CaseState, Outcome
+from apps.cases.models import Case, OutcomeReason, Pipeline, SavedView, Stage
 from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
@@ -104,6 +104,9 @@ def case_with_everything(user: StaffUser, pk: UUID) -> None:
         reported_at=NOW,
         answer_by=NOW,
         created_at=NOW,
+    )
+    SavedView.objects.create(
+        pk=pk, user=user, name="Moje", layout="list", whose="MINE", state=CaseState.OPEN
     )
 
 

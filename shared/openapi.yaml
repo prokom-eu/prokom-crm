@@ -1403,6 +1403,119 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/cases/views:
+    get:
+      operationId: case_views
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViews'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    put:
+      operationId: case_view_save
+      description: The same name replaces the view.
+      tags:
+      - cases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewSavedView'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/cases/views/{id}:
+    delete:
+      operationId: case_view_remove
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cases
+      security:
+      - staffSession: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/catalog/bundles:
     get:
       operationId: catalog_bundles
@@ -4840,6 +4953,14 @@ components:
         * `REQUEST` - REQUEST
         * `TENDER` - TENDER
         * `COMPLAINT` - COMPLAINT
+    CaseLayout:
+      enum:
+      - board
+      - list
+      type: string
+      description: |-
+        * `board` - BOARD
+        * `list` - LIST
     CaseOwner:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -5006,6 +5127,16 @@ components:
         * `WON` - WON
         * `LOST` - LOST
         * `CANCELLED` - CANCELLED
+    CaseWhose:
+      enum:
+      - ALL
+      - MINE
+      - FREE
+      type: string
+      description: |-
+        * `ALL` - ALL
+        * `MINE` - MINE
+        * `FREE` - FREE
     CaseWork:
       type: object
       properties:
@@ -6587,6 +6718,30 @@ components:
       required:
       - rate
       - valid_from
+    NewSavedView:
+      type: object
+      description: 'Without the searched text: it is often a name of a person.'
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        layout:
+          $ref: '#/components/schemas/CaseLayout'
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        whose:
+          $ref: '#/components/schemas/CaseWhose'
+        state:
+          $ref: '#/components/schemas/CaseState'
+      required:
+      - layout
+      - line
+      - name
+      - state
+      - whose
     NewService:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -7366,6 +7521,41 @@ components:
         * `SALES` - SALES
         * `SHOP` - SHOP
         * `TIME_ONLY` - TIME_ONLY
+    SavedView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        layout:
+          $ref: '#/components/schemas/CaseLayout'
+        line:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BusinessLine'
+          - $ref: '#/components/schemas/NullEnum'
+        whose:
+          $ref: '#/components/schemas/CaseWhose'
+        state:
+          $ref: '#/components/schemas/CaseState'
+      required:
+      - id
+      - layout
+      - line
+      - name
+      - state
+      - whose
+    SavedViews:
+      type: object
+      properties:
+        views:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedView'
+      required:
+      - views
     Search:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error

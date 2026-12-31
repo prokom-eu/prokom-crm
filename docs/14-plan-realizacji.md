@@ -314,9 +314,9 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   5. Komentarz ma autora, źródło, klienta i klasę danych (element 7 fundamentu).
 
 ### 1.6 Sprawy: tablica i lista (ekran)
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #59, #62, #63, #64)
 - **Zakres:** tablica etapów z przeciąganiem, lista z filtrami i zapisanymi widokami, karta sprawy z komentarzami, zadaniami i obietnicami, zamknięcie z powodem. Wzór: `Sprawy`, `Sprawa`, `Zadania` (lista zadań; projekty z akceptacją dopiero w fali 1B).
-- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`.
+- **Obszar:** `frontend/src/features/cases/`, `frontend/src/features/tasks/`, `frontend/src/app/(zespol)/(panel)/sprawy/`; zapisane widoki także w `backend/apps/cases/`.
 - **Zależy od:** 1.4, 1.5, 0.6.
 - **KA:**
   1. Przeciągnięcie na etap z niespełnionym warunkiem cofa kartę i mówi, czego brakuje.
