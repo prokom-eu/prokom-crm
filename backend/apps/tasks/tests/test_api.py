@@ -19,7 +19,7 @@ from tests.work import led_by
 
 pytestmark = pytest.mark.django_db
 WHEN = TOMORROW.isoformat()
-WORK_QUESTIONS, COMMENT_QUESTIONS = 13, 4
+WORK_QUESTIONS, COMMENT_QUESTIONS = 15, 4
 
 
 class Panel(AnyPanel):
@@ -195,7 +195,7 @@ def test_list_takes_the_same_number_of_questions(
         task_for(anna, case.pk)
         promise_of(anna, case.pk)
 
-    with django_assert_num_queries(11):
+    with django_assert_num_queries(13):
         work = my_work(anna, now=TOMORROW)
 
     assert (len(work.tasks), len(work.broken_promises)) == (rows, rows)
@@ -235,7 +235,7 @@ def test_older_comments_come_page_by_page(monkeypatch: pytest.MonkeyPatch) -> No
 def test_limit_never_hides_an_open_task_behind_a_finished_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("apps.tasks.application.queries.MOST", 1)
+    monkeypatch.setattr("apps.tasks.application.rows.MOST", 1)
     anna = seller()
     case = led_by(anna).pk
     done, still_open = task_for(anna, case), task_for(anna, case)
@@ -244,3 +244,12 @@ def test_limit_never_hides_an_open_task_behind_a_finished_one(
     work = case_work(anna, case)
 
     assert ([one.id for one in work.tasks], work.has_more) == ([still_open.pk], True)
+
+
+def test_task_from_the_bar_can_be_taken_back() -> None:
+    anna = seller()
+    panel, task = Panel(anna), task_for(anna)
+
+    assert panel.ask("delete", f"/tasks/{task.pk}").status_code == 204
+    assert panel.read("/tasks/mine").json()["tasks"] == []
+    assert panel.ask("delete", f"/tasks/{task.pk}").status_code in {403, 404}

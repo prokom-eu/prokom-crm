@@ -38,4 +38,17 @@ test("sprawy: tablica, lista, nowa sprawa i brakujący warunek", async ({ page }
   await shoot(page, "sprawy");
   await page.getByRole("radio", { name: "Lista" }).click();
   await shoot(page, "sprawy-lista");
+
+  for (const [address, name] of [
+    ["?stan=WON", "Wygrane"],
+    ["?widok=list&czyje=MINE", "Moja lista"],
+  ] as const) {
+    await page.goto(`/sprawy${address}`);
+    await page.getByRole("button", { name: "Zapisz ten widok" }).click();
+    await dialog.getByLabel("Nazwa").fill(name);
+    await dialog.getByRole("button", { name: "Zapisz" }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(page.getByText(/^Widok zapisany/)).toBeHidden({ timeout: 15_000 });
+  await shoot(page, "sprawy-widoki", { fullPage: false });
 });

@@ -14,7 +14,7 @@ MENU = "/api/v1/menu"
 TODAY_AREA = {
     "code": "today",
     "name": "Dziś",
-    "items": [{"module": "today", "label": "Dziś", "path": "/dzis"}],
+    "items": [{"module": "diary", "label": "Dziś", "path": "/dzis"}],
 }
 SALES_AREA = {
     "code": "sales",

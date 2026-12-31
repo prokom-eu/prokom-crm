@@ -75,6 +75,15 @@ class BusinessCalendar:
                 remaining -= worked
         return moment.astimezone(COMPANY_ZONE)
 
+    def working_minutes_between(self, start: datetime, end: datetime) -> int:
+        """Whole minutes of work from one moment to a later one; none when it is not later."""
+        total = timedelta()
+        for opening, closing in self._shifts_from(company_day(start)):
+            if opening >= end:
+                break
+            total += max(min(end, closing) - max(start, opening), timedelta())
+        return total // timedelta(minutes=1)
+
     def _shifts_from(self, day: date) -> Iterator[tuple[datetime, datetime]]:
         while True:
             if day.weekday() in self.hours.days and not _is_holiday(day):

@@ -5,6 +5,7 @@ from uuid import UUID
 from apps.cases.application.answer_time import answer_by
 from apps.cases.application.dto import CaseData, NextStep
 from apps.cases.application.errors import (
+    AnswerNotMissedError,
     CaseAnsweredError,
     CaseNextStepMissingError,
     CaseNotTakenError,
@@ -20,6 +21,7 @@ from apps.cases.application.errors import (
     StageOfOtherProcessError,
 )
 from apps.cases.application.events import (
+    ANSWER_MISSED,
     CASE_ANSWERED,
     CASE_ASSIGNED,
     CASE_CHANGED,
@@ -299,6 +301,33 @@ def note_answer(ctx: Context, *, case_id: UUID, answered_at: datetime | None = N
         customer_id=case.customer_id,
         case_id=case.pk,
         data={"answered_at": at.isoformat()},
+    )
+
+
+@command(
+    name="cases.miss_answer",
+    description="Odnotowuje, że minął termin odpowiedzi obiecanej klientowi",
+    permission=CASES_EDIT,
+    emits=ANSWER_MISSED.name,
+    idempotent=False,
+    human_only=False,
+)
+def miss_answer(ctx: Context, *, case_id: UUID) -> None:
+    if ctx.actor.kind is ActorKind.AGENT:
+        raise HumanOnlyError(permission=CASES_EDIT)
+    case = open_case(ctx, case_id)
+    now = ctx.clock.now()
+    if case.answered_at or case.answer_missed_at or case.answer_by > now:
+        raise AnswerNotMissedError
+    case.answer_missed_at = now
+    # why: without a new version, or a person who is just writing would get a conflict.
+    case.save(update_fields=["answer_missed_at"])
+    ctx.record(
+        ANSWER_MISSED.name,
+        subject=ref(case),
+        customer_id=case.customer_id,
+        case_id=case.pk,
+        data={"answer_by": case.answer_by.isoformat()},
     )
 
 

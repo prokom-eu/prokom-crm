@@ -100,10 +100,10 @@ export const ChangeTask = ({ task, line, onClose }: ChangeProps) => (
 interface Fields {
   mistake: Mistake;
   line?: Line | undefined;
-  start?: Task;
+  start?: { title?: string; due_at?: string | undefined; assignee_id?: string | undefined };
 }
 
-function TaskFields({ mistake, line, start }: Fields) {
+export function TaskFields({ mistake, line, start }: Fields) {
   const { data: me } = useMe();
   return (
     <>
@@ -127,7 +127,7 @@ function TaskFields({ mistake, line, start }: Fields) {
   );
 }
 
-const readTask = (read: Read) => ({
+export const readTask = (read: Read) => ({
   title: read("what"),
   assignee_id: read("who"),
   due_at: momentToApi(read("until")),

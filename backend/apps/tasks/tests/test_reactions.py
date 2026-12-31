@@ -150,6 +150,8 @@ def test_mention_tells_only_those_who_see_the_case() -> None:
     deliver_twice()
 
     message = Notification.objects.get(source="tasks.tell_mentioned")
+    # A comment has no screen of its own.
+    assert (message.subject_kind, message.subject_id) == ("case", case.pk)
     assert message.recipient == ola
     assert message.text == f"{anna.full_name} pisze do Ciebie w sprawie {case.number}."
 
