@@ -9,6 +9,7 @@ from apps.cases.application.writing import (
     LONGEST_WHY,
 )
 from apps.cases.domain.progress import CaseKind, CaseSource, CaseState, GateRule, Outcome
+from apps.cases.domain.screen import CaseLayout, CaseWhose
 from core.api.fields import MomentField, UniqueList, amount, one_of, optional_text
 from core.api.serializers import StrictSerializer
 from core.domain.lines import BusinessLine
@@ -100,3 +101,14 @@ class CaseSearchSerializer(StrictSerializer):
     text = optional_text(_LONGEST_SEARCH)
     # The last case that the screen already has.
     after = serializers.UUIDField(required=False)
+
+
+class NewSavedViewSerializer(StrictSerializer):
+    """Without the searched text: it is often a name of a person."""
+
+    name = serializers.CharField(max_length=60)
+    layout = one_of(CaseLayout)
+    # Empty: all the lines that the person has.
+    line = one_of(BusinessLine, allow_null=True)
+    whose = one_of(CaseWhose)
+    state = one_of(CaseState)

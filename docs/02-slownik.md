@@ -13,6 +13,7 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | linia | `BusinessLine`: `BIZNES`, `INSTALACJE`, `SOFTWARE`, `SKLEPY` | linia firmy; decyduje o procesie, barwach PDF i czasie odpowiedzi |
 | sprawa | `Case` | wszystko, co trzeba doprowadzić do końca dla klienta; jedno słowo zamiast „zapytanie”, „szansa”, „lead” |
 | rodzaj sprawy | `CaseKind`: `SALE`, `REQUEST`, `TENDER`, `COMPLAINT` | sprzedaż, zgłoszenie, przetarg, reklamacja |
+| zapisany widok | `SavedView` | układ (tablica albo lista) i filtry spraw pod własną nazwą, dla jednej osoby |
 | proces | `Pipeline` | lista etapów dla linii; dane w bazie, nie kod |
 | etap | `Stage` | krok procesu, np. „oferta”, „negocjacje” |
 | warunek przejścia | `StageGate` | bez czego sprawa nie przejdzie dalej, np. NIP i potrzeba |
