@@ -21,6 +21,8 @@ export const queryKeys = {
   customerOwners: ["customers", "owners"],
   customerSearch: (asked: object) => ["customers", "search", asked],
   customerTimeline: (id: string) => ["customers", "timeline", id],
+  /** Szkice „Do uzupełnienia”. */
+  drafts: ["drafts"],
   duplicates: (customer?: string) => ["customers", "duplicates", customer],
   enrollment: ["auth", "enrollment"],
   inbox: ["notifications"],

@@ -89,6 +89,7 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 | 1d | rama: menu mieści się przy 700, 900 i 1400 px, szerokość myszą i klawiaturą, pasek z klawiatury i jego szerokość, telefon 390 px, axe i 44 px w obu trybach; wymiary liczy dopiero przeglądarka | 0.6 |
 | 1e | Strefa otwiera się bez logowania, nie pyta API, a nieznany adres nie prowadzi do logowania pracowników | 0.6 |
 | 1a | wygląd: zmiana trybu i zestawu działa od razu, zostaje po odświeżeniu, a na drugim urządzeniu jest już w pierwszym kadrze (strona bez skryptów); kadr widać tylko w przeglądarce | 0.6 |
+| 1f | Szybki zapis: trzy dotknięcia i zdjęcie, zapis bez sieci przetrwa zamknięcie karty i idzie raz, powrót sieci wysyła sam, następna osoba nie widzi cudzego; pamięci IndexedDB i braku sieci nie ma poza przeglądarką | 1.8 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie | 1.10 |
 | 4 | oferta: pozycje → wysłanie do szefa → próba wysyłki bez zatwierdzenia odrzucona → zatwierdzenie → zmiana ceny wraca do szefa → zatwierdzenie → PDF → oznaczenie „wysłana” → zadanie „zadzwoń” | 1.20 |

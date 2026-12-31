@@ -33,5 +33,9 @@ class ResultTurnedOffError(DomainError, code="draft_result_turned_off"):
     """The part of the system that would keep the result is turned off for this person."""
 
 
+class OtherPersonError(DomainError, code="draft_of_other_person"):
+    """Written by one person, sent after another one has logged in to the same browser."""
+
+
 class ReasonMissingError(DomainError, code="draft_reason_missing"):
     pass

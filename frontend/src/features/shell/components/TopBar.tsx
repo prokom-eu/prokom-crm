@@ -1,9 +1,11 @@
 "use client";
 
-import { MessageSquareWarning, Palette } from "lucide-react";
+import { MessageSquareWarning, Palette, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useCapture } from "@/features/capture/components/CaptureProvider";
+import { texts as capture } from "@/features/capture/texts";
 import { CommandBar } from "@/features/command-bar/components/CommandBar";
 import { useMenu } from "@/features/menu/hooks/useMenu";
 import { isAt, moduleScreens, START } from "@/features/menu/lib/screens";
@@ -17,6 +19,7 @@ const ITEM =
   "press flex min-h-11.5 items-center justify-center gap-2.5 rounded-pill px-3.5 font-name";
 
 export function TopBar({ onFeedback }: { onFeedback: () => void }) {
+  const { canCapture, open } = useCapture();
   return (
     <header className="z-10 max-tablet:has-data-open:z-30 flex items-center gap-2 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 tablet:sticky tablet:top-0 tablet:gap-3 tablet:px-5">
       <span className="mr-auto tablet:hidden">
@@ -31,10 +34,35 @@ export function TopBar({ onFeedback }: { onFeedback: () => void }) {
             run: onFeedback,
           },
         ]}
+        // why: tekst, który niczego nie znalazł, jest nową sprawą i nie może przepaść (docs/22 §1).
+        otherwise={
+          canCapture
+            ? (text) => ({
+                id: "capture",
+                label: capture.newCase(text),
+                icon: <Plus aria-hidden className="size-5" />,
+                run: () => {
+                  open(text);
+                },
+              })
+            : undefined
+        }
       >
         <Shortcuts />
       </CommandBar>
       <div className="tablet:surface-glass flex shrink-0 gap-2 rounded-pill tablet:ml-auto tablet:h-14 tablet:gap-0 tablet:p-1">
+        {canCapture && (
+          <button
+            type="button"
+            onClick={() => {
+              open();
+            }}
+            className={`${ITEM} bg-primary text-on-primary max-tablet:hidden`}
+          >
+            <Plus aria-hidden className="size-5" />
+            {capture.button}
+          </button>
+        )}
         <Notifications
           className={`${ITEM} max-tablet:size-11.5 max-tablet:bg-neutral max-tablet:px-0`}
         />

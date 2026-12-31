@@ -4,7 +4,7 @@ from apps.capture.models import Draft
 from core.auth.models import StaffUser
 from core.dataclass.classes import DataClass
 from core.files.registry import FileOwner
-from core.modules.registry import Module
+from core.modules.registry import Area, MenuItem, Module
 from core.permissions.registry import Permission
 from core.permissions.roles import Role
 
@@ -13,8 +13,13 @@ CAPTURE_USE = "capture.use"
 CAPTURE_OVERSEE = "capture.oversee"
 DRAFT = "draft"
 
-# The menu gets its entry together with the screen (step 1.8).
-MODULE = Module("capture", "Szybki zapis", on_from_start=True)
+MODULE = Module(
+    "capture",
+    "Szybki zapis",
+    # why: the panel shows the button "Szybko" to whoever has this entry.
+    menu=(MenuItem("Do uzupełnienia", "/szybko", Area.TODAY, CAPTURE_USE),),
+    on_from_start=True,
+)
 PERMISSIONS = (
     Permission(CAPTURE_USE, "Szybki zapis i kończenie szkiców", {Role.SALES}),
     Permission(CAPTURE_OVERSEE, "Szkice, których nikt nie dokończył", frozenset()),

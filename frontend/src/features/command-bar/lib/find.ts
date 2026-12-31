@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export interface Entry {
   id: string;
-  group: "screens" | "actions";
+  group: "screens" | "actions" | "capture";
   label: string;
   detail?: string | undefined;
   icon: ReactNode;

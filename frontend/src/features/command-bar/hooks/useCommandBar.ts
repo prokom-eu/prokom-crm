@@ -13,7 +13,7 @@ import { useWindowKey } from "@/shared/useWindowKey";
 import { type Entry, find } from "../lib/find";
 
 /** Zachowanie paska: otwarcie, wybór strzałkami, wykonanie i powrót fokusu (docs/22-pasek.md §1). */
-export function useCommandBar(all: Entry[]) {
+export function useCommandBar(all: Entry[], otherwise?: (text: string) => Entry) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
@@ -21,7 +21,8 @@ export function useCommandBar(all: Entry[]) {
   const [text, setText] = useState("");
   const [position, setPosition] = useState(0);
 
-  const entries = find(all, text);
+  const found = find(all, text);
+  const entries = found.length === 0 && otherwise ? [otherwise(text.trim())] : found;
   const chosen = entries[Math.min(position, entries.length - 1)];
 
   const open = () => {

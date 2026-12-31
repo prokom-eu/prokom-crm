@@ -59,8 +59,9 @@ class DraftsView(APIView):
     )
     def post(self, request: Request) -> Response:
         """The key is the identifier of the draft on the device."""
-        draft = DraftData(**data_of(request, NewDraftSerializer))
-        saved = save_draft(context_of(request), draft=draft)
+        given = data_of(request, NewDraftSerializer)
+        author_id = given.pop("author_id")
+        saved = save_draft(context_of(request), draft=DraftData(**given), author_id=author_id)
         return Response(AddedSerializer({"id": saved}).data, status=201)
 
 
