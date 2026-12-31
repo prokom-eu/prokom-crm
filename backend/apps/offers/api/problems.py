@@ -45,6 +45,13 @@ _PROBLEMS = {
         409, "Tę ofertę wysłałeś bez szefa, więc oznacza ją ktoś inny."
     ),
     errors.NothingToTellError: ProblemType(409, "Nie ma o czym przypomnieć."),
+    errors.OfferTooManyLinesError: ProblemType(400, "Oferta ma już 200 pozycji w wariancie."),
+    errors.OfferLineChangedError: ProblemType(409, "Ktoś właśnie zmienił tę pozycję."),
+    errors.OfferTakenError: ProblemType(409, "Ktoś już prowadzi tę ofertę."),
+    errors.OfferUnchangedError: ProblemType(409, "Nic się nie zmieniło."),
+    errors.OfferNotLeadError: ProblemType(403, "O tym decyduje osoba, która prowadzi ofertę."),
+    errors.OfferPersonError: ProblemType(400, "Ta osoba nie pracuje z ofertami tej linii."),
+    errors.OfferCommentEmptyError: ProblemType(400, "Wpisz treść."),
     errors.DeputyError: ProblemType(400, "Ta osoba nie może zatwierdzać ofert w zastępstwie."),
     errors.DeputyDaysError: ProblemType(400, "Zastępstwo trwa najwyżej 60 dni, licząc od dziś."),
     errors.DeputyMissingError: ProblemType(409, "Tego zastępstwa już nie ma."),

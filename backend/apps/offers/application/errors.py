@@ -115,3 +115,31 @@ class UnapprovedSeenError(DomainError, code="offer_unapproved_seen"):
 
 class OwnUnapprovedError(DomainError, code="offer_unapproved_own"):
     """Whoever has sent an offer without the owner does not take it off the list of the owner."""
+
+
+class OfferTooManyLinesError(DomainError, code="offer_too_many_lines"):
+    pass
+
+
+class OfferLineChangedError(DomainError, code="offer_line_changed"):
+    """Somebody has changed this line or taken it off, since the person last saw it."""
+
+
+class OfferTakenError(DomainError, code="offer_taken"):
+    """Somebody else leads it. The answer brings the offer, and with it their name."""
+
+
+class OfferUnchangedError(DomainError, code="offer_unchanged"):
+    """This person already does what they ask for."""
+
+
+class OfferNotLeadError(DomainError, code="offer_not_lead"):
+    """Only whoever leads the offer decides about it, or whoever approves."""
+
+
+class OfferPersonError(DomainError, code="offer_person"):
+    """Not somebody who works with offers of this line."""
+
+
+class OfferCommentEmptyError(DomainError, code="offer_comment_empty"):
+    pass

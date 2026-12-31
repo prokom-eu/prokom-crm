@@ -40,7 +40,10 @@ from apps.offers.models import (
     Approval,
     ApprovalDelegate,
     Offer,
+    OfferComment,
     OfferLine,
+    OfferMember,
+    OfferVariant,
     OfferVersion,
     UnapprovedSend,
 )
@@ -105,6 +108,24 @@ def _late_offer() -> dict[str, object]:
     known = offers.waiting()
     Offer.objects.filter(pk=known.pk).update(answer_due_at=NOW)
     return {"offer_id": known.pk}
+
+
+def _line_of_an_offer() -> dict[str, object]:
+    known = offers.written()
+    line_id, line_version = offers.line_seen(known)
+    return {"offer_id": known.pk, "line_id": line_id, "line_version": line_version}
+
+
+def _changed_line() -> dict[str, object]:
+    known = _line_of_an_offer()
+    line = offers.typed("Inna kamera", id=known.pop("line_id"))
+    return {**known, "line": line}
+
+
+def _place_for_a_line() -> dict[str, object]:
+    known = offers.written()
+    variant = OfferVariant.objects.get(version__offer=known)
+    return {"offer_id": known.pk, "variant_id": variant.pk, "line": offers.typed()}
 
 
 def _new_deputy() -> dict[str, object]:
@@ -421,6 +442,26 @@ EXAMPLES = {
     ),
     "offers.remind_decision": Example(
         _late_offer, Approval.objects.filter(told_step="OVERDUE").count
+    ),
+    "offers.save_line": Example(_changed_line, OfferLine.objects.filter(name="Inna kamera").count),
+    "offers.add_line": Example(_place_for_a_line, OfferLine.objects.count),
+    "offers.remove_line": Example(_line_of_an_offer, lambda: -OfferLine.objects.count()),
+    "offers.take": Example(
+        lambda: {"offer_id": offers.free_offer().pk}, OfferMember.objects.filter(part="LEAD").count
+    ),
+    "offers.join": Example(
+        lambda: {"offer_id": offers.free_offer().pk}, OfferMember.objects.filter(part="HELP").count
+    ),
+    "offers.hand_over": Example(
+        lambda: {
+            "offer_id": offers.offer().pk,
+            "person_id": customers.seller(email="prowadzi@example.test").pk,
+        },
+        OfferMember.objects.filter(part="HELP").count,
+    ),
+    "offers.comment": Example(
+        lambda: {"offer_id": offers.offer().pk, "text": "Zapytać o montaż"},
+        OfferComment.objects.count,
     ),
     "offers.set_deputy": Example(_new_deputy, ApprovalDelegate.objects.count),
     "offers.end_deputy": Example(

@@ -95,12 +95,12 @@ Identyfikator z urządzenia jest kluczem idempotencji zapisu i chroni przed podw
 | `Offer` | numer, rodzaj (pełna, szybka), sprawa, klient (może być pusty), linia, stan najnowszej wersji, przyjęty wariant, co powiedział klient przy odmowie, „klient czeka do” (`answer_due_at`) i czy godzinę podał klient, `version` | należy do sprawy, ma wersje; linia ze sprawy mówi, kto ofertę widzi |
 | `OfferVersion` | numer wersji, wystawca, sposób liczenia (od netto, od brutto), ważna do, układ (zestaw z sumą, porównanie wariantów), włączone bloki szablonu, wstęp, warunki, „tańsze wyjście”, plik PDF, klient, który ją dostał, wysłana i od tej chwili zamrożona (kiedy, kto) | po wysłaniu tylko do odczytu, pilnuje tego także baza |
 | `OfferVariant` | nazwa, kolejność, sumy (netto, VAT, brutto i według stawek), **sprzedaż i koszt pozycji ze znanym zakupem, zysk, marża, narzut, liczba pozycji bez zakupu** | należy do wersji |
-| `OfferLine` | kolejność, rodzaj (produkt, usługa, tekst), produkt albo usługa z katalogu, nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana i jej rodzaj (netto, brutto), rabat, cena jednostkowa netto i brutto po rabacie, wartość, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
+| `OfferLine` | kolejność, `version` (liczy zmiany tej pozycji), rodzaj (produkt, usługa, tekst), produkt albo usługa z katalogu, nazwa, opis, parametry i zdjęcie (kopie), ilość, jednostka, stawka VAT, cena wpisana i jej rodzaj (netto, brutto), rabat, cena jednostkowa netto i brutto po rabacie, wartość, **zakup netto, data i źródło zakupu, hurtownia, ważność ceny zakupu, notatka wewnętrzna** | pola pogrubione są poufne |
 | `Approval` | wersja oferty, kto prosi i kiedy, kto decyduje (właściciel albo zastępca) i kiedy, decyzja (zatwierdzona, do poprawy, cofnięta przez zespół, ominięta przez wysłanie bez szefa), uwaga, kto i kiedy ją otworzył, ostatni krok licznika, unieważniona (kiedy, przez kogo, co się zmieniło) | jedna aktywna decyzja na wersję; nic nie usuwamy |
 | `ApprovalDelegate` | osoba, pierwszy i ostatni dzień, kto i kiedy ustawił, zakończone wcześniej | zastępstwo właściciela |
 | `UnapprovedSend` | wersja oferty, kto wysłał, powód (z listy albo własny), kiedy, jaki był wtedy termin, kto i kiedy zobaczył | tylko dopisywanie; nigdy nie udaje zatwierdzenia |
-| `OfferMember` | oferta, osoba, rola (prowadzi, pomaga) | dokładnie jeden prowadzący |
-| `OfferComment` | oferta, autor, treść, pozycja (opcjonalnie) | wewnętrzne; nigdy w publicznym serializerze |
+| `OfferMember` | oferta, osoba, rola (prowadzi, pomaga), od kiedy | najwyżej jeden prowadzący; bez niego oferta jest do wzięcia |
+| `OfferComment` | oferta, autor, treść, kiedy, pozycja (opcjonalnie) | wewnętrzne; nigdy w publicznym serializerze |
 
 Trzy decyzje, które warto rozumieć:
 

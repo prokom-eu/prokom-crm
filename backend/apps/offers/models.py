@@ -11,6 +11,7 @@ from apps.offers.domain.content import Block, Layout, LineKind, every_block
 from apps.offers.domain.countdown import Step
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
+from apps.offers.domain.team import Part
 from core.auth.models import StaffUser
 from core.dataclass.fields import confidential, internal, public
 from core.domain.ids import new_id
@@ -91,6 +92,47 @@ class Offer(models.Model):
 
     def __str__(self) -> str:
         return f"Offer {self.pk}"
+
+
+class OfferMember(models.Model):
+    """Somebody who works on an offer. An offer without a lead waits for whoever takes it."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    offer = internal(models.ForeignKey(Offer, on_delete=models.PROTECT, related_name="members"))
+    person = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    part = internal(models.CharField(max_length=10, choices=_choices(Part)))
+    since = internal(models.DateTimeField())
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["offer", "person"], name="offer_member_once"),
+            models.UniqueConstraint(
+                fields=["offer"], condition=Q(part=Part.LEAD), name="offer_member_one_lead"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"OfferMember {self.pk}"
+
+
+class OfferComment(models.Model):
+    """What the team writes to each other about an offer. Never for the customer."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    offer = internal(models.ForeignKey(Offer, on_delete=models.PROTECT, related_name="comments"))
+    author = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    text = confidential(models.TextField())
+    # why no key: the line may be taken off the offer, and the talk about it stays.
+    line_id = internal(models.UUIDField(null=True))
+    created_at = internal(models.DateTimeField())
+
+    class Meta:
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["offer", "-id"], name="offer_comment_newest"),
+        ]
+
+    def __str__(self) -> str:
+        return f"OfferComment {self.pk}"
 
 
 class OfferVersion(models.Model):
@@ -177,6 +219,8 @@ class OfferLine(models.Model):
         models.ForeignKey(OfferVariant, on_delete=models.CASCADE, related_name="lines")
     )
     position = internal(models.PositiveSmallIntegerField())
+    # Counts the changes of this line, so two people may work on two lines at once.
+    version = internal(models.PositiveIntegerField(default=1))
     kind = internal(models.CharField(max_length=20, choices=_choices(LineKind)))
     # The product or the service it was copied from; empty when somebody has typed it.
     catalog_id = internal(models.UUIDField(null=True))

@@ -53,6 +53,21 @@ def offer(
     return offer_in(led_by(owner or boss(), line).pk, kind)
 
 
+def free_offer() -> Offer:
+    """Nobody leads it yet."""
+    case_id = led_by(boss(), BusinessLine.BUSINESS).pk
+    pk = create_offer(as_(boss()), case_id=case_id, kind=OfferKind.FULL, is_to_take=True)
+    return Offer.objects.get(pk=pk)
+
+
+def line_seen(known: Offer) -> tuple[UUID, int]:
+    """The first line as it stands on a fresh screen: its identifier and version."""
+    line = lines_of(card(boss(), known))[0]
+    if line.id is None:
+        raise AssertionError
+    return line.id, line.version
+
+
 def offer_with_everything(person: StaffUser, pk: UUID) -> None:
     """Under this identifier, in a case that is there already, so every address leads to it."""
     added = Offer.objects.create(

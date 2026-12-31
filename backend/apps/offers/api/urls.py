@@ -22,6 +22,14 @@ from apps.offers.api.change_views import (
     OfferSendingView,
     OfferVersionsView,
 )
+from apps.offers.api.team_views import (
+    OfferCommentsView,
+    OfferHandingOverView,
+    OfferJoiningView,
+    OfferLineRemovingView,
+    OfferLinesView,
+    OfferTakingView,
+)
 from apps.offers.api.views import (
     OfferPreviewView,
     OfferSearchView,
@@ -39,6 +47,12 @@ urlpatterns = [
     path("offers/sent-without-owner", SentWithoutOwnerView.as_view()),
     path("offers/<uuid:pk>", OfferView.as_view()),
     path("offers/<uuid:pk>/preview", OfferPreviewView.as_view()),
+    path("offers/<uuid:pk>/lines", OfferLinesView.as_view()),
+    path("offers/<uuid:pk>/lines/remove", OfferLineRemovingView.as_view()),
+    path("offers/<uuid:pk>/take", OfferTakingView.as_view()),
+    path("offers/<uuid:pk>/join", OfferJoiningView.as_view()),
+    path("offers/<uuid:pk>/hand-over", OfferHandingOverView.as_view()),
+    path("offers/<uuid:pk>/comments", OfferCommentsView.as_view()),
     path("offers/<uuid:pk>/approval", ApprovalAskingView.as_view()),
     path("offers/<uuid:pk>/approval/withdraw", ApprovalWithdrawingView.as_view()),
     path("offers/<uuid:pk>/approval/approve", ApprovingView.as_view()),

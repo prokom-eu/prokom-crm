@@ -4,7 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.offers.application.commands import LONGEST_REMARK, LONGEST_WHY
+from apps.offers.application.commands import LONGEST_COMMENT, LONGEST_REMARK, LONGEST_WHY
 from apps.offers.application.content import (
     LONGEST_CHEAPER_WAY,
     LONGEST_DESCRIPTION,
@@ -14,6 +14,7 @@ from apps.offers.application.content import (
     LONGEST_SUPPLIER,
     LONGEST_UNIT,
     LONGEST_VARIANT,
+    MOST_LINES,
 )
 from apps.offers.application.dto import CostsData, LineData, VariantData, VersionData
 from apps.offers.domain.approval import WithoutReason
@@ -25,7 +26,6 @@ from core.api.serializers import StrictSerializer
 from core.domain.lines import BusinessLine
 from core.domain.money import Money
 
-_MOST_LINES = 200
 _LONGEST_SEARCH = 40
 
 
@@ -70,7 +70,7 @@ class LineWrittenSerializer(StrictSerializer):
 
 class VariantWrittenSerializer(StrictSerializer):
     name = _text(LONGEST_VARIANT)
-    lines = serializers.ListField(child=LineWrittenSerializer(), max_length=_MOST_LINES)
+    lines = serializers.ListField(child=LineWrittenSerializer(), max_length=MOST_LINES)
 
 
 class ContentWrittenSerializer(StrictSerializer):
@@ -101,6 +101,38 @@ class ChangedOfferSerializer(StrictSerializer):
 class NewOfferSerializer(StrictSerializer):
     case_id = serializers.UUIDField()
     kind = one_of(OfferKind)
+    # Nobody leads it yet, so a colleague may take it.
+    is_to_take = serializers.BooleanField(required=False)
+
+
+class SavedLineSerializer(StrictSerializer):
+    # Of the line, not of the offer.
+    line_version = serializers.IntegerField(min_value=1)
+    line = LineWrittenSerializer()
+
+
+class AddedLineSerializer(StrictSerializer):
+    variant_id = serializers.UUIDField()
+    line = LineWrittenSerializer()
+
+
+class RemovedLineSerializer(StrictSerializer):
+    line_id = serializers.UUIDField()
+    line_version = serializers.IntegerField(min_value=1)
+
+
+class HandedOverSerializer(StrictSerializer):
+    person_id = serializers.UUIDField()
+
+
+class CommentWrittenSerializer(StrictSerializer):
+    text = serializers.CharField(max_length=LONGEST_COMMENT)
+    line_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class CommentsReadSerializer(StrictSerializer):
+    # The oldest one that the screen already has.
+    before = serializers.UUIDField(required=False)
 
 
 class OfferChangeSerializer(StrictSerializer):
@@ -164,13 +196,13 @@ class OfferSearchSerializer(StrictSerializer):
 
 def content_of(given: dict[str, Any]) -> VersionData:
     variants = tuple(
-        VariantData(name=one["name"], lines=tuple(map(_line, one["lines"])))
+        VariantData(name=one["name"], lines=tuple(map(line_of, one["lines"])))
         for one in given["variants"]
     )
     return VersionData(**{**given, "blocks": frozenset(given["blocks"]), "variants": variants})
 
 
-def _line(given: dict[str, Any]) -> LineData:
+def line_of(given: dict[str, Any]) -> LineData:
     # An empty amount of a text gives way to the usual one, which nobody reads.
     written = {name: value for name, value in given.items() if value is not None}
     if "unit_price" in written:

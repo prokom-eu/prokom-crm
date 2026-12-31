@@ -13,6 +13,7 @@ from apps.offers.application import errors, schedule
 from apps.offers.application.commands import (
     approve_and_send,
     ask_approval,
+    hand_over,
     note_opening,
     note_unapproved_seen,
     remind_decision,
@@ -293,6 +294,7 @@ def test_broken_offer_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch) 
 def test_customer_who_names_the_hour_moves_the_deadline() -> None:
     anna = seller()
     known = waiting(anna)
+    hand_over(as_(boss()), offer_id=known.pk, person_id=anna.pk)
     remind_due(clock_says(NOW + timedelta(minutes=30)))
     evening = datetime.fromisoformat("2027-01-14T20:00:00+01:00")
 

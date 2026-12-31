@@ -15,7 +15,8 @@ def _event(name: str, *fields: str) -> EventType:
 
 OFFER_CREATED = _event("offer.created", "kind", "line", "number", "copied_from")
 # `undone`: what has changed in an approved offer, so it needs another approval.
-VERSION_CHANGED = _event("offer.version.changed", "version", "undone")
+# `line_id`: only one line was written.
+VERSION_CHANGED = _event("offer.version.changed", "version", "undone", "line_id")
 VERSION_SENT = _event("offer.version.sent", "version", "kind", "approval", "reason")
 VERSION_ADDED = _event("offer.version.added", "version")
 APPROVAL_ASKED = _event("offer.approval.asked", "version", "step")
@@ -28,6 +29,9 @@ UNAPPROVED_SEEN = _event("offer.unapproved.seen", "version")
 ANSWER_DUE_SET = _event("offer.answer_due.set", "answer_due_at")
 DEPUTY_SET = _event("offer.deputy.set", "person_id", "first_day", "last_day")
 DEPUTY_ENDED = _event("offer.deputy.ended", "person_id")
+LEAD_CHANGED = _event("offer.lead.changed", "person_id", "previous_id")
+MEMBER_JOINED = _event("offer.member.joined", "person_id")
+COMMENT_ADDED = _event("offer.comment.added", "comment_id", "line_id")
 OFFER_ACCEPTED = _event("offer.accepted", "version", "variant_id")
 OFFER_REJECTED = _event("offer.rejected", "version")
 OFFER_EXPIRED = _event("offer.expired", "version")
@@ -47,6 +51,9 @@ EVENTS = (
     ANSWER_DUE_SET,
     DEPUTY_SET,
     DEPUTY_ENDED,
+    LEAD_CHANGED,
+    MEMBER_JOINED,
+    COMMENT_ADDED,
     OFFER_ACCEPTED,
     OFFER_REJECTED,
     OFFER_EXPIRED,

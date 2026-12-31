@@ -1,12 +1,22 @@
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
-from apps.offers.application.approvals import agreed_how, decide, undo_approval, waiting_question
-from apps.offers.application.changes import changes_between, content_of
-from apps.offers.application.content import built, copied, counted, may_sign, text_of
+from apps.offers.application.approvals import agreed_how, decide, waiting_question
+from apps.offers.application.content import (
+    added,
+    built,
+    copied,
+    counted,
+    counted_again,
+    may_sign,
+    rewritten,
+    text_of,
+)
 from apps.offers.application.deadlines import reached_step, tell, told_step
 from apps.offers.application.deputies import require_approver
-from apps.offers.application.dto import VersionData
+from apps.offers.application.drafts import Draft, open_draft, save_draft
+from apps.offers.application.dto import LineData, VersionData
 from apps.offers.application.errors import (
     DeputyDaysError,
     DeputyError,
@@ -14,12 +24,18 @@ from apps.offers.application.errors import (
     NothingToTellError,
     OfferAlreadyOpenedError,
     OfferAnswerDueError,
+    OfferCommentEmptyError,
     OfferCustomerChangedError,
     OfferFrozenError,
+    OfferLineChangedError,
+    OfferLineUnknownError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
     OfferReasonMissingError,
     OfferStillValidError,
+    OfferTakenError,
+    OfferUnchangedError,
+    OfferVariantMissingError,
     OwnUnapprovedError,
     UnapprovedSeenError,
 )
@@ -28,9 +44,12 @@ from apps.offers.application.events import (
     APPROVAL_ASKED,
     APPROVAL_OPENED,
     APPROVAL_WITHDRAWN,
+    COMMENT_ADDED,
     DECISION_DUE,
     DEPUTY_ENDED,
     DEPUTY_SET,
+    LEAD_CHANGED,
+    MEMBER_JOINED,
     OFFER_ACCEPTED,
     OFFER_APPROVED,
     OFFER_CREATED,
@@ -44,11 +63,11 @@ from apps.offers.application.events import (
 )
 from apps.offers.application.leaving import require_ready_for_customer
 from apps.offers.application.rules import valid_until
+from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
     about,
     chosen_variant,
     customer_changed,
-    draft_of,
     locked_offer,
     move,
     new_answer_due,
@@ -63,13 +82,22 @@ from apps.offers.application.writing import (
     require_sent_once,
     save_change,
     save_content,
-    saved_content,
     win_case,
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
 from apps.offers.domain.countdown import Reached, Step
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferVersion, UnapprovedSend
+from apps.offers.domain.team import Part
+from apps.offers.models import (
+    Approval,
+    ApprovalDelegate,
+    Offer,
+    OfferComment,
+    OfferLine,
+    OfferMember,
+    OfferVersion,
+    UnapprovedSend,
+)
 from apps.offers.permissions import (
     OFFERS_APPROVE,
     OFFERS_EDIT,
@@ -81,10 +109,9 @@ from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.calendar.business_calendar import company_day
 from core.domain.ids import ObjectRef
-from core.domain.lines import BusinessLine
 from core.permissions.application.access import has_permission
 
-LONGEST_WHY, LONGEST_REMARK = 500, 1000
+LONGEST_WHY, LONGEST_REMARK, LONGEST_COMMENT = 500, 1000, 5000
 _LONGEST_LEAVE, _LONGEST_WAIT = timedelta(days=60), timedelta(days=90)
 
 
@@ -96,9 +123,12 @@ _LONGEST_LEAVE, _LONGEST_WAIT = timedelta(days=60), timedelta(days=90)
     idempotent=True,
     human_only=True,
 )
-def create_offer(ctx: Context, *, case_id: UUID, kind: OfferKind) -> UUID:
+def create_offer(ctx: Context, *, case_id: UUID, kind: OfferKind, is_to_take: bool = False) -> UUID:
+    """Whoever makes it leads it, unless they leave it for somebody else to take."""
     case = open_case(ctx.require_person(), case_id)
     offer, first = new_offer(ctx, case, kind)
+    if not is_to_take:
+        make_lead(offer, ctx.require_person(), ctx.clock.now())
     today = company_day(ctx.clock.now())
     save_content(first, [counted(first, 1, name="", lines=(), day=today)])
     ctx.record(
@@ -128,25 +158,144 @@ def edit_offer(
     takes_customer_of_case: bool = False,
 ) -> None:
     """The customer stays, also when the case has got another one, until somebody says so."""
-    person = ctx.require_person()
     offer = offer_for_change(ctx, offer_id, version)
-    now = ctx.clock.now()
-    today, line = company_day(now), BusinessLine(offer.line)
-    draft = draft_of(offer, person, today)
-    before = content_of(draft, saved_content(draft))
-    case = open_case(person, offer.case_id)
-    moves = takes_customer_of_case and customer_changed(offer, case.customer_id)
+    draft = open_draft(ctx, offer)
+    moves = takes_customer_of_case and customer_changed(offer, draft.case.customer_id)
     if takes_customer_of_case:
-        offer.customer_id = case.customer_id
-    variants = built(person, draft, content, line=line, day=today)
-    save_content(draft, variants)
-    changed = changes_between(before, content_of(draft, variants))
-    if moves:
-        changed.append(Change.CUSTOMER)
-    is_undone = undo_approval(offer, draft, changed, person, now)
-    undone = {"undone": changed} if is_undone else {}
-    save_change(offer)
-    _record(ctx, VERSION_CHANGED.name, offer, version=draft.number, **undone)
+        offer.customer_id = draft.case.customer_id
+    variants = built(draft.person, draft.version, content, line=draft.line, day=draft.day)
+    undone = save_draft(draft, variants, also=[Change.CUSTOMER] if moves else [])
+    _record(ctx, VERSION_CHANGED.name, offer, version=draft.version.number, **undone)
+
+
+@command(
+    name="offers.save_line",
+    description="Zapisuje jedną pozycję oferty i liczy sumy",
+    permission=OFFERS_EDIT,
+    emits=VERSION_CHANGED.name,
+    idempotent=False,
+    human_only=True,
+)
+def save_line(ctx: Context, *, offer_id: UUID, line_version: int, line: LineData) -> None:
+    """Two people write two lines at once and both stay; the version is of the line."""
+    draft = open_draft(ctx, locked_offer(ctx, offer_id))
+    known = _line_as_seen(draft, line.id, line_version)
+    rewritten(draft.person, known, line, day=draft.day)
+    _save_lines(ctx, draft, {one.variant.pk: one.lines for one in draft.saved}, known.pk)
+
+
+@command(
+    name="offers.add_line",
+    description="Dopisuje pozycję na końcu wariantu oferty i liczy sumy",
+    permission=OFFERS_EDIT,
+    emits=VERSION_CHANGED.name,
+    idempotent=True,
+    human_only=True,
+)
+def add_line(ctx: Context, *, offer_id: UUID, variant_id: UUID, line: LineData) -> UUID:
+    draft = open_draft(ctx, locked_offer(ctx, offer_id))
+    lines = {one.variant.pk: one.lines for one in draft.saved}
+    if variant_id not in lines:
+        raise OfferVariantMissingError
+    new = added(draft.person, line, line=draft.line, day=draft.day)
+    _save_lines(ctx, draft, {**lines, variant_id: (*lines[variant_id], new)}, new.pk)
+    return new.pk
+
+
+@command(
+    name="offers.remove_line",
+    description="Zdejmuje pozycję z oferty i liczy sumy",
+    permission=OFFERS_EDIT,
+    emits=VERSION_CHANGED.name,
+    idempotent=False,
+    human_only=True,
+)
+def remove_line(ctx: Context, *, offer_id: UUID, line_id: UUID, line_version: int) -> None:
+    draft = open_draft(ctx, locked_offer(ctx, offer_id))
+    known = _line_as_seen(draft, line_id, line_version)
+    left = {
+        one.variant.pk: tuple(line for line in one.lines if line is not known)
+        for one in draft.saved
+    }
+    _save_lines(ctx, draft, left, known.pk)
+
+
+@command(
+    name="offers.take",
+    description="Bierze ofertę, której nikt jeszcze nie prowadzi",
+    permission=OFFERS_EDIT,
+    emits=LEAD_CHANGED.name,
+    idempotent=False,
+    human_only=True,
+)
+def take_offer(ctx: Context, *, offer_id: UUID) -> None:
+    """Two people at once: the second one learns who was first."""
+    offer, person = locked_offer(ctx, offer_id), ctx.require_person()
+    lead = lead_of(offer)
+    if lead == person:
+        raise OfferUnchangedError
+    if lead_at_work(offer):
+        raise OfferTakenError
+    _give_lead(ctx, offer, person, previous=lead)
+
+
+@command(
+    name="offers.join",
+    description="Dołącza do pracy nad ofertą jako osoba pomagająca",
+    permission=OFFERS_EDIT,
+    emits=MEMBER_JOINED.name,
+    idempotent=False,
+    human_only=True,
+)
+def join_offer(ctx: Context, *, offer_id: UUID) -> None:
+    offer, person = locked_offer(ctx, offer_id), ctx.require_person()
+    if offer.members.filter(person=person).exists():
+        raise OfferUnchangedError
+    OfferMember.objects.create(offer=offer, person=person, part=Part.HELP, since=ctx.clock.now())
+    _record(ctx, MEMBER_JOINED.name, offer, person_id=str(person.pk))
+
+
+@command(
+    name="offers.hand_over",
+    description="Oddaje prowadzenie oferty innej osobie",
+    permission=OFFERS_EDIT,
+    emits=LEAD_CHANGED.name,
+    idempotent=False,
+    human_only=True,
+)
+def hand_over(ctx: Context, *, offer_id: UUID, person_id: UUID) -> None:
+    offer = locked_offer(ctx, offer_id)
+    require_lead(offer, ctx.require_person(), ctx.clock.now())
+    lead, person = lead_of(offer), colleague(offer, person_id)
+    if lead == person:
+        raise OfferUnchangedError
+    _give_lead(ctx, offer, person, previous=lead)
+
+
+@command(
+    name="offers.comment",
+    description="Dodaje wpis do wewnętrznej rozmowy o ofercie",
+    permission=OFFERS_EDIT,
+    emits=COMMENT_ADDED.name,
+    idempotent=True,
+    human_only=True,
+)
+def add_comment(ctx: Context, *, offer_id: UUID, text: str, line_id: UUID | None = None) -> UUID:
+    offer = locked_offer(ctx, offer_id)
+    if not (written := text_of(text, longest=LONGEST_COMMENT)):
+        raise OfferCommentEmptyError
+    if line_id and not OfferLine.objects.filter(pk=line_id, variant__version__offer=offer):
+        raise OfferLineUnknownError
+    new = OfferComment.objects.create(
+        offer=offer,
+        author=ctx.require_person(),
+        text=written,
+        line_id=line_id,
+        created_at=ctx.clock.now(),
+    )
+    about_line = {"line_id": str(line_id)} if line_id else {}
+    _record(ctx, COMMENT_ADDED.name, offer, comment_id=str(new.pk), **about_line)
+    return new.pk
 
 
 @command(
@@ -162,6 +311,7 @@ def copy_offer(ctx: Context, *, offer_id: UUID, case_id: UUID) -> UUID:
     old = newest_version(source)
     case = open_case(ctx.require_person(), case_id)
     offer, first = new_offer(ctx, case, OfferKind(source.kind))
+    make_lead(offer, ctx.require_person(), ctx.clock.now())
     # why: without the introduction, which may name the customer of the other offer.
     first.layout, first.blocks, first.terms = old.layout, old.blocks, old.terms
     today = company_day(ctx.clock.now())
@@ -225,8 +375,9 @@ def ask_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
 )
 def withdraw_approval(ctx: Context, *, offer_id: UUID, version: int) -> None:
     offer = offer_for_change(ctx, offer_id, version)
-    question = waiting_question(offer)
-    decide(question, Decision.WITHDRAWN, ctx.require_person(), ctx.clock.now())
+    question, person, now = waiting_question(offer), ctx.require_person(), ctx.clock.now()
+    require_lead(offer, person, now)
+    decide(question, Decision.WITHDRAWN, person, now)
     move(offer, OfferState.DRAFT)
     save_change(offer)
     ctx.record(APPROVAL_WITHDRAWN.name, **about(offer), data={"version": question.version.number})
@@ -373,6 +524,9 @@ def set_answer_due(ctx: Context, *, offer_id: UUID, answer_due_at: datetime) -> 
         raise OfferFrozenError
     if offer.kind == OfferKind.QUICK or not now < answer_due_at <= now + _LONGEST_WAIT:
         raise OfferAnswerDueError
+    if offer.state == OfferState.WAITING:
+        # The owner races against it, so a helper does not move it behind their backs.
+        require_lead(offer, ctx.require_person(), now)
     offer.answer_due_at, offer.answer_due_is_exact = answer_due_at, True
     offer.save()
     if offer.state == OfferState.WAITING:
@@ -574,6 +728,35 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
         raise OfferStillValidError
     save_change(offer)
     _record(ctx, OFFER_EXPIRED.name, offer, version=old.number)
+
+
+def _line_as_seen(draft: Draft, line_id: UUID | None, line_version: int) -> OfferLine:
+    """Also a line that is no longer there has changed since the person saw it."""
+    lines = {line.pk: line for one in draft.saved for line in one.lines}
+    known = lines.get(line_id) if line_id else None
+    if known is None or known.version != line_version:
+        raise OfferLineChangedError
+    return known
+
+
+def _save_lines(
+    ctx: Context, draft: Draft, lines: Mapping[UUID, Sequence[OfferLine]], line_id: UUID
+) -> None:
+    variants = [
+        counted_again(draft.version, one, lines[one.variant.pk], day=draft.day)
+        for one in draft.saved
+    ]
+    undone = save_draft(draft, variants)
+    said = {"version": draft.version.number, "line_id": str(line_id), **undone}
+    _record(ctx, VERSION_CHANGED.name, draft.offer, **said)
+
+
+def _give_lead(
+    ctx: Context, offer: Offer, person: StaffUser, *, previous: StaffUser | None
+) -> None:
+    make_lead(offer, person, ctx.clock.now())
+    before = {"previous_id": str(previous.pk)} if previous else {}
+    _record(ctx, LEAD_CHANGED.name, offer, person_id=str(person.pk), **before)
 
 
 def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
