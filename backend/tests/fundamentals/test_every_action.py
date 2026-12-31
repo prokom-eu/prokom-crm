@@ -22,6 +22,7 @@ from apps.capture.tests.builders import (
 )
 from apps.cases.domain.progress import CaseKind, CaseState, Outcome
 from apps.cases.models import Case
+from apps.cases.permissions import MODULE as CASES
 from apps.cases.tests import builders as cases
 from apps.catalog.application.dto import ImportedProduct, ItemData, ProductData, ServiceData
 from apps.catalog.models import Bundle, Product, PurchasePrice, ServiceItem, ServiceRate
@@ -440,8 +441,10 @@ def only(wanted: Callable[[ActionInfo], bool]) -> list[Action]:
 def example(monkeypatch: pytest.MonkeyPatch) -> None:
     register_example(monkeypatch)
     register_file_owner(monkeypatch)
-    # why: the examples have replaced the modules, and a draft goes only to who has this one.
+    # why: the examples have replaced the modules. A draft goes only to who has this one, and
+    # an offer asks for the name of its case.
     modules.register(CAPTURE)
+    modules.register(CASES)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:
