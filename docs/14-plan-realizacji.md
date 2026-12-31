@@ -428,7 +428,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   4. Ostrzeżenie „cena poniżej zakupu” ma przypadek grosz poniżej, równo i grosz powyżej.
 
 ### 1.14 Oferty: model, wersje, numeracja, stany
-- **Status:** do zrobienia
+- **Status:** zakończony (PR #68, #69, #70, #72)
 - **Zakres:** `Offer`, `OfferVersion`, `OfferVariant`, `OfferLine`; czynności: utwórz, edytuj wersję, przelicz (podgląd), kopiuj dla innego klienta, oznacz wysłaną, nowa wersja, „Klient bierze”, odrzucona, wygaśnięcie; numeracja; `version` do edycji równoległej.
 - **Obszar:** `backend/apps/offers/`.
 - **Zależy od:** 1.13, 1.12, 1.4.
