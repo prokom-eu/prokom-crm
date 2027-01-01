@@ -19,6 +19,11 @@ def breached_passwords() -> BreachedPasswords:
     return cast("BreachedPasswords", import_string(settings.BREACH_CHECK_ADAPTER)())
 
 
+def pdf_renderer() -> object:
+    # why `object`: as below.
+    return cast("object", import_string(settings.PDF_RENDERER_ADAPTER)())
+
+
 def ai_model() -> object | None:
     """None: AI is off, and the rest of the system works without it (docs/10 §3)."""
     # why: `object`, because the core uses this module too and may not import a port of an app.

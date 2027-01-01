@@ -39,6 +39,7 @@ from apps.offers.application.errors import (
     OfferLineUnknownError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
+    OfferPdfKeptError,
     OfferReasonMissingError,
     OfferStillValidError,
     OfferTakenError,
@@ -65,6 +66,7 @@ from apps.offers.application.events import (
     OFFER_EXPIRED,
     OFFER_REJECTED,
     OFFER_RETURNED,
+    PDF_MADE,
     SENDING_DUE,
     UNAPPROVED_SEEN,
     VERSION_ADDED,
@@ -73,6 +75,7 @@ from apps.offers.application.events import (
 )
 from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
 from apps.offers.application.page import keep_names
+from apps.offers.application.printing import stored_pdf
 from apps.offers.application.rules import valid_until
 from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
@@ -106,6 +109,7 @@ from apps.offers.models import (
     OfferComment,
     OfferLine,
     OfferMember,
+    OfferPdf,
     OfferVariant,
     OfferVersion,
     UnapprovedSend,
@@ -793,6 +797,29 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
         raise OfferStillValidError
     save_change(offer)
     _record(ctx, OFFER_EXPIRED.name, offer, version=old.number)
+
+
+@command(
+    name="offers.keep_pdf",
+    description="Zapisuje plik PDF wysłanej wersji; później się nie zmienia",
+    permission=OFFERS_EDIT,
+    emits=PDF_MADE.name,
+    idempotent=False,
+    human_only=False,
+)
+def keep_pdf(ctx: Context, *, offer_id: UUID, number: int) -> None:
+    """Prints it here and takes no file: whoever could name a content would also read it.
+
+    The offer stays locked for the second or two that this takes, and hardly anybody writes in
+    one that has just gone out.
+    """
+    offer = locked_offer(ctx, offer_id)
+    version = offer.versions.select_related("offer", "issuer").get(number=number)
+    if not version.sent_at or OfferPdf.objects.filter(version=version).exists():
+        raise OfferPdfKeptError
+    sha256, size = stored_pdf(version)
+    OfferPdf.objects.create(version=version, sha256=sha256, size=size, made_at=ctx.clock.now())
+    _record(ctx, PDF_MADE.name, offer, version=number)
 
 
 def _line_as_seen(draft: Draft, line_id: UUID | None, line_version: int) -> OfferLine:

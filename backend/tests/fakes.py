@@ -26,6 +26,17 @@ class FakeBreachedPasswords:
         return password == BREACHED_PASSWORD
 
 
+class FakePdf:
+    """Gives the page back as it came, so a test reads its words."""
+
+    fails_with: ClassVar[Exception | None] = None
+
+    def render(self, html: str) -> bytes:
+        if self.fails_with:
+            raise self.fails_with
+        return html.encode()
+
+
 class MemoryStorage:
     """Contents live in the process. Every request makes its own object, so they are shared."""
 

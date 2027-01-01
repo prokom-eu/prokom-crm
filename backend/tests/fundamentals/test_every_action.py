@@ -49,6 +49,7 @@ from apps.offers.models import (
     OfferComment,
     OfferLine,
     OfferMember,
+    OfferPdf,
     OfferVariant,
     OfferVersion,
     UnapprovedSend,
@@ -522,6 +523,9 @@ EXAMPLES = {
     ),
     "offers.expire": Example(
         lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
+    ),
+    "offers.keep_pdf": Example(
+        lambda: {"offer_id": offers.sent().pk, "number": 1}, OfferPdf.objects.count
     ),
     "offers.mark_sent": Example(
         lambda: {"offer_id": offers.written().pk, "version": 2},

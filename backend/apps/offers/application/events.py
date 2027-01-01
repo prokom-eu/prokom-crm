@@ -42,6 +42,7 @@ COMMENT_ADDED = _event("offer.comment.added", "comment_id", "line_id")
 OFFER_ACCEPTED = _event("offer.accepted", "version", "variant_id")
 OFFER_REJECTED = _event("offer.rejected", "version")
 OFFER_EXPIRED = _event("offer.expired", "version")
+PDF_MADE = _event("offer.pdf.made", "version")
 
 EVENTS = (
     OFFER_CREATED,
@@ -66,4 +67,5 @@ EVENTS = (
     OFFER_ACCEPTED,
     OFFER_REJECTED,
     OFFER_EXPIRED,
+    PDF_MADE,
 )

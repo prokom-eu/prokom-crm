@@ -13,7 +13,7 @@ from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
 from apps.offers.domain.team import Part
 from core.auth.models import StaffUser
-from core.dataclass.fields import confidential, internal, public
+from core.dataclass.fields import confidential, internal, never_for_ai, public
 from core.domain.ids import new_id
 from core.domain.lines import BusinessLine
 
@@ -185,6 +185,22 @@ class OfferVersion(models.Model):
 
     def __str__(self) -> str:
         return f"OfferVersion {self.pk}"
+
+
+class OfferPdf(models.Model):
+    """The file that went out with a version. Only added: the database refuses every change."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.OneToOneField(OfferVersion, on_delete=models.PROTECT, related_name="pdf")
+    )
+    # Key of the content in the storage of files.
+    sha256 = never_for_ai(models.CharField(max_length=64))
+    size = internal(models.PositiveIntegerField())
+    made_at = internal(models.DateTimeField())
+
+    def __str__(self) -> str:
+        return f"OfferPdf {self.pk}"
 
 
 class OfferVariant(models.Model):

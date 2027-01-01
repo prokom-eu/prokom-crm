@@ -226,7 +226,10 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 
 ## 5. PDF i treść maila
 
-- PDF powstaje z HTML (WeasyPrint) w zadaniu w tle. Szablon korzysta z tokenów marki (`17-wyglad.md`). Port `PdfRenderer`, w testach atrapa.
+- PDF powstaje z HTML: port `PdfRenderer`, adapter WeasyPrint (ADR 0018), w testach atrapa. Szablon ma barwy marki (`17-wyglad.md`) i krój Geist. Silnik nie otwiera żadnego adresu ani pliku poza tym krojem.
+- `GET /offers/{id}/versions/{numer}/pdf` daje czysty wydruk, tylko po zatwierdzeniu tej wersji; po zmianie znowu odmawia (`offer_not_approved`). `…/draft-pdf` daje wydruk z napisem „Projekt” i jest dla zespołu.
+- Wysłana wersja dostaje swój plik w ciągu minuty (`offers.print_sent`). Powstaje raz i baza nie pozwala go zmienić, więc za rok pobierzesz dokładnie to, co dostał klient. Zanim plik powstanie, wydruk robi się na żądanie.
+- Kto nie widzi klienta na ekranie, dostaje wydruk bez jego danych.
 - To, co czyta klient, ma jeden kształt: `CustomerPage` (`application/page.py`). Z niego biorą dane wydruk, podgląd z linku i mail. Pełna lista jego pól jest w teście (`tests/security/test_offer_page.py`), więc nowe pole wymaga świadomej zgody. Ten sam test sprawdza, że gotowy tekst nie zawiera ceny zakupu, zysku, marży, narzutu, hurtowni, notatek ani uwag z karty klienta.
 - Klient dostaje stronę ze swoimi danymi (`page_for_customer`). Pracownik, który nie widzi karty klienta, dostaje ją bez nich (`page_for_staff`).
 - Wydruk (`application/printout.py`) to jedna strona HTML: blok wyłączony w ofercie znika, porównanie pokazuje sumy wariantów obok siebie, a cena i wartość pozycji są w tym sposobie liczenia, w którym jest oferta (netto albo brutto). Podsumowanie zawsze podaje netto, VAT i kwotę do zapłaty. Oferta przed zatwierdzeniem ma w poprzek napis „Projekt”.

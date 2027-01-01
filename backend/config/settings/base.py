@@ -107,6 +107,7 @@ FILE_UPLOAD_HANDLERS = [
 
 # Adapter of the port `apps.ai_gateway.application.ports.AiModel`. Empty: AI is off, and nothing
 # leaves the company (docs/10 §3).
+PDF_RENDERER_ADAPTER = "apps.offers.infrastructure.weasyprint_pdf.WeasyPrintPdf"
 AI_MODEL_ADAPTER = env("AI_MODEL_ADAPTER", default="")
 
 # Cookies of the panel (docs/05 §1). Production adds Secure and the __Host- prefix.
@@ -149,6 +150,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "remind-about-offers": {
         "task": "offers.remind",
+        "schedule": timedelta(minutes=1),
+        "options": {"expires": 60},
+    },
+    "print-sent-offers": {
+        "task": "offers.print_sent",
         "schedule": timedelta(minutes=1),
         "options": {"expires": 60},
     },

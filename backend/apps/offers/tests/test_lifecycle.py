@@ -23,6 +23,7 @@ from apps.offers.application.commands import (
     expire_offer,
     hand_over,
     join_offer,
+    keep_pdf,
     mark_sent,
     note_opening,
     note_unapproved_seen,
@@ -234,6 +235,7 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     ),
     "offers.reject": lambda one, seen: reject_offer(as_(boss()), offer_id=one.pk, version=seen),
     "offers.expire": lambda one, _seen: expire_offer(night(), offer_id=one.pk),
+    "offers.keep_pdf": lambda one, _seen: keep_pdf(night(), offer_id=one.pk, number=1),
     "offers.start_version": lambda one, seen: start_version(
         as_(boss()), offer_id=one.pk, version=seen
     ),
@@ -463,6 +465,7 @@ WITHOUT_VERSION = {
     "offers.comment",
     "offers.copy",
     "offers.expire",
+    "offers.keep_pdf",
     "offers.note_opening",
     "offers.set_answer_due",
     "offers.remind_decision",

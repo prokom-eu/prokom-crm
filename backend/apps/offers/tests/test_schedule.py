@@ -14,7 +14,7 @@ from apps.offers.application.schedule import remind_due, watch_validity
 from apps.offers.domain.states import OfferState
 from apps.offers.models import Approval, Offer
 from apps.offers.permissions import MODULE, OFFERS_EDIT
-from apps.offers.tasks import remind_about_offers, watch_offer_validity
+from apps.offers.tasks import print_sent_offers, remind_about_offers, watch_offer_validity
 from apps.offers.tests.builders import ending, outdated, waiting
 from config.celery import app
 from core.actions.application.context import Context
@@ -106,5 +106,5 @@ def test_rounds_start_every_minute_and_in_the_morning_of_the_company() -> None:
 
 
 def test_round_that_hangs_is_stopped() -> None:
-    for task in (remind_about_offers, watch_offer_validity):
+    for task in (remind_about_offers, watch_offer_validity, print_sent_offers):
         assert (task.soft_time_limit, task.time_limit) == (240, 270)

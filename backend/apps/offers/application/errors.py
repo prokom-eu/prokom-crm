@@ -21,6 +21,14 @@ class OfferNotApprovedError(DomainError, code="offer_not_approved"):
     """Carries `way`: how somebody wanted to give it to the customer."""
 
 
+class OfferPdfKeptError(DomainError, code="offer_pdf_kept"):
+    """A version that went out has one file, and it never changes."""
+
+
+class PdfEngineMissingError(DomainError, code="pdf_engine_missing"):
+    """This computer has no Pango, which WeasyPrint needs."""
+
+
 class OfferNeedsNoApprovalError(DomainError, code="offer_needs_no_approval"):
     """A quick offer goes out at once."""
 

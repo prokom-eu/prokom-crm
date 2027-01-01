@@ -148,6 +148,7 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, version=3, reason_id=why_won()
     ),
     "offers.reject": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
+    "offers.keep_pdf": lambda ctx, pk: commands.keep_pdf(ctx, offer_id=pk, number=1),
     "offers.expire": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
 }
 
@@ -211,4 +212,6 @@ def test_only_expiring_and_reminding_are_open_to_a_machine() -> None:
         "offers.remind_decision",
         "offers.remind_sending",
         "offers.remind_ending",
+        # Only keeps the file of what has already gone out.
+        "offers.keep_pdf",
     }

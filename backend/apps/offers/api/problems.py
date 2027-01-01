@@ -34,6 +34,8 @@ _PROBLEMS = {
     errors.OfferCustomerChangedError: ProblemType(
         409, "Sprawa ma teraz innego klienta niż ta oferta. Przygotuj ofertę dla niego."
     ),
+    errors.OfferPdfKeptError: ProblemType(409, "Ta wersja ma już swój plik PDF."),
+    errors.PdfEngineMissingError: ProblemType(503, "Ten serwer nie umie jeszcze zrobić PDF."),
     errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
     errors.OfferReasonMissingError: ProblemType(400, "Napisz, dlaczego wysyłasz bez szefa."),
     errors.OfferAnswerDueError: ProblemType(

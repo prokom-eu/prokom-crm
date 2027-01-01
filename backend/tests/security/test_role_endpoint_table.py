@@ -150,6 +150,8 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/offers/<uuid:pk>/copy"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/versions"): SELLERS,
     ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>"): SELLERS,
+    ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>/pdf"): SELLERS,
+    ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>/draft-pdf"): SELLERS,
     ("GET", "api/v1/auth/session"): EVERYBODY,
     ("POST", "api/v1/auth/login"): EVERYBODY,
     ("POST", "api/v1/auth/logout"): EVERYBODY,
