@@ -55,7 +55,7 @@ def watch_validity(ctx: Context) -> None:
 
 
 def _is_turned_off() -> bool:
-    # why: nobody can open an offer then, so a message would lead nowhere.
+    # why: hardly anybody can open an offer then. Also when one person tries it out (S121).
     return not is_on(MODULE.code, None)
 
 

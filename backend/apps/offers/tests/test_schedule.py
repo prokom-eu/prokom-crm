@@ -5,8 +5,10 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 
 import pytest
+import time_machine
 from celery.schedules import crontab
 from django.conf import settings
+from structlog.testing import capture_logs
 
 from apps.offers.application.schedule import remind_due, watch_validity
 from apps.offers.domain.states import OfferState
@@ -54,12 +56,14 @@ def test_every_minute_reminds_about_a_decision_and_sends_nothing() -> None:
 def test_every_morning_closes_offers_whose_last_day_has_passed() -> None:
     known = outdated()
 
-    watch_validity(clock_says(NOW))
-    watch_validity(clock_says(NOW))
+    # why: the task looks at the real clock, and a sent version does not let its days change.
+    with time_machine.travel(NOW, tick=False):
+        watch_offer_validity()
+        watch_offer_validity()
 
     known.refresh_from_db()
     assert known.state == OfferState.EXPIRED
-    assert types() == [EXPIRED]
+    assert Event.objects.get(type=EXPIRED).automation == "offers.validity"
 
 
 @pytest.mark.django_db
@@ -82,9 +86,12 @@ def test_two_workers_remind_once() -> None:
     waiting()
     later = clock_says(NOW + timedelta(days=1))
 
-    answers = at_the_same_moment(*[partial(remind_due, later)] * 2)
+    with capture_logs() as logs:
+        answers = at_the_same_moment(*[partial(remind_due, later)] * 2)
 
     assert not [one for one in answers if isinstance(one, Exception)]
+    # Whatever goes wrong with one offer ends up only there.
+    assert logs == []
     assert types() == [DECISION_DUE]
 
 
