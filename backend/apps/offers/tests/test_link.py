@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+import time_machine
 
 from apps.offers.application.commands import (
     accept_offer,
@@ -52,15 +53,17 @@ def test_every_sent_version_has_a_link_that_opens_the_offer() -> None:
 
 def test_link_given_again_is_the_same_link() -> None:
     known = sent()
-    panel = Panel(boss())
 
-    first, second = (panel.ask("post", f"/{known.pk}/versions/1/link", {}) for _ in range(2))
+    with time_machine.travel(NOW, tick=False):
+        panel = Panel(boss())
+        first, second = (panel.ask("post", f"/{known.pk}/versions/1/link", {}) for _ in range(2))
+        opening = opened(token_in(first.json()["address"]))
 
     assert first.status_code == 200
     address = first.json()["address"]
     assert address == second.json()["address"] == address_of(known.versions.get())
     assert address.startswith("http://localhost:3000/oferta/")
-    assert opened(token_in(address)).status_code == 200
+    assert opening.status_code == 200
     assert Event.objects.filter(type="offer.link.given").count() == 2
     assert OfferLink.objects.count() == 1
 
