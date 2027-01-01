@@ -443,7 +443,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   7. Trzy testy fundamentu dla każdej czynności.
 
 ### 1.15 Oferty: zatwierdzanie, czas do decyzji, praca we dwóch
-- **Status:** zakończony (PR #76, #77, #78, #80; zegar podpięty w pierwszym PR kroku 1.16; resztę KA 1 domyka KA 6 kroku 1.16)
+- **Status:** zakończony (PR #76, #77, #78, #80; zegar podpięty w PR #94; resztę KA 1 domyka KA 6 kroku 1.16)
 - **Zakres:** `Approval`, `ApprovalDelegate`, `UnapprovedSend`, `OfferMember`, `OfferComment`; czynności: weź ofertę, dołącz, oddaj prowadzenie, wyślij do szefa, cofnij, zatwierdź, zatwierdź i wyślij, odeślij do poprawy, „nie ma mnie”, wyślij bez szefa; unieważnienie po zmianie; licznik i powiadomienia według „Czas do decyzji” w `07-oferty.md` §3; reakcje: zadanie „zadzwoń”, zadanie 3 dni przed końcem ważności; pole „tańsze wyjście”.
 - **Poza zakresem:** progi marży, kwoty i rabatu (ADR 0016); automatyczne wysyłanie; WebSockety.
 - **Obszar:** `backend/apps/offers/`, `backend/apps/tasks/` (odbiorcy zdarzeń ofert).
@@ -464,7 +464,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
-- **Status:** do zrobienia
+- **Status:** w toku (PR #94)
 - **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
 - **Z kroku 1.15:** publiczny link i czysty PDF wywołują `require_ready_for_customer` (`apps/offers/application/leaving.py`), a `backend/tests/security/test_offer_leaving.py` dostaje próbę każdej z tych dróg przez API. „Zatwierdź i wyślij” wysyła wtedy także maila.
 - **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.
