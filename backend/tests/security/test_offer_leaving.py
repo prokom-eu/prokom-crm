@@ -119,6 +119,32 @@ def test_seller_gets_a_refusal_from_the_api(prepared: object) -> None:
     assert known.state != OfferState.SENT
 
 
+def pdf_refusal(panel: Panel, known: Offer, number: int = 1) -> str:
+    answer = panel.ask("get", f"/{known.pk}/versions/{number}/pdf")
+    assert answer.status_code == 409
+    return str(answer.json()["code"])
+
+
+@pytest.mark.parametrize("prepared", [written, waiting])
+def test_api_gives_no_clean_pdf_before_the_approval(prepared: object) -> None:
+    known = prepared()  # type: ignore[operator]  # why: one of two builders
+    panel = Panel(boss())
+
+    assert pdf_refusal(panel, known) == "offer_not_approved"
+    assert panel.ask("get", f"/{known.pk}/versions/1/draft-pdf").status_code == 200
+
+
+def test_change_of_an_approved_offer_and_a_new_version_close_the_door_again() -> None:
+    changed, renewed = approved(), sent()
+    write(boss(), changed, saying(typed(price="99.00")))
+    start_version(as_(boss()), offer_id=renewed.pk, version=3)
+
+    panel = Panel(boss())
+    assert pdf_refusal(panel, changed) == "offer_not_approved"
+    assert pdf_refusal(panel, renewed, number=2) == "offer_not_approved"
+    assert panel.ask("get", f"/{renewed.pk}/versions/1/pdf").status_code == 200
+
+
 def test_quick_offer_at_the_counter_waits_for_nobody() -> None:
     anna = seller()
     known = offer(anna, kind=OfferKind.QUICK)

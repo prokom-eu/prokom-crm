@@ -16,6 +16,7 @@ dependencies = [
     "httpx>=0.29.0",
     "cryptography>=51.0.1",
     "fido2>=2.3.0",
+    "weasyprint>=70.0",
 ]
 
 [dependency-groups]
@@ -25,6 +26,7 @@ dev = [
     "djangorestframework-stubs[compatible-mypy]>=3.18.2",
     "import-linter>=2.18",
     "mypy>=2.4.1",
+    "pypdf>=7.4.2",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
@@ -196,8 +198,8 @@ exclude = ["/migrations/"]
 django_settings_module = "config.settings.test"
 
 [[tool.mypy.overrides]]
-# why: django-environ nie publikuje typów; używamy go tylko w settings.
-module = ["environ", "environ.*"]
+# why: nie publikują typów. environ jest tylko w settings, weasyprint tylko w swoim adapterze.
+module = ["environ", "environ.*", "weasyprint", "weasyprint.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

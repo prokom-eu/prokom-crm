@@ -1,8 +1,14 @@
 """Two people press the button at the same moment (KA 3 of step 1.14)."""
 
+from threading import Barrier
+from threading import Event as Signal
+from time import sleep
+from typing import Any
+
 import pytest
 
 from apps.cases.application.queries import case_card
+from apps.offers.application import printing
 from apps.offers.application.commands import (
     accept_offer,
     approve_and_send,
@@ -13,15 +19,18 @@ from apps.offers.application.commands import (
     set_deputy,
     withdraw_approval,
 )
-from apps.offers.application.errors import OfferChangedError
+from apps.offers.application.errors import OfferChangedError, PrintersBusyError
+from apps.offers.application.page import CustomerPage, page_for_staff
+from apps.offers.application.printing import PrintedOffer, clean_pdf, draft_pdf
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Approval, ApprovalDelegate, Offer, OfferLine, UnapprovedSend
-from apps.offers.tests.builders import offer, saying, sent, typed, waiting
-from core.auth.tests.builders import staff
+from apps.offers.tests.builders import approved, offer, saying, sent, typed, waiting
+from core.auth.tests.builders import NOW, staff
 from core.events.models import Event
 from core.permissions.roles import Role
 from tests.company import as_, boss, seller
+from tests.fakes import FakePdf
 from tests.goods import TODAY
 from tests.parallel import at_the_same_moment
 from tests.work import new_case, why_won
@@ -121,3 +130,55 @@ def test_owner_who_names_two_deputies_at_once_has_one() -> None:
 
     assert ApprovalDelegate.objects.count() == len(set(results)) == 2
     assert ApprovalDelegate.objects.filter(ended_at=None).count() == 1
+
+
+def test_two_people_print_at_once_and_the_third_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    user, known = boss(), approved()
+    full = Barrier(3, timeout=10)
+    render = FakePdf.render
+
+    def slowly(self: FakePdf, html: str) -> bytes:
+        full.wait()
+        refused.wait(timeout=10)
+        return render(self, html)
+
+    def third() -> None:
+        full.wait()
+        try:
+            draft_pdf(user, known.pk, 1)
+        finally:
+            refused.set()
+
+    refused = Signal()
+    monkeypatch.setattr(FakePdf, "render", slowly)
+    two = [lambda: draft_pdf(user, known.pk, 1)] * 2
+    *printed, last = at_the_same_moment(*two, third)
+
+    assert all(isinstance(one, PrintedOffer) for one in printed)
+    assert isinstance(last, PrintersBusyError)
+
+
+def test_price_saved_during_the_printing_does_not_go_out_unapproved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, known = boss(), approved()
+    asked = Signal()
+
+    def read_slowly(*seen: Any) -> CustomerPage:
+        asked.set()
+        sleep(0.3)
+        return page_for_staff(*seen)
+
+    def saves_a_new_price() -> None:
+        asked.wait(timeout=10)
+        content = saying(typed(price="99.00"))
+        edit_offer(as_(user), offer_id=known.pk, version=known.version, content=content)
+
+    monkeypatch.setattr(printing, "page_for_staff", read_slowly)
+    printed, saved = at_the_same_moment(
+        lambda: clean_pdf(user, known.pk, 1, now=NOW).content.read().decode(), saves_a_new_price
+    )
+
+    assert saved is None
+    assert isinstance(printed, str)
+    assert "99,00" not in printed

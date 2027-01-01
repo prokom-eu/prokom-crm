@@ -34,6 +34,15 @@ _PROBLEMS = {
     errors.OfferCustomerChangedError: ProblemType(
         409, "Sprawa ma teraz innego klienta niż ta oferta. Przygotuj ofertę dla niego."
     ),
+    errors.OfferPdfKeptError: ProblemType(409, "Ta wersja ma już swój plik PDF."),
+    errors.OfferNotSentError: ProblemType(409, "Ta wersja nie jest jeszcze wysłana."),
+    errors.OfferTooLongToPrintError: ProblemType(
+        409, "Oferta jest za długa na wydruk. Skróć opisy albo podziel ją na dwie."
+    ),
+    errors.PrintersBusyError: ProblemType(
+        429, "Kilka wydruków robi się naraz. Spróbuj za chwilę.", ["retry_after"]
+    ),
+    errors.PdfEngineMissingError: ProblemType(503, "Ten serwer nie umie jeszcze zrobić PDF."),
     errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
     errors.OfferReasonMissingError: ProblemType(400, "Napisz, dlaczego wysyłasz bez szefa."),
     errors.OfferAnswerDueError: ProblemType(

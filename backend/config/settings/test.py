@@ -22,6 +22,8 @@ PASSWORD_HASHERS = ["tests.fakes.QuickArgon2PasswordHasher"]
 # why: tests never ask real services.
 BREACH_CHECK_ADAPTER = "tests.fakes.FakeBreachedPasswords"
 FILE_STORAGE_ADAPTER = "tests.fakes.MemoryStorage"
+# why: a real printout needs Pango and a second; the security tests make a few.
+PDF_RENDERER_ADAPTER = "tests.fakes.FakePdf"
 # why: the whole system has to work without AI; tests of the gateway turn it on themselves.
 AI_MODEL_ADAPTER = ""
 

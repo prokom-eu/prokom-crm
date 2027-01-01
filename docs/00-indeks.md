@@ -65,6 +65,7 @@ Decyzje Krystiana z 26–27.12.2026. Zmienia je tylko nowy ADR albo decyzja Krys
 | 0015 | Pasek u góry na regułach, bez AI | obowiązuje |
 | 0016 | Oferta z biura przez właściciela, lada od razu, wysłanie bez szefa z powodem | obowiązuje |
 | 0017 | Panel napraw zostaje źródłem napraw, CRM pracuje przez jego API | propozycja |
+| 0018 | PDF oferty robi WeasyPrint z HTML | propozycja |
 
 ## Ekrany
 

@@ -56,5 +56,8 @@ def logging_config(renderer: Processor) -> dict[str, Any]:
             "httpcore": {"level": "WARNING"},
             # why: it logs the identifier of every key at every login.
             "fido2": {"level": "WARNING"},
+            # why: a line or more for every sheet of every printout.
+            "weasyprint": {"level": "WARNING"},
+            "fontTools": {"level": "WARNING"},
         },
     }
