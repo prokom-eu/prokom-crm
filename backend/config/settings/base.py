@@ -5,6 +5,7 @@ from pathlib import Path
 
 import environ
 import structlog
+from celery.schedules import crontab
 
 from config.logging import configure_structlog, logging_config
 
@@ -126,6 +127,8 @@ CLIENT_ADDRESS_HEADER: str | None = None
 configure_structlog()
 LOGGING = logging_config(structlog.processors.JSONRenderer())
 
+# why: the default is UTC, and "in the morning" means the morning of the company.
+CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     # Deliveries start right after a change; this catches the failed and the forgotten ones.
     "deliver-events": {
@@ -143,6 +146,17 @@ CELERY_BEAT_SCHEDULE = {
         "task": "capture.remind_about_drafts",
         "schedule": timedelta(minutes=5),
         "options": {"expires": 300},
+    },
+    "remind-about-offers": {
+        "task": "offers.remind",
+        "schedule": timedelta(minutes=1),
+        "options": {"expires": 60},
+    },
+    # Each offer is told about once; the later hours are for a server that was off in the morning.
+    "watch-offer-validity": {
+        "task": "offers.watch_validity",
+        "schedule": crontab(hour="7-17", minute="0"),
+        "options": {"expires": 3600},
     },
 }
 # why: the default one keeps a file with the times of the last runs, and nothing here needs it.
