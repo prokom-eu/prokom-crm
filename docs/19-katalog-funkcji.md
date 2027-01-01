@@ -1,10 +1,10 @@
 # 19. Katalog funkcji
 
-Jedna lista wszystkiego, co ma robić system: 40 funkcji zespołu w siedmiu obszarach, obie Strefy i ekrany publiczne. Nazwy i fale są te same co w dokumentacji dla szefa (`prywatne/zrodla/dokumentacja-dla-szefa.pdf`, wersja 1.4) i w menu na ekranach (`prywatne/ekrany/`).
+Jedna lista wszystkiego, co ma robić system: 42 funkcje zespołu w siedmiu obszarach, obie Strefy i ekrany publiczne. Nazwy i fale są te same co w dokumentacji dla szefa (`prywatne/zrodla/dokumentacja-dla-szefa.pdf`, wersja 1.4) i w menu na ekranach (`prywatne/ekrany/`). Działy E-sklep i Sklep stacjonarny doszły 1 stycznia 2027 i mają osobny dokument dla szefa.
 
 Jak czytać:
 
-- **Fala** mówi, kiedy funkcja wchodzi do pracy. Kroki fal 0 i 1A są w `14-plan-realizacji.md`. Dalsze fale rozpisujemy po odbiorze poprzedniej (`prompty/06-rozpisanie-fali.md`).
+- **Fala** mówi, kiedy funkcja wchodzi do pracy. Kroki fal 0, 1A, 1E i 5S są w `14-plan-realizacji.md`. Dalsze fale rozpisujemy po odbiorze poprzedniej (`prompty/06-rozpisanie-fali.md`).
 - **Ekran** to nazwa planszy w `prywatne/ekrany/premium/zrzuty/` (plik `.jpg`) i w `prywatne/ekrany/premium/zrodla/` (plik `.dc.html`). Ekrany fal 2–5 pokazują kierunek, nie gotowy projekt.
 - **Klocek** to aplikacja Django w `backend/apps/`. Gwiazdka oznacza propozycję nazwy dla dalszej fali: ostateczną nazwę i granice ustala rozpisanie fali i ADR.
 - **Gotowe, gdy** to sprawdzian z używania, nie z kodu. Dla fali 1A obowiązują kryteria akceptacji kroków. Puste pole oznacza: do ustalenia przy rozpisaniu fali.
@@ -16,12 +16,14 @@ Jak czytać:
 |---|---|---|
 | 1A | 6 | 6 |
 | 1B | 5 | 11 |
-| obok fal (Czas pracy) | 1 | 12 |
-| 2 | 11 | 23 |
-| 3 | 7 | 30 |
-| 4 | 5 | 35 |
-| 5 | 1 | 36 |
-| od fali 2 | 4 | 40 |
+| 1E (E-sklep i Allegro) | 2 | 13 |
+| obok fal (Czas pracy) | 1 | 14 |
+| 2 | 11 | 25 |
+| 3 | 7 | 32 |
+| 4 | 4 | 36 |
+| 5 | 1 | 37 |
+| 5S (Sklep stacjonarny) | 1 | 38 |
+| od fali 2 | 4 | 42 |
 
 ## Dziś: start dnia na jednym ekranie
 
@@ -55,7 +57,9 @@ Jak czytać:
 |---|---|---|---|---|---|---|
 | **Sklep i serwis** | 5 | obsługa osób prywatnych w obu sklepach: propozycje, rezerwacje, odbiory, braki na półce, promocje i kody, przekazanie zmiany | sklep sprzedaje także po godzinach | `Sklep`, `SklepSerwis`, `Promocje`, `T-Sklep` | `retail` * |  |
 | **Telefony i TV** | 4 | obecny panel ofert telefonów jako część systemu | jeden cennik w obu sklepach | `Telefony` | `phones` * (z repozytorium prokom-oferty) |  |
-| **Allegro** | 4 | zamówienie, zysk, gotowa wiadomość do hurtowni, numer przesyłki | zysk z każdego zamówienia bez arkusza | `Allegro` | `allegro` * | arkusz zamówień można skasować |
+| **E-sklep** | 1E | zamówienia ze sklepu internetowego, gotowa wiadomość do handlowca, ceny, produkty, zwroty i zysk (szczegóły: `23-e-sklep.md`) | sklep prowadzi jedna osoba z jednego miejsca | `ES-*`, `T-ES-*` | `eshop` | osoba zastępująca prowadzi jeden dzień sklepu bez pomocy |
+| **Allegro** | 1E; automatyczny odczyt w fali 4 | zamówienie z Allegro idzie tą samą drogą co ze sklepu: etap, wiadomość do handlowca, zysk | zysk z każdego zamówienia bez arkusza | `ES-Zamowienia`, `Allegro` | `eshop` | arkusz zamówień można skasować |
+| **Sklep stacjonarny** | 5S | dzień sklepu, notatka jednym zdaniem, towar i braki, cenówki, dostawy, kasa, wyniki (szczegóły: `24-sklep-stacjonarny.md`) | sprzedawca niczego nie trzyma w głowie ani na kartkach | `Sklep`, `SS-*`, `T-SS-*` | `store` | pięć zadań bez pomocy, w tym notatka w 10 sekund |
 
 ## Realizacja: od zlecenia do faktury
 
@@ -126,7 +130,7 @@ Stanowisko składa ekran z funkcji powyżej. Nie jest nową funkcją i nie ma w�
 |---|---|---|---|
 | Montaż | `Montaze`, `T-Montaz` | Zlecenia, Kalendarz, sprzęt klienta, zdjęcia | 3 |
 | Serwis | `Warsztat`, `Naprawa`, `SerwisPoczta`, `SzablonyNapraw`, `T-Warsztat`, `T-Naprawa`, `T-Odpowiedz` | praca na naprawach przez panel napraw (ADR 0017), odpowiedzi z szablonów, Zakupy; **bez własnych rekordów napraw** | 3 |
-| Sklep | `Sklep`, `T-Sklep` | Sklep i serwis, Zakupy, Szybka oferta | 5 |
+| Sklep | `Sklep`, `T-Sklep`, `T-SS-Start` | Sklep stacjonarny (5S), Sklep i serwis, Zakupy, Szybka oferta | 5S i 5 |
 | Właściciel | `Wlasciciel`, `T-Szef` | Firma teraz, Sprzedaż i wyniki, Należności, zgody | 2 |
 | Księgowość | `Ksiegowosc` | Ceny z KSeF, Faktury kosztowe, Czas pracy, Umowy | 4 |
 | Nowa osoba | `PierwszyDzien` | lista pięciu kroków | 1B |

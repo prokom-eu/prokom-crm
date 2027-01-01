@@ -1,0 +1,25 @@
+{
+  "event_id": "0197f3e0-0000-7000-8000-000000000001",
+  "type": "inquiry.created",
+  "occurred_at": "2027-05-15T09:00:00+02:00",
+  "inquiry": {
+    "id": "0197f3e0-1111-7000-8000-000000000001",
+    "kind": "whole_price",
+    "place": "pensjonat",
+    "contact": {
+      "name": "Jan Przykładowy",
+      "phone": "+48600100201",
+      "email": "jan@example.test",
+      "nip": null,
+      "postal_code": "34-700"
+    },
+    "needed_by": "2027-06-30",
+    "lines": [
+      {
+        "product_id": "0197f3a2-5c1e-7d44-9a10-3b1f5b0c7e21",
+        "quantity": 6
+      }
+    ],
+    "message": "Sześć pokoi, dostawa w czerwcu."
+  }
+}
