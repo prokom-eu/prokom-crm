@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Oferta {{ page.number }}</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm;
+    @bottom-left { content: string(title); font: 8.5pt Geist, sans-serif; color: #3A434D; }
+    @bottom-right { content: "strona " counter(page) " z " counter(pages); font: 8.5pt Geist, sans-serif; color: #3A434D; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 500 10pt/1.45 Geist, sans-serif; color: #12161B; }
+  h1 { string-set: title content(); margin: 0; font-size: 21pt; line-height: 1.15; letter-spacing: -.02em; }
+  h2 { margin: 0 0 1.5mm; font-size: 12pt; }
+  p { margin: 0; }
+  section { margin-top: 7mm; }
+  header > div { max-width: 95mm; }
+  header { display: flex; justify-content: space-between; border-bottom: .7mm solid {{ colors.main }}; padding-bottom: 4mm; }
+  .logo { font-size: 15pt; font-weight: 700; }
+  .muted { color: #3A434D; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .badge { display: inline-block; margin-top: 2mm; padding: 1mm 3mm; border-radius: 4mm; background: {{ colors.soft }}; color: {{ colors.text }}; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  table.choice { border-collapse: separate; }
+  thead { display: table-header-group; }
+  th { padding: 2mm; border-bottom: .4mm solid {{ colors.main }}; text-align: left; font-size: 9pt; }
+  td { padding: 2mm; border-bottom: .2mm solid #d9dde1; vertical-align: top; overflow-wrap: anywhere; }
+  tr, .sums, .keep { break-inside: avoid; }
+  .amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .name { font-weight: 650; }
+  .small { font-size: 8.5pt; }
+  .sums { width: 82mm; margin: 4mm 0 0 auto; }
+  .sums td { border: 0; padding: .8mm 2mm; }
+  .total td { padding: 2.5mm; background: {{ colors.main }}; color: #fff; font-size: 13pt; font-weight: 700; }
+  .choice { table-layout: fixed; border-spacing: 2mm 0; }
+  .choice td { padding: 3mm; border: 0; border-top: .7mm solid {{ colors.main }}; background: {{ colors.soft }}; }
+  .sum { font-size: 15pt; font-weight: 700; white-space: nowrap; }
+  .draft { position: fixed; top: 105mm; left: 0; right: 0; text-align: center; font-size: 96pt; font-weight: 700; color: rgba(18,22,27,.1); transform: rotate(-32deg); }
+</style>
+</head>
+<body>
+{% if is_draft %}<div class="draft">Projekt</div>{% endif %}
+<header>
+  <div>
+    <p class="logo">{{ page.company.name }}</p>
+    {% if page.company.details %}<p class="muted small text">{{ page.company.details }}</p>{% endif %}
+  </div>
+  {% if page.buyer %}<div class="small">
+    <p class="muted">Dla</p>
+    <p class="name">{{ page.buyer.name }}</p>
+    {% if page.buyer.address %}<p>{{ page.buyer.address }}</p>{% endif %}
+    {% if page.buyer.nip %}<p>NIP {{ page.buyer.nip }}</p>{% endif %}
+  </div>{% endif %}
+</header>
+<section>
+  <h1>Oferta {{ page.number }}</h1>
+  <p class="badge">Ważna do {{ valid_until }}{% if page.version > 1 %} · wersja {{ page.version }}{% endif %}</p>
+</section>
+{% if page.intro %}<section><p class="text">{{ page.intro }}</p></section>{% endif %}
+{% if has_choice %}<section class="keep">
+  <h2>Do wyboru</h2>
+  <table class="choice"><tr>{% for variant in variants %}<td>
+    <p class="name">{{ variant.name }}</p>
+    <p class="sum">{{ variant.gross }}</p>
+    <p class="muted small">z VAT, {{ variant.net }} netto</p>
+  </td>{% endfor %}</tr></table>
+</section>{% endif %}
+{% for variant in variants %}<section>
+  {% if variant.name %}<h2>{{ variant.name }}</h2>{% endif %}
+  <table>
+    <thead><tr><th>Co</th><th class="amount">Ile</th><th class="amount">Cena {{ price_is }}</th><th class="amount">VAT</th><th class="amount">Razem {{ price_is }}</th></tr></thead>
+    <tbody>{% for line in variant.lines %}
+      <tr>
+        <td{% if line.is_text %} colspan="5"{% endif %}>
+          <p class="name">{{ line.name }}</p>
+          {% if line.description %}<p class="muted small text">{{ line.description }}</p>{% endif %}
+          {% for name, value in line.parameters %}<p class="muted small">{{ name }}: {{ value }}</p>{% endfor %}
+        </td>{% if not line.is_text %}
+        <td class="amount">{{ line.quantity }}</td>
+        <td class="amount">{{ line.unit_price }}{% if line.discount %}<br><span class="muted small">po rabacie {{ line.discount }}</span>{% endif %}</td>
+        <td class="amount">{{ line.vat_rate }}</td>
+        <td class="amount name">{{ line.value }}</td>{% endif %}
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if page.has_summary %}<table class="sums">
+    <tr><td>Razem netto</td><td class="amount">{{ variant.net }}</td></tr>
+    {% for one in variant.by_rate %}<tr><td>VAT {{ one.rate }}</td><td class="amount">{{ one.vat }}</td></tr>{% endfor %}
+    <tr class="total"><td>Do zapłaty</td><td class="amount">{{ variant.gross }}</td></tr>
+  </table>{% endif %}
+</section>{% endfor %}
+{% if page.cheaper_way %}<section class="keep"><h2>Tańsze wyjście</h2><p class="text">{{ page.cheaper_way }}</p></section>{% endif %}
+{% if page.terms %}<section><h2>Warunki</h2><p class="text">{{ page.terms }}</p></section>{% endif %}
+{% if page.has_how_to_order %}<section class="keep"><h2>Jak zamówić</h2><p>Zadzwoń albo odpisz na wiadomość z ofertą i podaj jej numer: {{ page.number }}. Resztą zajmiemy się my.</p></section>{% endif %}
+{% if page.issuer_name %}<section class="keep"><h2>Masz pytanie?</h2>
+  <p class="name">{{ page.issuer_name }}</p>
+  {% if page.company.phone %}<p>tel. {{ page.company.phone }}</p>{% endif %}
+  {% if page.company.email %}<p>{{ page.company.email }}</p>{% endif %}
+</section>{% endif %}
+</body>
+</html>

@@ -230,6 +230,8 @@ def test_offer_for_another_customer_needs_another_approval() -> None:
 def test_every_field_of_an_offer_either_counts_or_is_known_not_to() -> None:
     """A new field has to say which, or an approved offer could change behind the owner's back."""
     of_page = {"id", "offer_id", "number", "created_at", "customer_id", "sent_at", "sent_by_id"}
+    # Written only while sending.
+    of_page |= {"issuer_name", "buyer_name", "buyer_nip", "buyer_address"}
     # Sums follow from the rest. The note is for the team, the day and the source of a cost say
     # only how fresh it is.
     of_line = {"id", "variant_id", "version", "unit_net", "unit_gross", "value"} | {

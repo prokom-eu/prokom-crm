@@ -68,6 +68,15 @@ class SettingsRegistry:
 settings_registry = SettingsRegistry()
 
 
+def short_text(longest: int) -> Callable[[object], str]:
+    def read(stored: object) -> str:
+        if not isinstance(stored, str) or len(stored) > longest:
+            raise InvalidSettingError(value=stored)
+        return stored.strip()
+
+    return read
+
+
 def whole_number(lowest: int, highest: int) -> Callable[[object], int]:
     def read(stored: object) -> int:
         # why: `type`, because True is also an int.

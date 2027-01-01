@@ -167,6 +167,11 @@ class OfferVersion(models.Model):
     created_at = internal(models.DateTimeField())
     # Whoever got it: the offer may later go to somebody else. Empty for a draft.
     customer_id = internal(models.UUIDField(null=True))
+    # Names as they were while sending; empty for a draft, which takes them from the cards.
+    issuer_name = confidential(models.CharField(max_length=150, blank=True))
+    buyer_name = confidential(models.CharField(max_length=300, blank=True))
+    buyer_nip = confidential(models.CharField(max_length=10, blank=True))
+    buyer_address = confidential(models.CharField(max_length=320, blank=True))
     # From then on nothing here changes, nor in the variants and lines; the database refuses it.
     sent_at = internal(models.DateTimeField(null=True))
     sent_by = internal(

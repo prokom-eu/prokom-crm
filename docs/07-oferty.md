@@ -227,7 +227,10 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 ## 5. PDF i treść maila
 
 - PDF powstaje z HTML (WeasyPrint) w zadaniu w tle. Szablon korzysta z tokenów marki (`17-wyglad.md`). Port `PdfRenderer`, w testach atrapa.
-- Dane do PDF pochodzą z publicznego serializera. Test sprawdza tekst gotowego PDF: nie ma w nim ceny zakupu, zysku, marży, narzutu, hurtowni ani notatek.
+- To, co czyta klient, ma jeden kształt: `CustomerPage` (`application/page.py`). Wymienia pola z nazwy, więc nowe pole modelu nie wyjdzie samo. Z niego biorą dane wydruk, podgląd z linku i mail. Testy pilnują, że nie ma w nim pola na cenę zakupu, zysk, marżę, narzut, hurtownię ani notatkę i że gotowy tekst ich nie zawiera (`tests/security/test_offer_page.py`).
+- Wydruk (`application/printout.py`) to jedna strona HTML: blok wyłączony w ofercie znika, porównanie pokazuje sumy wariantów obok siebie, a rabat, cena i suma są w tym sposobie liczenia, w którym jest oferta (netto albo brutto). Oferta przed zatwierdzeniem ma w poprzek napis „Projekt”.
+- Barwy: `BIZNES` niebieskie, `SKLEPY` błękitne, `INSTALACJE` i `SOFTWARE` zielone (`16`, S120).
+- Przy wysłaniu wersja zapamiętuje nazwisko wystawcy oraz nazwę, NIP i adres siedziby klienta. Zmiana na karcie nie zmienia tego, co klient dostał. Nazwa, adres, telefon i e-mail naszej firmy pochodzą z ustawień (`offers.company_*`) i są zawsze aktualne, żeby stara oferta nie odsyłała pod nieczynny numer. Puste na start (`16`, S119).
 - Kod QR na wydruku prowadzi do podglądu oferty pod losowym tokenem z terminem ważności. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
 - Treść maila do klienta powstaje z szablonu linii. W fali 1A wystawca kopiuje ją albo wysyła ofertę z jednej skrzynki systemowej (port `Mailer`), jeśli Krystian ją skonfiguruje. Wysłanie zawsze wymaga kliknięcia człowieka. Pełna poczta wchodzi w fali 2.
 
