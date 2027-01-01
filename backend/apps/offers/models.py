@@ -144,7 +144,7 @@ class OfferVersion(models.Model):
     offer = internal(models.ForeignKey(Offer, on_delete=models.PROTECT, related_name="versions"))
     number = public(models.PositiveSmallIntegerField())
     basis = public(models.CharField(max_length=10, choices=_choices(Basis)))
-    # Whose name and phone the customer reads.
+    # Whose name the customer reads. The phone is of the company (docs/16, S119).
     issuer = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
     # The last day on which the customer may still accept it.
     valid_until = public(models.DateField())
@@ -167,6 +167,11 @@ class OfferVersion(models.Model):
     created_at = internal(models.DateTimeField())
     # Whoever got it: the offer may later go to somebody else. Empty for a draft.
     customer_id = internal(models.UUIDField(null=True))
+    # Names as they were while sending; empty for a draft, which takes them from the cards.
+    issuer_name = confidential(models.CharField(max_length=150, blank=True))
+    buyer_name = confidential(models.CharField(max_length=300, blank=True))
+    buyer_nip = confidential(models.CharField(max_length=10, blank=True))
+    buyer_address = confidential(models.CharField(max_length=320, blank=True))
     # From then on nothing here changes, nor in the variants and lines; the database refuses it.
     sent_at = internal(models.DateTimeField(null=True))
     sent_by = internal(

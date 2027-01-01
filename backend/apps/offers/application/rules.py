@@ -1,12 +1,13 @@
 """Rules of offers that the company changes without a programmer (docs/07 §4)."""
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
 from apps.offers.domain.numbering import InvalidNumberPatternError, NumberPattern
 from apps.offers.domain.states import OfferKind
 from core.settings.application.queries import current
-from core.settings.registry import InvalidSettingError, SettingKey, whole_number
+from core.settings.registry import InvalidSettingError, SettingKey, short_text, whole_number
 
 _ONE_YEAR = 365
 
@@ -67,6 +68,31 @@ ENDING_DAYS = SettingKey(
     start=3,
     read=whole_number(1, _ONE_YEAR),
 )
+COMPANY_NAME = SettingKey(
+    key="offers.company_name",
+    description="Nazwa firmy na ofercie",
+    start="PRO-KOM",
+    read=short_text(100),
+)
+# Empty until the company decides what the customer reads here (docs/16, S119).
+COMPANY_DETAILS = SettingKey(
+    key="offers.company_details",
+    description="Adres i NIP firmy na ofercie, każde w osobnym wierszu",
+    start="",
+    read=short_text(300),
+)
+COMPANY_PHONE = SettingKey(
+    key="offers.company_phone",
+    description="Telefon, pod który dzwoni klient z ofertą",
+    start="",
+    read=short_text(30),
+)
+COMPANY_EMAIL = SettingKey(
+    key="offers.company_email",
+    description="Adres e-mail, na który pisze klient z ofertą",
+    start="",
+    read=short_text(254),
+)
 SETTINGS: tuple[SettingKey[Any], ...] = (
     NUMBER_PATTERN,
     *VALID_DAYS.values(),
@@ -74,7 +100,30 @@ SETTINGS: tuple[SettingKey[Any], ...] = (
     SOON_MINUTES,
     LAST_MINUTES,
     ENDING_DAYS,
+    COMPANY_NAME,
+    COMPANY_DETAILS,
+    COMPANY_PHONE,
+    COMPANY_EMAIL,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Company:
+    """Who the customer buys from and whom they call."""
+
+    name: str
+    details: str
+    phone: str
+    email: str
+
+
+def company() -> Company:
+    return Company(
+        current(COMPANY_NAME),
+        current(COMPANY_DETAILS),
+        current(COMPANY_PHONE),
+        current(COMPANY_EMAIL),
+    )
 
 
 def valid_until(kind: OfferKind, today: date) -> date:

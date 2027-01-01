@@ -227,7 +227,11 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 ## 5. PDF i treść maila
 
 - PDF powstaje z HTML (WeasyPrint) w zadaniu w tle. Szablon korzysta z tokenów marki (`17-wyglad.md`). Port `PdfRenderer`, w testach atrapa.
-- Dane do PDF pochodzą z publicznego serializera. Test sprawdza tekst gotowego PDF: nie ma w nim ceny zakupu, zysku, marży, narzutu, hurtowni ani notatek.
+- To, co czyta klient, ma jeden kształt: `CustomerPage` (`application/page.py`). Z niego biorą dane wydruk, podgląd z linku i mail. Pełna lista jego pól jest w teście (`tests/security/test_offer_page.py`), więc nowe pole wymaga świadomej zgody. Ten sam test sprawdza, że gotowy tekst nie zawiera ceny zakupu, zysku, marży, narzutu, hurtowni, notatek ani uwag z karty klienta.
+- Klient dostaje stronę ze swoimi danymi (`page_for_customer`). Pracownik, który nie widzi karty klienta, dostaje ją bez nich (`page_for_staff`).
+- Wydruk (`application/printout.py`) to jedna strona HTML: blok wyłączony w ofercie znika, porównanie pokazuje sumy wariantów obok siebie, a cena i wartość pozycji są w tym sposobie liczenia, w którym jest oferta (netto albo brutto). Podsumowanie zawsze podaje netto, VAT i kwotę do zapłaty. Oferta przed zatwierdzeniem ma w poprzek napis „Projekt”.
+- Barwy: `BIZNES` niebieskie, `SKLEPY` błękitne, `INSTALACJE` i `SOFTWARE` zielone (`16`, S120).
+- Przy wysłaniu wersja zapamiętuje nazwisko wystawcy oraz nazwę, NIP i adres siedziby klienta. Zmiana na karcie nie zmienia tego, co klient dostał. Nazwa, adres, telefon i e-mail naszej firmy pochodzą z ustawień (`offers.company_*`) i są zawsze aktualne, żeby stara oferta nie odsyłała pod nieczynny numer. Puste na start (`16`, S119).
 - Kod QR na wydruku prowadzi do podglądu oferty pod losowym tokenem z terminem ważności. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
 - Treść maila do klienta powstaje z szablonu linii. W fali 1A wystawca kopiuje ją albo wysyła ofertę z jednej skrzynki systemowej (port `Mailer`), jeśli Krystian ją skonfiguruje. Wysłanie zawsze wymaga kliknięcia człowieka. Pełna poczta wchodzi w fali 2.
 

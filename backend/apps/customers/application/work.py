@@ -8,8 +8,8 @@ from django.db.models import Q, QuerySet
 
 from apps.customers.application.errors import CustomerClosedError
 from apps.customers.application.queries import current_id, family_of, names_of
-from apps.customers.domain.cards import CustomerState
-from apps.customers.models import Contact, Customer
+from apps.customers.domain.cards import AddressKind, CustomerState
+from apps.customers.models import Address, Contact, Customer
 from apps.customers.permissions import CUSTOMERS_VIEW, MODULE
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
@@ -39,6 +39,30 @@ def customer_for_work(user: StaffUser | None, customer_id: UUID) -> CustomerForW
     if card.state != CustomerState.ACTIVE:
         raise CustomerClosedError
     return CustomerForWork(card.pk, tuple(map(BusinessLine, card.lines)))
+
+
+@dataclass(frozen=True, slots=True)
+class Buyer:
+    """What a document for the customer says about them."""
+
+    name: str = field(repr=False)
+    nip: str = field(repr=False)
+    address: str = field(repr=False)
+
+
+def buyer_of(customer_id: UUID) -> Buyer | None:
+    """For a document to the customer. To show it to a person, ask `named_customers` first."""
+    card = Customer.objects.filter(pk=current_id(customer_id)).first()
+    if card is None:
+        return None
+    # The seat of the company before the places where we deliver and install.
+    seat = card.addresses.filter(kind=AddressKind.HEADQUARTERS).order_by("pk").first()
+    return Buyer(card.name, card.nip, _one_line(seat) if seat else "")
+
+
+def _one_line(address: Address) -> str:
+    place = f"{address.postal_code} {address.city}".strip()
+    return f"{address.street}, {place}" if address.street else place
 
 
 def same_customer(first: UUID, second: UUID) -> bool:

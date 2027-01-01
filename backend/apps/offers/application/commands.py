@@ -72,6 +72,7 @@ from apps.offers.application.events import (
     VERSION_SENT,
 )
 from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
+from apps.offers.application.page import keep_names
 from apps.offers.application.rules import valid_until
 from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
 from apps.offers.application.writing import (
@@ -831,6 +832,7 @@ def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
     require_complete(person, offer, draft, now)
     require_ready_for_customer(draft, WayOut.SENDING)
     draft.customer_id, draft.sent_at, draft.sent_by = offer.customer_id, now, person
+    keep_names(draft)
     draft.save()
     save_change(offer)
     said = {"version": draft.number, "kind": offer.kind, "approval": how}
