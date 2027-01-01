@@ -90,11 +90,14 @@
 </section>{% endfor %}
 {% if page.cheaper_way %}<section class="keep"><h2>Tańsze wyjście</h2><p class="text">{{ page.cheaper_way }}</p></section>{% endif %}
 {% if page.terms %}<section><h2>Warunki</h2><p class="text">{{ page.terms }}</p></section>{% endif %}
-{% if page.has_how_to_order %}<section class="keep"><h2>Jak zamówić</h2><p>Zadzwoń albo odpisz na wiadomość z ofertą i podaj jej numer: {{ page.number }}. Resztą zajmiemy się my.</p></section>{% endif %}
-{% if page.issuer_name %}<section class="keep"><h2>Masz pytanie?</h2>
-  <p class="name">{{ page.issuer_name }}</p>
+{% if page.has_how_to_order %}<section class="keep"><h2>Jak zamówić</h2><p>Daj nam znać i podaj numer oferty: {{ page.number }}. Resztą zajmiemy się my.</p>
   {% if page.company.phone %}<p>tel. {{ page.company.phone }}</p>{% endif %}
   {% if page.company.email %}<p>{{ page.company.email }}</p>{% endif %}
+</section>{% endif %}
+{% if page.issuer_name %}<section class="keep"><h2>Ofertę przygotowuje</h2>
+  <p class="name">{{ page.issuer_name }}</p>
+  {% if not page.has_how_to_order %}{% if page.company.phone %}<p>tel. {{ page.company.phone }}</p>{% endif %}
+  {% if page.company.email %}<p>{{ page.company.email }}</p>{% endif %}{% endif %}
 </section>{% endif %}
 </body>
 </html>

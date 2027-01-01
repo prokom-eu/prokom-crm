@@ -74,8 +74,7 @@ def _variant(variant: PageVariant) -> dict[str, object]:
         "vat": zlotys(variant.vat),
         "gross": zlotys(variant.gross),
         "by_rate": [
-            {"rate": rate_of(one.vat_rate), "net": zlotys(one.net), "vat": zlotys(one.vat)}
-            for one in variant.by_rate
+            {"rate": rate_of(one.vat_rate), "vat": zlotys(one.vat)} for one in variant.by_rate
         ],
     }
 

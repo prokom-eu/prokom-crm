@@ -144,7 +144,7 @@ class OfferVersion(models.Model):
     offer = internal(models.ForeignKey(Offer, on_delete=models.PROTECT, related_name="versions"))
     number = public(models.PositiveSmallIntegerField())
     basis = public(models.CharField(max_length=10, choices=_choices(Basis)))
-    # Whose name and phone the customer reads.
+    # Whose name the customer reads. The phone is of the company (docs/16, S119).
     issuer = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
     # The last day on which the customer may still accept it.
     valid_until = public(models.DateField())

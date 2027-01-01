@@ -10,13 +10,14 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from apps.customers.application.work import Buyer, buyer_of
+from apps.customers.application.work import Buyer, buyer_of, named_customers
 from apps.offers.application.dto import RateShown
 from apps.offers.application.rules import Company, company
 from apps.offers.application.writing import saved_content
 from apps.offers.domain.content import Block, Layout
 from apps.offers.domain.pricing import Basis
 from apps.offers.models import OfferLine, OfferVariant, OfferVersion
+from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
 
 
@@ -77,7 +78,19 @@ class CustomerPage:
     company: Company
 
 
-def page_of(version: OfferVersion) -> CustomerPage:
+def page_for_customer(version: OfferVersion) -> CustomerPage:
+    """Everything that the customer gets, also their own name and address."""
+    return _page(version, _buyer(version))
+
+
+def page_for_staff(user: StaffUser, version: OfferVersion) -> CustomerPage:
+    """Says no more about the customer than the screen does (docs/07 §5)."""
+    asked = version.customer_id if version.sent_at else version.offer.customer_id
+    sees = asked is not None and asked in named_customers(user, {asked})
+    return _page(version, _buyer(version) if sees else None)
+
+
+def _page(version: OfferVersion, buyer: Buyer | None) -> CustomerPage:
     on = {Block(one) for one in version.blocks}
     offer = version.offer
     return CustomerPage(
@@ -90,7 +103,7 @@ def page_of(version: OfferVersion) -> CustomerPage:
         intro=version.intro if Block.INTRO in on else "",
         terms=version.terms if Block.TERMS in on else "",
         cheaper_way=version.cheaper_way if Block.CHEAPER_WAY in on else "",
-        buyer=_buyer(version) if Block.CUSTOMER in on else None,
+        buyer=buyer if Block.CUSTOMER in on else None,
         issuer_name=_issuer(version) if Block.CONTACT in on else "",
         has_summary=Block.SUMMARY in on,
         has_how_to_order=Block.HOW_TO_ORDER in on,
@@ -108,14 +121,16 @@ def keep_names(version: OfferVersion) -> None:
 
 
 def _issuer(version: OfferVersion) -> str:
-    return version.issuer_name if version.sent_at else version.issuer.full_name
+    # Empty for a version that went out before the system kept the names.
+    return version.issuer_name or version.issuer.full_name
 
 
 def _buyer(version: OfferVersion) -> Buyer | None:
-    if version.sent_at:
-        kept = Buyer(version.buyer_name, version.buyer_nip, version.buyer_address)
-        return kept if kept.name else None
-    return buyer_of(version.offer.customer_id) if version.offer.customer_id else None
+    if version.buyer_name:
+        return Buyer(version.buyer_name, version.buyer_nip, version.buyer_address)
+    # A sent version without a name went out to nobody from the list, e.g. at the counter.
+    asked = version.customer_id if version.sent_at else version.offer.customer_id
+    return buyer_of(asked) if asked else None
 
 
 def _variant(

@@ -7,7 +7,7 @@ import pytest
 
 from apps.offers.application.commands import mark_sent
 from apps.offers.application.dto import VariantData
-from apps.offers.application.page import Brand, CustomerPage, page_of
+from apps.offers.application.page import Brand, CustomerPage, page_for_customer, page_for_staff
 from apps.offers.application.printout import printed
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis
@@ -15,16 +15,18 @@ from apps.offers.models import Offer
 from apps.offers.tests.builders import offer, offer_in, saying, typed, write
 from core.auth.models import StaffUser
 from core.domain.lines import BusinessLine
-from tests.company import MARIA, NIP, as_, boss, customer, rename_customers
+from core.modules.tests.builders import turn
+from tests.company import MARIA, NIP, as_, boss, customer, merged, rename_customers
 from tests.goods import TODAY
 from tests.work import give_customer, led_by
 
 pytestmark = pytest.mark.django_db
+ADDRESS = "Zmyślona 5, 34-700 Rabka-Zdrój"
 NAME = "Pensjonat Świerk (przykład)"
 
 
 def page(known: Offer) -> CustomerPage:
-    return page_of(known.versions.order_by("-number")[0])
+    return page_for_customer(known.versions.order_by("-number")[0])
 
 
 def for_company() -> Offer:
@@ -97,7 +99,7 @@ def test_page_names_the_customer_and_the_person_to_call() -> None:
 
     assert shown.buyer is not None
     assert (shown.buyer.name, shown.buyer.nip) == (NAME, NIP)
-    assert shown.buyer.address == "Zmyślona 5, 34-700 Rabka-Zdrój"
+    assert shown.buyer.address == ADDRESS
     assert shown.issuer_name == boss().full_name
 
 
@@ -113,7 +115,44 @@ def test_sent_page_stays_when_the_customer_and_the_person_change_their_names() -
 
     assert page(known) == before
     assert before.buyer is not None
-    assert before.buyer.name == NAME
+    assert (before.buyer.name, before.buyer.address) == (NAME, ADDRESS)
+
+
+def test_offer_without_a_customer_names_nobody_before_and_after_sending() -> None:
+    known = offer()
+    write(boss(), known, saying(typed(), blocks=frozenset(Block)))
+    assert page(known).buyer is None
+
+    mark_sent(as_(boss()), offer_id=known.pk, version=2)
+
+    assert page(known).buyer is None
+
+
+def test_merged_card_gives_the_data_of_the_one_that_stayed() -> None:
+    case = led_by(boss(), BusinessLine.BUSINESS)
+    pair = merged()
+    give_customer(case.pk, pair.source_id)
+    known = offer_in(case.pk)
+
+    shown = page(known)
+
+    assert shown.buyer is not None
+    assert shown.buyer.name == pair.target.name
+
+
+@pytest.mark.parametrize("is_sent", [True, False])
+def test_person_who_does_not_see_the_customer_does_not_read_them_here(is_sent: bool) -> None:
+    known = for_company()
+    write(boss(), known, saying(typed(), blocks=frozenset(Block)))
+    if is_sent:
+        mark_sent(as_(boss()), offer_id=known.pk, version=2)
+    version = known.versions.get()
+    assert page_for_staff(boss(), version) == page_for_customer(version)
+
+    turn("customers", on=False)
+
+    assert page_for_staff(boss(), version).buyer is None
+    assert page_for_customer(version).buyer is not None
 
 
 @pytest.mark.parametrize(

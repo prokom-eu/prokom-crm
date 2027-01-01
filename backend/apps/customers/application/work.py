@@ -51,7 +51,7 @@ class Buyer:
 
 
 def buyer_of(customer_id: UUID) -> Buyer | None:
-    """For a document that somebody else has already been allowed to write."""
+    """For a document to the customer. To show it to a person, ask `named_customers` first."""
     card = Customer.objects.filter(pk=current_id(customer_id)).first()
     if card is None:
         return None
