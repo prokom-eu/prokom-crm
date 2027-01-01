@@ -95,7 +95,10 @@ def test_person_who_may_not_see_the_customer_never_reads_them_here() -> None:
         assert OfferPdf.objects.exists() == is_kept
         assert buyer.name in text_of(clean(boss(), known.pk, 1))
         turn("customers", on=False)
-        assert buyer.name not in text_of(clean(boss(), known.pk, 1))
+        hidden = text_of(clean(boss(), known.pk, 1))
+        assert buyer.name not in hidden
+        # Nor the link, under which they would stand.
+        assert "<svg" not in hidden
         ModuleSwitch.objects.all().delete()
         deliver_due(CLOCK)
 

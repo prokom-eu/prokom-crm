@@ -1,7 +1,7 @@
 """The only door through which an offer leaves the company (KA 1 of step 1.15, ADR 0016).
 
-Marking as sent and the clean PDF ask here. The public link of step 1.16 has to ask here too;
-`tests/security/test_offer_leaving.py` knows all three.
+Marking as sent, the public link and the clean PDF ask here; `tests/security/test_offer_leaving.py`
+knows all three.
 """
 
 from django.db.models import QuerySet

@@ -14,7 +14,9 @@ from apps.offers.application.errors import (
     OfferTooLongToPrintError,
     PdfEngineMissingError,
 )
+from apps.offers.application.links import address_of
 from apps.offers.application.printing import clean_pdf, draft_pdf
+from apps.offers.application.qr import qr_of
 from apps.offers.models import Offer, OfferLine, OfferPdf
 from apps.offers.permissions import OFFERS_EDIT
 from apps.offers.tests.api import Panel
@@ -136,3 +138,14 @@ def test_browser_saves_the_file_and_never_runs_it() -> None:
     assert "sandbox" in answer["Content-Security-Policy"]
     name = f"Oferta {known.number.replace('/', '-')}.pdf"
     assert answer["Content-Disposition"] == f'attachment; filename="{name}"'
+
+
+def test_printout_carries_a_code_that_opens_the_offer() -> None:
+    """In the kept file and in one made on demand, and never in a draft."""
+    known = sent()
+    code = qr_of(address_of(known.versions.get())).path
+    assert code in clean(known)
+    prints()
+
+    assert code in clean(known)
+    assert "<svg" not in draft_pdf(boss(), known.pk, 1).content.read().decode()

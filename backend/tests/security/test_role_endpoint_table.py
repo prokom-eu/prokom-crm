@@ -150,7 +150,10 @@ TABLE: dict[tuple[str, str], set[str]] = {
     ("POST", "api/v1/offers/<uuid:pk>/copy"): SELLERS,
     ("POST", "api/v1/offers/<uuid:pk>/versions"): SELLERS,
     ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>"): SELLERS,
+    ("POST", "api/v1/offers/<uuid:pk>/versions/<int:number>/link"): SELLERS,
     ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>/pdf"): SELLERS,
+    # Whoever has the token. `tests/security/test_offer_link.py` checks the rest.
+    ("GET", "api/public/v1/offer"): EVERYBODY,
     ("GET", "api/v1/offers/<uuid:pk>/versions/<int:number>/draft-pdf"): SELLERS,
     ("GET", "api/v1/auth/session"): EVERYBODY,
     ("POST", "api/v1/auth/login"): EVERYBODY,

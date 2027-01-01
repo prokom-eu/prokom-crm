@@ -42,6 +42,19 @@ _PROBLEMS = {
     errors.PrintersBusyError: ProblemType(
         429, "Kilka wydruków robi się naraz. Spróbuj za chwilę.", ["retry_after"]
     ),
+    errors.OfferLinkUnknownError: ProblemType(404, "Nie ma takiej oferty."),
+    errors.OfferLinkExpiredError: ProblemType(
+        410, "Ta oferta straciła ważność.", ["valid_until", "phone", "email", "has_newer"]
+    ),
+    errors.OfferLinkOverError: ProblemType(
+        410, "Ta oferta straciła ważność.", ["phone", "email", "has_newer"]
+    ),
+    errors.OfferLinkUnreadableError: ProblemType(
+        409, "Nie da się już odczytać tego linku. Zrób nową wersję oferty."
+    ),
+    errors.OfferLinkHiddenError: ProblemType(
+        403, "Nie widzisz klienta tej oferty, więc nie możesz dać linku do niej."
+    ),
     errors.PdfEngineMissingError: ProblemType(503, "Ten serwer nie umie jeszcze zrobić PDF."),
     errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
     errors.OfferReasonMissingError: ProblemType(400, "Napisz, dlaczego wysyłasz bez szefa."),

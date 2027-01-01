@@ -12,6 +12,7 @@ from django.db import transaction
 
 from apps.offers.application.errors import OfferTooLongToPrintError, PrintersBusyError
 from apps.offers.application.leaving import require_ready_for_customer
+from apps.offers.application.links import address_of
 from apps.offers.application.page import CustomerPage, page_for_customer, page_for_staff
 from apps.offers.application.ports import PdfRenderer
 from apps.offers.application.printout import printed
@@ -44,10 +45,10 @@ def clean_pdf(user: StaffUser, offer_id: UUID, number: int, *, now: datetime) ->
 
     Whoever does not see the customer on the screen gets a page without them, never the kept file.
     """
-    page, kept = _approved_page(user, offer_id, number, now)
+    page, address, kept = _approved_page(user, offer_id, number, now)
     if kept:
         return PrintedOffer(page.number, file_storage().open(kept.sha256))
-    return _made_now(page, is_draft=False)
+    return _made_now(page, is_draft=False, address=address)
 
 
 def draft_pdf(user: StaffUser, offer_id: UUID, number: int) -> PrintedOffer:
@@ -57,7 +58,7 @@ def draft_pdf(user: StaffUser, offer_id: UUID, number: int) -> PrintedOffer:
 
 def stored_pdf(version: OfferVersion) -> tuple[str, int]:
     """The key and the size. What is stored without a record nobody can reach."""
-    content = _rendered(page_for_customer(version), is_draft=False)
+    content = _rendered(page_for_customer(version), is_draft=False, address=address_of(version))
     key = sha256(content).hexdigest()
     file_storage().save(key, [content])
     return key, len(content)
@@ -66,15 +67,17 @@ def stored_pdf(version: OfferVersion) -> tuple[str, int]:
 @transaction.atomic
 def _approved_page(
     user: StaffUser, offer_id: UUID, number: int, now: datetime
-) -> tuple[CustomerPage, OfferPdf | None]:
+) -> tuple[CustomerPage, str, OfferPdf | None]:
     """why a lock: a price saved between the question and the reading would go out unapproved."""
     version = _version(user, offer_id, number, is_locked=True)
     require_ready_for_customer(version, WayOut.CLEAN_PDF)
     if version.sent_at is None:
         require_complete(user, version.offer, version, now)
     page = page_for_staff(user, version)
-    shows_all = page == page_for_customer(version)
-    return page, OfferPdf.objects.filter(version=version).first() if shows_all else None
+    if page != page_for_customer(version):
+        # The link would show the customer whom this person may not see.
+        return page, "", None
+    return page, address_of(version), OfferPdf.objects.filter(version=version).first()
 
 
 def _version(
@@ -89,19 +92,23 @@ def _version(
     return version
 
 
-def _made_now(page: CustomerPage, *, is_draft: bool) -> PrintedOffer:
+def _made_now(page: CustomerPage, *, is_draft: bool, address: str = "") -> PrintedOffer:
     with transaction.atomic():
         if not any(try_lock_name(f"offers.pdf:{one}") for one in range(_PRINTERS)):
             raise PrintersBusyError(retry_after=_RETRY_AFTER_SECONDS)
-        return PrintedOffer(page.number, BytesIO(_rendered(page, is_draft=is_draft)))
+        return PrintedOffer(
+            page.number, BytesIO(_rendered(page, is_draft=is_draft, address=address))
+        )
 
 
-def _rendered(page: CustomerPage, *, is_draft: bool) -> bytes:
+def _rendered(page: CustomerPage, *, is_draft: bool, address: str) -> bytes:
     if sum(len(text) // _LETTERS_IN_A_ROW + text.count("\n") + 1 for text in _texts(page)) > (
         _MOST_ROWS
     ):
         raise OfferTooLongToPrintError
-    return cast("PdfRenderer", pdf_renderer()).render(printed(page, is_draft=is_draft))
+    return cast("PdfRenderer", pdf_renderer()).render(
+        printed(page, is_draft=is_draft, address=address)
+    )
 
 
 def _texts(page: CustomerPage) -> Iterator[str]:

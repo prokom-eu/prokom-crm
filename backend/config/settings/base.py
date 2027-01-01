@@ -182,7 +182,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     # The next word of the address names the group, for people and for programs.
-    "SCHEMA_PATH_PREFIX": r"/api/(bridge/)?v1",
+    "SCHEMA_PATH_PREFIX": r"/api/(bridge/|public/)?v1",
     # Fields of one name, like "kind", would get types with numbers in their names.
     "ENUM_NAME_OVERRIDES": {
         "AddressKind": "apps.customers.domain.cards.AddressKind",
@@ -204,6 +204,7 @@ SPECTACULAR_SETTINGS = {
         "OfferLineWarning": "apps.offers.domain.pricing.LineWarning",
         "OfferWithoutReason": "apps.offers.domain.approval.WithoutReason",
         "OfferPart": "apps.offers.domain.team.Part",
+        "OfferBrand": "apps.offers.application.page.Brand",
         "OfferState": "apps.offers.domain.states.OfferState",
         "Origin": "apps.tasks.domain.kinds.Origin",
         "Outcome": "apps.cases.domain.progress.Outcome",

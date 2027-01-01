@@ -270,6 +270,10 @@ class OfferSerializer(serializers.Serializer[Any]):
     may_approve = serializers.BooleanField()
 
 
+class LinkSerializer(serializers.Serializer[Any]):
+    address = serializers.CharField()
+
+
 class OfferProblemSerializer(ProblemSerializer):
     # What is saved now, when somebody else was first.
     current = OfferSerializer(required=False)

@@ -43,6 +43,8 @@ OFFER_ACCEPTED = _event("offer.accepted", "version", "variant_id")
 OFFER_REJECTED = _event("offer.rejected", "version")
 OFFER_EXPIRED = _event("offer.expired", "version")
 PDF_MADE = _event("offer.pdf.made", "version")
+# Each time, so the log knows who could have passed the link on.
+LINK_GIVEN = _event("offer.link.given", "version")
 
 EVENTS = (
     OFFER_CREATED,
@@ -68,4 +70,5 @@ EVENTS = (
     OFFER_REJECTED,
     OFFER_EXPIRED,
     PDF_MADE,
+    LINK_GIVEN,
 )
