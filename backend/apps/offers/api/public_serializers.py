@@ -4,6 +4,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.offers.application.links import OpenedOffer
@@ -30,6 +31,7 @@ class PublicLineSerializer(serializers.Serializer[Any]):
     discount_percent = ExactField(max_digits=5, decimal_places=2, normalize_output=True)
     value = amount(allow_null=True)
 
+    @extend_schema_field(PublicParameterSerializer(many=True))
     def get_parameters(self, line: Any) -> Any:
         return [{"name": name, "value": value} for name, value in line.parameters]
 

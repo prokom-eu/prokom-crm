@@ -10647,6 +10647,9 @@ components:
         description:
           type: string
         parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicParameter'
           readOnly: true
         unit:
           type: string
@@ -10739,6 +10742,16 @@ components:
       - valid_until
       - variants
       - version
+    PublicParameter:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - value
     PublicVariant:
       type: object
       properties:
