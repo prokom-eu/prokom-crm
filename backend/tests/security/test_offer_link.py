@@ -8,15 +8,18 @@ import pytest
 from apps.offers.application import errors
 from apps.offers.application.commands import make_link, mark_sent
 from apps.offers.application.dto import CostsData
+from apps.offers.application.links import address_of, ensure_link
 from apps.offers.models import Offer, OfferLink
 from apps.offers.tests.builders import (
+    approved,
     copied,
     offer_in,
     saying,
     sent,
     write,
 )
-from apps.offers.tests.public import opened, token_of
+from apps.offers.tests.public import opened, token_in, token_of
+from core.auth.tests.builders import NOW
 from core.domain.lines import BusinessLine
 from core.modules.tests.builders import turn
 from tests.company import ANNA, as_, boss, customer
@@ -93,6 +96,16 @@ def test_token_of_one_customer_opens_nothing_of_another() -> None:
     assert "Karczma" in one.content.decode()
     assert "Karczma" not in other.content.decode()
     assert "Pensjonat" not in one.content.decode()
+
+
+def test_link_made_too_early_opens_nothing() -> None:
+    """Whatever makes a link in the future, a customer never reads a draft."""
+    draft = approved().versions.get()
+    ensure_link(draft, NOW)
+
+    answer = opened(token_in(address_of(draft)))
+
+    assert (answer.status_code, answer.json()["code"]) == (404, "offer_link_unknown")
 
 
 def test_guessing_finds_nothing_and_soon_has_to_wait() -> None:

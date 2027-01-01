@@ -199,6 +199,8 @@ class OfferLink(models.Model):
     # The token itself, to show the same link again; unreadable without the key of the server.
     token_sealed = never_for_ai(models.CharField(max_length=255))
     made_at = internal(models.DateTimeField())
+    # The customer has refused. It stays closed also when the offer gets a new version.
+    closed_at = internal(models.DateTimeField(null=True))
 
     def __str__(self) -> str:
         return f"OfferLink {self.pk}"

@@ -1,5 +1,7 @@
 """Rules of offers that the company changes without a programmer (docs/07 §4)."""
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -10,6 +12,9 @@ from core.settings.application.queries import current
 from core.settings.registry import InvalidSettingError, SettingKey, short_text, whole_number
 
 _ONE_YEAR = 365
+# The customer taps them, so nothing but one number and one address may stay there.
+_ONE_PHONE = re.compile(r"\+?\d(?:[ -]?\d){8,14}", re.ASCII)
+_ONE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.ASCII)
 
 
 def _read_pattern(stored: object) -> NumberPattern:
@@ -19,6 +24,16 @@ def _read_pattern(stored: object) -> NumberPattern:
         return NumberPattern(stored)
     except InvalidNumberPatternError as error:
         raise InvalidSettingError(value=stored) from error
+
+
+def _empty_or(pattern: re.Pattern[str], longest: int) -> Callable[[object], str]:
+    def read(stored: object) -> str:
+        text = short_text(longest)(stored)
+        if text and not pattern.fullmatch(text):
+            raise InvalidSettingError(value=stored)
+        return text
+
+    return read
 
 
 NUMBER_PATTERN = SettingKey(
@@ -85,13 +100,13 @@ COMPANY_PHONE = SettingKey(
     key="offers.company_phone",
     description="Telefon, pod który dzwoni klient z ofertą",
     start="",
-    read=short_text(30),
+    read=_empty_or(_ONE_PHONE, 30),
 )
 COMPANY_EMAIL = SettingKey(
     key="offers.company_email",
     description="Adres e-mail, na który pisze klient z ofertą",
     start="",
-    read=short_text(254),
+    read=_empty_or(_ONE_EMAIL, 254),
 )
 SETTINGS: tuple[SettingKey[Any], ...] = (
     NUMBER_PATTERN,

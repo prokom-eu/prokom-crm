@@ -78,7 +78,12 @@ from apps.offers.application.events import (
     VERSION_SENT,
 )
 from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
-from apps.offers.application.links import address_of, ensure_link, require_ready_for_link
+from apps.offers.application.links import (
+    address_of,
+    close_links,
+    ensure_link,
+    require_ready_for_link,
+)
 from apps.offers.application.page import keep_names, page_for_customer, page_for_staff
 from apps.offers.application.printing import stored_pdf
 from apps.offers.application.rules import valid_until
@@ -785,7 +790,9 @@ def reject_offer(ctx: Context, *, offer_id: UUID, version: int, why: str = "") -
     move(offer, OfferState.REJECTED)
     offer.rejected_because = text_of(why, longest=LONGEST_WHY)
     save_change(offer)
-    _record(ctx, OFFER_REJECTED.name, offer, version=newest_version(offer).number)
+    refused = newest_version(offer)
+    close_links(refused, ctx.clock.now())
+    _record(ctx, OFFER_REJECTED.name, offer, version=refused.number)
 
 
 @command(

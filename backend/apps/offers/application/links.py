@@ -62,6 +62,15 @@ def ensure_link(version: OfferVersion, now: datetime) -> None:
     )
 
 
+def close_links(newest: OfferVersion, now: datetime) -> None:
+    """After a refusal: of everything that this customer has got, and of nobody else."""
+    open_ones = OfferLink.objects.filter(version__offer=newest.offer_id, closed_at=None)
+    for link in open_ones.select_related("version"):
+        if _is_same(link.version.customer_id, newest.customer_id):
+            link.closed_at = now
+            link.save(update_fields=["closed_at"])
+
+
 def address_of(version: OfferVersion) -> str:
     """Empty when there is no link, or when the key that sealed it is gone."""
     link = OfferLink.objects.filter(version=version).first()
@@ -73,20 +82,20 @@ def offer_under(token: str, *, now: datetime) -> OpenedOffer:
     if not _TOKEN.fullmatch(token):
         raise OfferLinkUnknownError
     version = (
-        OfferVersion.objects.select_related("offer", "issuer")
+        OfferVersion.objects.select_related("offer", "issuer", "link")
         .filter(link__token_digest=_digest_of(token), sent_at__isnull=False)
         .first()
     )
     if version is None:
         raise OfferLinkUnknownError
-    has_newer, state = _has_newer(version), OfferState(version.offer.state)
+    has_newer = _has_newer(version)
     contact = {"phone": company().phone, "email": company().email, "has_newer": has_newer}
-    if state is OfferState.REJECTED:
+    if version.link.closed_at:
         raise OfferLinkOverError(**contact)
     if company_day(now) > version.valid_until:
         raise OfferLinkExpiredError(valid_until=version.valid_until, **contact)
     # The state is of the newest version, and after an acceptance there is no next one.
-    is_accepted = state is OfferState.ACCEPTED and not _later(version).exists()
+    is_accepted = version.offer.state == OfferState.ACCEPTED and not _later(version).exists()
     return OpenedOffer(page_for_customer(version), has_newer=has_newer, is_accepted=is_accepted)
 
 
