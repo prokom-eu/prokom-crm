@@ -38,6 +38,7 @@ from apps.offers.application.errors import (
     OfferLineChangedError,
     OfferLineUnknownError,
     OfferLinkHiddenError,
+    OfferLinkUnreadableError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
     OfferNotSentError,
@@ -814,20 +815,22 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
     human_only=True,
 )
 def make_link(ctx: Context, *, offer_id: UUID, number: int) -> str:
-    """The same link every time. A version that goes out has one already."""
-    person = ctx.require_person()
+    """The same link every time. Only versions from before the links have none yet."""
+    person, now = ctx.require_person(), ctx.clock.now()
     offer = locked_offer(ctx, offer_id)
     version = offer.versions.select_related("offer", "issuer").filter(number=number).first()
     if version is None:
         raise RecordDeniedError
     require_ready_for_link(version)
-    if not version.sent_at:
-        require_complete(person, offer, version, ctx.clock.now())
+    require_in_force(version, company_day(now))
     if page_for_staff(person, version) != page_for_customer(version):
         raise OfferLinkHiddenError
-    ensure_link(version, ctx.clock.now())
+    ensure_link(version, now)
+    address = address_of(version)
+    if not address:
+        raise OfferLinkUnreadableError
     _record(ctx, LINK_GIVEN.name, offer, version=number)
-    return address_of(version)
+    return address
 
 
 @command(

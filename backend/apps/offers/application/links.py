@@ -1,35 +1,38 @@
 """A link that opens one version of one offer, without an account (docs/07 §5).
 
-The link works to the last day of the offer. Whether it may open at all is asked each time, so a
-change after the approval closes it.
+Only a sent version has one. It never changes again, so a link cannot start to show another price
+or another customer.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from hashlib import sha256
 from secrets import token_urlsafe
+from uuid import UUID
 
 from django.conf import settings
-from django.db import transaction
+from django.db.models import QuerySet
 
+from apps.customers.application.work import same_customer
 from apps.offers.application.errors import (
-    OfferLinkClosedError,
     OfferLinkExpiredError,
+    OfferLinkOverError,
     OfferLinkUnknownError,
-    OfferNotApprovedError,
     OfferNotSentError,
 )
 from apps.offers.application.leaving import require_ready_for_customer
 from apps.offers.application.page import CustomerPage, page_for_customer
 from apps.offers.application.rules import company
 from apps.offers.domain.approval import WayOut
-from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferLink, OfferVersion
+from apps.offers.domain.states import OfferState
+from apps.offers.models import OfferLink, OfferVersion
 from core.auth.application.encryption import decrypt, encrypt
 from core.calendar.business_calendar import company_day
 
 _BYTES = 32
 _PURPOSE = "offers.link"
+_TOKEN = re.compile(r"[\w-]{43}", re.ASCII)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,13 +40,13 @@ class OpenedOffer:
     page: CustomerPage = field(repr=False)
     # The customer has got a newer version, under another link.
     has_newer: bool
+    is_accepted: bool
 
 
 def require_ready_for_link(version: OfferVersion) -> None:
-    """A quick offer needs no approval, so until it goes out it is only somebody's draft."""
-    if version.offer.kind == OfferKind.QUICK and not version.sent_at:
-        raise OfferNotSentError
     require_ready_for_customer(version, WayOut.LINK)
+    if not version.sent_at:
+        raise OfferNotSentError
 
 
 def ensure_link(version: OfferVersion, now: datetime) -> None:
@@ -66,25 +69,41 @@ def address_of(version: OfferVersion) -> str:
     return f"{settings.PANEL_ORIGIN}/oferta/{token}" if token else ""
 
 
-@transaction.atomic
 def offer_under(token: str, *, now: datetime) -> OpenedOffer:
-    link = OfferLink.objects.filter(token_digest=_digest_of(token)).first()
-    if link is None:
+    if not _TOKEN.fullmatch(token):
         raise OfferLinkUnknownError
-    version = OfferVersion.objects.select_related("offer", "issuer").get(pk=link.version_id)
-    if not version.sent_at:
-        # why: a price saved between the question and the reading would go out unapproved.
-        Offer.objects.select_for_update().get(pk=version.offer_id)
-        version.refresh_from_db()
-    contact = {"phone": company().phone, "email": company().email}
+    version = (
+        OfferVersion.objects.select_related("offer", "issuer")
+        .filter(link__token_digest=_digest_of(token), sent_at__isnull=False)
+        .first()
+    )
+    if version is None:
+        raise OfferLinkUnknownError
+    has_newer, state = _has_newer(version), OfferState(version.offer.state)
+    contact = {"phone": company().phone, "email": company().email, "has_newer": has_newer}
+    if state is OfferState.REJECTED:
+        raise OfferLinkOverError(**contact)
     if company_day(now) > version.valid_until:
         raise OfferLinkExpiredError(valid_until=version.valid_until, **contact)
-    try:
-        require_ready_for_link(version)
-    except (OfferNotApprovedError, OfferNotSentError) as error:
-        raise OfferLinkClosedError(**contact) from error
-    newer = version.offer.versions.filter(number__gt=version.number, sent_at__isnull=False)
-    return OpenedOffer(page_for_customer(version), newer.exists())
+    # The state is of the newest version, and after an acceptance there is no next one.
+    is_accepted = state is OfferState.ACCEPTED and not _later(version).exists()
+    return OpenedOffer(page_for_customer(version), has_newer=has_newer, is_accepted=is_accepted)
+
+
+def _has_newer(version: OfferVersion) -> bool:
+    """Only one that the same customer has got: the case may have moved to somebody else."""
+    later = _later(version).filter(sent_at__isnull=False)
+    return any(_is_same(version.customer_id, one.customer_id) for one in later)
+
+
+def _later(version: OfferVersion) -> QuerySet[OfferVersion]:
+    return OfferVersion.objects.filter(offer_id=version.offer_id, number__gt=version.number)
+
+
+def _is_same(first: UUID | None, second: UUID | None) -> bool:
+    if first is None or second is None:
+        return first == second
+    return same_customer(first, second)
 
 
 def _digest_of(token: str) -> str:

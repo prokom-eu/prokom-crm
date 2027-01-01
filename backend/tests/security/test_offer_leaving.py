@@ -17,7 +17,7 @@ from apps.offers.application.queries import deputies
 from apps.offers.application.writing import offer_for_change
 from apps.offers.domain.approval import WayOut
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Offer, OfferVersion
+from apps.offers.models import Offer, OfferLink, OfferVersion
 from apps.offers.tests.api import Panel
 from apps.offers.tests.builders import (
     approved,
@@ -132,6 +132,32 @@ def test_api_gives_no_clean_pdf_before_the_approval(prepared: object) -> None:
 
     assert pdf_refusal(panel, known) == "offer_not_approved"
     assert panel.ask("get", f"/{known.pk}/versions/1/draft-pdf").status_code == 200
+
+
+def link_refusal(panel: Panel, known: Offer, number: int = 1) -> str:
+    answer = panel.ask("post", f"/{known.pk}/versions/{number}/link", {})
+    assert answer.status_code == 409
+    return str(answer.json()["code"])
+
+
+@pytest.mark.parametrize("prepared", [written, waiting])
+def test_api_gives_no_link_before_the_approval(prepared: object) -> None:
+    known = prepared()  # type: ignore[operator]  # why: one of two builders
+
+    assert link_refusal(Panel(boss()), known) == "offer_not_approved"
+    assert not OfferLink.objects.exists()
+
+
+def test_link_waits_until_the_offer_goes_out_and_the_next_version_has_its_own() -> None:
+    changed, renewed, panel = approved(), sent(), Panel(boss())
+    assert link_refusal(panel, changed) == "offer_not_sent"
+
+    write(boss(), changed, saying(typed(price="99.00")))
+    start_version(as_(boss()), offer_id=renewed.pk, version=3)
+
+    assert link_refusal(panel, changed) == "offer_not_approved"
+    assert link_refusal(panel, renewed, number=2) == "offer_not_approved"
+    assert OfferLink.objects.get().version.number == 1
 
 
 def test_change_of_an_approved_offer_and_a_new_version_close_the_door_again() -> None:

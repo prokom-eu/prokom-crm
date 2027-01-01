@@ -60,6 +60,7 @@ class PublicOfferSerializer(serializers.Serializer[Any]):
     number = serializers.CharField()
     version = serializers.IntegerField()
     has_newer = serializers.BooleanField()
+    is_accepted = serializers.BooleanField()
     brand = one_of(Brand)
     layout = one_of(Layout)
     basis = one_of(Basis)
@@ -79,6 +80,7 @@ class PublicOfferSerializer(serializers.Serializer[Any]):
         page = opened.page
         ours = {
             "has_newer": opened.has_newer,
+            "is_accepted": opened.is_accepted,
             "buyer_name": page.buyer.name if page.buyer else "",
         }
         names = {str(name) for name in self.fields} - ours.keys()

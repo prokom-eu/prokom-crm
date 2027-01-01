@@ -42,11 +42,15 @@ class OfferLinkUnknownError(DomainError, code="offer_link_unknown"):
 
 
 class OfferLinkExpiredError(DomainError, code="offer_link_expired"):
-    """Carries `valid_until`, and `phone` and `email` of the company."""
+    """Carries `valid_until`, `phone` and `email` of the company, and `has_newer`."""
 
 
-class OfferLinkClosedError(DomainError, code="offer_link_closed"):
-    """The offer is being changed. Carries `phone` and `email` of the company."""
+class OfferLinkOverError(DomainError, code="offer_link_over"):
+    """The customer has refused. Carries the same, without the day."""
+
+
+class OfferLinkUnreadableError(DomainError, code="offer_link_unreadable"):
+    """The link still opens the offer, but nobody can read its address here any more."""
 
 
 class OfferLinkHiddenError(DomainError, code="offer_link_hidden"):

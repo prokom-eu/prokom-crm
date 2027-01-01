@@ -16,6 +16,8 @@ from core.domain.errors import DomainError
 from core.domain.ids import new_id
 
 ISSUER = "PRO-KOM System"
+# why: never changes, or every saved secret stops opening.
+_PURPOSE = "core.auth.totp"
 
 
 class SecondFactorExistsError(DomainError, code="second_factor_exists"):
@@ -42,7 +44,8 @@ def begin_enrollment(user: StaffUser) -> Enrollment:
     """Prepares a new secret; an earlier unconfirmed one stops being valid."""
     _lock_account_without_second_factor(user)
     secret = pyotp.random_base32()
-    TotpDevice.objects.update_or_create(user=user, defaults={"encrypted_secret": encrypt(secret)})
+    sealed = encrypt(secret, purpose=_PURPOSE)
+    TotpDevice.objects.update_or_create(user=user, defaults={"encrypted_secret": sealed})
     uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name=ISSUER)
     return Enrollment(secret, uri)
 
@@ -80,7 +83,7 @@ def totp_matches(user: StaffUser, code: str, *, clock: Clock) -> bool:
 
 
 def _step_of(device: TotpDevice | None, code: str, clock: Clock) -> int | None:
-    secret = decrypt(device.encrypted_secret) if device else None
+    secret = decrypt(device.encrypted_secret, purpose=_PURPOSE) if device else None
     return matching_step(secret, code, clock.now()) if secret else None
 
 

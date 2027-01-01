@@ -9638,6 +9638,8 @@ components:
           type: string
         email:
           type: string
+        has_newer:
+          type: boolean
         current:
           $ref: '#/components/schemas/Offer'
         current_line:
@@ -9718,6 +9720,8 @@ components:
           type: string
         email:
           type: string
+        has_newer:
+          type: boolean
         current:
           $ref: '#/components/schemas/Offer'
       required:
@@ -10282,6 +10286,8 @@ components:
           type: string
         email:
           type: string
+        has_newer:
+          type: boolean
       required:
       - code
       - status
@@ -10684,6 +10690,8 @@ components:
           type: integer
         has_newer:
           type: boolean
+        is_accepted:
+          type: boolean
         brand:
           $ref: '#/components/schemas/OfferBrand'
         layout:
@@ -10723,6 +10731,7 @@ components:
       - has_newer
       - has_summary
       - intro
+      - is_accepted
       - issuer_name
       - layout
       - number

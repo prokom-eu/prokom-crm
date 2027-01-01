@@ -45,6 +45,7 @@ class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
     valid_until = serializers.DateField(required=False)
     phone = serializers.CharField(required=False)
     email = serializers.CharField(required=False)
+    has_newer = serializers.BooleanField(required=False)
 
 
 class AddedSerializer(serializers.Serializer[dict[str, Any]]):

@@ -12,20 +12,17 @@ from django.utils.encoding import force_bytes
 logger = structlog.get_logger(__name__)
 
 
-_AUTHENTICATORS = "core.auth.totp"
-
-
-def encrypt(text: str, *, purpose: str = _AUTHENTICATORS) -> str:
+def encrypt(text: str, *, purpose: str) -> str:
     """Each purpose has a key of its own, so a secret moved to another table opens nothing."""
     return _cipher(purpose).encrypt(text.encode()).decode()
 
 
-def decrypt(token: str, *, purpose: str = _AUTHENTICATORS) -> str | None:
+def decrypt(token: str, *, purpose: str) -> str | None:
     """None when the key was replaced and the old one is not in SECRET_KEY_FALLBACKS."""
     try:
         return _cipher(purpose).decrypt(token).decode()
     except InvalidToken:
-        logger.exception("secret_unreadable")
+        logger.exception("secret_unreadable", purpose=purpose)
         return None
 
 

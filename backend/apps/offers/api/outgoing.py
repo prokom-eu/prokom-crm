@@ -271,7 +271,6 @@ class OfferSerializer(serializers.Serializer[Any]):
 
 
 class LinkSerializer(serializers.Serializer[Any]):
-    # Empty when the key of the server has been replaced and the old one is gone.
     address = serializers.CharField()
 
 

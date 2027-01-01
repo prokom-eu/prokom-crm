@@ -6,7 +6,7 @@ Rdzeń (`backend/core/`) daje wspólne mechanizmy wszystkim klockom i nie zna ż
 
 - `StaffUser`: logowanie e-mailem i hasłem, do tego obowiązkowy drugi składnik (aplikacja z kodami, TOTP) i kody zapasowe. Bez drugiego składnika nie ma dostępu do żadnych danych.
 - Hasła: minimum 12 znaków, bez wymogu cyfr i znaków specjalnych, zapis Argon2id. Odrzucamy hasła popularne, podobne do nazwiska lub adresu i znane z wycieków. Wycieki sprawdza usługa Have I Been Pwned: dostaje pięć znaków skrótu, nigdy hasło. Gdy nie odpowiada, hasła nie da się ustawić (błąd sprawdzenia to odmowa); logowanie działa dalej.
-- Kod TOTP działa raz, także ten, który potwierdził aplikację. Sekret aplikacji jest w bazie zaszyfrowany kluczem z `SECRET_KEY`. Przy wymianie `SECRET_KEY` stary klucz zostaje w `SECRET_KEY_FALLBACKS`, inaczej kody aplikacji przestają działać i trzeba je wyzerować każdej osobie.
+- Kod TOTP działa raz, także ten, który potwierdził aplikację. Sekret aplikacji jest w bazie zaszyfrowany kluczem z `SECRET_KEY`. Przy wymianie `SECRET_KEY` stary klucz zostaje w `SECRET_KEY_FALLBACKS`, inaczej kody aplikacji przestają działać i trzeba je wyzerować każdej osobie. Linki do ofert dalej się wtedy otwierają, ale systemu nie da się już o nie zapytać. Każdy cel ma własny klucz szyfrowania.
 - Osoba z samym hasłem nie założy drugiego składnika na koncie, które już go ma.
 - Zgubiony telefon: osoba zalogowana kodem zapasowym albo właściciel systemu zeruje drugi składnik. Kończy to sesje tej osoby, a następne logowanie zakłada nowe urządzenie.
 - Ostatniego aktywnego właściciela systemu nie da się wyłączyć.

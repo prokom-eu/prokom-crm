@@ -173,6 +173,13 @@ def _deputy_to_end() -> dict[str, object]:
     return {"deputy_id": set_deputy(boss, person_id=person_id, last_day=TODAY)}
 
 
+def _offer_without_a_link() -> dict[str, object]:
+    """Sent before there were links."""
+    known = offers.sent()
+    OfferLink.objects.all().delete()
+    return {"offer_id": known.pk, "number": 1}
+
+
 def _sent_offer() -> dict[str, object]:
     return {"offer_id": offers.sent().pk, "version": 3}
 
@@ -525,9 +532,7 @@ EXAMPLES = {
     "offers.expire": Example(
         lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
     ),
-    "offers.make_link": Example(
-        lambda: {"offer_id": offers.approved().pk, "number": 1}, OfferLink.objects.count
-    ),
+    "offers.make_link": Example(_offer_without_a_link, OfferLink.objects.count),
     "offers.keep_pdf": Example(
         lambda: {"offer_id": offers.sent().pk, "number": 1}, OfferPdf.objects.count
     ),
