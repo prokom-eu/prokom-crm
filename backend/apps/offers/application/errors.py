@@ -25,6 +25,18 @@ class OfferPdfKeptError(DomainError, code="offer_pdf_kept"):
     """A version that went out has one file, and it never changes."""
 
 
+class OfferNotSentError(DomainError, code="offer_not_sent"):
+    """Only a version that went out has a file of its own."""
+
+
+class OfferTooLongToPrintError(DomainError, code="offer_too_long_to_print"):
+    """So much text would hold the server for minutes."""
+
+
+class PrintersBusyError(DomainError, code="printers_busy"):
+    """Carries `retry_after` in seconds."""
+
+
 class PdfEngineMissingError(DomainError, code="pdf_engine_missing"):
     """This computer has no Pango, which WeasyPrint needs."""
 

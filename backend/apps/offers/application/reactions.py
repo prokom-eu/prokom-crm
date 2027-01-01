@@ -1,9 +1,12 @@
 """Who hears about an offer (docs/07 §3). The text names the number and nothing of the customer."""
 
+from contextlib import suppress
 from datetime import date, datetime
 from uuid import UUID
 
+from apps.offers.application.commands import keep_pdf
 from apps.offers.application.deputies import concerned_by_deputy
+from apps.offers.application.errors import OfferPdfKeptError
 from apps.offers.application.events import (
     APPROVAL_ASKED,
     DECISION_DUE,
@@ -25,7 +28,8 @@ from apps.offers.application.work import (
 )
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.countdown import Step
-from apps.offers.permissions import MODULE
+from apps.offers.permissions import MODULE, OFFERS_EDIT
+from core.actions.application.context import Context
 from core.auth.application.people import name_of
 from core.calendar.business_calendar import COMPANY_ZONE, company_day
 from core.domain.clock import Clock
@@ -181,6 +185,19 @@ def tell_deputy(event: RecordedEvent, clock: Clock) -> None:
         module=MODULE.code,
         even_disabled=True,
     )
+
+
+@subscriber("offers.print_sent", events={VERSION_SENT.name})
+def print_sent(event: RecordedEvent, clock: Clock) -> None:
+    """A delivery counts its attempts and waits longer after each, so a broken printout or a
+    computer without the engine holds nothing back. Also with the module turned off: the data stay
+    complete.
+    """
+    if event.subject is None:
+        return
+    ctx = Context.for_reaction(event, granted={OFFERS_EDIT}, clock=clock)
+    with suppress(OfferPdfKeptError):
+        keep_pdf(ctx, offer_id=event.subject.id, number=int(str(event.payload["data"]["version"])))
 
 
 def _offer_of(event: RecordedEvent) -> tuple[OfferForRule, PeopleOfOffer] | None:

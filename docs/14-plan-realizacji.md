@@ -214,6 +214,7 @@ Bez materiałów od Krystiana sesja nie zaczyna próby: zapisuje w `16-otwarte-k
 - **Status:** do zrobienia
 - **Cel:** zespół ogląda system w telefonie na długo przed produkcją, a wdrożenie jest sprawdzone, zanim zależy od niego firma.
 - **Zakres:** obrazy produkcyjne backendu i frontendu (bez root), `infra/vps/` (plik stosu z limitami pamięci dla `staging` i `prod`, kontener wejściowy, `deploy.sh`, `backup.sh`, `restore.sh`, przykład zmiennych bez wartości), workflow budujący obrazy po scaleniu do `main`, instrukcja krok po kroku dla Krystiana.
+- **Z kroku 1.16:** obraz backendu potrzebuje Pango z `pangoft2`, fontconfig, HarfBuzz i HarfBuzz-Subset oraz zapisywalnego `/tmp` (`tmpfs`), bo bez nich nie powstanie PDF oferty (ADR 0018). Budowa obrazu robi próbny wydruk.
 - **Poza zakresem:** łączenie się z serwerem, prawdziwe sekrety, DNS, wpis hosta we wspólnym Nginx (PR w repozytorium stron), automatyczne wdrożenie.
 - **Obszar:** `infra/vps/`, `backend/Dockerfile`, `frontend/Dockerfile`, jeden nowy workflow.
 - **Zależy od:** 0.6. Nie blokuje 0.14 ani fali 1A.
@@ -464,7 +465,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
-- **Status:** w toku (PR #94)
+- **Status:** w toku (PR #94, #95, #97)
 - **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
 - **Z kroku 1.15:** publiczny link i czysty PDF wywołują `require_ready_for_customer` (`apps/offers/application/leaving.py`), a `backend/tests/security/test_offer_leaving.py` dostaje próbę każdej z tych dróg przez API. „Zatwierdź i wyślij” wysyła wtedy także maila.
 - **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.

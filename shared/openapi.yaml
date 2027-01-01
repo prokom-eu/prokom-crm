@@ -5607,6 +5607,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
         '503':
           content:
             application/problem+json:
@@ -5659,6 +5671,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: ''
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '429':
           content:
             application/problem+json:
               schema:

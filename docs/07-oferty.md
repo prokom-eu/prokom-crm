@@ -97,7 +97,7 @@ Jak to działa w systemie:
 - „Zatwierdź i wyślij” to dziś zatwierdzenie i oznaczenie jako wysłana. Mail z PDF i linkiem dochodzi w kroku 1.16.
 - Zastępstwo zaczyna się w dniu ustawienia i obejmuje cały ostatni dzień, najwyżej 60 dni. Zastępca zatwierdza oferty swoich linii. Zatwierdza osobnym kliknięciem, także własną ofertę, bo właściciel czyta potem te decyzje. Każdy z prawem `offers.approve` może zastępstwo zakończyć.
 - Wskazanie zastępcy oddaje prawo zatwierdzania, więc wymaga świeżego potwierdzenia tożsamości, a wiadomość dostają zastępca i wszyscy właściciele, także ten, który je ustawił. Zakończenie potwierdzenia nie wymaga, bo tylko odbiera prawo. Zastępstwo przestaje działać także wtedy, gdy osoba, która je ustawiła, straci konto albo prawo `offers.approve`.
-- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Dziś istnieje pierwsza droga; link i PDF z kroku 1.16 muszą ją wywołać (`WayOut.LINK`, `WayOut.CLEAN_PDF`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
+- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Oznaczenie i czysty PDF już ją wołają; link z kroku 1.16 musi zrobić to samo (`WayOut.LINK`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
 
 ### Wysłanie bez szefa
 
@@ -173,7 +173,7 @@ szkic ──▶ u szefa ──▶ zatwierdzona ──▶ wysłana ──▶ zaak
 
 - Z „u szefa” do „wysłana” prowadzi także droga „bez szefa”: tylko z prawem `offers.send_unapproved` i z powodem.
 - Wersja wysłana jest zamrożona razem z sumami i plikiem PDF. Zmiana tworzy nową wersję w stanie „szkic”, a stara zostaje w historii.
-- Zamrożenia pilnuje także baza (wyzwalacze na wersji, wariantach i pozycjach). Po wysłaniu nie wolno zmienić żadnego pola wersji. To, co dzieje się później (stan, przyjęty wariant, słowa klienta przy odmowie), należy do oferty. Plik PDF z kroku 1.16 musi więc powstać przed oznaczeniem jako wysłana albo mieć osobną tabelę.
+- Zamrożenia pilnuje także baza (wyzwalacze na wersji, wariantach i pozycjach). Po wysłaniu nie wolno zmienić żadnego pola wersji. To, co dzieje się później (stan, przyjęty wariant, słowa klienta przy odmowie), należy do oferty. Plik PDF ma dlatego osobną tabelę (`OfferPdf`).
 - Oferta zawsze należy do sprawy: z niej bierze klienta i linię. W zamkniętej sprawie oferta nie powstanie. Szybka oferta przy ladzie ma sprawę bez klienta.
 - Numer należy do oferty, nie do wersji. Nadaje go baza przy zapisie, licznik jest osobny dla linii i miesiąca (miesiąc na zegarze firmy). Wzór jest ustawieniem `offers.number_pattern`, na start `BIZ/2027/01/014` (`{line}/{year}/{month}/{number}`; linie: BIZ, INS, SOF, SKL). Ustawienie nie przyjmie wzoru bez któregoś z czterech miejsc ani bez znaku `/`, `.`, `_` albo `-` między nimi, bo numery mogłyby się powtórzyć.
 - Wszystko, co czyta klient, należy do wersji: pozycje, wystawca, sposób liczenia, ważność. Dzięki temu nowa wersja nie zmienia starej. Wystawcą jest na początku osoba, która założyła ofertę.
@@ -227,8 +227,9 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 ## 5. PDF i treść maila
 
 - PDF powstaje z HTML: port `PdfRenderer`, adapter WeasyPrint (ADR 0018), w testach atrapa. Szablon ma barwy marki (`17-wyglad.md`) i krój Geist. Silnik nie otwiera żadnego adresu ani pliku poza tym krojem.
-- `GET /offers/{id}/versions/{numer}/pdf` daje czysty wydruk, tylko po zatwierdzeniu tej wersji; po zmianie znowu odmawia (`offer_not_approved`). `…/draft-pdf` daje wydruk z napisem „Projekt” i jest dla zespołu.
-- Wysłana wersja dostaje swój plik w ciągu minuty (`offers.print_sent`). Powstaje raz i baza nie pozwala go zmienić, więc za rok pobierzesz dokładnie to, co dostał klient. Zanim plik powstanie, wydruk robi się na żądanie.
+- `GET /offers/{id}/versions/{numer}/pdf` daje czysty wydruk, tylko gdy tę wersję wolno wysłać: zatwierdzona, z aktualnym klientem i w terminie ważności. Po zmianie znowu odmawia (`offer_not_approved`). Szybka oferta nie czeka na zgodę. `…/draft-pdf` daje wydruk z napisem „Projekt” i jest dla zespołu.
+- Wysłana wersja dostaje swój plik zaraz po wysłaniu (reakcja `offers.print_sent`). Powstaje raz i baza nie pozwala go zmienić, więc za rok pobierzesz ten sam plik. Gdy wydruk się nie uda, system próbuje ponownie, coraz rzadziej, a inne oferty na niego nie czekają. Zanim plik powstanie, wydruk robi się na żądanie. Mail i link mają podawać zapisany plik.
+- Na żądanie robią się najwyżej dwa wydruki naraz, trzecia osoba próbuje za chwilę (429). Oferta na ponad około sto stron nie da się wydrukować (`offer_too_long_to_print`).
 - Kto nie widzi klienta na ekranie, dostaje wydruk bez jego danych.
 - To, co czyta klient, ma jeden kształt: `CustomerPage` (`application/page.py`). Z niego biorą dane wydruk, podgląd z linku i mail. Pełna lista jego pól jest w teście (`tests/security/test_offer_page.py`), więc nowe pole wymaga świadomej zgody. Ten sam test sprawdza, że gotowy tekst nie zawiera ceny zakupu, zysku, marży, narzutu, hurtowni, notatek ani uwag z karty klienta.
 - Klient dostaje stronę ze swoimi danymi (`page_for_customer`). Pracownik, który nie widzi karty klienta, dostaje ją bez nich (`page_for_staff`).

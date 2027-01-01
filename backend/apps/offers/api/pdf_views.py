@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.offers.application.printing import PrintedOffer, clean_pdf, draft_pdf
 from apps.offers.permissions import OFFERS_VIEW
 from core.api.middleware import CONTENT_SECURITY_POLICY
-from core.auth.api.base import documented, own_account
+from core.auth.api.base import clock, documented, own_account
 from core.permissions.api.permissions import RequirePermission
 
 _PDF = {(200, "application/pdf"): OpenApiTypes.BINARY}
@@ -20,16 +20,16 @@ class OfferPdfView(APIView):
     permission_classes = (RequirePermission,)
     required_permission = OFFERS_VIEW
 
-    @documented("offer_pdf", _PDF, problems=(401, 403, 404, 409, 503))
+    @documented("offer_pdf", _PDF, problems=(401, 403, 404, 409, 429, 503))
     def get(self, request: Request, pk: UUID, number: int) -> FileResponse:
-        return _file(clean_pdf(own_account(request), pk, number), "Oferta")
+        return _file(clean_pdf(own_account(request), pk, number, now=clock.now()), "Oferta")
 
 
 class OfferDraftPdfView(APIView):
     permission_classes = (RequirePermission,)
     required_permission = OFFERS_VIEW
 
-    @documented("offer_draft_pdf", _PDF, problems=(401, 403, 404, 503))
+    @documented("offer_draft_pdf", _PDF, problems=(401, 403, 404, 409, 429, 503))
     def get(self, request: Request, pk: UUID, number: int) -> FileResponse:
         return _file(draft_pdf(own_account(request), pk, number), "Projekt oferty")
 

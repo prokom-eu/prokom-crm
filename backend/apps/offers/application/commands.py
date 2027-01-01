@@ -39,6 +39,7 @@ from apps.offers.application.errors import (
     OfferLineUnknownError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
+    OfferNotSentError,
     OfferPdfKeptError,
     OfferReasonMissingError,
     OfferStillValidError,
@@ -96,6 +97,7 @@ from apps.offers.application.writing import (
     require_sent_once,
     save_change,
     save_content,
+    unlocked_offer,
     win_case,
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
@@ -810,12 +812,14 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
 def keep_pdf(ctx: Context, *, offer_id: UUID, number: int) -> None:
     """Prints it here and takes no file: whoever could name a content would also read it.
 
-    The offer stays locked for the second or two that this takes, and hardly anybody writes in
-    one that has just gone out.
+    why without a lock on the offer: a version that went out never changes, and nobody should wait
+    for a printer. The database keeps one file for a version.
     """
-    offer = locked_offer(ctx, offer_id)
-    version = offer.versions.select_related("offer", "issuer").get(number=number)
-    if not version.sent_at or OfferPdf.objects.filter(version=version).exists():
+    offer = unlocked_offer(ctx, offer_id)
+    version = offer.versions.select_related("offer", "issuer").filter(number=number).first()
+    if version is None or not version.sent_at:
+        raise OfferNotSentError
+    if OfferPdf.objects.filter(version=version).exists():
         raise OfferPdfKeptError
     sha256, size = stored_pdf(version)
     OfferPdf.objects.create(version=version, sha256=sha256, size=size, made_at=ctx.clock.now())

@@ -198,7 +198,7 @@ exclude = ["/migrations/"]
 django_settings_module = "config.settings.test"
 
 [[tool.mypy.overrides]]
-# why: django-environ nie publikuje typów; używamy go tylko w settings.
+# why: nie publikują typów. environ jest tylko w settings, weasyprint tylko w swoim adapterze.
 module = ["environ", "environ.*", "weasyprint", "weasyprint.*"]
 ignore_missing_imports = true
 

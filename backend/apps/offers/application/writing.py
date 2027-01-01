@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import TypedDict
 from uuid import UUID
 
-from django.db.models import Exists, OuterRef, Prefetch
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet
 
 from apps.cases.application.answer_time import answer_by
 from apps.cases.application.commands import close_case
@@ -82,7 +82,16 @@ def require_open_case(offer: Offer) -> None:
 
 def locked_offer(ctx: Context, offer_id: UUID) -> Offer:
     """Nobody else changes it until the end of the action."""
-    offer = Offer.objects.select_for_update().filter(pk=offer_id).first()
+    return _allowed(ctx, Offer.objects.select_for_update(), offer_id)
+
+
+def unlocked_offer(ctx: Context, offer_id: UUID) -> Offer:
+    """For an action that changes nothing in the offer itself and may take a few seconds."""
+    return _allowed(ctx, Offer.objects.all(), offer_id)
+
+
+def _allowed(ctx: Context, among: QuerySet[Offer], offer_id: UUID) -> Offer:
+    offer = among.filter(pk=offer_id).first()
     if offer is None:
         raise RecordDeniedError
     ctx.require_object(offer)
