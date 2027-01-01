@@ -50,7 +50,9 @@ test("pasek znajduje klienta z literówką, jego sprawę i szkic", async ({ page
   await page.getByRole("button", { name: "Szybko" }).click();
   await page.getByLabel("Kto i czego potrzebuje").fill(`Telefon od ${word}`);
   await page.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByText(`Telefon od ${word}`)).toBeVisible();
+  // Zanim szkic się zapisze, ten sam tekst stoi i w polu, i na liście czekających na wysłanie.
+  const saved = page.getByRole("list", { name: "Do uzupełnienia" });
+  await expect(saved.getByText(`Telefon od ${word}`)).toBeVisible();
 
   await ask(page, `${word.slice(0, -1)}x`);
   await expect(result(page, "Klienci")).toContainText(name);
