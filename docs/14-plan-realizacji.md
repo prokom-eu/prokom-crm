@@ -465,7 +465,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
-- **Status:** zakończony (PR #94, #95, #97, #99, #101, #NN)
+- **Status:** zakończony (PR #94, #95, #97, #99, #101, #102)
 - **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
 - **Z kroku 1.15:** publiczny link i czysty PDF wywołują `require_ready_for_customer` (`apps/offers/application/leaving.py`), a `backend/tests/security/test_offer_leaving.py` dostaje próbę każdej z tych dróg przez API. „Zatwierdź i wyślij” wysyła wtedy także maila.
 - **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.
