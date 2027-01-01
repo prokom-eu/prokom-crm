@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({ development }),
       },
       {
+        // Adres oferty jest jak klucz: nie może trafić do wyszukiwarki ani do dziennika serwera,
+        // który podaje pliki strony (docs/21 §2).
+        source: "/oferta/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         // why: proxy omija gotowe pliki, a zły adres wśród nich oddaje stronę „nie ma takiego ekranu”.
         source: "/_next/static/:path*",
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'" }],

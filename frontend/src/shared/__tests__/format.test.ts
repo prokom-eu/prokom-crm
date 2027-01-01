@@ -2,12 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDate,
+  formatDay,
   formatMoney,
   formatPhone,
+  formatQuantity,
   formatTime,
   formatWhen,
   momentToApi,
   momentToField,
+  phoneLink,
 } from "../format";
 
 // why: na komputerze w Polsce błąd ze strefą przeszedłby niezauważony.
@@ -97,3 +100,32 @@ it.each(["20277-01-08T10:00", "0202-01-08T10:00", "0002-01-08T10:00"])(
     expect(momentToApi(typed)).toBe(typed);
   },
 );
+
+describe("sam dzień", () => {
+  it.each([
+    ["2027-01-01", "1 stycznia 2027"],
+    ["2027-10-31", "31 października 2027"],
+  ])("%s to %s, bez przesunięcia przez strefę", (day, shown) => {
+    expect(formatDay(day).replaceAll("\u00a0", " ")).toBe(shown);
+  });
+});
+
+describe("ilość", () => {
+  it.each([
+    ["4", "4"],
+    ["2.5", "2,5"],
+    ["0.125", "0,125"],
+  ])("%s to %s", (amount, shown) => {
+    expect(formatQuantity(amount)).toBe(shown);
+  });
+});
+
+describe("adres do dzwonienia", () => {
+  it.each([
+    ["600\u00a0000\u00a0000", "tel:+48600000000"],
+    ["+48 600 000 000", "tel:+48600000000"],
+    ["+421 900 000 000", "tel:+421900000000"],
+  ])("%s daje %s", (phone, link) => {
+    expect(phoneLink(phone)).toBe(link);
+  });
+});

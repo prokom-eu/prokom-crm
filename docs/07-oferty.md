@@ -241,6 +241,8 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 - W bazie jest skrót tokenu i token zaszyfrowany kluczem serwera, żeby dało się pokazać ten sam link drugi raz. Sama kopia bazy nie otwiera ofert.
 - Publiczne API to `GET /api/public/v1/offer` z tokenem w nagłówku `X-Offer-Token`, bo adresy trafiają do logów. Oddaje `CustomerPage` bez NIP-u i adresu klienta; są tylko na PDF. Po 30 złych tokenach z jednego adresu w kwadrans kolejne złe dostają 429.
 - Gdy ten sam klient dostał nowszą wersję, stary link o tym mówi, także po swoim terminie.
+- Strona `/oferta/<token>` (`frontend/src/features/strefa/offer`) składa się na serwerze: to on pyta publiczne API, bez ciasteczek, więc przeglądarka klienta nie woła API wcale. Pokazuje ofertę w barwach linii, kwotę razem z VAT, termin i telefon. Gdy link nie pokaże oferty (po terminie, po odrzuceniu, zły link, za dużo prób, awaria), strona mówi dlaczego i do kogo zadzwonić. Ma nagłówki `no-referrer` i `noindex`.
+- Telefon na stronie jest z ustawień firmy, a gdy go tam nie ma, zapasowy z `frontend/src/shared/company.ts`.
 - Kod QR na wydruku wysłanej wersji prowadzi pod ten sam link. Zatwierdzona, ale niewysłana oferta jeszcze go nie ma. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
 - Treść maila do klienta powstaje z szablonu linii. W fali 1A wystawca kopiuje ją albo wysyła ofertę z jednej skrzynki systemowej (port `Mailer`), jeśli Krystian ją skonfiguruje. Wysłanie zawsze wymaga kliknięcia człowieka. Pełna poczta wchodzi w fali 2.
 

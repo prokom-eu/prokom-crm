@@ -33,6 +33,28 @@ export function formatMoney(amount: string, currency = "PLN"): string {
   return (currency === "PLN" ? zloty : moneyIn(currency)).format(amount as `${number}`);
 }
 
+const day = new Intl.DateTimeFormat("pl-PL", {
+  // why: sam dzień nie ma godziny, więc strefa firmy mogłaby go tylko przesunąć.
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** „15 stycznia 2027” z samego dnia: „2027-01-15”. */
+export const formatDay = (date: string) => day.format(Date.parse(date)).replaceAll(" ", "\u00a0");
+
+const quantity = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 3 });
+
+/** „2,5”, bez zer na końcu. */
+export const formatQuantity = (amount: string) => quantity.format(amount as `${number}`);
+
+/** Adres do wybrania numeru, także zapisanego z odstępami. */
+export function phoneLink(phone: string): string {
+  const number = phone.replaceAll(/[^\d+]/g, "");
+  return `tel:${/^\d{9}$/.test(number) ? `+48${number}` : number}`;
+}
+
 const POLISH_NUMBER = /^\+48(\d{3})(\d{3})(\d{3})$/;
 
 /** „600 000 000”. Numer z zagranicy zostaje z kierunkowym. */

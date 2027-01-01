@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 export interface Column<Row> {
   key: string;
   header: string;
+  /** `null`: nie dotyczy tego wiersza, więc lista pomija też nazwę kolumny. */
   cell: (row: Row) => ReactNode;
   /** Numer, data, kwota, jednostka: zostaje w jednym wierszu, a miejsce oddaje nazwa. */
   isShort?: boolean;
@@ -55,7 +56,8 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, isWide }: Props
                   key={column.key}
                   role="cell"
                   className={clsx(
-                    "flex items-baseline gap-3 py-1 align-middle wrap-anywhere tabular-nums as-table:table-cell as-table:border-b as-table:border-hairline as-table:py-3.5 as-table:group-last:border-0 as-table:pr-4",
+                    "items-baseline gap-3 py-1 align-middle wrap-anywhere tabular-nums as-table:table-cell as-table:border-b as-table:border-hairline as-table:py-3.5 as-table:group-last:border-0 as-table:pr-4",
+                    column.cell(row) === null ? "hidden" : "flex",
                     !column.isShort && "as-table:min-w-28",
                   )}
                 >
