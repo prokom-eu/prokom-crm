@@ -57,6 +57,34 @@ class OfferLinkHiddenError(DomainError, code="offer_link_hidden"):
     """The page names a customer whom this person may not see."""
 
 
+class OfferRefusedError(DomainError, code="offer_refused"):
+    """The customer has said no to this version, so nobody sends it to them again."""
+
+
+class MailOffError(DomainError, code="mail_off"):
+    """Nobody has set the mailbox yet."""
+
+
+class MailAddressError(DomainError, code="mail_address"):
+    """Exactly one address that looks like one."""
+
+
+class MailEmptyError(DomainError, code="mail_empty"):
+    """A subject and a text are needed."""
+
+
+class MailNotWaitingError(DomainError, code="mail_not_waiting"):
+    """Sent already, or given up."""
+
+
+class MailRefusedError(DomainError, code="mail_refused"):
+    """The server of the customer knows no such address."""
+
+
+class MailUnavailableError(DomainError, code="mail_unavailable"):
+    """Not now; the system tries again."""
+
+
 class PdfEngineMissingError(DomainError, code="pdf_engine_missing"):
     """This computer has no Pango, which WeasyPrint needs."""
 

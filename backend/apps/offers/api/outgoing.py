@@ -274,6 +274,28 @@ class LinkSerializer(serializers.Serializer[Any]):
     address = serializers.CharField()
 
 
+class OfferMailSerializer(serializers.Serializer[Any]):
+    to = serializers.CharField()
+    asked_by_name = serializers.CharField(source="asked_by.full_name")
+    asked_at = serializers.DateTimeField()
+    # Both empty while it waits.
+    went_out_at = serializers.DateTimeField(allow_null=True)
+    failed_at = serializers.DateTimeField(allow_null=True)
+
+
+class MailDraftSerializer(serializers.Serializer[Any]):
+    """The link is not here: the system adds it while sending, and whoever copies takes it from
+    `/link`, which leaves a trace.
+    """
+
+    # Empty when nobody at the customer has an address, or this person may not see them.
+    to = serializers.CharField()
+    subject = serializers.CharField()
+    text = serializers.CharField()
+    may_send = serializers.BooleanField()
+    earlier = OfferMailSerializer(many=True)
+
+
 class OfferProblemSerializer(ProblemSerializer):
     # What is saved now, when somebody else was first.
     current = OfferSerializer(required=False)

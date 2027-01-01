@@ -1,6 +1,6 @@
 """What every change of an offer answers with."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -19,6 +19,7 @@ from apps.offers.application.errors import (
     OfferLineChangedError,
     OfferTakenError,
 )
+from apps.offers.application.mailing import MailData
 from apps.offers.application.queries import offer_card
 from core.auth.api.base import clock, own_account
 from core.calendar.business_calendar import company_day
@@ -46,3 +47,9 @@ def saved(view: APIView, request: Request, pk: UUID, change: Callable[[], None])
         refusal.data["current"] = card(request, pk)
         return refusal
     return Response(card(request, pk))
+
+
+def with_mail(given: Mapping[str, Any]) -> dict[str, Any]:
+    """The mail is optional: without it the person sends the offer in their own way."""
+    mail = given.get("mail")
+    return {**given, "mail": MailData(**mail) if mail else None}

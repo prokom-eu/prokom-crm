@@ -44,3 +44,16 @@ SESSION_COOKIE_NAME = "__Host-sessionid"
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_NAME = "__Host-csrftoken"
 CSRF_COOKIE_SECURE = True
+
+# The one mailbox that sends offers (docs/16, K7). Without MAIL_HOST nothing goes out by itself.
+if EMAIL_HOST := env("MAIL_HOST", default=""):
+    MAILER_ADAPTER = "apps.offers.infrastructure.smtp_mailer.SmtpMailer"
+    EMAIL_PORT = env.int("MAIL_PORT", default=587)
+    EMAIL_HOST_USER = env("MAIL_USER")
+    EMAIL_HOST_PASSWORD = env("MAIL_PASSWORD")
+    DEFAULT_FROM_EMAIL = env("MAIL_FROM")
+    # Always encrypted: 465 from the first byte, any other port after STARTTLS.
+    EMAIL_USE_SSL = EMAIL_PORT == 465  # noqa: PLR2004 why: the number is its name
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
+    # why: the delivery holds a transaction open, so a silent server must not hold it for long.
+    EMAIL_TIMEOUT = 15

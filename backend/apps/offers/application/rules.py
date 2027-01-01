@@ -8,6 +8,7 @@ from typing import Any
 
 from apps.offers.domain.numbering import InvalidNumberPatternError, NumberPattern
 from apps.offers.domain.states import OfferKind
+from core.domain.lines import BusinessLine
 from core.settings.application.queries import current
 from core.settings.registry import InvalidSettingError, SettingKey, short_text, whole_number
 
@@ -108,6 +109,33 @@ COMPANY_EMAIL = SettingKey(
     start="",
     read=_empty_or(_ONE_EMAIL, 254),
 )
+LONGEST_MAIL = 5000
+_MAIL_PLACES = {"number", "valid_until", "issuer", "company"}
+
+
+def _read_mail_text(stored: object) -> str:
+    text = short_text(LONGEST_MAIL)(stored)
+    # A mistyped name would go out to a customer in its braces.
+    if not text or set(re.findall(r"{(.*?)}", text)) - _MAIL_PLACES:
+        raise InvalidSettingError(value=stored)
+    return text
+
+
+MAIL_TEXTS = {
+    line: SettingKey(
+        key=f"offers.mail_text_{line.lower()}",
+        description=f"Mail z ofertą, {line}: {{number}}, {{valid_until}}, {{issuer}}, {{company}}",
+        start=(
+            "Dzień dobry,\n\n"
+            "w załączniku przesyłamy ofertę {number}. Jest ważna do {valid_until}.\n\n"
+            "Jeśli coś jest niejasne albo wolisz inne rozwiązanie, odpisz na tę wiadomość "
+            "albo zadzwoń.\n\n"
+            "Pozdrawiamy\n{issuer}\n{company}"
+        ),
+        read=_read_mail_text,
+    )
+    for line in BusinessLine
+}
 SETTINGS: tuple[SettingKey[Any], ...] = (
     NUMBER_PATTERN,
     *VALID_DAYS.values(),
@@ -119,6 +147,7 @@ SETTINGS: tuple[SettingKey[Any], ...] = (
     COMPANY_DETAILS,
     COMPANY_PHONE,
     COMPANY_EMAIL,
+    *MAIL_TEXTS.values(),
 )
 
 

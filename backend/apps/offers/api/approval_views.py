@@ -6,11 +6,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.offers.api.answers import CHANGED, saved, today
+from apps.offers.api.answers import CHANGED, saved, today, with_mail
 from apps.offers.api.incoming import (
     AnswerDueSerializer,
     NewDeputySerializer,
     OfferChangeSerializer,
+    OfferSendingSerializer,
     ReturnedSerializer,
     SeenUnapprovedSerializer,
     SentUnapprovedSerializer,
@@ -84,13 +85,15 @@ class ApprovingAndSendingView(APIView):
     @documented(
         "offer_approve_and_send",
         CHANGED,
-        body=OfferChangeSerializer,
+        body=OfferSendingSerializer,
         problems=(*_PROBLEMS, 403),
         with_key=True,
     )
     def post(self, request: Request, pk: UUID) -> Response:
-        given, ctx = data_of(request, OfferChangeSerializer), context_of(request)
-        return saved(self, request, pk, lambda: approve_and_send(ctx, offer_id=pk, **given))
+        given, ctx = data_of(request, OfferSendingSerializer), context_of(request)
+        return saved(
+            self, request, pk, lambda: approve_and_send(ctx, offer_id=pk, **with_mail(given))
+        )
 
 
 class ReturningView(APIView):
@@ -116,7 +119,9 @@ class UnapprovedSendingView(APIView):
     )
     def post(self, request: Request, pk: UUID) -> Response:
         given, ctx = data_of(request, SentUnapprovedSerializer), context_of(request)
-        return saved(self, request, pk, lambda: send_unapproved(ctx, offer_id=pk, **given))
+        return saved(
+            self, request, pk, lambda: send_unapproved(ctx, offer_id=pk, **with_mail(given))
+        )
 
 
 class ApprovalOpeningView(APIView):

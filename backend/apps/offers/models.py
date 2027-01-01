@@ -222,6 +222,31 @@ class OfferPdf(models.Model):
         return f"OfferPdf {self.pk}"
 
 
+class OfferMail(models.Model):
+    """One mail to the customer that a person has asked for. The system sends it a moment later."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.ForeignKey(OfferVersion, on_delete=models.PROTECT, related_name="mails")
+    )
+    to = confidential(models.EmailField())
+    subject = confidential(models.CharField(max_length=200))
+    # As the person wrote it. why: the link is added while sending, because whoever reads the
+    # database must not be able to open an offer.
+    text = confidential(models.TextField())
+    asked_by = internal(models.ForeignKey(StaffUser, on_delete=models.PROTECT, related_name="+"))
+    asked_at = internal(models.DateTimeField())
+    # Both empty while it waits.
+    went_out_at = internal(models.DateTimeField(null=True))
+    failed_at = internal(models.DateTimeField(null=True))
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["asked_at", "id"]
+
+    def __str__(self) -> str:
+        return f"OfferMail {self.pk}"
+
+
 class OfferVariant(models.Model):
     """Lines with one sum. The sums are counted at every save, so a sent offer keeps its own."""
 

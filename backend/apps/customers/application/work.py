@@ -126,6 +126,14 @@ def phones_of(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, str]:
     return dict(people.order_by("is_main", "-pk").values_list("customer", "phone"))
 
 
+def email_of(user: StaffUser, customer_id: UUID) -> str:
+    """Of the main person, or of the first one who has any. Empty also for a hidden customer."""
+    if not _is_open(user):
+        return ""
+    people = Contact.objects.filter(customer__in=_seen(user, customer_id)).exclude(email="")
+    return people.order_by("-is_main", "pk").values_list("email", flat=True).first() or ""
+
+
 def phones_of_people(user: StaffUser, ids: Collection[UUID]) -> dict[UUID, str]:
     if not ids or not _is_open(user):
         return {}

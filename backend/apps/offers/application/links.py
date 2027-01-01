@@ -20,6 +20,7 @@ from apps.offers.application.errors import (
     OfferLinkOverError,
     OfferLinkUnknownError,
     OfferNotSentError,
+    OfferRefusedError,
 )
 from apps.offers.application.leaving import require_ready_for_customer
 from apps.offers.application.page import CustomerPage, page_for_customer
@@ -47,6 +48,11 @@ def require_ready_for_link(version: OfferVersion) -> None:
     require_ready_for_customer(version, WayOut.LINK)
     if not version.sent_at:
         raise OfferNotSentError
+
+
+def require_open_link(version: OfferVersion) -> None:
+    if OfferLink.objects.filter(version=version).exclude(closed_at=None).exists():
+        raise OfferRefusedError
 
 
 def ensure_link(version: OfferVersion, now: datetime) -> None:

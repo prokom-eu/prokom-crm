@@ -24,6 +24,13 @@ def pdf_renderer() -> object:
     return cast("object", import_string(settings.PDF_RENDERER_ADAPTER)())
 
 
+def mailer() -> object | None:
+    """None: nobody has set a mailbox, so people copy the text to their own (docs/16, K7)."""
+    # why `object`: as above.
+    path: str = settings.MAILER_ADAPTER
+    return cast("object", import_string(path)()) if path else None
+
+
 def ai_model() -> object | None:
     """None: AI is off, and the rest of the system works without it (docs/10 §3)."""
     # why: `object`, because the core uses this module too and may not import a port of an app.

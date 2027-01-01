@@ -465,7 +465,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
   11. Każde powiadomienie doręczone dwa razy pokazuje się raz.
 
 ### 1.16 Oferty: PDF, podgląd z linku, treść maila
-- **Status:** w toku (PR #94, #95, #97, #99, strona i mail w toku)
+- **Status:** zakończony (PR #94, #95, #97, #99, #101, #NN)
 - **Zakres:** port `PdfRenderer` z adapterem WeasyPrint i atrapą, szablon w barwach linii, publiczny serializer, podgląd oferty pod tokenem z terminem i kodem QR, treść maila z szablonu, port `Mailer` z adapterem SMTP i atrapą.
 - **Z kroku 1.15:** publiczny link i czysty PDF wywołują `require_ready_for_customer` (`apps/offers/application/leaving.py`), a `backend/tests/security/test_offer_leaving.py` dostaje próbę każdej z tych dróg przez API. „Zatwierdź i wyślij” wysyła wtedy także maila.
 - **Poza zakresem:** przycisk „Akceptuję” (fala 2), pełna poczta.
@@ -483,6 +483,7 @@ Najpierw pierwsza część (1.1–1.10): Klienci, Sprawy, Szybki zapis, ekran Dz
 ### 1.17 Oferty: lista i edytor (ekran)
 - **Status:** do zrobienia
 - **Zakres:** lista ofert z etapami i prowadzącym według `Oferty`, edytor według `OfertaEdytor` z obecnością drugiej osoby i rozmową, decyzja właściciela z licznikiem według `OfertaSzef` i `T-Zgoda`, wysłanie bez szefa według `OfertaEdytor` i `T-BezSzefa`, podgląd dla klienta `P-Oferta`, telefon `T-Oferty`; pozycje z katalogu i cennika, oba układy, bloki szablonu. Komunikaty według `OfertaObieg`.
+- **Z kroku 1.16:** okno wysłania z mailem (`GET` i `POST …/versions/{numer}/mail`, pole `mail` przy wysłaniu), a bez skrzynki przyciski „Kopiuj treść” i „Kopiuj link”; wcześniejsze maile z wynikiem przy wersji.
 - **Z kroku 1.15:** obecność na ekranie (kto jest w ofercie i którą pozycję zmienia) powstaje razem z ekranem; backend daje prowadzącego, pomagających i zapis per pozycja.
 - **Obszar:** `frontend/src/features/offers/`, `frontend/src/app/(zespol)/(panel)/oferty/`.
 - **Zależy od:** 1.14, 1.15, 1.16, 0.6, **odebrana pierwsza część (1.10)**.

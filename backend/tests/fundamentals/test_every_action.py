@@ -49,6 +49,7 @@ from apps.offers.models import (
     OfferComment,
     OfferLine,
     OfferLink,
+    OfferMail,
     OfferMember,
     OfferPdf,
     OfferVariant,
@@ -171,6 +172,11 @@ def _deputy_to_end() -> dict[str, object]:
     person_id = staff("zastepca@example.test").pk
     boss = customers.as_(customers.boss())
     return {"deputy_id": set_deputy(boss, person_id=person_id, last_day=TODAY)}
+
+
+def _mail_with_its_file() -> dict[str, object]:
+    mail = offers.mail_waiting()
+    return {"offer_id": mail.version.offer_id, "mail_id": mail.pk}
 
 
 def _offer_without_a_link() -> dict[str, object]:
@@ -533,6 +539,17 @@ EXAMPLES = {
         lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
     ),
     "offers.make_link": Example(_offer_without_a_link, OfferLink.objects.count),
+    "offers.send_mail": Example(
+        lambda: {"offer_id": offers.sent().pk, "number": 1, "mail": offers.letter()},
+        OfferMail.objects.count,
+    ),
+    "offers.deliver_mail": Example(
+        _mail_with_its_file, OfferMail.objects.filter(went_out_at__isnull=False).count
+    ),
+    "offers.give_up_mail": Example(
+        lambda: {**_mail_with_its_file(), "refused": True},
+        OfferMail.objects.filter(failed_at__isnull=False).count,
+    ),
     "offers.keep_pdf": Example(
         lambda: {"offer_id": offers.sent().pk, "number": 1}, OfferPdf.objects.count
     ),
