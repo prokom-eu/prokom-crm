@@ -298,9 +298,12 @@ def test_answer_goes_to_the_company_when_the_offer_does_not_name_its_author(
     assert [one.reply_to for one in mailbox.sent] == ["biuro@example.test"]
 
 
-def test_link_pasted_by_the_person_does_not_stay_in_the_database() -> None:
+@pytest.mark.parametrize("written", [str, str.upper, lambda one: one.partition("://")[2]])
+def test_link_pasted_by_the_person_does_not_stay_in_the_database(
+    written: Callable[[str], str],
+) -> None:
     known = sent()
-    address = address_of(known.versions.get())
+    address = written(address_of(known.versions.get()))
 
     mailed(known, subject=f"Oferta {address}", text=f"Oferta: {address}\nPozdrawiam")
 

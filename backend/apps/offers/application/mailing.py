@@ -9,7 +9,6 @@ from datetime import datetime, timedelta
 from typing import cast
 from uuid import UUID
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
@@ -52,6 +51,9 @@ from core.permissions.application.records import RecordDeniedError, get_visible
 from core.settings.application.queries import current
 
 LONGEST_SUBJECT = 200
+_WORD = re.compile(r"\S+")
+# However somebody writes the domain.
+_LINK = re.compile(r"/oferta/[\w-]{43}", re.ASCII | re.IGNORECASE)
 # Far more than anybody sends by hand. why: with a stolen session somebody could write to the whole
 # world from the mailbox of the company.
 MOST_MAILS = {timedelta(hours=1): 20, timedelta(days=1): 60}
@@ -115,8 +117,8 @@ def keep_mail(version: OfferVersion, mail: MailData, person: StaffUser, now: dat
     except ValidationError:
         raise MailAddressError from None
     # One line, whatever somebody pastes: a second one could pretend to be a header.
-    subject = text_of(" ".join(_without_links(mail.subject).split()), longest=LONGEST_SUBJECT)
-    text = text_of(_without_links(mail.text), longest=LONGEST_MAIL)
+    subject = _without_links(text_of(" ".join(mail.subject.split()), longest=LONGEST_SUBJECT))
+    text = _without_links(text_of(mail.text, longest=LONGEST_MAIL))
     if not (subject and text):
         raise MailEmptyError
     _require_allowance(person, now)
@@ -127,7 +129,7 @@ def keep_mail(version: OfferVersion, mail: MailData, person: StaffUser, now: dat
 
 def _without_links(text: str) -> str:
     """why: the system adds the link itself, and a pasted one would stay open in the database."""
-    return re.sub(rf"{re.escape(settings.PANEL_ORIGIN)}/oferta/\S*", "", text)
+    return _WORD.sub(lambda word: "" if _LINK.search(word[0]) else word[0], text).strip()
 
 
 def _require_allowance(person: StaffUser, now: datetime) -> None:

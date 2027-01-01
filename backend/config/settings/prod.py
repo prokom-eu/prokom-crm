@@ -58,6 +58,6 @@ if EMAIL_HOST := env("MAIL_HOST", default=""):
     # Always encrypted: 465 from the first byte, any other port after STARTTLS.
     EMAIL_USE_SSL = EMAIL_PORT == 465  # noqa: PLR2004 why: the number is its name
     EMAIL_USE_TLS = not EMAIL_USE_SSL
-    # why: a server may look through the file for a while before it says that it took the mail. The
-    # delivery holds a transaction open, but locks only its own mail.
+    # For the answer to a mail; the adapter waits much shorter for the connection. why: a server may
+    # look through the file for a while before it says that it took the mail.
     EMAIL_TIMEOUT = 120

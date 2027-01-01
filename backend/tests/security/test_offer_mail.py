@@ -3,11 +3,13 @@
 import importlib
 import smtplib
 import ssl
+from dataclasses import replace
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from typing import Any, ClassVar
 
 import pytest
+from celery.exceptions import SoftTimeLimitExceeded
 from django.core.exceptions import ImproperlyConfigured
 
 from apps.offers.application.dto import CostsData
@@ -73,6 +75,10 @@ class FakeServer:
 
     def __init__(self, host: str, port: int, **options: Any) -> None:
         self.told.append(f"{host}:{port} {options.get('timeout')}")
+        self.sock = self
+
+    def settimeout(self, seconds: int) -> None:
+        self.told.append(f"then {seconds}")
 
     def starttls(self, *, context: ssl.SSLContext) -> None:
         # Without these two anybody on the way could pretend to be the mailbox.
@@ -101,7 +107,7 @@ def server(monkeypatch: pytest.MonkeyPatch, settings: Any) -> type[FakeServer]:
     settings.EMAIL_HOST, settings.EMAIL_PORT = "smtp.example.test", 587
     settings.EMAIL_HOST_USER, settings.EMAIL_USE_TLS = "oferty", True
     settings.EMAIL_HOST_PASSWORD = "made-up"  # pragma: allowlist secret
-    settings.EMAIL_TIMEOUT = 15
+    settings.EMAIL_TIMEOUT = 120
     settings.DEFAULT_FROM_EMAIL = "PRO-KOM <oferty@example.test>"
     monkeypatch.setattr(smtplib, "SMTP", FakeServer)
     monkeypatch.setattr(FakeServer, "told", [])
@@ -112,7 +118,7 @@ def server(monkeypatch: pytest.MonkeyPatch, settings: Any) -> type[FakeServer]:
 def test_mail_goes_encrypted_to_one_person(server: type[FakeServer]) -> None:
     SmtpMailer().send(LETTER)
 
-    assert server.told == ["smtp.example.test:587 15", "starttls", "login oferty"]
+    assert server.told == ["smtp.example.test:587 15", "starttls", "login oferty", "then 120"]
     ((sender, to, raw),) = server.got
     assert (sender, to) == ("PRO-KOM <oferty@example.test>", ["klient@example.test"])
     message = message_from_bytes(raw, _class=EmailMessage, policy=policy.default)
@@ -140,6 +146,9 @@ REJECTED = WhyNotMailed.REJECTED
         # The server may have taken the mail before it went silent, so nobody sends it again.
         ("answer", smtplib.SMTPServerDisconnected("klient@example.test"), WhyNotMailed.UNKNOWN),
         ("answer", TimeoutError(), WhyNotMailed.UNKNOWN),
+        ("answer", smtplib.SMTPDataError(252, b"maybe"), WhyNotMailed.UNKNOWN),
+        ("answer", smtplib.SMTPDataError(-1, b""), WhyNotMailed.UNKNOWN),
+        ("answer", SoftTimeLimitExceeded(), WhyNotMailed.UNKNOWN),
         ("at_the_door", smtplib.SMTPAuthenticationError(535, b"wrong"), None),
         ("at_the_door", TimeoutError(), None),
     ],
@@ -159,6 +168,14 @@ def test_trouble_with_the_server_names_nobody(
     assert getattr(caught.value, "why", None) == why
     assert "klient@" not in str(caught.value)
     assert caught.value.__suppress_context__
+
+
+def test_mail_that_cannot_be_written_down_is_not_tried_for_hours(server: type[FakeServer]) -> None:
+    with pytest.raises(MailLostError) as caught:
+        SmtpMailer().send(replace(LETTER, to="klient@example.test\nBcc: x@example.test"))
+
+    assert caught.value.why == REJECTED
+    assert server.told == []
 
 
 def test_mail_that_was_taken_counts_even_when_the_goodbye_fails(
