@@ -1,0 +1,12 @@
+{
+  "type": "offer",
+  "product_id": "0197f3a2-5c1e-7d44-9a10-3b1f5b0c7e21",
+  "version": 184,
+  "price_gross": "2199.00",
+  "regular_price_gross": "2499.00",
+  "vat_rate": "23",
+  "availability": "in_stock",
+  "units_hint": null,
+  "checked_at": "2027-05-11T08:15:00+02:00",
+  "confirmed_by_human": false
+}

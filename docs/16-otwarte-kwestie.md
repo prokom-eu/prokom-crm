@@ -57,6 +57,32 @@ System działa na wartościach z `Setting`. Dane startowe mają je oznaczone „
 | U9 | godziny zamówień w hurtowniach, dni dyżurów. Godziny sklepów ustalone 28.12.2026 (`06-klienci-sprawy.md` §2) | Krystian z zespołem |
 | U10 | miesięczny limit kosztu AI (w planie 100 USD) | Krystian |
 
+## Działy sklepu (fale 1E i 5S)
+
+Pytania z `23-e-sklep.md` §12 i `24-sklep-stacjonarny.md` §6. Źródłem jest ta tabela i te rozdziały: odpowiedź wpisz w obu miejscach.
+
+| Nr | Sprawa | Kto | Przed krokiem |
+|---|---|---|---|
+| E1 | pisemna zgoda hurtowni na program z osobnego konta; alternatywa: plik z hurtowni | Krystian | 1E.4 |
+| E2 | najmniejszy zysk na sztuce i kto może zejść niżej | szef | 1E.5 |
+| E3 | godzina graniczna zamówień | Krystian | 1E.2 |
+| E4 | kto pilnuje sklepu na co dzień i kto zastępuje | szef | 1E.1 |
+| E5 | kto może oddać pieniądze i widzieć zakup | szef | 1E.9 |
+| E6 | kto odbiera stary sprzęt | szef | 1E.3 |
+| E7 | drobny sprzęt przy darmowej dostawie | szef | 1E.5 |
+| E8 | kasa fiskalna przy telewizorach i audio, e-paragon; dotyczy też Allegro | księgowa | 1E.9 |
+| E9 | skrzynka, na którą przychodzą maile hurtowni, i zgoda na jej odczyt | Krystian | 1E.8 |
+
+| Nr | Sprawa | Rekomendacja | Przed krokiem |
+|---|---|---|---|
+| T1 | Zakopane: sklep z towarem czy sam serwis | jeśli serwis, kolumna Zakopane znika przełącznikiem | 5S.3 |
+| T2 | Rabka i Zakopane jako osobne magazyny w Subiekcie, stany minimalne | sprawdzić w próbie 0.8 | 5S.3 |
+| T3 | oznaczenia półek (A1, B2) | nakleić przed 5S.10, bez nich nie ma planu ani miejsca | 5S.10 |
+| T4 | drukarka: A4 czy etykiety; skaner czy telefon | na start A4 i telefon | 5S.6 |
+| T5 | od jakiej ceny sprzedawca pyta szefa | ustawienie działu | 5S.3 |
+| T6 | prawdziwe progi darmowej dostawy i godziny zamówień | lista w ustawieniach hurtowni | 5S.5 |
+| T7 | podział z aplikacją PRO-KOM Oferty (smartfony, TV) | telefony zostają tam, tu tylko odnośnik | 5S.5 |
+
 ## Bezpieczeństwo: do rozstrzygnięcia
 
 | Nr | Pytanie | Rekomendacja | Najpóźniej |

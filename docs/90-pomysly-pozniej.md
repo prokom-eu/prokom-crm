@@ -43,7 +43,7 @@ W module Przydatne (fala 2): notatki z książek o sprzedaży i obsłudze, krót
 
 ## Odłożone po audycie (26.12.2026)
 
-Nie rozpisujemy ich dalej, dopóki fale 1A i 2 nie działają: Allegro, Przetargi, Faktury kosztowe, nowe firmy z CEIDG, trasa z zyskiem, wykrywacz wycieków, agent logujący się do paneli hurtowni, komunikator z grupami, program lojalnościowy i wysyłka w Strefie Klienta, czat AI dla klientów, prosta księgowość.
+Nie rozpisujemy ich dalej, dopóki fale 1A i 2 nie działają: automatyczny odczyt Allegro, Przetargi, Faktury kosztowe, nowe firmy z CEIDG, trasa z zyskiem, wykrywacz wycieków, agent logujący się do paneli hurtowni, komunikator z grupami, program lojalnościowy i wysyłka w Strefie Klienta, czat AI dla klientów, prosta księgowość.
 
 ## Dodatki z wyłącznikiem
 

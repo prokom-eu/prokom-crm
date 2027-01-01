@@ -50,10 +50,12 @@ Plan ma 39 pozycji dla zespołu i dwie Strefy. Budujemy falami. Następna fala r
 | Obok: Czas pracy | rejestracja i urlopy, potem premie | wyniki zgodne z obecnym narzędziem przez 2 miesiące (nie blokuje innych fal) |
 | 2. Kontakt i pieniądze | Poczta, Połączenia, Należności, Kalendarz, Firma teraz, Sprzedaż i wyniki, akceptacja z linku, silnik reguł | każde zapytanie ma opiekuna, zysk zgadza się z Subiektem |
 | 3. Po sprzedaży | Zlecenia, Zakupy, dokumenty zlecane Subiektowi, Kasy i odnowienia, Umowy, Opieka IT, pilotaż Strefy Biznes | terminy i zlecenia prowadzone w systemie |
-| 4. Kanały | Telefony, Allegro, Przetargi, Gwarancje, Faktury kosztowe, Strefa Biznes dla wszystkich | firmy z pilotażu same akceptują oferty i zgłaszają awarie |
+| 1E. E-sklep | zamówienia ze sklepu internetowego i Allegro, hurtownia, ceny, zwroty, zysk (`23-e-sklep.md`) | osoba zastępująca prowadzi jeden dzień sklepu bez pomocy |
+| 5S. Sklep stacjonarny | dzień sklepu, towar, cenówki, dostawy, kasa, wyniki (`24-sklep-stacjonarny.md`) | sprzedawca pracuje na systemie tydzień |
+| 4. Kanały | Telefony, automatyczny odczyt Allegro, Przetargi, Gwarancje, Faktury kosztowe, Strefa Biznes dla wszystkich | firmy z pilotażu same akceptują oferty i zgłaszają awarie |
 | 5. Osoby prywatne | Sklep i serwis, Strefa Klienta | oba sklepy codziennie obsługują Strefę |
 
-Pełna lista pozycji jest w `prywatne/zrodla/plan-calosci-v1.8.md`. Szczegółowe kroki mają fale 0 i 1A (`14-plan-realizacji.md`). Kolejne fale rozpisujemy po odbiorze poprzedniej, bo uwagi z używania zmienią ich zakres.
+Pełna lista pozycji jest w `prywatne/zrodla/plan-calosci-v1.8.md`. Szczegółowe kroki mają fale 0, 1A, 1E i 5S (`14-plan-realizacji.md`). Kolejne fale rozpisujemy po odbiorze poprzedniej, bo uwagi z używania zmienią ich zakres.
 
 ### Pierwsza część
 

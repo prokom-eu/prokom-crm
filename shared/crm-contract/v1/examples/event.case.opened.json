@@ -1,0 +1,27 @@
+{
+  "event_id": "0197f3d0-0000-7000-8000-000000000001",
+  "type": "case.opened",
+  "occurred_at": "2027-05-14T16:20:00+02:00",
+  "case": {
+    "id": "0197f3d0-1111-7000-8000-000000000001",
+    "kind": "damage",
+    "order_id": "0197f3b8-77aa-7e10-b3c4-0d9b0a1f2e33",
+    "lines": [
+      {
+        "product_id": "0197f3a2-5c1e-7d44-9a10-3b1f5b0c7e21",
+        "quantity": 1
+      }
+    ],
+    "description": "Wgnieciony bok, karton był cały.",
+    "courier_report": false,
+    "attachments": [
+      {
+        "id": "0197f3d0-2222-7000-8000-000000000001",
+        "content_type": "image/jpeg",
+        "size": 1830211,
+        "download_url": "https://sklep.example.test/api/crm/v1/attachments/0197f3d0-2222-7000-8000-000000000001"
+      }
+    ],
+    "deadline_at": null
+  }
+}

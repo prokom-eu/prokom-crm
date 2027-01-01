@@ -1,0 +1,17 @@
+{
+  "event_id": "0197f3f0-0000-7000-8000-000000000001",
+  "type": "publication.rejected",
+  "occurred_at": "2027-05-11T08:15:02+02:00",
+  "product_id": "0197f3a2-9d10-7a31-8b55-91c0e2f0a412",
+  "version": 12,
+  "reasons": [
+    {
+      "code": "image_without_usage_basis",
+      "message": "Zdjęcie 1 nie ma podstawy użycia."
+    },
+    {
+      "code": "missing_safety",
+      "message": "Brak adresu producenta."
+    }
+  ]
+}
