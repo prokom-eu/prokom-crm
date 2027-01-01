@@ -187,6 +187,23 @@ class OfferVersion(models.Model):
         return f"OfferVersion {self.pk}"
 
 
+class OfferLink(models.Model):
+    """Opens one version without an account, to the last day of the offer."""
+
+    id = internal(models.UUIDField(primary_key=True, default=new_id, editable=False))
+    version = internal(
+        models.OneToOneField(OfferVersion, on_delete=models.PROTECT, related_name="link")
+    )
+    # Finds the offer when somebody comes with the token.
+    token_digest = never_for_ai(models.CharField(max_length=64, unique=True))
+    # The token itself, to show the same link again; unreadable without the key of the server.
+    token_sealed = never_for_ai(models.CharField(max_length=255))
+    made_at = internal(models.DateTimeField())
+
+    def __str__(self) -> str:
+        return f"OfferLink {self.pk}"
+
+
 class OfferPdf(models.Model):
     """The file that went out with a version. Only added: the database refuses every change."""
 

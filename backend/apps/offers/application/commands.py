@@ -37,6 +37,7 @@ from apps.offers.application.errors import (
     OfferFrozenError,
     OfferLineChangedError,
     OfferLineUnknownError,
+    OfferLinkHiddenError,
     OfferNeedsNoApprovalError,
     OfferNoteMissingError,
     OfferNotSentError,
@@ -59,6 +60,7 @@ from apps.offers.application.events import (
     DEPUTY_ENDED,
     DEPUTY_SET,
     LEAD_CHANGED,
+    LINK_GIVEN,
     MEMBER_JOINED,
     OFFER_ACCEPTED,
     OFFER_APPROVED,
@@ -75,7 +77,8 @@ from apps.offers.application.events import (
     VERSION_SENT,
 )
 from apps.offers.application.leaving import approvals_in_force, require_ready_for_customer
-from apps.offers.application.page import keep_names
+from apps.offers.application.links import address_of, ensure_link, require_ready_for_link
+from apps.offers.application.page import keep_names, page_for_customer, page_for_staff
 from apps.offers.application.printing import stored_pdf
 from apps.offers.application.rules import valid_until
 from apps.offers.application.team import colleague, lead_at_work, lead_of, make_lead, require_lead
@@ -128,6 +131,7 @@ from core.auth.models import StaffUser
 from core.calendar.business_calendar import company_day
 from core.domain.ids import ObjectRef
 from core.permissions.application.access import has_permission
+from core.permissions.application.records import RecordDeniedError
 
 LONGEST_WHY, LONGEST_REMARK, LONGEST_COMMENT = 500, 1000, 5000
 _LONGEST_LEAVE, _LONGEST_WAIT = timedelta(days=60), timedelta(days=90)
@@ -802,6 +806,31 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
 
 
 @command(
+    name="offers.make_link",
+    description="Daje link, pod którym klient otwiera ofertę bez konta",
+    permission=OFFERS_SEND,
+    emits=LINK_GIVEN.name,
+    idempotent=False,
+    human_only=True,
+)
+def make_link(ctx: Context, *, offer_id: UUID, number: int) -> str:
+    """The same link every time. A version that goes out has one already."""
+    person = ctx.require_person()
+    offer = locked_offer(ctx, offer_id)
+    version = offer.versions.select_related("offer", "issuer").filter(number=number).first()
+    if version is None:
+        raise RecordDeniedError
+    require_ready_for_link(version)
+    if not version.sent_at:
+        require_complete(person, offer, version, ctx.clock.now())
+    if page_for_staff(person, version) != page_for_customer(version):
+        raise OfferLinkHiddenError
+    ensure_link(version, ctx.clock.now())
+    _record(ctx, LINK_GIVEN.name, offer, version=number)
+    return address_of(version)
+
+
+@command(
     name="offers.keep_pdf",
     description="Zapisuje plik PDF wysłanej wersji; później się nie zmienia",
     permission=OFFERS_EDIT,
@@ -865,6 +894,7 @@ def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
     draft.customer_id, draft.sent_at, draft.sent_by = offer.customer_id, now, person
     keep_names(draft)
     draft.save()
+    ensure_link(draft, now)
     save_change(offer)
     said = {"version": draft.number, "kind": offer.kind, "approval": how}
     _record(ctx, VERSION_SENT.name, offer, **said, **more)

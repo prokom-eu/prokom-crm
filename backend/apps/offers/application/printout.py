@@ -7,6 +7,7 @@ from pathlib import Path
 from django.template.backends.django import DjangoTemplates
 
 from apps.offers.application.page import Brand, CustomerPage, PageLine, PageVariant
+from apps.offers.application.qr import qr_of
 from apps.offers.domain.content import Layout
 from apps.offers.domain.pricing import Basis
 
@@ -38,11 +39,12 @@ _MONTHS = [
 _SPACE = "\N{NO-BREAK SPACE}"
 
 
-def printed(page: CustomerPage, *, is_draft: bool) -> str:
-    """`is_draft` puts the word "Projekt" across every sheet."""
+def printed(page: CustomerPage, *, is_draft: bool, address: str = "") -> str:
+    """`is_draft` puts the word "Projekt" across every sheet. `address` opens the same offer."""
     values = {
         "page": page,
         "is_draft": is_draft,
+        "code": qr_of(address) if address else None,
         "has_choice": page.has_summary and page.layout is Layout.COMPARISON,
         "colors": _COLORS[page.brand],
         "valid_until": in_words(page.valid_until),

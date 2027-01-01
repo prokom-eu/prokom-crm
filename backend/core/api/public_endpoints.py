@@ -17,6 +17,8 @@ PUBLIC_ENDPOINTS = frozenset(
         "api/v1/auth/second-factor/passkey",
         "api/v1/auth/enrollment/totp",
         "api/v1/auth/enrollment/totp/confirm",
+        # An offer for whoever has its link. The view checks the token and counts the wrong ones.
+        "api/public/v1/offer",
     }
 )
 

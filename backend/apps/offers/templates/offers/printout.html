@@ -15,6 +15,9 @@
   section { margin-top: 7mm; }
   header > div { max-width: 95mm; }
   header { display: flex; justify-content: space-between; border-bottom: .7mm solid {{ colors.main }}; padding-bottom: 4mm; }
+  .title { display: flex; justify-content: space-between; }
+  .code { width: 30mm; text-align: center; }
+  .code svg { display: block; width: 30mm; height: 30mm; }
   .logo { font-size: 15pt; font-weight: 700; }
   .muted { color: #3A434D; }
   .text { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -51,9 +54,15 @@
     {% if page.buyer.nip %}<p>NIP {{ page.buyer.nip }}</p>{% endif %}
   </div>{% endif %}
 </header>
-<section>
+<section class="title">
+  <div>
   <h1>Oferta {{ page.number }}</h1>
   <p class="badge">Ważna do {{ valid_until }}{% if page.version > 1 %} · wersja {{ page.version }}{% endif %}</p>
+  </div>
+  {% if code %}<div class="code">
+    <svg viewBox="0 0 {{ code.size }} {{ code.size }}"><path d="{{ code.path }}"/></svg>
+    <p class="muted small">Otwórz w telefonie</p>
+  </div>{% endif %}
 </section>
 {% if page.intro %}<section><p class="text">{{ page.intro }}</p></section>{% endif %}
 {% if has_choice %}<section class="keep">

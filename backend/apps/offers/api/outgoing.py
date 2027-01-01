@@ -270,6 +270,11 @@ class OfferSerializer(serializers.Serializer[Any]):
     may_approve = serializers.BooleanField()
 
 
+class LinkSerializer(serializers.Serializer[Any]):
+    # Empty when the key of the server has been replaced and the old one is gone.
+    address = serializers.CharField()
+
+
 class OfferProblemSerializer(ProblemSerializer):
     # What is saved now, when somebody else was first.
     current = OfferSerializer(required=False)

@@ -269,6 +269,7 @@ def test_list_of_public_endpoints_is_exactly_this() -> None:
         "api/v1/auth/second-factor/passkey",
         "api/v1/auth/enrollment/totp",
         "api/v1/auth/enrollment/totp/confirm",
+        "api/public/v1/offer",
     } == public_endpoints.PUBLIC_ENDPOINTS
 
 

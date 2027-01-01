@@ -37,6 +37,22 @@ class PrintersBusyError(DomainError, code="printers_busy"):
     """Carries `retry_after` in seconds."""
 
 
+class OfferLinkUnknownError(DomainError, code="offer_link_unknown"):
+    """Says nothing more, so a guess learns nothing."""
+
+
+class OfferLinkExpiredError(DomainError, code="offer_link_expired"):
+    """Carries `valid_until`, and `phone` and `email` of the company."""
+
+
+class OfferLinkClosedError(DomainError, code="offer_link_closed"):
+    """The offer is being changed. Carries `phone` and `email` of the company."""
+
+
+class OfferLinkHiddenError(DomainError, code="offer_link_hidden"):
+    """The page names a customer whom this person may not see."""
+
+
 class PdfEngineMissingError(DomainError, code="pdf_engine_missing"):
     """This computer has no Pango, which WeasyPrint needs."""
 

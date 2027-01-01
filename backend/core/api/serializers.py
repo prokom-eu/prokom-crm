@@ -41,6 +41,10 @@ class ProblemSerializer(serializers.Serializer[dict[str, Any]]):
     # What is missing to go further, and who was first.
     missing = serializers.ListField(child=MissingSerializer(), required=False)
     owner = serializers.CharField(required=False)
+    # A link that opens nothing any more: how long it did, and whom to ask.
+    valid_until = serializers.DateField(required=False)
+    phone = serializers.CharField(required=False)
+    email = serializers.CharField(required=False)
 
 
 class AddedSerializer(serializers.Serializer[dict[str, Any]]):

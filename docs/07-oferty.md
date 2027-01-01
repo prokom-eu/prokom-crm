@@ -97,7 +97,7 @@ Jak to działa w systemie:
 - „Zatwierdź i wyślij” to dziś zatwierdzenie i oznaczenie jako wysłana. Mail z PDF i linkiem dochodzi w kroku 1.16.
 - Zastępstwo zaczyna się w dniu ustawienia i obejmuje cały ostatni dzień, najwyżej 60 dni. Zastępca zatwierdza oferty swoich linii. Zatwierdza osobnym kliknięciem, także własną ofertę, bo właściciel czyta potem te decyzje. Każdy z prawem `offers.approve` może zastępstwo zakończyć.
 - Wskazanie zastępcy oddaje prawo zatwierdzania, więc wymaga świeżego potwierdzenia tożsamości, a wiadomość dostają zastępca i wszyscy właściciele, także ten, który je ustawił. Zakończenie potwierdzenia nie wymaga, bo tylko odbiera prawo. Zastępstwo przestaje działać także wtedy, gdy osoba, która je ustawiła, straci konto albo prawo `offers.approve`.
-- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Oznaczenie i czysty PDF już ją wołają; link z kroku 1.16 musi zrobić to samo (`WayOut.LINK`). Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
+- **Jedne drzwi.** Oferta wychodzi do klienta trzema drogami: oznaczenie jako wysłana, publiczny link, czysty PDF. Wszystkie pytają jedną funkcję, `require_ready_for_customer` w `apps/offers/application/leaving.py`. Link pyta ją dwa razy: gdy powstaje i przy każdym otwarciu. Pilnuje tego `backend/tests/security/test_offer_leaving.py`.
 
 ### Wysłanie bez szefa
 
@@ -236,7 +236,12 @@ Wstęp, pozycje, podsumowanie, warunki (termin, płatność, dostawa), jak zamó
 - Wydruk (`application/printout.py`) to jedna strona HTML: blok wyłączony w ofercie znika, porównanie pokazuje sumy wariantów obok siebie, a cena i wartość pozycji są w tym sposobie liczenia, w którym jest oferta (netto albo brutto). Podsumowanie zawsze podaje netto, VAT i kwotę do zapłaty. Oferta przed zatwierdzeniem ma w poprzek napis „Projekt”.
 - Barwy: `BIZNES` niebieskie, `SKLEPY` błękitne, `INSTALACJE` i `SOFTWARE` zielone (`16`, S120).
 - Przy wysłaniu wersja zapamiętuje nazwisko wystawcy oraz nazwę, NIP i adres siedziby klienta. Zmiana na karcie nie zmienia tego, co klient dostał. Nazwa, adres, telefon i e-mail naszej firmy pochodzą z ustawień (`offers.company_*`) i są zawsze aktualne, żeby stara oferta nie odsyłała pod nieczynny numer. Puste na start (`16`, S119).
-- Kod QR na wydruku prowadzi do podglądu oferty pod losowym tokenem z terminem ważności. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
+- **Link dla klienta** (`application/links.py`): adres `/oferta/<token>`, 256 losowych bitów, jeden na wersję, otwiera tylko tę wersję. Powstaje przy wysłaniu albo wcześniej, po zatwierdzeniu, przez `POST /offers/{id}/versions/{numer}/link`; wtedy zmiana po zatwierdzeniu go zamyka. Link do niewysłanej szybkiej oferty nie powstanie. Każde podanie linku zostaje w dzienniku. Kto nie widzi klienta, linku nie dostanie.
+- Link działa do końca ostatniego dnia ważności oferty. Potem API odpowiada 410 z datą, telefonem i e-mailem firmy, bez treści oferty (`16`, S127).
+- W bazie jest skrót tokenu i token zaszyfrowany kluczem serwera, żeby dało się pokazać ten sam link drugi raz. Sama kopia bazy nie otwiera ofert.
+- Publiczne API to `GET /api/public/v1/offer` z tokenem w nagłówku `X-Offer-Token`, bo adresy trafiają do logów. Oddaje `CustomerPage` bez NIP-u i adresu klienta; są tylko na PDF. Po 30 złych tokenach z jednego adresu w kwadrans kolejne złe dostają 429.
+- Gdy klient dostał nowszą wersję, stary link nadal działa i mówi, że jest nowsza.
+- Kod QR na wydruku prowadzi pod ten sam link. W fali 1A to tylko podgląd, bez przycisku „Akceptuję”.
 - Treść maila do klienta powstaje z szablonu linii. W fali 1A wystawca kopiuje ją albo wysyła ofertę z jednej skrzynki systemowej (port `Mailer`), jeśli Krystian ją skonfiguruje. Wysłanie zawsze wymaga kliknięcia człowieka. Pełna poczta wchodzi w fali 2.
 
 ## 6. Szybka oferta przy ladzie

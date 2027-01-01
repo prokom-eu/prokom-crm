@@ -48,6 +48,7 @@ from apps.offers.models import (
     Offer,
     OfferComment,
     OfferLine,
+    OfferLink,
     OfferMember,
     OfferPdf,
     OfferVariant,
@@ -523,6 +524,9 @@ EXAMPLES = {
     ),
     "offers.expire": Example(
         lambda: {"offer_id": offers.outdated().pk}, Offer.objects.filter(state="EXPIRED").count
+    ),
+    "offers.make_link": Example(
+        lambda: {"offer_id": offers.approved().pk, "number": 1}, OfferLink.objects.count
     ),
     "offers.keep_pdf": Example(
         lambda: {"offer_id": offers.sent().pk, "number": 1}, OfferPdf.objects.count

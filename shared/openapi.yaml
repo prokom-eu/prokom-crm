@@ -59,6 +59,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/public/v1/offer:
+    get:
+      operationId: public_offer
+      parameters:
+      - in: header
+        name: X-Offer-Token
+        schema:
+          type: string
+        required: true
+      tags:
+      - offer
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOffer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '410':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/auth/enrollment/totp:
     post:
       operationId: auth_enrollment_totp
@@ -5625,6 +5669,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: ''
+  /api/v1/offers/{id}/versions/{number}/link:
+    post:
+      operationId: offer_make_link
+      description: The address for the customer, the same one every time.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
   /api/v1/offers/{id}/versions/{number}/pdf:
     get:
       operationId: offer_pdf
@@ -8729,6 +8824,13 @@ components:
       - unit
       - unit_price
       - vat_rate
+    Link:
+      type: object
+      properties:
+        address:
+          type: string
+      required:
+      - address
     Login:
       type: object
       description: 'For everything that comes in: a field nobody expects is an error
@@ -9290,6 +9392,16 @@ components:
         * `HOW_TO_ORDER` - HOW_TO_ORDER
         * `CUSTOMER` - CUSTOMER
         * `CONTACT` - CONTACT
+    OfferBrand:
+      enum:
+      - team
+      - business
+      - client
+      type: string
+      description: |-
+        * `team` - TEAM
+        * `business` - BUSINESS
+        * `client` - CLIENT
     OfferCase:
       type: object
       properties:
@@ -9519,6 +9631,13 @@ components:
             $ref: '#/components/schemas/Missing'
         owner:
           type: string
+        valid_until:
+          type: string
+          format: date
+        phone:
+          type: string
+        email:
+          type: string
         current:
           $ref: '#/components/schemas/Offer'
         current_line:
@@ -9591,6 +9710,13 @@ components:
           items:
             $ref: '#/components/schemas/Missing'
         owner:
+          type: string
+        valid_until:
+          type: string
+          format: date
+        phone:
+          type: string
+        email:
           type: string
         current:
           $ref: '#/components/schemas/Offer'
@@ -10149,6 +10275,13 @@ components:
             $ref: '#/components/schemas/Missing'
         owner:
           type: string
+        valid_until:
+          type: string
+          format: date
+        phone:
+          type: string
+        email:
+          type: string
       required:
       - code
       - status
@@ -10487,6 +10620,170 @@ components:
       required:
       - id
       - name
+    PublicCompany:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - name
+      - phone
+    PublicLine:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        parameters:
+          readOnly: true
+        unit:
+          type: string
+        vat_rate:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,3})?$
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - description
+      - discount_percent
+      - name
+      - parameters
+      - quantity
+      - unit
+      - unit_price
+      - value
+      - vat_rate
+    PublicOffer:
+      type: object
+      properties:
+        number:
+          type: string
+        version:
+          type: integer
+        has_newer:
+          type: boolean
+        brand:
+          $ref: '#/components/schemas/OfferBrand'
+        layout:
+          $ref: '#/components/schemas/OfferLayout'
+        basis:
+          $ref: '#/components/schemas/OfferBasis'
+        valid_until:
+          type: string
+          format: date
+        intro:
+          type: string
+        terms:
+          type: string
+        cheaper_way:
+          type: string
+        buyer_name:
+          type: string
+        issuer_name:
+          type: string
+        has_summary:
+          type: boolean
+        has_how_to_order:
+          type: boolean
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicVariant'
+        company:
+          $ref: '#/components/schemas/PublicCompany'
+      required:
+      - basis
+      - brand
+      - buyer_name
+      - cheaper_way
+      - company
+      - has_how_to_order
+      - has_newer
+      - has_summary
+      - intro
+      - issuer_name
+      - layout
+      - number
+      - terms
+      - valid_until
+      - variants
+      - version
+    PublicVariant:
+      type: object
+      properties:
+        name:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicLine'
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        by_rate:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicVat'
+      required:
+      - by_rate
+      - gross
+      - lines
+      - name
+      - net
+      - vat
+    PublicVat:
+      type: object
+      properties:
+        vat_rate:
+          type: string
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - gross
+      - net
+      - vat
+      - vat_rate
     PurchasePrice:
       type: object
       properties:

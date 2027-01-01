@@ -148,6 +148,7 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, version=3, reason_id=why_won()
     ),
     "offers.reject": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
+    "offers.make_link": lambda ctx, pk: commands.make_link(ctx, offer_id=pk, number=1),
     "offers.keep_pdf": lambda ctx, pk: commands.keep_pdf(ctx, offer_id=pk, number=1),
     "offers.expire": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
 }

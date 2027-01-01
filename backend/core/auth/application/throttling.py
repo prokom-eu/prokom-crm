@@ -21,6 +21,8 @@ class Scope(StrEnum):
     ACCOUNT = "account"
     ADDRESS = "address"
     SECOND_FACTOR = "second_factor"
+    # Guessing a link that opens something without an account.
+    PUBLIC_LINK = "public_link"
 
 
 class TooManyAttemptsError(DomainError, code="too_many_attempts"):
