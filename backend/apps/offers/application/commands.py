@@ -91,6 +91,8 @@ from apps.offers.application.links import (
 from apps.offers.application.mailing import (
     MailData,
     keep_mail,
+    require_still_wanted,
+    require_worth_mailing,
     send_out,
     waiting_mail,
 )
@@ -121,6 +123,7 @@ from apps.offers.application.writing import (
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
 from apps.offers.domain.countdown import Reached, Step
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
 from apps.offers.domain.team import Part
 from apps.offers.models import (
@@ -843,10 +846,7 @@ def make_link(ctx: Context, *, offer_id: UUID, number: int) -> str:
     """The same link every time. Only versions from before the links have none yet."""
     offer = locked_offer(ctx, offer_id)
     version = _version_to_give(ctx, offer, number)
-    ensure_link(version, ctx.clock.now())
-    address = address_of(version)
-    if not address:
-        raise OfferLinkUnreadableError
+    address = _readable_link(version, ctx.clock.now())
     _record(ctx, LINK_GIVEN.name, offer, version=number)
     return address
 
@@ -861,9 +861,10 @@ def make_link(ctx: Context, *, offer_id: UUID, number: int) -> str:
 )
 def send_mail(ctx: Context, *, offer_id: UUID, number: int, mail: MailData) -> UUID:
     offer = locked_offer(ctx, offer_id)
-    version = _version_to_give(ctx, offer, number)
-    ensure_link(version, ctx.clock.now())
-    kept = keep_mail(version, mail, ctx.require_person(), ctx.clock.now())
+    version, now = _version_to_give(ctx, offer, number), ctx.clock.now()
+    require_worth_mailing(version, now)
+    _readable_link(version, now)
+    kept = keep_mail(version, mail, ctx.require_person(), now)
     _record(ctx, MAIL_ASKED.name, offer, version=number, mail_id=str(kept.pk))
     return kept.pk
 
@@ -877,11 +878,15 @@ def send_mail(ctx: Context, *, offer_id: UUID, number: int, mail: MailData) -> U
     human_only=False,
 )
 def deliver_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID) -> None:
-    """Chooses neither the address nor the words: both stay as the person has sent them."""
+    """Chooses neither the address nor the words: both stay as the person has sent them.
+
+    why without a lock on the offer: nobody should wait for a mailbox to refuse or to change it.
+    """
     offer = unlocked_offer(ctx, offer_id)
-    mail = waiting_mail(offer, mail_id)
+    mail, now = waiting_mail(offer, mail_id), ctx.clock.now()
+    require_still_wanted(mail, now)
     send_out(mail)
-    mail.went_out_at = ctx.clock.now()
+    mail.went_out_at = now
     mail.save(update_fields=["went_out_at"])
     _record(ctx, MAIL_SENT.name, offer, version=mail.version.number, mail_id=str(mail_id))
 
@@ -894,12 +899,12 @@ def deliver_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID) -> None:
     idempotent=False,
     human_only=False,
 )
-def give_up_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID, refused: bool) -> None:
+def give_up_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID, why: WhyNotMailed) -> None:
     offer = unlocked_offer(ctx, offer_id)
     mail = waiting_mail(offer, mail_id)
-    mail.failed_at = ctx.clock.now()
-    mail.save(update_fields=["failed_at"])
-    said = {"version": mail.version.number, "mail_id": str(mail_id), "refused": refused}
+    mail.failed_at, mail.failed_because = ctx.clock.now(), why
+    mail.save(update_fields=["failed_at", "failed_because"])
+    said = {"version": mail.version.number, "mail_id": str(mail_id), "why": why}
     _record(ctx, MAIL_FAILED.name, offer, **said)
 
 
@@ -987,6 +992,13 @@ def _version_to_give(ctx: Context, offer: Offer, number: int) -> OfferVersion:
     if page_for_staff(ctx.require_person(), version) != page_for_customer(version):
         raise OfferLinkHiddenError
     return version
+
+
+def _readable_link(version: OfferVersion, now: datetime) -> str:
+    ensure_link(version, now)
+    if address := address_of(version):
+        return address
+    raise OfferLinkUnreadableError
 
 
 def _approver(ctx: Context) -> StaffUser:

@@ -58,6 +58,12 @@ _PROBLEMS = {
     errors.OfferRefusedError: ProblemType(
         409, "Klient odmówił tej oferty. Przygotuj nową wersję i wyślij ją."
     ),
+    errors.OfferReplacedError: ProblemType(
+        409, "Klient ma już nowszą wersję tej oferty. Wyślij tamtą."
+    ),
+    errors.TooManyMailsError: ProblemType(
+        429, "Za dużo maili w krótkim czasie. Spróbuj później.", ["retry_after"]
+    ),
     errors.MailOffError: ProblemType(
         409, "Wysyłka maili nie jest jeszcze ustawiona. Skopiuj treść do swojej poczty."
     ),

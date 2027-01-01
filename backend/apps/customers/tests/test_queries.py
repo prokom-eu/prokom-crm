@@ -24,6 +24,7 @@ from apps.customers.application.queries import (
     customer_timeline,
     possible_owners,
 )
+from apps.customers.application.work import email_of
 from apps.customers.domain.cards import AddressKind, CustomerKind, CustomerState
 from apps.customers.tests.builders import (
     ANNA,
@@ -228,3 +229,13 @@ def test_possible_owners_are_those_who_would_see_the_card() -> None:
     owners = {one.id: one.lines for one in possible_owners(anna)}
 
     assert owners == {who.pk: tuple(BusinessLine), anna.pk: (BUSINESS,)}
+
+
+def test_mail_goes_to_the_main_person_or_to_the_first_one_with_an_address() -> None:
+    known = customer(person=PersonData(first_name="Jan", phone="600 000 001"))
+    assert email_of(boss(), known.pk) == ""
+
+    add_person(as_(boss()), customer_id=known.pk, person=ANNA)
+
+    assert email_of(boss(), known.pk) == ANNA.email
+    assert email_of(seller(SHOPS), known.pk) == ""

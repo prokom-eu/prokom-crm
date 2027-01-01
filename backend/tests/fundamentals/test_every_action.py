@@ -56,6 +56,7 @@ from apps.offers.models import (
     OfferVersion,
     UnapprovedSend,
 )
+from apps.offers.permissions import MODULE as OFFERS
 from apps.offers.tests import builders as offers
 from apps.tasks.application.dto import PromiseData, TaskData, about_case
 from apps.tasks.models import Comment, Promise, Task
@@ -547,7 +548,7 @@ EXAMPLES = {
         _mail_with_its_file, OfferMail.objects.filter(went_out_at__isnull=False).count
     ),
     "offers.give_up_mail": Example(
-        lambda: {**_mail_with_its_file(), "refused": True},
+        lambda: {**_mail_with_its_file(), "why": "LATE"},
         OfferMail.objects.filter(failed_at__isnull=False).count,
     ),
     "offers.keep_pdf": Example(
@@ -651,6 +652,7 @@ def example(monkeypatch: pytest.MonkeyPatch) -> None:
     proposals.register_proposable(monkeypatch)
     # why: the examples above bring made-up modules in place of the real ones.
     modules.register(AI)
+    modules.register(OFFERS)
 
 
 def without_example(actions: Iterable[Action]) -> set[str]:

@@ -52,8 +52,12 @@ if EMAIL_HOST := env("MAIL_HOST", default=""):
     EMAIL_HOST_USER = env("MAIL_USER")
     EMAIL_HOST_PASSWORD = env("MAIL_PASSWORD")
     DEFAULT_FROM_EMAIL = env("MAIL_FROM")
+    # why: with an empty name or password Django would not log in, and would not say so.
+    if not (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and "@" in DEFAULT_FROM_EMAIL):
+        raise ImproperlyConfigured("MAIL_USER, MAIL_PASSWORD, MAIL_FROM")  # noqa: TRY003 why: one use
     # Always encrypted: 465 from the first byte, any other port after STARTTLS.
     EMAIL_USE_SSL = EMAIL_PORT == 465  # noqa: PLR2004 why: the number is its name
     EMAIL_USE_TLS = not EMAIL_USE_SSL
-    # why: the delivery holds a transaction open, so a silent server must not hold it for long.
-    EMAIL_TIMEOUT = 15
+    # why: a server may look through the file for a while before it says that it took the mail. The
+    # delivery holds a transaction open, but locks only its own mail.
+    EMAIL_TIMEOUT = 120

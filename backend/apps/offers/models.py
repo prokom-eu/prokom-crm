@@ -9,6 +9,7 @@ from django.db.models import Q
 from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind, every_block
 from apps.offers.domain.countdown import Step
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind, OfferState
 from apps.offers.domain.team import Part
@@ -239,6 +240,9 @@ class OfferMail(models.Model):
     # Both empty while it waits.
     went_out_at = internal(models.DateTimeField(null=True))
     failed_at = internal(models.DateTimeField(null=True))
+    failed_because = internal(
+        models.CharField(max_length=20, choices=_choices(WhyNotMailed), blank=True)
+    )
 
     class Meta:
         ordering: ClassVar[list[str]] = ["asked_at", "id"]

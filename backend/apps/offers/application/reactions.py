@@ -6,7 +6,7 @@ from uuid import UUID
 
 from apps.offers.application.commands import deliver_mail, give_up_mail, keep_pdf
 from apps.offers.application.deputies import concerned_by_deputy
-from apps.offers.application.errors import MailNotWaitingError, MailRefusedError, OfferPdfKeptError
+from apps.offers.application.errors import MailLostError, MailNotWaitingError, OfferPdfKeptError
 from apps.offers.application.events import (
     APPROVAL_ASKED,
     DECISION_DUE,
@@ -20,7 +20,7 @@ from apps.offers.application.events import (
     VERSION_CHANGED,
     VERSION_SENT,
 )
-from apps.offers.application.mailing import sender_of
+from apps.offers.application.mailing import who_asked, why_late
 from apps.offers.application.work import (
     OfferForRule,
     People,
@@ -31,6 +31,7 @@ from apps.offers.application.work import (
 )
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.countdown import Step
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.permissions import MODULE, OFFERS_EDIT
 from core.actions.application.context import Context
 from core.auth.application.people import name_of
@@ -204,42 +205,60 @@ def print_sent(event: RecordedEvent, clock: Clock) -> None:
 
 
 # Long enough for a mailbox that is out of order, short enough to call the customer the same day.
-GIVE_UP_AFTER = timedelta(hours=4)
+GIVE_UP_AFTER = timedelta(hours=2)
+_NOT_MAILED = {
+    WhyNotMailed.ADDRESS: "nie ma takiego adresu. Sprawdź go i wyślij jeszcze raz.",
+    WhyNotMailed.REJECTED: "serwer poczty go nie przyjął. Wyślij ofertę ze swojej skrzynki.",
+    WhyNotMailed.CHANGED: "oferta zmieniła się, zanim mail wyszedł.",
+    WhyNotMailed.STOPPED: "wysyłanie ofert jest wyłączone.",
+    WhyNotMailed.NO_FILE: "nie udało się przygotować pliku PDF. Daj klientowi link.",
+    WhyNotMailed.LATE: (
+        "poczta nie działa od dłuższego czasu. Zadzwoń do klienta albo wyślij ofertę ze swojej "
+        "skrzynki."
+    ),
+}
 
 
 @subscriber("offers.send_mail", events={MAIL_ASKED.name})
 def send_asked_mail(event: RecordedEvent, clock: Clock) -> None:
-    """Tries again like `print_sent`, but not for ever: an offer that comes after days harms."""
+    """Tries again like `print_sent`, but not for ever: an offer that comes after days harms.
+
+    why the time comes first: after a long break of the system, the first try could still succeed.
+    """
     if event.subject is None:
         return
     ctx = Context.for_reaction(event, granted={OFFERS_EDIT}, clock=clock)
     offer_id, mail_id = event.subject.id, UUID(str(event.payload["data"]["mail_id"]))
+    with suppress(MailNotWaitingError):
+        is_late = clock.now() >= event.occurred_at + GIVE_UP_AFTER
+        why = why_late(mail_id) if is_late else _not_delivered(ctx, offer_id, mail_id)
+        if why:
+            give_up_mail(ctx, offer_id=offer_id, mail_id=mail_id, why=why)
+
+
+def _not_delivered(ctx: Context, offer_id: UUID, mail_id: UUID) -> WhyNotMailed | None:
     try:
         deliver_mail(ctx, offer_id=offer_id, mail_id=mail_id)
-    except MailNotWaitingError:
-        return
-    except MailRefusedError:
-        give_up_mail(ctx, offer_id=offer_id, mail_id=mail_id, refused=True)
-    except Exception:
-        # why every error: whatever has broken, the person has to hear that the mail is not out.
-        if clock.now() < event.occurred_at + GIVE_UP_AFTER:
-            raise
-        give_up_mail(ctx, offer_id=offer_id, mail_id=mail_id, refused=False)
+    except MailLostError as error:
+        return error.why
+    return None
 
 
 @subscriber("offers.tell_mail_failed", events={MAIL_FAILED.name})
 def tell_mail_failed(event: RecordedEvent, clock: Clock) -> None:
     """To whoever has sent it: until they know, the customer waits for nothing."""
-    if event.subject is None or (told := _offer_of(event)) is None:
+    if event.subject is None:
         return
-    data = event.payload["data"]
-    why = (
-        "nie ma takiego adresu. Sprawdź go i wyślij jeszcze raz."
-        if data["refused"]
-        else "poczta nie działa. Zadzwoń do klienta albo wyślij ofertę ze swojej skrzynki."
+    data, number = event.payload["data"], offer_for_rule(event.subject.id).number
+    why = WhyNotMailed(str(data["why"]))
+    text = (
+        f"Nie wiemy, czy mail z ofertą {number} doszedł. Zapytaj klienta, zanim wyślesz go drugi "
+        "raz."
+        if why == WhyNotMailed.UNKNOWN
+        else f"Mail z ofertą {number} nie doszedł: {_NOT_MAILED[why]}"
     )
-    text = f"Mail z ofertą {told[0].number} nie doszedł: {why}"
-    _tell(event, sender_of(UUID(str(data["mail_id"]))), text, clock)
+    sender = who_asked(UUID(str(data["mail_id"])))
+    _tell(event, person_of(event.subject.id, sender), text, clock)
 
 
 def _offer_of(event: RecordedEvent) -> tuple[OfferForRule, PeopleOfOffer] | None:

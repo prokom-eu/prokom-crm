@@ -9838,12 +9838,37 @@ components:
           type: string
           format: date-time
           nullable: true
+        failed_because:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferMailFailure'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - asked_at
       - asked_by_name
       - failed_at
+      - failed_because
       - to
       - went_out_at
+    OfferMailFailure:
+      enum:
+      - ADDRESS
+      - REJECTED
+      - UNKNOWN
+      - CHANGED
+      - STOPPED
+      - NO_FILE
+      - LATE
+      type: string
+      description: |-
+        * `ADDRESS` - ADDRESS
+        * `REJECTED` - REJECTED
+        * `UNKNOWN` - UNKNOWN
+        * `CHANGED` - CHANGED
+        * `STOPPED` - STOPPED
+        * `NO_FILE` - NO_FILE
+        * `LATE` - LATE
     OfferPage:
       type: object
       properties:

@@ -10,6 +10,7 @@ import pytest
 from apps.offers.application import commands, queries
 from apps.offers.application.dto import OfferFilters
 from apps.offers.domain.approval import WithoutReason
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
 from apps.offers.tests.builders import letter, offer, saying, sent, typed
@@ -156,7 +157,7 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
         ctx, offer_id=pk, mail_id=new_id()
     ),
     "offers.give_up_mail": lambda ctx, pk: commands.give_up_mail(
-        ctx, offer_id=pk, mail_id=new_id(), refused=True
+        ctx, offer_id=pk, mail_id=new_id(), why=WhyNotMailed.LATE
     ),
     "offers.keep_pdf": lambda ctx, pk: commands.keep_pdf(ctx, offer_id=pk, number=1),
     "offers.expire": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),

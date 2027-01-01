@@ -48,8 +48,8 @@ LINK_GIVEN = _event("offer.link.given", "version")
 # `mail_id`: to whom and what it says stays with the offer.
 MAIL_ASKED = _event("offer.mail.asked", "version", "mail_id")
 MAIL_SENT = _event("offer.mail.sent", "version", "mail_id")
-# `refused`: the address is wrong. Otherwise the mailbox did not work for hours.
-MAIL_FAILED = _event("offer.mail.failed", "version", "mail_id", "refused")
+# `why`: one of `WhyNotMailed`.
+MAIL_FAILED = _event("offer.mail.failed", "version", "mail_id", "why")
 
 EVENTS = (
     OFFER_CREATED,

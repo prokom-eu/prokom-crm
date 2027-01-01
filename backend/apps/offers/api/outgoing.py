@@ -5,12 +5,14 @@ A person without the right to costs gets an answer without these fields, not wit
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.offers.api.incoming import LineWrittenSerializer
 from apps.offers.domain.approval import Change, Decision, WithoutReason
 from apps.offers.domain.content import Block, Layout, LineKind
 from apps.offers.domain.countdown import Step
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.pricing import Basis, LineWarning
 from apps.offers.domain.states import OfferKind, OfferState
 from apps.offers.domain.team import Part
@@ -281,6 +283,11 @@ class OfferMailSerializer(serializers.Serializer[Any]):
     # Both empty while it waits.
     went_out_at = serializers.DateTimeField(allow_null=True)
     failed_at = serializers.DateTimeField(allow_null=True)
+    failed_because = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.ChoiceField(choices=[*WhyNotMailed], allow_null=True))
+    def get_failed_because(self, mail: Any) -> str | None:
+        return mail.failed_because or None
 
 
 class MailDraftSerializer(serializers.Serializer[Any]):

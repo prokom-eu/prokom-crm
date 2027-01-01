@@ -15,6 +15,7 @@ from apps.offers.application.errors import (
     OfferLinkUnreadableError,
     OfferNotSentError,
     OfferOutdatedError,
+    OfferRefusedError,
 )
 from apps.offers.application.links import address_of, offer_under
 from apps.offers.domain.states import OfferKind
@@ -214,3 +215,11 @@ def test_link_of_a_replaced_key_is_not_shown_and_still_opens(settings: object) -
     assert not Event.objects.filter(type="offer.link.given").exists()
     assert offer_under(token, now=NOW).page.number == known.number
     assert OfferLink.objects.count() == 1
+
+
+def test_link_closed_by_a_refusal_is_not_given_again() -> None:
+    known = sent()
+    reject_offer(as_(boss()), offer_id=known.pk, version=3)
+
+    with pytest.raises(OfferRefusedError):
+        make_link(as_(boss()), offer_id=known.pk, number=1)

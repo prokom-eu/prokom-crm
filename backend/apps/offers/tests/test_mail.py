@@ -1,11 +1,13 @@
 """The mail that carries an offer to the customer (docs/07 §5). Every address is made up."""
 
+from collections.abc import Callable
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
+import time_machine
 
 from apps.offers.application import errors
 from apps.offers.application.commands import (
@@ -18,9 +20,10 @@ from apps.offers.application.commands import (
 )
 from apps.offers.application.links import address_of
 from apps.offers.application.mailing import MailDraft, mail_draft
-from apps.offers.application.rules import MAIL_TEXTS
+from apps.offers.application.rules import COMPANY_EMAIL, MAIL_TEXTS
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import Block
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.states import OfferState
 from apps.offers.models import Offer, OfferMail, OfferPdf
 from apps.offers.tests.api import Panel
@@ -36,13 +39,17 @@ from apps.offers.tests.builders import (
     write,
     written,
 )
+from core.actions.application.context import Context
+from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
+from core.calendar.business_calendar import COMPANY_ZONE
 from core.calendar.clock import FixedClock
 from core.domain.lines import BusinessLine
 from core.events.application.deliveries import deliver_due
 from core.events.models import Event, EventDelivery
 from core.modules.tests.builders import turn
 from core.notifications.models import Notification
+from core.settings.application.commands import change_setting
 from core.settings.registry import InvalidSettingError
 from tests.company import ANNA, as_, boss, customer, seller
 from tests.events import deliver_twice
@@ -71,6 +78,16 @@ def offer_of_anna() -> Offer:
     write(boss(), known, saying(typed(), blocks=frozenset(Block)))
     known.refresh_from_db()
     return known
+
+
+def boss_at(moment: datetime) -> Context:
+    return replace(as_(boss()), clock=FixedClock(moment))
+
+
+def failed_because() -> str:
+    known = OfferMail.objects.get()
+    assert known.failed_at
+    return known.failed_because
 
 
 def draft(known: Offer) -> MailDraft:
@@ -109,7 +126,8 @@ def test_approve_and_send_sends_the_mail_too(mailbox: type[InMemoryMailer]) -> N
     known = waiting()
     body = {"version": 3, "mail": asdict(letter())}
 
-    answer = Panel(boss()).ask("post", f"/{known.pk}/approval/send", body, key="k1")
+    with time_machine.travel(NOW, tick=False):
+        answer = Panel(boss()).ask("post", f"/{known.pk}/approval/send", body, key="k1")
     deliver_due(SHORTLY)
 
     assert answer.status_code == 200
@@ -164,15 +182,14 @@ def test_mailbox_that_does_not_answer_is_tried_again_and_then_the_person_hears(
     deliver_due(SHORTLY)
     assert EventDelivery.objects.filter(subscriber="offers.send_mail").exists()
     assert not Notification.objects.filter(text__contains="nie doszedł").exists()
-    deliver_due(FixedClock(NOW + timedelta(hours=5)))
-    deliver_due(FixedClock(NOW + timedelta(hours=5, minutes=1)))
+    monkeypatch.setattr(mailbox, "fails_with", None)
+    # Also when nobody has tried for hours: the customer may have got the offer another way.
+    deliver_twice(clock=FixedClock(NOW + timedelta(hours=2)))
 
     told = Notification.objects.get(text__contains="nie doszedł")
     assert told.recipient == anna
-    assert told.text.startswith(f"Mail z ofertą {known.number} nie doszedł: poczta nie działa.")
-    assert OfferMail.objects.get().failed_at
-    monkeypatch.undo()
-    deliver_due(FixedClock(NOW + timedelta(hours=9)))
+    assert told.text.startswith(f"Mail z ofertą {known.number} nie doszedł: poczta nie działa")
+    assert failed_because() == WhyNotMailed.LATE
     assert mailbox.sent == []
 
 
@@ -180,7 +197,7 @@ def test_wrong_address_is_told_at_once(
     mailbox: type[InMemoryMailer], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mailed(sent())
-    monkeypatch.setattr(mailbox, "fails_with", errors.MailRefusedError())
+    monkeypatch.setattr(mailbox, "fails_with", errors.MailLostError(WhyNotMailed.ADDRESS))
 
     deliver_twice(clock=SHORTLY)
 
@@ -190,13 +207,156 @@ def test_wrong_address_is_told_at_once(
     assert not EventDelivery.objects.filter(subscriber="offers.send_mail").exists()
 
 
+def refuse(known: Offer) -> None:
+    reject_offer(as_(boss()), offer_id=known.pk, version=3)
+
+
+def send_next_version(known: Offer) -> None:
+    later = boss_at(SHORTLY.now())
+    start_version(later, offer_id=known.pk, version=3)
+    mark_sent(later, offer_id=known.pk, version=4)
+
+
+def turn_off(_known: Offer) -> None:
+    turn("offers", on=False)
+
+
+def close_account(_known: Offer) -> None:
+    StaffUser.objects.update(is_active=False)
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        (refuse, WhyNotMailed.CHANGED),
+        (send_next_version, WhyNotMailed.CHANGED),
+        (turn_off, WhyNotMailed.STOPPED),
+        (close_account, WhyNotMailed.STOPPED),
+    ],
+)
+def test_offer_that_has_changed_since_the_click_does_not_go_out(
+    mailbox: type[InMemoryMailer], change: Callable[[Offer], None], why: WhyNotMailed
+) -> None:
+    known = sent()
+    mailed(known)
+    change(known)
+
+    deliver_due(FixedClock(NOW + timedelta(minutes=2)))
+
+    assert mailbox.sent == []
+    assert failed_because() == why
+    deliver_due(FixedClock(NOW + timedelta(minutes=3)))
+    assert not Notification.objects.filter(text__contains="poczta").exists()
+
+
+def test_mail_asked_for_on_the_last_day_does_not_go_out_on_the_next(
+    mailbox: type[InMemoryMailer],
+) -> None:
+    known = sent()
+    last = datetime.combine(known.versions.get().valid_until, time(23, 30), COMPANY_ZONE)
+    late = boss_at(last)
+    send_mail(late, offer_id=known.pk, number=1, mail=letter())
+
+    deliver_twice(clock=FixedClock(last + timedelta(hours=1)))
+
+    assert mailbox.sent == []
+    assert failed_because() == WhyNotMailed.CHANGED
+
+
+def test_older_price_does_not_follow_a_newer_one() -> None:
+    known = sent()
+    send_next_version(known)
+
+    with pytest.raises(errors.OfferReplacedError):
+        mailed(known, number=1)
+
+
+def test_mail_that_may_have_arrived_is_not_sent_again(
+    mailbox: type[InMemoryMailer], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mailed(sent())
+    monkeypatch.setattr(mailbox, "fails_with", errors.MailLostError(WhyNotMailed.UNKNOWN))
+    deliver_twice(clock=SHORTLY)
+    monkeypatch.setattr(mailbox, "fails_with", None)
+    deliver_twice(clock=FixedClock(NOW + timedelta(minutes=30)))
+
+    assert mailbox.sent == []
+    assert Notification.objects.filter(text__startswith="Nie wiemy, czy mail").exists()
+
+
+def test_answer_goes_to_the_company_when_the_offer_does_not_name_its_author(
+    mailbox: type[InMemoryMailer],
+) -> None:
+    known = offer_of_anna()
+    write(boss(), known, saying(typed(), blocks=frozenset(Block) - {Block.CONTACT}))
+    known.refresh_from_db()
+    change_setting(as_(boss()), key=COMPANY_EMAIL.key, value="biuro@example.test")
+    mark_sent(as_(boss()), offer_id=known.pk, version=known.version, mail=letter())
+
+    deliver_twice(clock=SHORTLY)
+
+    assert [one.reply_to for one in mailbox.sent] == ["biuro@example.test"]
+
+
+def test_link_pasted_by_the_person_does_not_stay_in_the_database() -> None:
+    known = sent()
+    address = address_of(known.versions.get())
+
+    mailed(known, subject=f"Oferta {address}", text=f"Oferta: {address}\nPozdrawiam")
+
+    kept = OfferMail.objects.get()
+    assert (kept.subject, kept.text) == ("Oferta", "Oferta: \nPozdrawiam")
+
+
+def test_nobody_writes_to_the_whole_world_from_the_mailbox_of_the_company() -> None:
+    known = sent()
+    for _ in range(20):
+        mailed(known)
+
+    with time_machine.travel(NOW, tick=False):
+        answer = Panel(boss()).ask(
+            "post", f"/{known.pk}/versions/1/mail", asdict(letter()), key="k1"
+        )
+
+    assert (answer.status_code, answer.json()["code"]) == (429, "too_many_mails")
+    assert answer["Retry-After"] == "3600"
+    other = waiting()
+    with pytest.raises(errors.TooManyMailsError):
+        approve_and_send(as_(boss()), offer_id=other.pk, version=3, mail=letter())
+    later = boss_at(NOW + timedelta(hours=1))
+    send_mail(later, offer_id=known.pk, number=1, mail=letter())
+
+
+def test_offer_without_a_customer_shows_everybody_only_their_own_mails() -> None:
+    known = sent()
+    mailed(known)
+
+    assert len(draft(known).earlier) == 1
+    assert mail_draft(seller(), known.pk, 1).earlier == []
+
+
+def test_offer_that_cannot_be_printed_does_not_blame_the_mailbox(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(_self: FakePdf, _html: str) -> bytes:
+        raise OSError
+
+    monkeypatch.setattr(FakePdf, "render", broken)
+    mailed(sent())
+    deliver_due(FixedClock(NOW + timedelta(hours=2)))
+    deliver_due(FixedClock(NOW + timedelta(hours=2, minutes=1)))
+
+    assert Notification.objects.filter(text__contains="nie udało się przygotować pliku").exists()
+
+
 def test_without_a_mailbox_the_person_copies_the_text(settings: Any) -> None:
     settings.MAILER_ADAPTER = ""
     known = approved()
 
     shown = Panel(boss()).ask("get", f"/{known.pk}/versions/1/mail").json()
     body = {"version": known.version, "mail": asdict(letter())}
-    refusal = Panel(seller()).ask("post", f"/{known.pk}/sent", body, key="k1")
+    with time_machine.travel(NOW, tick=False):
+        refusal = Panel(seller()).ask("post", f"/{known.pk}/sent", body, key="k1")
 
     assert (shown["may_send"], known.number in shown["text"]) == (False, True)
     assert (refusal.status_code, refusal.json()["code"]) == (409, "mail_off")
@@ -283,12 +443,14 @@ def test_empty_mail_is_refused() -> None:
 
 
 def test_the_same_click_twice_is_one_mail() -> None:
-    known, panel = sent(), Panel(boss())
+    known = sent()
 
-    first, second = (
-        panel.ask("post", f"/{known.pk}/versions/1/mail", asdict(letter()), key="k1")
-        for _ in range(2)
-    )
+    with time_machine.travel(NOW, tick=False):
+        panel = Panel(boss())
+        first, second = (
+            panel.ask("post", f"/{known.pk}/versions/1/mail", asdict(letter()), key="k1")
+            for _ in range(2)
+        )
 
     assert (first.status_code, first.json()) == (201, second.json())
     assert OfferMail.objects.count() == 1

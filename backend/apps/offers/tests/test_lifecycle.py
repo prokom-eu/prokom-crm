@@ -181,12 +181,12 @@ def test_offer_whose_day_has_passed_is_not_sent() -> None:
         mark_sent(as_(boss()), offer_id=known.pk, version=2)
 
 
-# Everything that can be done to an offer; a new action has to be added here.
 def no_such_mail(known: Offer, attempt: Callable[..., None], **more: object) -> None:
     with pytest.raises(errors.MailNotWaitingError):
         attempt(night(), offer_id=known.pk, mail_id=new_id(), **more)
 
 
+# Everything that can be done to an offer; a new action has to be added here.
 ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
     "offers.edit_version": lambda one, seen: edit_offer(
         as_(boss()), offer_id=one.pk, version=seen, content=saying(typed(price="1.00"))
@@ -250,7 +250,7 @@ ATTEMPTS: dict[str, Callable[[Offer, int], object]] = {
         as_(boss()), offer_id=one.pk, number=1, mail=letter()
     ),
     "offers.deliver_mail": lambda one, _seen: no_such_mail(one, deliver_mail),
-    "offers.give_up_mail": lambda one, _seen: no_such_mail(one, give_up_mail, refused=True),
+    "offers.give_up_mail": lambda one, _seen: no_such_mail(one, give_up_mail, why="LATE"),
     "offers.keep_pdf": lambda one, _seen: keep_pdf(night(), offer_id=one.pk, number=1),
     "offers.start_version": lambda one, seen: start_version(
         as_(boss()), offer_id=one.pk, version=seen

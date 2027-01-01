@@ -94,18 +94,18 @@ def offer_under(token: str, *, now: datetime) -> OpenedOffer:
     )
     if version is None:
         raise OfferLinkUnknownError
-    has_newer = _has_newer(version)
-    contact = {"phone": company().phone, "email": company().email, "has_newer": has_newer}
+    newer = has_newer(version)
+    contact = {"phone": company().phone, "email": company().email, "has_newer": newer}
     if version.link.closed_at:
         raise OfferLinkOverError(**contact)
     if company_day(now) > version.valid_until:
         raise OfferLinkExpiredError(valid_until=version.valid_until, **contact)
     # The state is of the newest version, and after an acceptance there is no next one.
     is_accepted = version.offer.state == OfferState.ACCEPTED and not _later(version).exists()
-    return OpenedOffer(page_for_customer(version), has_newer=has_newer, is_accepted=is_accepted)
+    return OpenedOffer(page_for_customer(version), has_newer=newer, is_accepted=is_accepted)
 
 
-def _has_newer(version: OfferVersion) -> bool:
+def has_newer(version: OfferVersion) -> bool:
     """Only one that the same customer has got: the case may have moved to somebody else."""
     later = _later(version).filter(sent_at__isnull=False)
     return any(_is_same(version.customer_id, one.customer_id) for one in later)
