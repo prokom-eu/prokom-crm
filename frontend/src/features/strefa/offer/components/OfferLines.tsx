@@ -7,20 +7,22 @@ import { texts } from "../texts";
 
 interface Props {
   variant: Variant;
+  /** Pusta, gdy oferta ma jeden wariant bez nazwy. */
+  name: string;
   basis: Offer["basis"];
   hasSummary: boolean;
 }
 
-export function OfferLines({ variant, basis, hasSummary }: Props) {
+export function OfferLines({ variant, name, basis, hasSummary }: Props) {
   const sums = [
     { name: texts.net, amount: variant.net },
     ...variant.by_rate.map((one) => ({ name: texts.vat(rateOf(one.vat_rate)), amount: one.vat })),
   ];
   return (
     <div className="flex flex-col gap-4">
-      {variant.name && <h2 className="text-heading font-bold">{variant.name}</h2>}
+      {name && <h2 className="text-heading font-bold">{name}</h2>}
       <DataTable
-        caption={variant.name || texts.lines}
+        caption={name || texts.lines}
         columns={columnsIn(basis)}
         rows={variant.lines.map((line, at) => ({ ...line, at }))}
         rowKey={(line) => String(line.at)}
@@ -33,8 +35,10 @@ export function OfferLines({ variant, basis, hasSummary }: Props) {
               <dd className="text-right">{formatMoney(sum.amount)}</dd>
             </div>
           ))}
-          <dt className="text-lead font-bold">{texts.toPay}</dt>
-          <dd className="text-right text-lead font-bold">{formatMoney(variant.gross)}</dd>
+          <div className="contents text-lead font-bold">
+            <dt>{texts.toPay}</dt>
+            <dd className="text-right">{formatMoney(variant.gross)}</dd>
+          </div>
         </dl>
       )}
     </div>
@@ -43,14 +47,13 @@ export function OfferLines({ variant, basis, hasSummary }: Props) {
 
 function columnsIn(basis: Offer["basis"]): Column<Line & { at: number }>[] {
   const { columns } = texts;
-  // Opis bez ceny ma te pola puste.
-  const ofPriced = (line: Line, shown: string) => (line.value === null ? null : shown);
+  // Opis bez ceny ma wszystko poza nazwą puste.
   return [
     { key: "name", header: columns.name, cell: (line) => <LineName line={line} /> },
     {
       key: "quantity",
       header: columns.quantity,
-      cell: (line) => ofPriced(line, `${formatQuantity(line.quantity ?? "0")} ${line.unit}`),
+      cell: (line) => line.quantity && `${formatQuantity(line.quantity)} ${line.unit}`,
       isShort: true,
     },
     {
@@ -62,7 +65,7 @@ function columnsIn(basis: Offer["basis"]): Column<Line & { at: number }>[] {
     {
       key: "vat",
       header: columns.vat,
-      cell: (line) => ofPriced(line, rateOf(line.vat_rate)),
+      cell: (line) => line.value && rateOf(line.vat_rate),
       isShort: true,
     },
     {

@@ -15,13 +15,22 @@ export async function readOffer(token: string): Promise<OfferAnswer> {
   if (!TOKEN.test(token)) return { kind: "unknown" };
   try {
     const response = await askPublicApi("/api/public/v1/offer", { "x-offer-token": token });
-    return readAnswer(
+    const answer = readAnswer(
       response.status,
       (await response.json()) as Schemas["PublicOffer"] | Schemas["Problem"],
     );
+    if (answer.kind === "down") logFailure(String(response.status));
+    return answer;
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof MissingApiAddress) throw error;
+    logFailure(error instanceof Error ? error.name : "unknown");
     return { kind: "down" };
   }
+}
+
+/** Bez tokenu i adresu strony, bo kto ma link, ten ma ofertę. */
+function logFailure(reason: string) {
+  // eslint-disable-next-line no-console -- why: klient nie widzi oferty, a to jedyny ślad dla nas.
+  console.error(`offer_page_failed ${reason}`);
 }

@@ -35,6 +35,22 @@ describe("tabela", () => {
   });
 });
 
+describe("tabela z komórką, która nie dotyczy wiersza", () => {
+  it("chowa ją razem z nazwą, a następne zostają w swoich kolumnach", () => {
+    const columns = [
+      { key: "name", header: "Nazwa", cell: () => "Uwaga" },
+      { key: "value", header: "Wartość", cell: () => null },
+      { key: "day", header: "Dzień", cell: () => "dziś" },
+    ];
+    render(<DataTable caption="Pozycje" columns={columns} rows={[1]} rowKey={String} />);
+
+    const [, value, day] = screen.getAllByRole("cell");
+    expect(value).toHaveClass("hidden");
+    expect(day).not.toHaveClass("hidden");
+    expect(day).toHaveAttribute("aria-colindex", "3");
+  });
+});
+
 describe("stany i liczby", () => {
   it("stan pusty mówi, czego brakuje i od czego zacząć", () => {
     render(

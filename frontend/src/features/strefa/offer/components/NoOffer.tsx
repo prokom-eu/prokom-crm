@@ -24,10 +24,10 @@ export function NoOffer({ answer, address }: { answer: Answer; address: string }
   return (
     <main className="mx-auto flex min-h-dvh max-w-150 flex-col gap-8 px-4 py-8">
       <Logo />
-      <h1 className="sr-only">{title}</h1>
       <StateMessage
         icon={ICONS[answer.kind]}
         title={title}
+        isPageTitle
         text={answer.kind === "expired" ? whyExpired(answer) : text}
         actions={
           <>

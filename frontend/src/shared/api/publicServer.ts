@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 
-import { apiOrigin, LONGEST_WAIT } from "./origin";
+import { apiOrigin, passedOn } from "./origin";
 
+// Dłużej niż przy pytaniu o wygląd: bez odpowiedzi klient nie zobaczy oferty wcale.
+const LONGEST_WAIT = 5000;
 // Skąd ktoś pyta: od tego zależy limit prób. Ciasteczek tu nie ma, bo pytanie jest bez osoby.
 const PASSED_ON = ["host", "x-forwarded-proto", "x-real-ip"];
 
@@ -10,13 +12,9 @@ export async function askPublicApi(
   path: `/api/public/v1/${string}`,
   own: Record<string, string>,
 ): Promise<Response> {
-  const incoming = await headers();
-  const passedOn = PASSED_ON.flatMap((name) => {
-    const value = incoming.get(name);
-    return value === null ? [] : [[name, value] as [string, string]];
-  });
+  const asking = passedOn(await headers(), PASSED_ON);
   return fetch(`${apiOrigin()}${path}`, {
-    headers: [...passedOn, ...Object.entries(own)],
+    headers: [...asking, ...Object.entries(own)],
     cache: "no-store",
     // why: przekierowanie zaniosłoby token pod inny adres.
     redirect: "error",

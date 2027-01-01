@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 
-import { apiOrigin, LONGEST_WAIT } from "./origin";
+import { apiOrigin, LONGEST_WAIT, passedOn } from "./origin";
 
 export { MissingApiAddress } from "./origin";
 
@@ -18,13 +18,9 @@ export async function askApi(path: `/api/v1/${string}`): Promise<Response | null
   const origin = apiOrigin();
   const cookies = (incoming.get("cookie") ?? "").split("; ").map((cookie) => cookie.split("=")[0]);
   if (!SESSION.some((name) => cookies.includes(name))) return null;
-  const passedOn = PASSED_ON.flatMap((name) => {
-    const value = incoming.get(name);
-    return value === null ? [] : [[name, value] as [string, string]];
-  });
   return fetch(`${origin}${path}`, {
     // why: przeglądarka nie zobaczy tej odpowiedzi, więc nie dostałaby nowego terminu sesji.
-    headers: [...passedOn, ["x-session-prolong", "no"]],
+    headers: [...passedOn(incoming, PASSED_ON), ["x-session-prolong", "no"]],
     cache: "no-store",
     // why: przekierowanie zaniosłoby ciasteczko sesji pod inny adres.
     redirect: "error",

@@ -51,14 +51,19 @@ export function OfferPage({ offer }: { offer: Offer }) {
             {texts.newer}
           </p>
         )}
-        <div className="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="flex min-w-0 flex-col gap-5">
+        {/* Kwota i termin są pierwsze także dla czytnika ekranu; obok pozycji stają dopiero na szerokim. */}
+        <div className="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_22rem] desktop:grid-rows-[auto_1fr]">
+          <div className="desktop:col-start-2">
+            <OfferTotal offer={offer} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5 desktop:col-start-1 desktop:row-span-2 desktop:row-start-1">
             <Card className="flex flex-col gap-7 tablet:p-7">
               {offer.intro && <p className="text-lead whitespace-pre-wrap">{offer.intro}</p>}
               {offer.variants.map((variant, at) => (
                 <OfferLines
                   key={at}
                   variant={variant}
+                  name={variant.name || (offer.variants.length > 1 ? texts.variant(at + 1) : "")}
                   basis={offer.basis}
                   hasSummary={offer.has_summary}
                 />
@@ -71,11 +76,7 @@ export function OfferPage({ offer }: { offer: Offer }) {
               </Card>
             ))}
           </div>
-          {/* Na telefonie kwota i termin są nad pozycjami. */}
-          <div className="contents desktop:sticky desktop:top-6 desktop:flex desktop:flex-col desktop:gap-5">
-            <div className="order-first desktop:order-none">
-              <OfferTotal offer={offer} />
-            </div>
+          <div className="desktop:sticky desktop:top-6 desktop:col-start-2">
             <OfferContact offer={offer} />
           </div>
         </div>

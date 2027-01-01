@@ -3,7 +3,7 @@ paths:
   - "backend/**/api/public*.py"
   - "backend/apps/portal/**"
   - "frontend/src/app/(strefa)/**"
-  - "frontend/src/features/portal/**"
+  - "frontend/src/features/strefa/**"
 ---
 
 # Reguły wszystkiego, co widzi klient

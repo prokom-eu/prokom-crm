@@ -5,11 +5,16 @@ import { OfferPage } from "@/features/strefa/offer/components/OfferPage";
 import { readOffer } from "@/features/strefa/offer/server";
 import { texts } from "@/features/strefa/offer/texts";
 
+interface Props {
+  params: Promise<{ adres?: string[] }>;
+}
+
 // Bez numeru i nazwy: tytuł zostaje w historii przeglądarki.
 export const metadata: Metadata = { title: texts.title };
 
-export default async function OfferLinkPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+/** Także adres ucięty albo z dopiskiem: inaczej trafiłby do panelu, a ten prosi o logowanie. */
+export default async function OfferLinkPage({ params }: Props) {
+  const token = ((await params).adres ?? []).join("/");
   const answer = await readOffer(token);
   if (answer.kind === "offer") return <OfferPage offer={answer.offer} />;
   return <NoOffer answer={answer} address={`/oferta/${token}`} />;

@@ -26,6 +26,7 @@ export function readAnswer(status: number, body: Offer | Schemas["Problem"]): Of
       hasNewer: body.has_newer ?? false,
     };
   }
-  if (status === 404) return { kind: "unknown" };
+  // Inne 404 znaczy, że oferty są wyłączone albo adres API jest zły: link klienta jest dobry.
+  if (body.code === "offer_link_unknown") return { kind: "unknown" };
   return { kind: status === 429 ? "busy" : "down" };
 }

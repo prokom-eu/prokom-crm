@@ -39,9 +39,51 @@ describe("oferta z linku", () => {
     show({ variants: [variant({ lines: [text] })] });
 
     const cells = within(screen.getByRole("table")).getAllByRole("cell");
-    expect(cells.slice(1).map((cell) => cell.className.includes("hidden"))).toEqual(
-      Array(4).fill(true),
-    );
+    expect(plain(cells[0] ?? document.body)).toBe("CoUwaga");
+    // Zostają same nazwy kolumn, które tabela wtedy chowa.
+    expect(cells.slice(1).map(plain)).toEqual(["Ile", "Cena netto", "VAT", "Razem netto"]);
+  });
+
+  it("pokazuje wszystko, co napisał zespół", () => {
+    const camera = line({
+      description: "Widzi w nocy",
+      parameters: [{ name: "Matryca", value: "4 Mpx" }],
+    });
+    const { container } = show({
+      intro: "Dzień dobry",
+      terms: "Płatność w 7 dni",
+      cheaper_way: "Jedna kamera mniej",
+      variants: [variant({ lines: [camera] })],
+    });
+
+    for (const written of [
+      "Dzień dobry",
+      "Widzi w nocy",
+      "Matryca: 4 Mpx",
+      "Tańsze wyjścieJedna kamera mniej",
+      "WarunkiPłatność w 7 dni",
+      "podaj numer oferty: BIZ/2027/01/007",
+      "Ofertę przygotowujePaulina Próbna",
+    ]) {
+      expect(plain(container)).toContain(written);
+    }
+  });
+
+  it("kwota i termin są przed pozycjami także dla czytnika ekranu", () => {
+    show();
+
+    const total = screen.getByRole("heading", { name: "Razem z VAT" });
+    const isBefore = total.compareDocumentPosition(screen.getByRole("table"));
+    expect(isBefore).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("nie mówi, jak zamówić, gdy oferta tego nie ma albo klient już ją wziął", () => {
+    const { rerender } = show({ has_how_to_order: false });
+    expect(screen.queryByText("Jak zamówić")).not.toBeInTheDocument();
+
+    rerender(<OfferPage offer={offer({ is_accepted: true })} />);
+
+    expect(screen.queryByText("Jak zamówić")).not.toBeInTheDocument();
   });
 
   it("porównanie daje kwotę każdego wariantu", () => {
@@ -52,6 +94,14 @@ describe("oferta z linku", () => {
 
     const choice = screen.getByRole("heading", { name: "Do wyboru, razem z VAT" }).parentElement;
     expect(plain(choice ?? document.body)).toContain("Podstawa246,00 złSpokój492,00 zł");
+  });
+
+  it("wariant bez nazwy dostaje numer, żeby było wiadomo, która to kwota", () => {
+    show({ layout: "COMPARISON", variants: [variant(), variant({ gross: "492.00" })] });
+
+    expect(screen.getByRole("table", { name: "Wariant 2" })).toBeInTheDocument();
+    const choice = screen.getByRole("heading", { name: "Do wyboru, razem z VAT" }).parentElement;
+    expect(plain(choice ?? document.body)).toContain("Wariant 1246,00 złWariant 2492,00 zł");
   });
 
   it("bez podsumowania nie pokazuje żadnej sumy", () => {

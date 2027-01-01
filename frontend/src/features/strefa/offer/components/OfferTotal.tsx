@@ -16,7 +16,11 @@ export function OfferTotal({ offer }: { offer: Offer }) {
           <ul className="mt-1 flex flex-col gap-3">
             {offer.variants.map((variant, at) => (
               <li key={at}>
-                {hasChoice && <span className="text-on-primary-muted">{variant.name}</span>}
+                {hasChoice && (
+                  <span className="text-on-primary-muted">
+                    {variant.name || texts.variant(at + 1)}
+                  </span>
+                )}
                 <p className="text-display leading-tight font-bold tracking-tight tabular-nums">
                   {formatMoney(variant.gross)}
                 </p>

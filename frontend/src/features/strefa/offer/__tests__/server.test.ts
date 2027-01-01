@@ -26,10 +26,12 @@ const problem = (status: number, code: string, more = {}) =>
 describe("oferta czytana przez serwer strony", () => {
   beforeEach(() => {
     vi.stubEnv("API_INTERNAL_ORIGIN", "http://api.internal:8000");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("podaje token w nagłówku, a nie w adresie, i nie podaje ciasteczek", async () => {
@@ -69,6 +71,7 @@ describe("oferta czytana przez serwer strony", () => {
       { kind: "expired", validUntil: null, phone: "600", hasNewer: true },
     ],
     ["nie ma takiej", () => problem(404, "offer_link_unknown"), { kind: "unknown" }],
+    ["oferty są wyłączone", () => problem(404, "not_found"), { kind: "down" }],
     ["za dużo prób", () => problem(429, "too_many_attempts"), { kind: "busy" }],
     ["API ma awarię", () => problem(503, "unavailable"), { kind: "down" }],
     ["odpowiada coś innego", () => Promise.resolve(new Response("<html>")), { kind: "down" }],
@@ -77,6 +80,18 @@ describe("oferta czytana przez serwer strony", () => {
     stubApi(answer);
 
     expect(await readOffer(TOKEN)).toEqual(expected);
+  });
+
+  it.each([
+    [() => problem(503, "unavailable"), "offer_page_failed 503"],
+    [() => Promise.reject(new TypeError("fetch failed")), "offer_page_failed TypeError"],
+  ])("awaria zostawia ślad, ale bez tokenu", async (answer, trace) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stubApi(answer);
+
+    await readOffer(TOKEN);
+
+    expect(log.mock.calls).toEqual([[trace]]);
   });
 
   it("nie przemilcza, że serwer nie zna adresu API", async () => {

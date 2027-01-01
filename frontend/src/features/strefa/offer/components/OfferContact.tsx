@@ -12,7 +12,7 @@ export function OfferContact({ offer }: { offer: Offer }) {
   const { company, issuer_name: issuer } = offer;
   return (
     <Card className="flex flex-col gap-4">
-      {offer.has_how_to_order && (
+      {offer.has_how_to_order && !offer.is_accepted && (
         <div>
           <h2 className="text-heading font-bold">{texts.howToOrder}</h2>
           <p className="mt-1 text-ink-muted">{texts.howToOrderText(offer.number)}</p>
