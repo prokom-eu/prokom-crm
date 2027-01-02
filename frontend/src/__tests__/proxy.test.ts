@@ -21,13 +21,17 @@ describe("Strefa pod adresem przepisanym z kartki", () => {
   it.each([
     ["/Strefa", "/strefa"],
     ["/STREFA/oferta/Ab1?k=1", "/strefa/oferta/Ab1?k=1"],
+    ["/Oferta/Ab1", "/oferta/Ab1"],
   ])("%s prowadzi do %s, a nie do logowania pracowników", (path, address) => {
     expect(leadsTo(path)).toBe(`https://panel.example.test${address}`);
   });
 
-  it.each(["/strefa", "/strefa/Oferta", "/strefakibica", "/"])("%s zostaje", (path) => {
-    expect(leadsTo(path)).toBeNull();
-  });
+  it.each(["/strefa", "/strefa/Oferta", "/oferta/Ab1", "/oferty", "/strefakibica", "/"])(
+    "%s zostaje",
+    (path) => {
+      expect(leadsTo(path)).toBeNull();
+    },
+  );
 });
 
 describe("polityka skryptów na każdej stronie", () => {

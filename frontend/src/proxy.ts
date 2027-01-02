@@ -3,6 +3,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { PAGE_ADDRESS } from "@/shared/navigation";
 import { contentSecurityPolicy } from "@/shared/security/headers";
 
+// Pierwsze człony adresów, które otwiera klient.
+const PORTAL = ["strefa", "oferta"];
 const CSP = "Content-Security-Policy";
 
 /** Kod jednorazowy dla skryptów strony. Next bierze go z polityki w nagłówkach żądania. */
@@ -25,8 +27,9 @@ export function proxy(request: NextRequest) {
 /** Adres przepisany z kartki wielką literą nie może prowadzić klienta do logowania pracowników. */
 function portalAddress(pathname: string) {
   const [, first = "", ...rest] = pathname.split("/");
-  const isMistyped = first !== "strefa" && first.toLowerCase() === "strefa";
-  return isMistyped ? ["/strefa", ...rest].join("/") : null;
+  const meant = first.toLowerCase();
+  const isMistyped = first !== meant && PORTAL.includes(meant);
+  return isMistyped ? ["", meant, ...rest].join("/") : null;
 }
 
 // API ma własną politykę z Django, a gotowe pliki nie są stronami.

@@ -92,6 +92,7 @@ Tylko te. Nowa ścieżka wymaga uzasadnienia w PR i zastępuje test niższego po
 | 1f | Szybki zapis: trzy dotknięcia i zdjęcie, zapis bez sieci przetrwa zamknięcie karty i idzie raz, powrót sieci wysyła sam, następna osoba nie widzi cudzego; pamięci IndexedDB i braku sieci nie ma poza przeglądarką | 1.8 |
 | 1g | szkic staje się sprawą z nowym klientem albo zadaniem, a pomyłkę odrzuca się z powodem; ścieżka 2 pomija nowego klienta i zadanie | 1.8 |
 | 1h | manifest i ikony otwierają się z właściwym typem na logowaniu, a w Strefie ich nie ma; nagłówki daje dopiero działający serwer | 1.8 |
+| 1i | oferta z linku: klient czyta ją bez logowania, adres strony nie wychodzi w `Referer`, strona nie woła API, a zły albo ucięty link nie prowadzi do logowania pracowników; nagłówki, CSP i układ daje dopiero przeglądarka | 1.16 |
 | 2 | Szybki zapis bez zasięgu → szkic po odzyskaniu sieci → dokończenie jako sprawa → sprawa na ekranie Dziś | 1.10 |
 | 3 | nowy klient po NIP (atrapa GUS) → ostrzeżenie o podwójnej karcie → scalenie. Danych z GUS jeszcze nie ma (`06` §4), więc na razie nazwę wpisuje człowiek; atrapa dojdzie razem z nimi | 1.10 |
 | 4 | oferta: pozycje → wysłanie do szefa → próba wysyłki bez zatwierdzenia odrzucona → zatwierdzenie → zmiana ceny wraca do szefa → zatwierdzenie → PDF → oznaczenie „wysłana” → zadanie „zadzwoń” | 1.20 |

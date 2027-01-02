@@ -173,6 +173,39 @@ def test_refused_offer_is_over_also_before_its_last_day() -> None:
     assert known.number not in answer.content.decode()
 
 
+def test_refused_offer_stays_over_when_somebody_starts_a_new_version() -> None:
+    known = sent()
+    token = token_of(known)
+    reject_offer(as_(boss()), offer_id=known.pk, version=3)
+
+    start_version(as_(boss()), offer_id=known.pk, version=4)
+    answer = opened(token)
+    assert (answer.status_code, answer.json()["code"]) == (410, "offer_link_over")
+    assert answer.json()["has_newer"] is False
+
+    mark_sent(as_(boss()), offer_id=known.pk, version=5)
+    assert opened(token).json()["has_newer"] is True
+    assert opened(token_of(known)).status_code == 200
+
+
+def test_refusal_of_one_customer_does_not_close_the_link_of_another() -> None:
+    hotel, school = customer("Hotel (przykład)"), customer("Szkoła (przykład)")
+    case = led_by(boss(), BusinessLine.BUSINESS)
+    give_customer(case.pk, hotel.pk)
+    known = offer_in(case.pk)
+    write(boss(), known, saying(typed()))
+    mark_sent(as_(boss()), offer_id=known.pk, version=2)
+    token = token_of(known)
+    give_customer(case.pk, school.pk)
+    start_version(as_(boss()), offer_id=known.pk, version=3)
+    mark_sent(as_(boss()), offer_id=known.pk, version=4)
+
+    reject_offer(as_(boss()), offer_id=known.pk, version=5)
+
+    assert opened(token).status_code == 200
+    assert opened(token_of(known)).status_code == 410
+
+
 def test_link_of_a_replaced_key_is_not_shown_and_still_opens(settings: object) -> None:
     known = sent()
     token = token_of(known)

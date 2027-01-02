@@ -1,0 +1,51 @@
+export const texts = {
+  title: "Oferta · PRO-KOM",
+  heading: (number: string) => `Oferta ${number}`,
+  forWhom: (name: string) => `Przygotowana dla: ${name}`,
+  version: (number: number) => `wersja ${String(number)}`,
+  newer: "Wysłaliśmy Ci już nowszą wersję tej oferty. Znajdziesz ją w późniejszej wiadomości.",
+  accepted: "Dziękujemy, wiemy już, że bierzesz tę ofertę.",
+  validUntil: (day: string) => `Oferta ważna do ${day}`,
+  total: "Razem z VAT",
+  choice: "Do wyboru, razem z VAT",
+  net: "Razem netto",
+  vat: (rate: string) => `VAT ${rate}`,
+  toPay: "Do zapłaty",
+  columns: {
+    name: "Co",
+    quantity: "Ile",
+    price: { NET: "Cena netto", GROSS: "Cena brutto" },
+    vat: "VAT",
+    // Twarde spacje: kolumna z kwotą jest wąska, a nagłówek ma zostać w jednym wierszu.
+    value: { NET: "Razem\u00a0netto", GROSS: "Razem\u00a0brutto" },
+  },
+  afterDiscount: (percent: string) => `po rabacie ${percent}%`,
+  lines: "Pozycje oferty",
+  variant: (place: number) => `Wariant ${String(place)}`,
+  cheaperWay: "Tańsze wyjście",
+  terms: "Warunki",
+  howToOrder: "Jak zamówić",
+  howToOrderText: (number: string) =>
+    `Daj nam znać i podaj numer oferty: ${number}. Resztą zajmiemy się my.`,
+  issuer: "Ofertę przygotowuje",
+  call: (phone: string) => `Zadzwoń: ${phone}`,
+  write: "Napisz do nas",
+  again: "Spróbuj ponownie",
+  expired: {
+    title: "Ta oferta straciła ważność",
+    wasValid: (day: string) => `Była ważna do ${day}.`,
+    text: "Zadzwoń, a przygotujemy aktualną.",
+  },
+  unknown: {
+    title: "Nie ma takiej oferty",
+    text: "Sprawdź, czy link jest skopiowany w całości. Jeśli tak, zadzwoń do nas.",
+  },
+  busy: {
+    title: "Za dużo prób naraz",
+    text: "Odczekaj kwadrans i otwórz link jeszcze raz albo zadzwoń.",
+  },
+  down: {
+    title: "Nie możemy teraz pokazać oferty",
+    text: "To kłopot po naszej stronie. Spróbuj za chwilę albo zadzwoń.",
+  },
+};
