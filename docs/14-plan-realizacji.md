@@ -1,6 +1,6 @@
 # 14. Plan realizacji
 
-Kroki fal 0 i 1A z kryteriami akceptacji (KA). Dalsze fale są opisane jako epiki: ich kroki rozpisujemy po odbiorze poprzedniej fali, bo uwagi z używania zmienią zakres (`prompty/06-rozpisanie-fali.md`).
+Kroki fal 0 i 1A oraz fal 1E (E-sklep) i 5S (Sklep stacjonarny) z kryteriami akceptacji (KA). Dalsze fale są opisane jako epiki: ich kroki rozpisujemy po odbiorze poprzedniej fali, bo uwagi z używania zmienią zakres (`prompty/06-rozpisanie-fali.md`).
 
 ## Jak czytać krok
 
@@ -33,6 +33,14 @@ Etap to część fali, którą Krystian uruchamia jednym poleceniem `/fala`. Po 
 | 1A-2 | 1.11–1.16 |
 | 1A-3 | 1.17–1.19 |
 | 1A-4 | 1.20 |
+| 1E-1 | 1E.1–1E.3 |
+| 1E-2 | 1E.4–1E.7 |
+| 1E-3 | 1E.8–1E.11 |
+| 1E-4 | 1E.12–1E.16 |
+| 5S-1 | 5S.1–5S.2 |
+| 5S-2 | 5S.3–5S.6 |
+| 5S-3 | 5S.7–5S.10 |
+| 5S-4 | 5S.11 |
 
 Etapy 0-E (przejście na prywatne repozytorium) i 1A-5 (uruchomienie z prawdziwymi danymi) nie mają własnych kroków.
 
@@ -526,6 +534,258 @@ Warunek biznesowy przejścia dalej nie należy do kodu: przez 2 tygodnie wszystk
 
 ---
 
+## Fala 1E. E-sklep
+
+Dokument: `23-e-sklep.md`. Rusza po odbiorze fali 1A. Etap 1E-1 przydaje się od razu, bo obsługuje też zamówienia z Allegro. Etapy 1E-2 i dalsze idą równolegle z budową repozytorium `prokom-sklep` (tabela „Sklep i CRM” w jego planie).
+
+Kolejność i zakres to propozycja z 1.01.2027. Zmiana jest na liście „stop”.
+
+### 1E.1 Zamówienia sklepu i Allegro
+- **Status:** do zrobienia
+- **Cel:** jedno miejsce na zamówienia zamiast arkusza, z jednym następnym krokiem i zyskiem.
+- **Zakres:** klocek `eshop`, `ShopOrder` z kopią pozycji, etapy, ręczne dodanie zamówienia z Allegro, lista i tablica, karta zamówienia, zysk przewidywany, połączenie z klientem i sprawą, uprawnienia, przełącznik modułu, prosty pulpit.
+- **Poza zakresem:** wiadomość do handlowca, połączenie ze sklepem, faktury.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/orders/`.
+- **Zależy od:** 1.20.
+- **Człowiek:** tak: E4, E5.
+- **Dokument:** `23` §1–§4, §6, §9. Plansze: `ES-Start`, `ES-Zamowienia`, `ES-Zamowienie`.
+- **KA:**
+  1. Zysk zgadza się z 20 przypadkami w wektorach, z kurierem i prowizją, osobno narzut i marża.
+  2. Osoba bez `eshop.profit.view` nie dostaje zakupu ani zysku w żadnej odpowiedzi API, także w eksporcie i na osi czasu.
+  3. Etap idzie tylko do przodu; cofnięcie wymaga powodu i zostaje w dzienniku.
+  4. To samo zamówienie z Allegro dodane drugi raz ostrzega po numerze.
+  5. Zmiana produktu lub ceny po zapisaniu nie zmienia zamówienia.
+  6. Karta klienta pokazuje zakup obok ofert i napraw.
+
+### 1E.2 Wiadomość do handlowca
+- **Status:** do zrobienia
+- **Cel:** gotowa, sprawdzona wiadomość w jednym kliknięciu, bez przepisywania adresów.
+- **Zakres:** `SupplierRequest`, wzór w ustawieniach, kontrola przed wysłaniem, łączenie kilku zamówień, „Wysłałem”, wklejona odpowiedź, przypomnienie, „nie ma towaru”.
+- **Poza zakresem:** wysyłanie przez system.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/supplier/`.
+- **Zależy od:** 1E.1.
+- **Człowiek:** tak: E3; treść wzoru i stopki wpisuje Krystian w ustawieniach.
+- **Dokument:** `23` §5. Plansze: `ES-Handlowiec`, `T-ES-Handlowiec`.
+- **KA:**
+  1. Trzy zamówienia dają jedną wiadomość z trzema blokami i jedną stopką, zgodną znak w znak ze wzorem testowym.
+  2. Zamówienie bez wpłaty nie wchodzi do wiadomości.
+  3. Etap zmienia dopiero „Wysłałem”; drugie kliknięcie niczego nie powtarza.
+  4. Wiadomość nie zawiera e-maila klienta, ceny sprzedaży ani zysku.
+  5. Cisza liczy się w godzinach pracy firmy i zakłada pozycję na „Dziś”.
+  6. W kodzie i testach nie ma nazwy hurtowni ani prawdziwego wzoru.
+
+### 1E.3 Wysyłki i okno dostawy
+- **Status:** do zrobienia
+- **Zakres:** okno 3–5 dni roboczych, ręczne etapy, lista „kto kiedy dostanie”, opóźnienia, prośby o odbiór starego sprzętu.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/shipping/`, `shared/test-vectors/delivery_window.jsonl`.
+- **Zależy od:** 1E.1.
+- **Człowiek:** E6.
+- **Dokument:** `23` §4. Plansze: `ES-Wysylki`, `T-ES-Zamowienie`.
+- **KA:** wektory okna dostawy identyczne z repozytorium sklepu; minięty termin zakłada sprawę raz; prośba o stary sprzęt ma osobę i termin; kilka zamówień zmienia etap jednym ruchem i każde ma własny wpis w dzienniku.
+
+### 1E.4 Oferta hurtowni: robot albo plik
+- **Status:** do zrobienia
+- **Cel:** aktualne zakupy i stany bez ręcznego sprawdzania.
+- **Zakres:** `CatalogItem`, punkt przyjmujący paczki, osobny program robota (w `agent/` albo obok, decyzja w kroku), import pliku jako droga zapasowa, przebieg i zatrzymanie, ekran robota.
+- **Poza zakresem:** ceny sprzedaży.
+- **Obszar:** `backend/apps/eshop/`, `agent/`, `frontend/src/features/eshop/robot/`.
+- **Zależy od:** 1E.1.
+- **Człowiek:** **tak**: E1. Bez pisemnej zgody powstaje tylko import pliku.
+- **Dokument:** `23` §7, `08-integracje.md`. Plansza: `ES-Robot`.
+- **KA:**
+  1. Paczka z polem spoza listy (zdjęcie, opis) jest odrzucana.
+  2. Zero, ujemna cena, zmiana powyżej progu i nagły brak połowy oferty zatrzymują publikację i dają znać.
+  3. Cisza robota dłuższa niż limit jest widoczna na pulpicie.
+  4. Ten sam plik wczytany drugi raz niczego nie zmienia.
+  5. Hasło do hurtowni nie istnieje w CRM, logach ani repozytorium.
+  6. Testy działają na zmyślonych plikach; robot nie łączy się z hurtownią w CI.
+
+### 1E.5 Ceny i progi
+- **Status:** do zrobienia
+- **Zakres:** `PriceRule`, przeliczenie, propozycje do decyzji, najmniejszy zysk, zaokrąglenia, historia z `effective_at`, najniższa cena z 30 dni.
+- **Obszar:** `backend/apps/eshop/domain/pricing.py`, `frontend/src/features/eshop/prices/`, `shared/test-vectors/`.
+- **Zależy od:** 1E.4.
+- **Człowiek:** E2, E7; PR na liście „stop”.
+- **Dokument:** `23` §6, §7. Plansza: `ES-Ceny`.
+- **KA:** wektory `lowest_price.jsonl` identyczne ze sklepem; cena poniżej najmniejszego zysku wymaga prawa i powodu; narzut i marża nazwane na każdym ekranie; zmiana reguły działu pokazuje skutek przed zapisem (ile produktów, ile poniżej progu).
+
+### 1E.6 Produkty i gotowość karty
+- **Status:** do zrobienia
+- **Zakres:** `ProductContent`, schematy kategorii, źródła parametrów, zdjęcia z podstawą użycia, etykieta, producent, gotowość, dodawanie po EAN, szkic opisu z AI.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/products/`.
+- **Zależy od:** 1E.4; wnioski z próby 0.9 w repozytorium sklepu.
+- **Człowiek:** nie.
+- **Dokument:** `23` §8. Plansze: `ES-Produkty`, `ES-Produkt`.
+- **KA:** każdy brak ma nazwę i prowadzi do pola; zdjęcie bez podstawy użycia nie pozwala na publikację; AI nie dostaje ceny, zakupu ani hurtowni (test bramki); opis z AI jest szkicem, dopóki człowiek go nie zatwierdzi; lista 1000 produktów otwiera się poniżej 300 ms.
+
+### 1E.7 Połączenie ze sklepem
+- **Status:** do zrobienia
+- **Cel:** druga strona kontraktu.
+- **Zakres:** port `Storefront`, publikacje i polecenia, przyjmowanie zdarzeń, podpis, ponowienia, `offer-check`, porównanie nocne, „Czy sklep działa”, `FakeStorefront`.
+- **Obszar:** `backend/apps/eshop/infrastructure/storefront/`, `shared/crm-contract/`.
+- **Zależy od:** 1E.5, 1E.6; w repozytorium sklepu 0.3.
+- **Człowiek:** tak: sekrety; PR na liście „stop”.
+- **Dokument:** `25-kontrakt-sklep.md`.
+- **KA:**
+  1. Każda wysyłana wiadomość przechodzi test zakazanych nazw: zakup, zysk, marża, cena minimalna, hurtownia, magazyn.
+  2. Przykłady z `shared/crm-contract/v1/examples/` przechodzą w obu repozytoriach, a skrót katalogu jest ten sam.
+  3. To samo zdarzenie 10 razy daje jedno zamówienie.
+  4. Sklep wyłączony na godzinę dostaje potem tylko najnowszą wersję każdego obiektu.
+  5. `offer-check` odpowiada poniżej 300 ms.
+  6. Zmieniony bajt, stary znacznik, obcy klucz: odmowa i licznik.
+
+### 1E.8 Poczta hurtowni
+- **Status:** do zrobienia
+- **Zakres:** odczyt wskazanej skrzynki, rozpoznanie „kurier jedzie” i „doręczono” regułami, przypisanie do zamówienia, mail bez pary.
+- **Obszar:** `backend/apps/eshop/infrastructure/mailbox/`.
+- **Zależy od:** 1E.3, próba 0.11, poczta z fali 2 (jeśli gotowa).
+- **Człowiek:** E9.
+- **Dokument:** `23` §3, §5. Plansza: `ES-Wysylki`.
+- **KA:** 30 zapisanych, zanonimizowanych maili rozpoznanych bez pomyłki typu; niepewny mail trafia do człowieka, nigdy nie zmienia etapu; ten sam mail drugi raz nic nie robi; treść maila nie uruchamia żadnej czynności poza zmianą etapu.
+
+### 1E.9 Płatności i faktury
+- **Status:** do zrobienia
+- **Zakres:** wpłaty ze sklepu, zwykły przelew do potwierdzenia, faktura z Subiekta przy zamówieniu, faktura hurtowni i prawdziwy zysk, zlecenie zwrotu, korekty, rozjazdy z uzgodnienia.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/payments/`.
+- **Zależy od:** 1E.7; dokumenty z Subiekta według wyniku prób 0.8 i 0.9.
+- **Człowiek:** E5, E8; PR na liście „stop”.
+- **Dokument:** `23` §6, §10. Plansza: `ES-Platnosci`.
+- **KA:** zwrot wymaga `eshop.refund`, powodu i nie przekracza wpłaty; zamówienie bez faktury po dniu od dostarczenia jest na liście; po wpisaniu faktury hurtowni zysk zmienia się z „przewidywany” na „rzeczywisty” i pokazuje różnicę; rozjazd z operatorem zakłada sprawę.
+
+### 1E.10 Zwroty i szkody
+- **Status:** do zrobienia
+- **Zakres:** `ReturnCase`, trzy drogi, terminy, zgłoszenie do hurtowni, odpowiedzi do klienta, rozliczenie z hurtownią.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/returns/`.
+- **Zależy od:** 1E.7.
+- **Człowiek:** nie.
+- **Dokument:** `23` §10. Plansze: `ES-Zwroty`, `T-ES-Zwrot`.
+- **KA:** termin właściwy dla drogi liczony modułem kalendarza; uszkodzenie ma gotowe zgłoszenie do hurtowni ze zdjęciami; odpowiedź do klienta nie zawiera słowa „hurtownia”; oświadczenie przysłane mailem wpisuje się z datą wysłania; lista „co nam jeszcze winni” zgadza się z rozliczeniami.
+
+### 1E.11 Rozmowy, zapytania, koszyk od doradcy
+- **Status:** do zrobienia
+- **Zakres:** pytania o produkt, zapytania o cenę jako sprawy, `AdvisorCart` z rabatem i progiem, link, informacja o otwarciu, telefon do klienta po dwóch dniach.
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/conversations/`.
+- **Zależy od:** 1E.5, 1E.7.
+- **Człowiek:** nie.
+- **Dokument:** `23` §3, §6. Plansze: `ES-Rozmowy`, `ES-Koszyk`, `T-ES-Rozmowa`.
+- **KA:** rabat poniżej progu wymaga prawa; zysk całości widoczny tylko uprawnionym i nigdy w podglądzie klienta; link ma termin; zmiana ceny zakupu po wysłaniu ostrzega doradcę; duże zapytanie firmy można zamienić w ofertę z klocka `offers` według jego zasad zatwierdzania.
+
+### 1E.12 Promocje, zestawy, kody
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/promotions/`.
+- **Zależy od:** 1E.5, 1E.7.
+- **Dokument:** `23` §7, `25` §3. Plansza: `ES-Promocje`.
+- **KA:** promocja, która nie jest niższa od najniższej ceny z 30 dni, nie daje się zapisać jako promocja; data końca wymagana; ostrzeżenie przy trzeciej takiej samej promocji pod rząd; zysk po rabacie widoczny przed zapisem; do sklepu idzie gotowa kwota rabatu, nigdy powód.
+
+### 1E.13 Wygląd sklepu
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/storefront/`.
+- **Zależy od:** 1E.7; w repozytorium sklepu 1.7 i 2.11.
+- **Dokument:** `25` §3. Plansza: `ES-Witryna`.
+- **KA:** podgląd przed publikacją na komputerze i telefonie; cofnięcie do poprzedniej wersji jednym ruchem; sekcja z niedostępnymi produktami ostrzega; dokument prawny publikuje tylko osoba z prawem, a stara wersja zostaje.
+
+### 1E.14 Zyski, ruch, klienci i opinie
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/results/`.
+- **Zależy od:** 1E.9.
+- **Człowiek:** nie; koszty stałe wpisuje Krystian.
+- **Dokument:** `23` §6. Plansze: `ES-Zyski`, `ES-Ruch`, `ES-Klienci`, `T-ES-Zyski`.
+- **KA:** suma zysków z zamówień zgadza się z raportem co do grosza; „zostaje na czysto” pokazuje, co odjęto; raport dla szefa mieści się na jednej stronie; ruch bez zgody klienta nie jest liczony ani zgadywany; negatywna opinia zakłada zadanie.
+
+### 1E.15 Automaty, ustawienia, pulpit
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/eshop/`, `frontend/src/features/eshop/automation/`.
+- **Zależy od:** 1E.8, 1E.10.
+- **Dokument:** `23` §11. Plansze: `ES-Automaty`, `ES-Ustawienia`, `ES-Start`, `T-ES-Start`.
+- **KA:** każda reguła ma włącznik, historię i podgląd „co by zrobiła wczoraj”; żadna nie wysyła do handlowca, nie oddaje pieniędzy i nie schodzi poniżej progu (test po całym rejestrze); „Wstrzymaj sprzedaż” zamyka kasę w sklepie w minutę i wymaga powodu; pulpit pokazuje jedną najważniejszą rzecz.
+
+### 1E.16 Odbiór fali 1E
+- **Status:** do zrobienia
+- **Człowiek:** tak: `/odbior 1E`, 20 zamówień próbnych razem z krokiem 2.14 sklepu.
+- **KA:** osoba zastępująca prowadzi jeden dzień sklepu bez pomocy; arkusz zamówień Allegro przestaje być potrzebny.
+
+---
+
+## Fala 5S. Sklep stacjonarny
+
+Dokument: `24-sklep-stacjonarny.md`. Etap 5S-1 nie potrzebuje Subiekta, więc może ruszyć już po odbiorze 1A, także przed 1E. Pozostałe etapy czekają na wynik próby 0.8.
+
+### 5S.1 „Pod ręką” i zadania sklepu
+- **Status:** do zrobienia
+- **Cel:** zapisać sprawę jednym zdaniem, zanim podejdzie następny klient.
+- **Zakres:** pasek działu, rozpoznawanie zdania regułami, podgląd przed zapisem, widok zadań sklepu, zadania powtarzalne.
+- **Poza zakresem:** dyktowanie, AI.
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/quick/`.
+- **Zależy od:** 1.20 (Szybki zapis i zadania).
+- **Człowiek:** nie; Krystian może dopisać zdania do zestawu.
+- **Dokument:** `24` §2. Plansze: `SS-Zadania`, `T-SS-Notatka`.
+- **KA:**
+  1. Co najmniej 54 z 60 zdań rozpoznane w całości; w pozostałych człowiek poprawia jedno pole.
+  2. Zdanie z plansz („zadzwonić do pani Haliny jutro o 10, 600 100 200”) daje rodzaj, termin, osobę i numer.
+  3. „Jutro” przed dniem wolnym proponuje następny dzień pracy i mówi o tym.
+  4. Nic nie zapisuje się bez potwierdzenia; zapis bez zasięgu działa jak w Szybkim zapisie.
+  5. Zadanie z paska jest zwykłym zadaniem systemu i widać je na „Dziś”.
+
+### 5S.2 Dzień sklepu
+- **Status:** do zrobienia
+- **Zakres:** jedna najważniejsza sprawa, oś dnia, zadania na godzinę i na wolną chwilę, odbiory, wiadomość z wczoraj, lista otwarcia.
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/day/`.
+- **Zależy od:** 5S.1.
+- **Dokument:** `24` §1, §3. Plansze: `Sklep`, `Noc-Sklep`, `T-SS-Start`.
+- **KA:** kolejność spraw wynika z reguły z testem i jest wyjaśniona jednym zdaniem; kafelek bez źródła danych się nie pokazuje; ekran mówi, kiedy ostatnio odczytał dane.
+
+### 5S.3 Przy ladzie
+- **Status:** do zrobienia
+- **Cel:** odpowiedź dla klienta w pięć sekund.
+- **Zakres:** szukanie po nazwie i kodzie, cena, stan w punktach, miejsce, cena minimalna, „gdy nie ma”, „co dołożyć”, tryb klienta.
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/counter/`.
+- **Zależy od:** 5S.2, próba 0.8 (odczyt stanów).
+- **Człowiek:** T1, T2, T5.
+- **Dokument:** `24` §1, §4. Plansze: `SS-Lada`, `Noc-SS-Lada`, `T-SS-Lada`.
+- **KA:** wynik do 300 ms; w trybie klienta w drzewie strony nie ma zakupu, zysku, ceny minimalnej ani hurtowni; wyjście z trybu klienta wymaga gestu pracownika; stan pokazuje godzinę odczytu; skan nieznanego kodu proponuje notatkę „zapytaj”.
+
+### 5S.4 Towar na stanie
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/stock/` · **Zależy od:** 5S.3 · **Dokument:** `24` §4 · **Plansza:** `SS-Towar`
+- **KA:** „na ile dni” według reguły i wektorów, „za mało danych” zamiast liczby przy małej sprzedaży; dni bez towaru nie zaniżają średniej; lista 5000 pozycji z filtrem do 300 ms.
+
+### 5S.5 Zatowarowanie
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/replenish/` · **Zależy od:** 5S.4, hurtownie z fali 1B · **Człowiek:** T6, T7 · **Dokument:** `24` §4 · **Plansze:** `SS-Braki`, `T-SS-Braki`
+- **KA:** każda pozycja ma powód; listę zatwierdza osoba z prawem, system niczego nie wysyła; pytania klientów bez wyniku są źródłem; pozycja z „Co zalega” nie pojawia się w propozycji; telefony prowadzą do aplikacji ofert.
+
+### 5S.6 Ceny i cenówki
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/price-tags/` · **Zależy od:** 5S.3 · **Człowiek:** T4 · **Dokument:** `24` §1 · **Plansze:** `SS-Cenowki`, `T-SS-Cenowka`
+- **KA:** obniżka bez najniższej ceny z 30 dni nie drukuje się; etykieta nie zawiera zakupu ani kodu zdradzającego zakup; arkusz A4 w trzech rozmiarach zgadza się co do milimetra w PDF; lista „cena na półce inna niż w kasie” po zmianach z nocy; cena jednostkowa tam, gdzie jest wymagana.
+
+### 5S.7 Przyjęcie dostawy
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/delivery/` · **Zależy od:** 5S.5 · **Dokument:** `24` §3 · **Plansze:** `SS-Dostawa`, `T-SS-Dostawa`
+- **KA:** różnice (brak, nadmiar, inny towar) mają powód i gotową wiadomość do hurtowni; „ktoś czeka na ten towar” tworzy zadanie, a nie SMS; przerwane skanowanie wraca w tym samym miejscu; stan w Subiekcie zmienia człowiek.
+
+### 5S.8 Kasa i koniec dnia
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/closing/` · **Zależy od:** 5S.2; porównanie z raportem po próbie 0.8 · **Dokument:** `24` §4 · **Plansza:** `SS-Zmiana`
+- **KA:** liczenie nominałami daje sumę z serwera; różnica powyżej progu wymaga powodu; zamknięcia nie da się poprawić, tylko uzupełnić; wiadomość na jutro jest pierwszą rzeczą rano.
+
+### 5S.9 Co zalega i Wyniki
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/results/` · **Zależy od:** 5S.4 i co najmniej 60 dni historii · **Dokument:** `24` §1, §4 · **Plansze:** `SS-Zalega`, `SS-Wyniki`
+- **KA:** zysk po przecenie liczy serwer przy ruchu suwaka; raport nie ma podziału na osoby w żadnym widoku ani eksporcie; każdy wniosek ma liczbę, z której wynika; „kupują razem” od 10 wspólnych paragonów.
+
+### 5S.10 Liczenie towaru i plan sklepu
+- **Status:** do zrobienia
+- **Obszar:** `backend/apps/store/`, `frontend/src/features/store/{count,plan}/` · **Zależy od:** 5S.4 · **Człowiek:** T3 · **Dokument:** `24` §3 · **Plansze:** `SS-Liczenie`, `SS-Plan`
+- **KA:** dziesięć pozycji dziennie dobranych według wartości i różnic; różnica wymaga powodu i trafia na listę poprawek w Subiekcie; plan działa z klawiatury i ma listę półek obok; produkt bez miejsca jest widoczny.
+
+### 5S.11 Odbiór fali 5S
+- **Status:** do zrobienia
+- **Człowiek:** tak: `/odbior 5S`; sprzedawca pracuje na systemie tydzień i zapisuje, co przeszkadzało.
+- **KA:** pięć zadań bez pomocy, w tym notatka jednym zdaniem w 10 sekund; uwagi rozdzielone na błędy, zmiany i pomysły.
+
+---
+
 ## Dalsze fale: epiki
 
 Kroki rozpisujemy po odbiorze poprzedniej fali. Kolumna „Przed rozpisaniem” mówi, co musi być wiadome.
@@ -536,8 +796,8 @@ Kroki rozpisujemy po odbiorze poprzedniej fali. Kolumna „Przed rozpisaniem” 
 | Obok | Czas pracy: rejestracja, urlopy, zestawienie; potem premie | zasady potwierdzone przez księgową; sprawdzian: klocek nie wymaga zmian w ofertach |
 | 2 | Poczta; Połączenia; Należności i limit kupiecki; Kalendarz; Firma teraz; Pulpit właściciela z prognozą pieniędzy; Sprzedaż i wyniki; Moje miejsce (prywatne notatki); odpowiedzi z liczbami w pasku; akceptacja oferty z linku; silnik reguł; ceny zakupu z KSeF; przycisk do panelu napraw z jednym logowaniem; naprawy na karcie klienta; Tablica firmy i Przydatne; **formularze stron wysyłają zapytania do systemu, źródło zapytania przy sprawie** | raporty 0.11 i 0.12, mniejszy test bezpieczeństwa, decyzja o AI i umowie powierzenia |
 | 3 | Zlecenia; Zakupy; dokumenty zlecane Subiektowi; Kasy i odnowienia; Umowy; Opieka IT; Rozmowy; urządzenia z kodem QR; stanowisko Montaże (plan obiektu, zdjęcia, materiały w aucie); stanowisko Warsztat: tablica Rabki i Zakopanego, karta naprawy, czynności przez panel napraw (ADR 0017); wiadomości z napraw z szablonami; konta klientów z zaproszeniem; pilotaż Strefy Biznes; **zgłoszenie z kodu QR i jedna lista usług na stronach** | raporty 0.9 i 0.10, lista firm do pilotażu |
-| 4 | Telefony i TV; Allegro; Przetargi; Gwarancje; Faktury kosztowe; Koniec miesiąca dla księgowości; samodzielna rejestracja firm; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
-| 5 | Sklep i serwis: dzień sklepu, odbiory, promocje i kody; Strefa Klienta | codzienna obsługa w obu sklepach |
+| 4 | Telefony i TV; automatyczny odczyt zamówień z Allegro (ręczny wpis i zysk są w fali 1E); Przetargi; Gwarancje; Faktury kosztowe; Koniec miesiąca dla księgowości; samodzielna rejestracja firm; Strefa Biznes dla wszystkich; Centrum Strefy; **wejście do Stref i podstrona o Strefach na każdej stronie firmy, wynik obietnic na stronach** | pełny test bezpieczeństwa, regulamin |
+| 5 | Sklep i serwis: odbiory, promocje i kody (dzień sklepu jest w fali 5S); Strefa Klienta | codzienna obsługa w obu sklepach |
 | Od 2 | Asystent AI; Baza wiedzy; Zasoby: auta z przeglądem, ubezpieczeniem, olejem, oponami, historią i kosztami, narzędzia i sprzęt powierzony z potwierdzeniem odbioru; Opinie | zestawy testowe, limit kosztów |
 | Osobno | Marketing i promocja (moduł); materiały i kampanie | `90-pomysly-pozniej.md` |
 

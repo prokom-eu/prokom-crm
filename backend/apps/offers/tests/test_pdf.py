@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+import time_machine
 from celery.exceptions import SoftTimeLimitExceeded
 from django.db import ProgrammingError, transaction
 from structlog.testing import capture_logs
@@ -130,7 +131,8 @@ def test_offer_too_long_for_the_server_is_not_printed() -> None:
 def test_browser_saves_the_file_and_never_runs_it() -> None:
     known = approved()
 
-    answer = Panel(boss()).ask("get", f"/{known.pk}/versions/1/pdf")
+    with time_machine.travel(NOW, tick=False):
+        answer = Panel(boss()).ask("get", f"/{known.pk}/versions/1/pdf")
 
     assert answer.status_code == 200
     assert answer["Content-Type"] == "application/pdf"

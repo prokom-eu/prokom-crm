@@ -46,6 +46,17 @@ Te same słowa znaczą to samo w rozmowie, na ekranie i w kodzie. Kod i identyfi
 | zlecenie | `WorkOrder` | praca do wykonania po wygranej ofercie albo zgłoszeniu (fala 3) |
 | zamówienie zakupu | `PurchaseOrder` | co zamawiamy w hurtowni (fala 3) |
 | urządzenie | `Device` | sprzęt klienta z numerem seryjnym (fala 3) |
+| E-sklep | `eshop` (klocek) | zarządzanie sklepem internetowym w tym systemie; sama strona sklepu to osobna aplikacja (fala 1E) |
+| zamówienie sklepu | `ShopOrder` | zakup klienta w sklepie internetowym albo na Allegro; nie mylić z zamówieniem zakupu |
+| wiadomość do handlowca | `SupplierRequest` | gotowa prośba do hurtowni o wysyłkę; wysyła ją człowiek |
+| zwrot albo szkoda | `ReturnCase` | uszkodzenie w dostawie, odstąpienie od umowy albo reklamacja |
+| koszyk od doradcy | `AdvisorCart` | koszyk złożony przez pracownika, z linkiem do zapłaty |
+| oferta hurtowni | `CatalogItem` | zakup, stan i dostępność z hurtowni; oddzielone od treści produktu (`ProductContent`) |
+| Sklep stacjonarny | `store` (klocek) | dział dla osoby za ladą (fala 5S) |
+| punkt | `StorePoint` | sklep firmy z własnym magazynem w Subiekcie |
+| zatowarowanie | `ReplenishmentList` | propozycja, co zamówić do sklepu i dlaczego; zamawia człowiek |
+| cenówka | `PriceTagJob` | wydruk etykiet na półkę |
+| zamknięcie kasy | `CashClosing` | policzona gotówka i powód różnicy na koniec dnia |
 | umowa | `Contract` | stała usługa z początkiem, końcem i ceną (fala 3) |
 | wpis czasu | `TimeEntry` | start, koniec, przerwa (klocek Czas pracy) |
 | zdarzenie | `Event` | zapis, że coś się stało: co, kto, kiedy, człowiek, automat czy agent |

@@ -1,0 +1,77 @@
+{
+  "type": "product",
+  "product_id": "0197f3a2-5c1e-7d44-9a10-3b1f5b0c7e21",
+  "version": 37,
+  "status": "active",
+  "ean": "4242005000000",
+  "brand": "bosch-przyklad",
+  "model": "WGG000PL",
+  "name": "Pralka Przykładowa WGG000PL, 9 kg",
+  "category": "pralki",
+  "family": null,
+  "variant_label": null,
+  "short_reason": "Cicha i wąska, dobra do bloku",
+  "not_for": "Nie dla dużej rodziny: 9 kg to jeden wsad dziennie",
+  "description": "Tekst przykładowy.",
+  "attributes": [
+    {
+      "key": "spin_noise_db",
+      "value": "70",
+      "source": "manufacturer",
+      "source_ref": "karta informacyjna"
+    },
+    {
+      "key": "capacity_kg",
+      "value": "9",
+      "source": "eprel",
+      "source_ref": "000000"
+    }
+  ],
+  "dimensions": {
+    "width_cm": "59.8",
+    "height_cm": "84.5",
+    "depth_cm": "45.0",
+    "depth_with_door_cm": "50.2",
+    "package_cm": [
+      "65.0",
+      "88.0",
+      "56.0"
+    ],
+    "weight_kg": "68.0",
+    "clearance_cm": {
+      "sides": "0.5",
+      "back": "5.0",
+      "top": "0.0"
+    },
+    "source": "manufacturer"
+  },
+  "energy_label": {
+    "class": "A",
+    "scale": "A-G",
+    "registration_number": "000000",
+    "label_url": "https://crm.example.test/f/etykieta",
+    "sheet_url": "https://crm.example.test/f/karta"
+  },
+  "safety": {
+    "manufacturer": "Producent Przykładowy",
+    "address": "ul. Przykładowa 1, 00-001 Warszawa",
+    "electronic_address": "kontakt@example.test",
+    "responsible_person": null,
+    "warnings": [
+      "Nie pozwalaj dzieciom bawić się urządzeniem."
+    ]
+  },
+  "features": [
+    "silnik-inwerterowy"
+  ],
+  "images": [
+    {
+      "url": "https://crm.example.test/f/zdjecie-1",
+      "alt": "Pralka biała, widok z przodu",
+      "kind": "front",
+      "source": "materiały producenta",
+      "usage_basis": "zgoda producenta z 2027-03-01",
+      "position": 1
+    }
+  ]
+}

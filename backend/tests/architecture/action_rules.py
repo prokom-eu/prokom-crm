@@ -30,14 +30,16 @@ CONTEXTS = {"Context", "Run", "for_person", "for_reaction", "for_schedule", "for
 
 def action_violations(backend: Path) -> list[str]:
     found = [f"{module}: {problem}" for module, problem in _problems(backend)]
+    # why once: it reads every file, and a busy computer has five seconds for the whole test.
+    known = [*imports(backend)]
     found += [
         f"{module}: changes models without an action"
-        for module, target in imports(backend)
+        for module, target in known
         if _goes_around_actions(module.split("."), target.split("."))
     ]
     found += [
         f"{module}: uses the practice data"
-        for module, target in imports(backend)
+        for module, target in known
         if any(_is_in(way, target) for way in WAYS_TO_PRACTICE) and not _may_use_practice(module)
     ]
     return sorted(found)

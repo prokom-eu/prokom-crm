@@ -2,7 +2,7 @@
 
 Spokojny ekran, na którym kolor ma tylko najważniejsza rzecz. Najpilniejsza sprawa jest na górze i ma gotowy następny ruch. Każdy ustawia wygląd pod siebie, a system pilnuje czytelności. Ten dokument zastępuje wcześniejszy język wizualny (kreska ze szczytami). Powód: ADR 0013.
 
-Wzór: 129 plansz w `prywatne/ekrany/premium/` (`zrzuty/`, `zrodla/`, `motyw.js`, `tokens.css`). Plansze to szkic układu i zachowania. **Nie kopiuj z nich kodu**: style są w znacznikach, a logika jest pokazowa. Przenosisz wartości, układ i zachowanie do własnych komponentów. Plansze dodane 28.12.2026 (oferty przez właściciela, zasoby, naprawy i wiadomości) Krystian dogrywa do tego katalogu osobną paczką. Gdy jakiejś brakuje, zatrzymaj ekran i zapytaj.
+Wzór: 177 plansz w `prywatne/ekrany/premium/` (`zrzuty/`, `zrodla/`, `motyw.js`, `tokens.css`). Plansze to szkic układu i zachowania. **Nie kopiuj z nich kodu**: style są w znacznikach, a logika jest pokazowa. Przenosisz wartości, układ i zachowanie do własnych komponentów. Plansze dodane 28.12.2026 (oferty przez właściciela, zasoby, naprawy i wiadomości) Krystian dogrywa do tego katalogu osobną paczką. Gdy jakiejś brakuje, zatrzymaj ekran i zapytaj.
 
 ## 1. Cztery zasady
 
@@ -179,7 +179,7 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `SerwisPoczta` | Wiadomości z napraw z podpowiedzią odpowiedzi | fala 3 |
 | `SzablonyNapraw` | Szablony odpowiedzi serwisu | fala 3 |
 | `SerwisPolaczenie` | Opis: co robimy w CRM, a co w panelu napraw | nie jest ekranem |
-| `Sklep` | Dzień sklepu: stanowisko sprzedawcy | fala 5 |
+| `Sklep` | Dzień sklepu: stanowisko sprzedawcy | 5S.2 |
 | `Wlasciciel` | Pulpit właściciela | fala 2 |
 | `Ksiegowosc` | Zamknięcie miesiąca: stanowisko księgowości | fala 4 |
 | `Moje` | Moje miejsce: prywatne notatki, pliki i linki | fala 2 |
@@ -291,6 +291,54 @@ Pliki: `prywatne/ekrany/premium/zrzuty/<nazwa>.jpg` i `zrodla/<nazwa>.dc.html`. 
 | `TK-Naprawa` | Strefa Klienta: naprawa w telefonie | fala 5 |
 | `TK-Kody` | Strefa Klienta: kody w telefonie | fala 5 |
 | `TK-Konto` | Strefa Klienta: konto w telefonie | fala 5 |
+| `ES-Start` | E-sklep: pulpit | 1E.1 i 1E.15 |
+| `ES-Zamowienia` | E-sklep: zamówienia | 1E.1 |
+| `ES-Zamowienie` | E-sklep: jedno zamówienie | 1E.1 |
+| `ES-Handlowiec` | E-sklep: wiadomość do handlowca | 1E.2 |
+| `ES-Wysylki` | E-sklep: wysyłki i poczta hurtowni | 1E.3 i 1E.8 |
+| `ES-Robot` | E-sklep: pobieranie oferty hurtowni | 1E.4 |
+| `ES-Ceny` | E-sklep: ceny i progi | 1E.5 |
+| `ES-Produkty` | E-sklep: produkty | 1E.6 |
+| `ES-Produkt` | E-sklep: karta produktu | 1E.6 |
+| `ES-Platnosci` | E-sklep: płatności i faktury | 1E.9 |
+| `ES-Zwroty` | E-sklep: zwroty i szkody | 1E.10 |
+| `ES-Rozmowy` | E-sklep: rozmowy i zapytania | 1E.11 |
+| `ES-Koszyk` | E-sklep: koszyk dla klienta | 1E.11 |
+| `ES-Promocje` | E-sklep: promocje i zestawy | 1E.12 |
+| `ES-Witryna` | E-sklep: wygląd sklepu | 1E.13 |
+| `ES-Zyski` | E-sklep: zyski | 1E.14 |
+| `ES-Ruch` | E-sklep: ruch w sklepie | 1E.14 |
+| `ES-Klienci` | E-sklep: klienci i opinie | 1E.14 |
+| `ES-Automaty` | E-sklep: automaty | 1E.15 |
+| `ES-Ustawienia` | E-sklep: ustawienia | 1E.15 |
+| `T-ES-Start` | E-sklep w telefonie: pulpit | 1E.15 |
+| `T-ES-Zamowienia` | E-sklep w telefonie: zamówienia | 1E.1 |
+| `T-ES-Zamowienie` | E-sklep w telefonie: jedno zamówienie | 1E.3 |
+| `T-ES-Handlowiec` | E-sklep w telefonie: do handlowca | 1E.2 |
+| `T-ES-Zwrot` | E-sklep w telefonie: zwrot | 1E.10 |
+| `T-ES-Rozmowa` | E-sklep w telefonie: rozmowa | 1E.11 |
+| `T-ES-Zyski` | E-sklep w telefonie: zyski | 1E.14 |
+| `Noc-ES-Start` | E-sklep: pulpit, tryb ciemny | 1E.15 |
+| `Noc-ES-Zyski` | E-sklep: zyski, tryb ciemny | 1E.14 |
+| `SS-Zadania` | Sklep stacjonarny: zadania i notatki | 5S.1 |
+| `SS-Lada` | Sklep stacjonarny: przy ladzie | 5S.3 |
+| `SS-Towar` | Sklep stacjonarny: towar na stanie | 5S.4 |
+| `SS-Braki` | Sklep stacjonarny: zatowarowanie | 5S.5 |
+| `SS-Cenowki` | Sklep stacjonarny: ceny i cenówki | 5S.6 |
+| `SS-Dostawa` | Sklep stacjonarny: przyjęcie dostawy | 5S.7 |
+| `SS-Zmiana` | Sklep stacjonarny: kasa i koniec dnia | 5S.8 |
+| `SS-Zalega` | Sklep stacjonarny: co zalega | 5S.9 |
+| `SS-Wyniki` | Sklep stacjonarny: wyniki | 5S.9 |
+| `SS-Liczenie` | Sklep stacjonarny: liczenie towaru | 5S.10 |
+| `SS-Plan` | Sklep stacjonarny: plan sklepu | 5S.10 |
+| `T-SS-Start` | Sklep stacjonarny w telefonie: dzień | 5S.2 |
+| `T-SS-Lada` | Sklep stacjonarny w telefonie: przy ladzie | 5S.3 |
+| `T-SS-Notatka` | Sklep stacjonarny w telefonie: notatka | 5S.1 |
+| `T-SS-Braki` | Sklep stacjonarny w telefonie: braki | 5S.5 |
+| `T-SS-Dostawa` | Sklep stacjonarny w telefonie: dostawa | 5S.7 |
+| `T-SS-Cenowka` | Sklep stacjonarny w telefonie: cenówka | 5S.6 |
+| `Noc-Sklep` | Dzień sklepu, tryb ciemny | 5S.2 |
+| `Noc-SS-Lada` | Przy ladzie, tryb ciemny | 5S.3 |
 
 ## 8. Teksty
 

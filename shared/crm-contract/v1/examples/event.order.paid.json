@@ -1,0 +1,52 @@
+{
+  "event_id": "0197f3b9-1a07-7c55-8f02-6f0b5b6a9d10",
+  "type": "order.paid",
+  "occurred_at": "2027-05-11T10:42:07+02:00",
+  "order": {
+    "id": "0197f3b8-77aa-7e10-b3c4-0d9b0a1f2e33",
+    "number": "2027/0148",
+    "total_gross": "2428.00",
+    "payment": {
+      "provider": "p24",
+      "provider_order_id": "312345678",
+      "method": "blik",
+      "confirmed_at": "2027-05-11T10:42:05+02:00"
+    },
+    "delivery": {
+      "name": "Anna Przykładowa",
+      "phone": "+48600100200",
+      "street": "Przykładowa 1",
+      "postal_code": "00-001",
+      "city": "Warszawa",
+      "note": "II piętro, winda"
+    },
+    "invoice": null,
+    "old_appliance_requested": true,
+    "delivery_window": {
+      "from": "2027-05-14",
+      "to": "2027-05-18"
+    },
+    "lines": [
+      {
+        "product_id": "0197f3a2-5c1e-7d44-9a10-3b1f5b0c7e21",
+        "ean": "4242005000000",
+        "brand": "Bosch",
+        "model": "WGG000PL",
+        "quantity": 1,
+        "unit_price_gross": "2199.00",
+        "discount_gross": "0.00",
+        "vat_rate": "23"
+      },
+      {
+        "product_id": "0197f3a2-9d10-7a31-8b55-91c0e2f0a412",
+        "ean": "4242002000000",
+        "brand": "Bosch",
+        "model": "TWK000",
+        "quantity": 1,
+        "unit_price_gross": "229.00",
+        "discount_gross": "0.00",
+        "vat_rate": "23"
+      }
+    ]
+  }
+}
