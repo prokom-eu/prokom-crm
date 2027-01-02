@@ -19,6 +19,7 @@ from apps.offers.api.change_views import (
     OfferAcceptingView,
     OfferCopyingView,
     OfferLinkView,
+    OfferMailView,
     OfferRejectingView,
     OfferSendingView,
     OfferVersionsView,
@@ -71,6 +72,7 @@ urlpatterns = [
     path("offers/<uuid:pk>/versions", OfferVersionsView.as_view()),
     path("offers/<uuid:pk>/versions/<int:number>", OfferVersionView.as_view()),
     path("offers/<uuid:pk>/versions/<int:number>/link", OfferLinkView.as_view()),
+    path("offers/<uuid:pk>/versions/<int:number>/mail", OfferMailView.as_view()),
     path("offers/<uuid:pk>/versions/<int:number>/pdf", OfferPdfView.as_view()),
     path("offers/<uuid:pk>/versions/<int:number>/draft-pdf", OfferDraftPdfView.as_view()),
 ]

@@ -45,6 +45,11 @@ OFFER_EXPIRED = _event("offer.expired", "version")
 PDF_MADE = _event("offer.pdf.made", "version")
 # Each time, so the log knows who could have passed the link on.
 LINK_GIVEN = _event("offer.link.given", "version")
+# `mail_id`: to whom and what it says stays with the offer.
+MAIL_ASKED = _event("offer.mail.asked", "version", "mail_id")
+MAIL_SENT = _event("offer.mail.sent", "version", "mail_id")
+# `why`: one of `WhyNotMailed`.
+MAIL_FAILED = _event("offer.mail.failed", "version", "mail_id", "why")
 
 EVENTS = (
     OFFER_CREATED,
@@ -71,4 +76,7 @@ EVENTS = (
     OFFER_EXPIRED,
     PDF_MADE,
     LINK_GIVEN,
+    MAIL_ASKED,
+    MAIL_SENT,
+    MAIL_FAILED,
 )

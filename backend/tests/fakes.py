@@ -6,6 +6,7 @@ from typing import BinaryIO, ClassVar
 
 from django.contrib.auth.hashers import Argon2PasswordHasher
 
+from apps.offers.application.ports import Letter
 from core.auth.application.ports import BreachCheckUnavailableError
 from core.files.application.ports import MissingContentError
 
@@ -35,6 +36,16 @@ class FakePdf:
         if self.fails_with:
             raise self.fails_with
         return html.encode()
+
+
+class InMemoryMailer:
+    sent: ClassVar[list[Letter]] = []
+    fails_with: ClassVar[Exception | None] = None
+
+    def send(self, letter: Letter) -> None:
+        if self.fails_with:
+            raise self.fails_with
+        self.sent.append(letter)
 
 
 class MemoryStorage:

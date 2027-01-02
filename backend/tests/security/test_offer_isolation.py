@@ -10,9 +10,10 @@ import pytest
 from apps.offers.application import commands, queries
 from apps.offers.application.dto import OfferFilters
 from apps.offers.domain.approval import WithoutReason
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.states import OfferKind
 from apps.offers.models import Offer
-from apps.offers.tests.builders import offer, saying, sent, typed
+from apps.offers.tests.builders import letter, offer, saying, sent, typed
 from core.actions.application.context import Context
 from core.actions.registry import registry
 from core.auth.models import StaffUser
@@ -149,6 +150,15 @@ CHANGES: dict[str, Callable[[Context, UUID], object]] = {
     ),
     "offers.reject": lambda ctx, pk: commands.reject_offer(ctx, offer_id=pk, version=3),
     "offers.make_link": lambda ctx, pk: commands.make_link(ctx, offer_id=pk, number=1),
+    "offers.send_mail": lambda ctx, pk: commands.send_mail(
+        ctx, offer_id=pk, number=1, mail=letter()
+    ),
+    "offers.deliver_mail": lambda ctx, pk: commands.deliver_mail(
+        ctx, offer_id=pk, mail_id=new_id()
+    ),
+    "offers.give_up_mail": lambda ctx, pk: commands.give_up_mail(
+        ctx, offer_id=pk, mail_id=new_id(), why=WhyNotMailed.LATE
+    ),
     "offers.keep_pdf": lambda ctx, pk: commands.keep_pdf(ctx, offer_id=pk, number=1),
     "offers.expire": lambda ctx, pk: commands.expire_offer(ctx, offer_id=pk),
 }
@@ -215,4 +225,7 @@ def test_only_expiring_and_reminding_are_open_to_a_machine() -> None:
         "offers.remind_ending",
         # Only keeps the file of what has already gone out.
         "offers.keep_pdf",
+        # Only a mail that a person has asked for: it names neither the address nor the words.
+        "offers.deliver_mail",
+        "offers.give_up_mail",
     }

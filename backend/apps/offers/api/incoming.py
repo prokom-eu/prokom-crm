@@ -17,6 +17,8 @@ from apps.offers.application.content import (
     MOST_LINES,
 )
 from apps.offers.application.dto import CostsData, LineData, VariantData, VersionData
+from apps.offers.application.mailing import LONGEST_SUBJECT
+from apps.offers.application.rules import LONGEST_MAIL
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import MOST_VARIANTS, Block, Layout, LineKind
 from apps.offers.domain.pricing import Basis
@@ -140,6 +142,17 @@ class OfferChangeSerializer(StrictSerializer):
     version = serializers.IntegerField(min_value=1)
 
 
+class MailWrittenSerializer(StrictSerializer):
+    to = serializers.EmailField()
+    subject = serializers.CharField(max_length=LONGEST_SUBJECT)
+    text = serializers.CharField(max_length=LONGEST_MAIL)
+
+
+class OfferSendingSerializer(OfferChangeSerializer):
+    # Left out: the person sends the offer in their own way.
+    mail = MailWrittenSerializer(required=False)
+
+
 class AcceptedSerializer(OfferChangeSerializer):
     # One of the reasons of a won case, for the case.
     reason_id = serializers.UUIDField()
@@ -157,7 +170,7 @@ class ReturnedSerializer(OfferChangeSerializer):
     note = serializers.CharField(max_length=LONGEST_REMARK)
 
 
-class SentUnapprovedSerializer(OfferChangeSerializer):
+class SentUnapprovedSerializer(OfferSendingSerializer):
     reason = one_of(WithoutReason)
     # Needed only with a reason that is not on the list.
     words = optional_text(LONGEST_WHY)

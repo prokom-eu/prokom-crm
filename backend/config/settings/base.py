@@ -108,6 +108,10 @@ FILE_UPLOAD_HANDLERS = [
 # Adapter of the port `apps.offers.application.ports.PdfRenderer` (ADR 0018).
 PDF_RENDERER_ADAPTER = "apps.offers.infrastructure.weasyprint_pdf.WeasyPrintPdf"
 
+# Adapter of the port `apps.offers.application.ports.Mailer`. Empty: nobody has set a mailbox, so
+# nothing goes out by itself (docs/16, K7).
+MAILER_ADAPTER = ""
+
 # Adapter of the port `apps.ai_gateway.application.ports.AiModel`. Empty: AI is off, and nothing
 # leaves the company (docs/10 §3).
 AI_MODEL_ADAPTER = env("AI_MODEL_ADAPTER", default="")
@@ -203,6 +207,7 @@ SPECTACULAR_SETTINGS = {
         "OfferLineKind": "apps.offers.domain.content.LineKind",
         "OfferLineWarning": "apps.offers.domain.pricing.LineWarning",
         "OfferWithoutReason": "apps.offers.domain.approval.WithoutReason",
+        "OfferMailFailure": "apps.offers.domain.mailing.WhyNotMailed",
         "OfferPart": "apps.offers.domain.team.Part",
         "OfferBrand": "apps.offers.application.page.Brand",
         "OfferState": "apps.offers.domain.states.OfferState",

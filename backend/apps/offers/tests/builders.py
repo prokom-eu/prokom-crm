@@ -11,7 +11,9 @@ from apps.offers.application.commands import (
     ask_approval,
     create_offer,
     edit_offer,
+    keep_pdf,
     mark_sent,
+    send_mail,
     send_unapproved,
 )
 from apps.offers.application.content import counted
@@ -22,13 +24,16 @@ from apps.offers.application.dto import (
     VariantData,
     VersionData,
 )
+from apps.offers.application.mailing import MailData
 from apps.offers.application.queries import offer_card
 from apps.offers.application.writing import save_content
 from apps.offers.domain.approval import WithoutReason
 from apps.offers.domain.content import Layout, LineKind
 from apps.offers.domain.pricing import Basis
 from apps.offers.domain.states import OfferKind
-from apps.offers.models import Offer, OfferVersion
+from apps.offers.models import Offer, OfferMail, OfferVersion
+from apps.offers.permissions import OFFERS_EDIT
+from core.actions.application.context import Context
 from core.auth.models import StaffUser
 from core.auth.tests.builders import NOW
 from core.calendar.clock import FixedClock
@@ -212,6 +217,20 @@ def sent(owner: StaffUser | None = None, *, line: LineData | None = None, **fiel
     mark_sent(as_(boss()), offer_id=known.pk, version=known.version + 1)
     known.refresh_from_db()
     return known
+
+
+def letter(to: str = "klient@example.test", **fields: str) -> MailData:
+    wanted = {"subject": "Oferta na kamery", "text": "Dzień dobry, przesyłamy ofertę.", **fields}
+    return MailData(to=to, **wanted)
+
+
+def mail_waiting() -> OfferMail:
+    """Somebody has asked for it, the file is there, and the mailbox is the next step."""
+    known = sent()
+    mail_id = send_mail(as_(boss()), offer_id=known.pk, number=1, mail=letter())
+    ctx = Context.for_schedule("offers.pdf", granted={OFFERS_EDIT}, clock=FixedClock(NOW))
+    keep_pdf(ctx, offer_id=known.pk, number=1)
+    return OfferMail.objects.get(pk=mail_id)
 
 
 def card(user: StaffUser, known: Offer) -> OfferCard:

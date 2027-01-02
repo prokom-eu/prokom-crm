@@ -1,8 +1,8 @@
 """A full offer reaches nobody before the owner of the company agrees (KA 1 and 2 of step 1.15)."""
 
 import ast
-from collections.abc import Iterator
-from dataclasses import replace
+from collections.abc import Callable, Iterator
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import UUID
@@ -17,11 +17,12 @@ from apps.offers.application.queries import deputies
 from apps.offers.application.writing import offer_for_change
 from apps.offers.domain.approval import WayOut
 from apps.offers.domain.states import OfferKind, OfferState
-from apps.offers.models import Offer, OfferLink, OfferVersion
+from apps.offers.models import Offer, OfferLink, OfferMail, OfferVersion
 from apps.offers.tests.api import Panel
 from apps.offers.tests.builders import (
     approved,
     card,
+    letter,
     offer,
     saying,
     sent,
@@ -54,7 +55,7 @@ def that_day() -> Iterator[None]:
 
 
 OFFERS = Path(__file__).parents[2] / "apps" / "offers"
-DECISIONS = {
+DECISIONS: dict[str, Callable[..., None]] = {
     "offers.approve": commands.approve_offer,
     "offers.approve_and_send": commands.approve_and_send,
 }
@@ -158,6 +159,23 @@ def test_link_waits_until_the_offer_goes_out_and_the_next_version_has_its_own() 
     assert link_refusal(panel, changed) == "offer_not_approved"
     assert link_refusal(panel, renewed, number=2) == "offer_not_approved"
     assert OfferLink.objects.get().version.number == 1
+
+
+@pytest.mark.parametrize("prepared", [written, waiting, approved])
+def test_api_mails_no_offer_that_has_not_gone_out(prepared: object) -> None:
+    """KA 4. And an offer without the approval does not go out because of a mail."""
+    known = prepared()  # type: ignore[operator]  # why: one of three builders
+    panel, mail = Panel(seller()), asdict(letter())
+    is_ready = known.state == OfferState.APPROVED
+
+    alone = panel.ask("post", f"/{known.pk}/versions/1/mail", mail, key="k1")
+    assert alone.status_code == 409
+    assert alone.json()["code"] == ("offer_not_sent" if is_ready else "offer_not_approved")
+    seen = {"version": known.version, "mail": mail}
+    together = panel.ask("post", f"/{known.pk}/sent", seen, key="k2")
+
+    assert together.status_code == (200 if is_ready else 409)
+    assert OfferMail.objects.exists() == is_ready
 
 
 def test_change_of_an_approved_offer_and_a_new_version_close_the_door_again() -> None:

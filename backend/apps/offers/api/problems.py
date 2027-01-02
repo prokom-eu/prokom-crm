@@ -55,6 +55,20 @@ _PROBLEMS = {
     errors.OfferLinkHiddenError: ProblemType(
         403, "Nie widzisz klienta tej oferty, więc nie możesz dać linku do niej."
     ),
+    errors.OfferRefusedError: ProblemType(
+        409, "Klient odmówił tej oferty. Przygotuj nową wersję i wyślij ją."
+    ),
+    errors.OfferReplacedError: ProblemType(
+        409, "Klient ma już nowszą wersję tej oferty. Wyślij tamtą."
+    ),
+    errors.TooManyMailsError: ProblemType(
+        429, "Za dużo maili w krótkim czasie. Spróbuj później.", ["retry_after"]
+    ),
+    errors.MailOffError: ProblemType(
+        409, "Wysyłka maili nie jest jeszcze ustawiona. Skopiuj treść do swojej poczty."
+    ),
+    errors.MailAddressError: ProblemType(400, "Podaj jeden poprawny adres e-mail."),
+    errors.MailEmptyError: ProblemType(400, "Mail musi mieć temat i treść."),
     errors.PdfEngineMissingError: ProblemType(503, "Ten serwer nie umie jeszcze zrobić PDF."),
     errors.OfferNoteMissingError: ProblemType(400, "Napisz, co trzeba poprawić."),
     errors.OfferReasonMissingError: ProblemType(400, "Napisz, dlaczego wysyłasz bez szefa."),

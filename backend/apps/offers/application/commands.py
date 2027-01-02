@@ -62,6 +62,9 @@ from apps.offers.application.events import (
     DEPUTY_SET,
     LEAD_CHANGED,
     LINK_GIVEN,
+    MAIL_ASKED,
+    MAIL_FAILED,
+    MAIL_SENT,
     MEMBER_JOINED,
     OFFER_ACCEPTED,
     OFFER_APPROVED,
@@ -82,7 +85,16 @@ from apps.offers.application.links import (
     address_of,
     close_links,
     ensure_link,
+    require_open_link,
     require_ready_for_link,
+)
+from apps.offers.application.mailing import (
+    MailData,
+    keep_mail,
+    require_still_wanted,
+    require_worth_mailing,
+    send_out,
+    waiting_mail,
 )
 from apps.offers.application.page import keep_names, page_for_customer, page_for_staff
 from apps.offers.application.printing import stored_pdf
@@ -111,6 +123,7 @@ from apps.offers.application.writing import (
 )
 from apps.offers.domain.approval import Change, Decision, WayOut, WithoutReason
 from apps.offers.domain.countdown import Reached, Step
+from apps.offers.domain.mailing import WhyNotMailed
 from apps.offers.domain.states import OfferKind, OfferState, OfferStateError
 from apps.offers.domain.team import Part
 from apps.offers.models import (
@@ -366,10 +379,10 @@ def copy_offer(ctx: Context, *, offer_id: UUID, case_id: UUID) -> UUID:
     idempotent=True,
     human_only=True,
 )
-def mark_sent(ctx: Context, *, offer_id: UUID, version: int) -> None:
+def mark_sent(ctx: Context, *, offer_id: UUID, version: int, mail: MailData | None = None) -> None:
     offer = offer_for_change(ctx, offer_id, version)
     how = agreed_how(offer, newest_version(offer), ctx.require_person(), ctx.clock.now())
-    _send(ctx, offer, how)
+    _send(ctx, offer, how, mail)
 
 
 @command(
@@ -442,13 +455,15 @@ def approve_offer(ctx: Context, *, offer_id: UUID, version: int) -> None:
     idempotent=True,
     human_only=True,
 )
-def approve_and_send(ctx: Context, *, offer_id: UUID, version: int) -> None:
+def approve_and_send(
+    ctx: Context, *, offer_id: UUID, version: int, mail: MailData | None = None
+) -> None:
     """One event, the same as of any other sending; it says that the decision came with it."""
     ctx.require_right(OFFERS_SEND)
     offer = offer_for_change(ctx, offer_id, version)
     person, now = _approver(ctx), ctx.clock.now()
     decide(waiting_question(offer), Decision.APPROVED, person, now)
-    _send(ctx, offer, "WITH_SENDING")
+    _send(ctx, offer, "WITH_SENDING", mail)
 
 
 @command(
@@ -479,8 +494,14 @@ def return_offer(ctx: Context, *, offer_id: UUID, version: int, note: str) -> No
     idempotent=True,
     human_only=True,
 )
-def send_unapproved(
-    ctx: Context, *, offer_id: UUID, version: int, reason: WithoutReason, words: str = ""
+def send_unapproved(  # noqa: PLR0913 why: one sending, every part of it named
+    ctx: Context,
+    *,
+    offer_id: UUID,
+    version: int,
+    reason: WithoutReason,
+    words: str = "",
+    mail: MailData | None = None,
 ) -> None:
     """Only a person ever does it: the system proposes it before the deadline and no more."""
     ctx.require_right(OFFERS_SEND)
@@ -499,7 +520,7 @@ def send_unapproved(
         sent_at=now,
         answer_due_at=offer.answer_due_at,
     )
-    _send(ctx, offer, "WITHOUT", reason=reason)
+    _send(ctx, offer, "WITHOUT", mail, reason=reason)
 
 
 @command(
@@ -823,21 +844,68 @@ def expire_offer(ctx: Context, *, offer_id: UUID) -> None:
 )
 def make_link(ctx: Context, *, offer_id: UUID, number: int) -> str:
     """The same link every time. Only versions from before the links have none yet."""
-    person, now = ctx.require_person(), ctx.clock.now()
     offer = locked_offer(ctx, offer_id)
-    version = offer.versions.select_related("offer", "issuer").filter(number=number).first()
-    if version is None:
-        raise RecordDeniedError
-    require_ready_for_link(version)
-    require_in_force(version, company_day(now))
-    if page_for_staff(person, version) != page_for_customer(version):
-        raise OfferLinkHiddenError
-    ensure_link(version, now)
-    address = address_of(version)
-    if not address:
-        raise OfferLinkUnreadableError
+    version = _version_to_give(ctx, offer, number)
+    address = _readable_link(version, ctx.clock.now())
     _record(ctx, LINK_GIVEN.name, offer, version=number)
     return address
+
+
+@command(
+    name="offers.send_mail",
+    description="Wysyła klientowi mail z wysłaną wersją oferty, także drugi raz",
+    permission=OFFERS_SEND,
+    emits=MAIL_ASKED.name,
+    idempotent=True,
+    human_only=True,
+)
+def send_mail(ctx: Context, *, offer_id: UUID, number: int, mail: MailData) -> UUID:
+    offer = locked_offer(ctx, offer_id)
+    version, now = _version_to_give(ctx, offer, number), ctx.clock.now()
+    require_worth_mailing(version, now)
+    _readable_link(version, now)
+    kept = keep_mail(version, mail, ctx.require_person(), now)
+    _record(ctx, MAIL_ASKED.name, offer, version=number, mail_id=str(kept.pk))
+    return kept.pk
+
+
+@command(
+    name="offers.deliver_mail",
+    description="Oddaje serwerowi poczty mail, o który poprosił człowiek",
+    permission=OFFERS_EDIT,
+    emits=MAIL_SENT.name,
+    idempotent=False,
+    human_only=False,
+)
+def deliver_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID) -> None:
+    """Chooses neither the address nor the words: both stay as the person has sent them.
+
+    why without a lock on the offer: nobody should wait for a mailbox to refuse or to change it.
+    """
+    offer = unlocked_offer(ctx, offer_id)
+    mail, now = waiting_mail(offer, mail_id), ctx.clock.now()
+    require_still_wanted(mail, now)
+    send_out(mail)
+    mail.went_out_at = now
+    mail.save(update_fields=["went_out_at"])
+    _record(ctx, MAIL_SENT.name, offer, version=mail.version.number, mail_id=str(mail_id))
+
+
+@command(
+    name="offers.give_up_mail",
+    description="Kończy próby wysłania maila, który nie może dojść",
+    permission=OFFERS_EDIT,
+    emits=MAIL_FAILED.name,
+    idempotent=False,
+    human_only=False,
+)
+def give_up_mail(ctx: Context, *, offer_id: UUID, mail_id: UUID, why: WhyNotMailed) -> None:
+    offer = unlocked_offer(ctx, offer_id)
+    mail = waiting_mail(offer, mail_id)
+    mail.failed_at, mail.failed_because = ctx.clock.now(), why
+    mail.save(update_fields=["failed_at", "failed_because"])
+    said = {"version": mail.version.number, "mail_id": str(mail_id), "why": why}
+    _record(ctx, MAIL_FAILED.name, offer, **said)
 
 
 @command(
@@ -894,7 +962,7 @@ def _give_lead(
     _record(ctx, LEAD_CHANGED.name, offer, person_id=str(person.pk), **before)
 
 
-def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
+def _send(ctx: Context, offer: Offer, how: str, mail: MailData | None, **more: object) -> None:
     """Every way of sending ends here. `how` tells the log on what ground."""
     person, now = ctx.require_person(), ctx.clock.now()
     move(offer, OfferState.SENT)
@@ -908,6 +976,29 @@ def _send(ctx: Context, offer: Offer, how: str, **more: object) -> None:
     save_change(offer)
     said = {"version": draft.number, "kind": offer.kind, "approval": how}
     _record(ctx, VERSION_SENT.name, offer, **said, **more)
+    if mail:
+        send_mail(ctx, offer_id=offer.pk, number=draft.number, mail=mail)
+
+
+def _version_to_give(ctx: Context, offer: Offer, number: int) -> OfferVersion:
+    """One that the customer has already got, or may still get."""
+    version = offer.versions.select_related("offer", "issuer").filter(number=number).first()
+    if version is None:
+        raise RecordDeniedError
+    require_ready_for_link(version)
+    require_in_force(version, company_day(ctx.clock.now()))
+    require_open_link(version)
+    # Whoever gives the page to somebody could read it there.
+    if page_for_staff(ctx.require_person(), version) != page_for_customer(version):
+        raise OfferLinkHiddenError
+    return version
+
+
+def _readable_link(version: OfferVersion, now: datetime) -> str:
+    ensure_link(version, now)
+    if address := address_of(version):
+        return address
+    raise OfferLinkUnreadableError
 
 
 def _approver(ctx: Context) -> StaffUser:

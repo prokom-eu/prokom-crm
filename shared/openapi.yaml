@@ -4609,7 +4609,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/OfferChange'
+              $ref: '#/components/schemas/OfferSending'
         required: true
       security:
       - staffSession: []
@@ -5291,7 +5291,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/OfferChange'
+              $ref: '#/components/schemas/OfferSending'
         required: true
       security:
       - staffSession: []
@@ -5695,6 +5695,121 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Link'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+  /api/v1/offers/{id}/versions/{number}/mail:
+    get:
+      operationId: offer_mail_draft
+      description: What to start from, and the mails of this version that are already
+        out.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - offers
+      security:
+      - staffSession: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDraft'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: ''
+    post:
+      operationId: offer_send_mail
+      description: Of a version that is already sent; the first mail may go together
+        with the sending.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Jeden klik.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - offers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailWritten'
+        required: true
+      security:
+      - staffSession: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
           description: ''
         '401':
           content:
@@ -8846,6 +8961,48 @@ components:
       required:
       - email
       - password
+    MailDraft:
+      type: object
+      description: |-
+        The link is not here: the system adds it while sending, and whoever copies takes it from
+        `/link`, which leaves a trace.
+      properties:
+        to:
+          type: string
+        subject:
+          type: string
+        text:
+          type: string
+        may_send:
+          type: boolean
+        earlier:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferMail'
+      required:
+      - earlier
+      - may_send
+      - subject
+      - text
+      - to
+    MailWritten:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        to:
+          type: string
+          format: email
+        subject:
+          type: string
+          maxLength: 200
+        text:
+          type: string
+          maxLength: 5000
+      required:
+      - subject
+      - text
+      - to
     Me:
       type: object
       properties:
@@ -9663,6 +9820,55 @@ components:
         * `BELOW_PURCHASE` - BELOW_PURCHASE
         * `NO_PURCHASE_PRICE` - NO_PURCHASE_PRICE
         * `OLD_PURCHASE_PRICE` - OLD_PURCHASE_PRICE
+    OfferMail:
+      type: object
+      properties:
+        to:
+          type: string
+        asked_by_name:
+          type: string
+        asked_at:
+          type: string
+          format: date-time
+        went_out_at:
+          type: string
+          format: date-time
+          nullable: true
+        failed_at:
+          type: string
+          format: date-time
+          nullable: true
+        failed_because:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/OfferMailFailure'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - asked_at
+      - asked_by_name
+      - failed_at
+      - failed_because
+      - to
+      - went_out_at
+    OfferMailFailure:
+      enum:
+      - ADDRESS
+      - REJECTED
+      - UNKNOWN
+      - CHANGED
+      - STOPPED
+      - NO_FILE
+      - LATE
+      type: string
+      description: |-
+        * `ADDRESS` - ADDRESS
+        * `REJECTED` - REJECTED
+        * `UNKNOWN` - UNKNOWN
+        * `CHANGED` - CHANGED
+        * `STOPPED` - STOPPED
+        * `NO_FILE` - NO_FILE
+        * `LATE` - LATE
     OfferPage:
       type: object
       properties:
@@ -9839,6 +10045,18 @@ components:
         after:
           type: string
           format: uuid
+    OfferSending:
+      type: object
+      description: 'For everything that comes in: a field nobody expects is an error
+        (docs/21 §3).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        mail:
+          $ref: '#/components/schemas/MailWritten'
+      required:
+      - version
     OfferState:
       enum:
       - DRAFT
@@ -11155,6 +11373,8 @@ components:
         version:
           type: integer
           minimum: 1
+        mail:
+          $ref: '#/components/schemas/MailWritten'
         reason:
           $ref: '#/components/schemas/OfferWithoutReason'
         words:

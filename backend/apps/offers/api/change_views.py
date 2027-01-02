@@ -6,26 +6,30 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.offers.api.answers import CHANGED, saved
+from apps.offers.api.answers import CHANGED, saved, with_mail
 from apps.offers.api.incoming import (
     AcceptedSerializer,
     CopiedSerializer,
+    MailWrittenSerializer,
     OfferChangeSerializer,
+    OfferSendingSerializer,
     RejectedSerializer,
 )
-from apps.offers.api.outgoing import LinkSerializer
+from apps.offers.api.outgoing import LinkSerializer, MailDraftSerializer
 from apps.offers.application.commands import (
     accept_offer,
     copy_offer,
     make_link,
     mark_sent,
     reject_offer,
+    send_mail,
     start_version,
 )
+from apps.offers.application.mailing import MailData, mail_draft
 from apps.offers.permissions import OFFERS_EDIT, OFFERS_SEND
 from core.actions.api.context import context_of
 from core.api.serializers import AddedSerializer
-from core.auth.api.base import data_of, documented
+from core.auth.api.base import data_of, documented, own_account
 from core.auth.api.serializers import EmptySerializer
 from core.permissions.api.permissions import RequirePermission
 
@@ -37,11 +41,11 @@ class OfferSendingView(APIView):
     required_permission = OFFERS_SEND
 
     @documented(
-        "offer_mark_sent", CHANGED, body=OfferChangeSerializer, problems=_PROBLEMS, with_key=True
+        "offer_mark_sent", CHANGED, body=OfferSendingSerializer, problems=_PROBLEMS, with_key=True
     )
     def post(self, request: Request, pk: UUID) -> Response:
-        given, ctx = data_of(request, OfferChangeSerializer), context_of(request)
-        return saved(self, request, pk, lambda: mark_sent(ctx, offer_id=pk, **given))
+        given, ctx = data_of(request, OfferSendingSerializer), context_of(request)
+        return saved(self, request, pk, lambda: mark_sent(ctx, offer_id=pk, **with_mail(given)))
 
 
 class OfferLinkView(APIView):
@@ -54,6 +58,30 @@ class OfferLinkView(APIView):
         data_of(request)
         address = make_link(context_of(request), offer_id=pk, number=number)
         return Response(LinkSerializer({"address": address}).data)
+
+
+class OfferMailView(APIView):
+    permission_classes = (RequirePermission,)
+    required_permission = OFFERS_SEND
+
+    @documented("offer_mail_draft", MailDraftSerializer, problems=(401, 403, 404))
+    def get(self, request: Request, pk: UUID, number: int) -> Response:
+        """What to start from, and the mails of this version that are already out."""
+        return Response(MailDraftSerializer(mail_draft(own_account(request), pk, number)).data)
+
+    @documented(
+        "offer_send_mail",
+        AddedSerializer,
+        body=MailWrittenSerializer,
+        problems=(400, 401, 404, 409),
+        status=201,
+        with_key=True,
+    )
+    def post(self, request: Request, pk: UUID, number: int) -> Response:
+        """Of a version that is already sent; the first mail may go together with the sending."""
+        mail = MailData(**data_of(request, MailWrittenSerializer))
+        added = send_mail(context_of(request), offer_id=pk, number=number, mail=mail)
+        return Response(AddedSerializer({"id": added}).data, status=201)
 
 
 class OfferVersionsView(APIView):

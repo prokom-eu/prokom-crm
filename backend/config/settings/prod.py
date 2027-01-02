@@ -44,3 +44,20 @@ SESSION_COOKIE_NAME = "__Host-sessionid"
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_NAME = "__Host-csrftoken"
 CSRF_COOKIE_SECURE = True
+
+# The one mailbox that sends offers (docs/16, K7). Without MAIL_HOST nothing goes out by itself.
+if EMAIL_HOST := env("MAIL_HOST", default=""):
+    MAILER_ADAPTER = "apps.offers.infrastructure.smtp_mailer.SmtpMailer"
+    EMAIL_PORT = env.int("MAIL_PORT", default=587)
+    EMAIL_HOST_USER = env("MAIL_USER")
+    EMAIL_HOST_PASSWORD = env("MAIL_PASSWORD")
+    DEFAULT_FROM_EMAIL = env("MAIL_FROM")
+    # why: with an empty name or password Django would not log in, and would not say so.
+    if not (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and "@" in DEFAULT_FROM_EMAIL):
+        raise ImproperlyConfigured("MAIL_USER, MAIL_PASSWORD, MAIL_FROM")  # noqa: TRY003 why: one use
+    # Always encrypted: 465 from the first byte, any other port after STARTTLS.
+    EMAIL_USE_SSL = EMAIL_PORT == 465  # noqa: PLR2004 why: the number is its name
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
+    # For the answer to a mail; the adapter waits much shorter for the connection. why: a server may
+    # look through the file for a while before it says that it took the mail.
+    EMAIL_TIMEOUT = 120

@@ -1,3 +1,4 @@
+from apps.offers.domain.mailing import WhyNotMailed
 from core.domain.errors import DomainError
 
 
@@ -55,6 +56,46 @@ class OfferLinkUnreadableError(DomainError, code="offer_link_unreadable"):
 
 class OfferLinkHiddenError(DomainError, code="offer_link_hidden"):
     """The page names a customer whom this person may not see."""
+
+
+class OfferRefusedError(DomainError, code="offer_refused"):
+    """The customer has said no to this version, so nobody sends it to them again."""
+
+
+class OfferReplacedError(DomainError, code="offer_replaced"):
+    """The customer has already got a newer version."""
+
+
+class MailOffError(DomainError, code="mail_off"):
+    """Nobody has set the mailbox yet."""
+
+
+class MailAddressError(DomainError, code="mail_address"):
+    """Exactly one address that looks like one."""
+
+
+class MailEmptyError(DomainError, code="mail_empty"):
+    """A subject and a text are needed."""
+
+
+class MailNotWaitingError(DomainError, code="mail_not_waiting"):
+    """Sent already, or given up."""
+
+
+class MailLostError(DomainError, code="mail_lost"):
+    """Trying again would not help, or could bring the customer the same offer twice."""
+
+    def __init__(self, why: WhyNotMailed) -> None:
+        super().__init__()
+        self.why = why
+
+
+class TooManyMailsError(DomainError, code="too_many_mails"):
+    """Carries `retry_after` in seconds."""
+
+
+class MailUnavailableError(DomainError, code="mail_unavailable"):
+    """Not now; the system tries again."""
 
 
 class PdfEngineMissingError(DomainError, code="pdf_engine_missing"):
